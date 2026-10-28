@@ -1,0 +1,91 @@
+{
+  "version": "1.0",
+  "collections": {
+    "users": {
+      "path": "users/{userId}",
+      "description": "User profile with paired couple space reference",
+      "fields": {
+        "userId": { "type": "string", "description": "Auth UID" },
+        "name": { "type": "string", "description": "User name or nickname" },
+        "email": { "type": "string", "description": "Google email" },
+        "coupleId": { "type": "string", "optional": true, "description": "ID of paired couple space" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      }
+    },
+    "couples": {
+      "path": "couples/{coupleId}",
+      "description": "Private paired couple space strictly limited to 2 people",
+      "fields": {
+        "id": { "type": "string" },
+        "inviteCode": { "type": "string", "description": "6-character unique code to pair" },
+        "coupleName": { "type": "string", "description": "Household / Couple name" },
+        "partner1Uid": { "type": "string" },
+        "partner1Name": { "type": "string" },
+        "partner1Role": { "type": "string" },
+        "partner2Uid": { "type": "string", "optional": true },
+        "partner2Name": { "type": "string", "optional": true },
+        "partner2Role": { "type": "string", "optional": true },
+        "memberUids": { "type": "array", "description": "List of member UIDs, maximum 2" },
+        "createdAt": { "type": "timestamp" },
+        "updatedAt": { "type": "timestamp" }
+      },
+      "subcollections": {
+        "transactions": {
+          "path": "couples/{coupleId}/transactions/{txId}",
+          "fields": {
+            "title": { "type": "string" },
+            "amount": { "type": "number" },
+            "type": { "type": "string" },
+            "category": { "type": "string" },
+            "wallet": { "type": "string" },
+            "paidByUid": { "type": "string" },
+            "paidByName": { "type": "string" },
+            "splitType": { "type": "string" },
+            "dateMillis": { "type": "number" },
+            "notes": { "type": "string", "optional": true },
+            "createdAt": { "type": "timestamp" }
+          }
+        },
+        "goals": {
+          "path": "couples/{coupleId}/goals/{goalId}",
+          "fields": {
+            "title": { "type": "string" },
+            "targetAmount": { "type": "number" },
+            "currentAmount": { "type": "number" },
+            "category": { "type": "string" },
+            "createdAt": { "type": "timestamp" }
+          }
+        },
+        "bills": {
+          "path": "couples/{coupleId}/bills/{billId}",
+          "fields": {
+            "title": { "type": "string" },
+            "amount": { "type": "number" },
+            "dueDay": { "type": "number" },
+            "category": { "type": "string" },
+            "isPaidThisMonth": { "type": "boolean" },
+            "paidBy": { "type": "string", "optional": true }
+          }
+        },
+        "groceries": {
+          "path": "couples/{coupleId}/groceries/{itemId}",
+          "fields": {
+            "item": { "type": "string" },
+            "isDone": { "type": "boolean" },
+            "addedByName": { "type": "string" },
+            "createdAt": { "type": "timestamp" }
+          }
+        },
+        "cards": {
+          "path": "couples/{coupleId}/cards/{cardId}",
+          "fields": {
+            "question": { "type": "string" },
+            "category": { "type": "string" },
+            "answeredBy": { "type": "array" }
+          }
+        }
+      }
+    }
+  }
+}

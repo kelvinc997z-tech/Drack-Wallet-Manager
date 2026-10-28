@@ -1,0 +1,8 @@
+{
+  "firestore": [
+    {
+      "database": "ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537",
+      "rules": "firestore.rules"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Drack Wallet",
+  "description": "Drack Wallet - Aplikasi pencatatan keuangan premium & ruang berdua ala Seruma dengan glassmorphism elegan, visual chart canggih, kustomisasi kategori, input suara AI, laporan PDF, dan enkripsi biometrik.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
