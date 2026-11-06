@@ -234,6 +234,7 @@ fun SlideNightDayToggle(
         ) {
             Canvas(Modifier.matchParentSize()) {
                 val r = size.minDimension / 2f
+                if (r < 1f) return@Canvas
                 val center = Offset(size.width / 2f, size.height / 2f)
                 // Cahaya matahari
                 if (p < 0.6f) {

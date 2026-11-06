@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -67,8 +68,15 @@ fun rememberDeviceTilt(enabled: Boolean): State<Offset> {
         var baseY = Float.NaN
         var fx = 0f
         var fy = 0f
+        fun safeRegister(l: SensorEventListener) {
+            try { sm.registerListener(l, sensor, SensorManager.SENSOR_DELAY_UI) } catch (_: Throwable) { }
+        }
+        fun safeUnregister(l: SensorEventListener) {
+            try { sm.unregisterListener(l) } catch (_: Throwable) { }
+        }
         val listener = object : SensorEventListener {
             override fun onSensorChanged(e: SensorEvent) {
+                if (e.values.size < 2) return
                 val gx = e.values[0] / SensorManager.GRAVITY_EARTH
                 val gy = e.values[1] / SensorManager.GRAVITY_EARTH
                 if (baseX.isNaN()) { baseX = gx; baseY = gy }
@@ -86,19 +94,19 @@ fun rememberDeviceTilt(enabled: Boolean): State<Offset> {
             when (event) {
                 Lifecycle.Event.ON_RESUME -> {
                     baseX = Float.NaN
-                    sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+                    safeRegister(listener)
                 }
-                Lifecycle.Event.ON_PAUSE -> sm.unregisterListener(listener)
+                Lifecycle.Event.ON_PAUSE -> safeUnregister(listener)
                 else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
-            sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+            safeRegister(listener)
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            sm.unregisterListener(listener)
+            safeUnregister(listener)
         }
     }
     return tilt
@@ -137,13 +145,19 @@ fun TiltParallaxCard(
     gyro: Boolean = true,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val reduceMotion = rememberReduceMotion()
-    val device by rememberDeviceTilt(enabled = gyro && !reduceMotion)
+    val reduceMotion = rememberReduceMotion() || SafeMode.enabled
+    val deviceState = rememberDeviceTilt(enabled = gyro && !reduceMotion)
     var touch by remember { mutableStateOf<Offset?>(null) }
-    val target = if (reduceMotion) Offset.Zero else (touch ?: device)
     val anim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    LaunchedEffect(target) {
-        anim.animateTo(target, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
+    LaunchedEffect(reduceMotion) {
+        if (reduceMotion) {
+            anim.snapTo(Offset.Zero)
+            return@LaunchedEffect
+        }
+        // Satu coroutine yang mengikuti target terbaru (sentuhan > kemiringan HP)
+        snapshotFlow { touch ?: deviceState.value }.collectLatest { target ->
+            anim.animateTo(target, spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessMediumLow))
+        }
     }
     val tiltState = remember { derivedStateOf { anim.value } }
 
@@ -176,6 +190,8 @@ fun TiltParallaxCard(
                 }
                 .drawWithContent {
                     drawContent()
+                    // RadialGradient dengan jari-jari 0 membuat Android crash — lewati bila belum berukuran
+                    if (size.minDimension < 1f) return@drawWithContent
                     // Kilau cahaya yang bergerak
                     val t = tiltState.value
                     val center = Offset(size.width * (0.5f - t.x * 0.45f), size.height * (0.3f - t.y * 0.45f))
@@ -200,7 +216,7 @@ fun TiltParallaxCard(
  * sentuhan, sehingga klik dan scroll di dalam kartu tetap normal.
  */
 fun Modifier.touchTilt(maxDegrees: Float = 4f): Modifier = composed {
-    val reduceMotion = rememberReduceMotion()
+    val reduceMotion = rememberReduceMotion() || SafeMode.enabled
     if (reduceMotion) return@composed this
     val scope = rememberCoroutineScope()
     val slop = LocalViewConfiguration.current.touchSlop

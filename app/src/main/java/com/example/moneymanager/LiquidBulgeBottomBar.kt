@@ -212,9 +212,9 @@ fun LiquidBulgeBottomBar(
                                 blurRadius = 24.dp,
                                 tint = HazeTint(barBg.copy(alpha = if (isDark) 0.60f else 0.68f))
                             )
-                        ) else Modifier.background(barBg)
+                        ) else Modifier.background(barBg.copy(alpha = if (isDark) 0.88f else 0.90f))
                     )
-                    .border(1.dp, if (canBlur) glassBorder else Brush.linearGradient(listOf(borderColor, borderColor)), shape)
+                    .border(1.dp, glassBorder, shape)
                     .testTag("liquid_bulge_glass")
             )
 
