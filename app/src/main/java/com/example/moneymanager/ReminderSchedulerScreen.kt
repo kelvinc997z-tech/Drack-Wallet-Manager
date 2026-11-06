@@ -124,7 +124,7 @@ fun ReminderSchedulerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        Text("🔔", fontSize = 12.sp)
+                        AppIcon("🔔", size = 14.dp)
                         Text(
                             text = "Uji Coba",
                             color = Sky,
@@ -152,7 +152,7 @@ fun ReminderSchedulerScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Text("⚠️", fontSize = 24.sp)
+                        AppIcon("⚠️", size = 28.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Izin Notifikasi Belum Aktif",
@@ -188,7 +188,7 @@ fun ReminderSchedulerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("✨", fontSize = 14.sp)
+                        AppIcon("✨", size = 16.dp)
                         Text(
                             text = "Rekomendasi dari Riwayat Transaksi",
                             color = Ink,
@@ -363,7 +363,7 @@ fun ReminderSchedulerScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(16.dp)
                     ) {
-                        Text("⏰", fontSize = 36.sp)
+                        AppIcon("⏰", size = 41.dp)
                         Text(
                             text = "Belum Ada Pengingat Pembayaran",
                             color = Ink,
@@ -632,7 +632,7 @@ fun ReminderItemCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("⏰", fontSize = 12.sp)
+                    AppIcon("⏰", size = 14.dp)
                     Text(
                         text = frequencyText,
                         color = if (reminder.isEnabled) Sky else Dim,
@@ -731,7 +731,7 @@ fun ReminderFormSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("📋", fontSize = 16.sp)
+                AppIcon("📋", size = 18.dp)
                 Column {
                     Text(
                         text = "Pilih dari Riwayat Transaksi Tersimpan",
@@ -867,7 +867,7 @@ fun ReminderFormSheet(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("📅", fontSize = 16.sp)
+                            AppIcon("📅", size = 18.dp)
                             Column {
                                 val localDt = java.time.Instant.ofEpochMilli(selectedSpecificDateMillis)
                                     .atZone(java.time.ZoneId.systemDefault()).toLocalDate()

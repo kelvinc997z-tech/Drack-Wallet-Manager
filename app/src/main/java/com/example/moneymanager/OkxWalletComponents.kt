@@ -80,11 +80,10 @@ fun OkxActionButton(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = icon,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Black,
-                color = if (isDark) badgeColor else (if (badgeColor == Coral) Color(0xFFDC2626) else if (badgeColor == Mint) Color(0xFF059669) else Color(0xFF0284C7))
+            AppIcon(
+                emoji = icon,
+                tint = if (isDark) badgeColor else (if (badgeColor == Coral) Color(0xFFDC2626) else if (badgeColor == Mint) Color(0xFF059669) else Color(0xFF0284C7)),
+                size = 22.dp
             )
         }
 
@@ -216,7 +215,7 @@ fun OkxTokenAssetRow(
                     .border(1.2.dp, Sky.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                Text(accType.icon, fontSize = 20.sp)
+                AppIcon(accType.icon, tint = Sky, size = 22.dp)
             }
 
             Column {
@@ -237,7 +236,7 @@ fun OkxTokenAssetRow(
                             .background(Mint),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✓", color = Color(0xFF041B36), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        AppIcon("✓", tint = Color(0xFF041B36), size = 10.dp)
                     }
                 }
                 Text(

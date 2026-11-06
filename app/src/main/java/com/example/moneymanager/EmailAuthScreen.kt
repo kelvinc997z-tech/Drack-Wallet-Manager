@@ -840,7 +840,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         .background(Sky.copy(alpha = 0.2f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("📊", fontSize = 18.sp)
+                    AppIcon("📊", size = 21.dp)
                 }
                 Column {
                     Text("Ekspor Data Transaksi", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)

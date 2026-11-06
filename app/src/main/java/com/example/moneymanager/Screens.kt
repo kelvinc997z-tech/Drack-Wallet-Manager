@@ -107,7 +107,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(c.color.copy(alpha = if (isDark) .22f else .15f)), contentAlignment = Alignment.Center) {
                 if (c.icon.isNotBlank()) {
-                    Text(c.icon, fontSize = 18.sp)
+                    AppIcon(c.icon, tint = c.color, size = 20.dp)
                 } else {
                     Text(c.name.take(1), color = c.color, fontWeight = FontWeight.Bold)
                 }
@@ -149,7 +149,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit
                     .testTag("btn_delete_tx_${t.id}"),
                 contentAlignment = Alignment.Center
             ) {
-                Text("💧", fontSize = 14.sp)
+                AppIcon("💧", size = 16.dp)
             }
         }
     }
@@ -233,7 +233,7 @@ fun HomeScreen(
                                 .testTag("btn_edit_wallet_name"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("✎", color = appTextDim(), fontSize = 11.sp)
+                            AppIcon("✎", tint = appTextDim(), size = 13.dp)
                         }
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
                     }
@@ -263,7 +263,7 @@ fun HomeScreen(
                             .testTag("btn_top_reminders"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("⏰", fontSize = 14.sp)
+                        AppIcon("⏰", size = 16.dp)
                     }
 
                     val activeUser = user
@@ -285,10 +285,7 @@ fun HomeScreen(
                                 fontSize = 13.sp
                             )
                         } else {
-                            Text(
-                                text = "👤",
-                                fontSize = 13.sp
-                            )
+                            AppIcon("👤", size = 15.dp)
                         }
                     }
                 }
@@ -459,7 +456,7 @@ fun HomeScreen(
                                             .border(1.dp, Color(p.p.color).copy(alpha = 0.6f), CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("👛", fontSize = 16.sp)
+                                        AppIcon("👛", size = 18.dp)
                                     }
                                     Column {
                                         Text(p.p.name, color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -779,7 +776,7 @@ fun HomeScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("📊", fontSize = 14.sp)
+                            AppIcon("📊", size = 16.dp)
                             Text("Visualisasi & AI Analisis", color = if (isDarkMode) Sky else Color(0xFF0284C7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                         Text(
@@ -843,7 +840,7 @@ fun HomeScreen(
                                 .background(Sky.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("⏰", fontSize = 16.sp)
+                            AppIcon("⏰", size = 18.dp)
                         }
                         Column {
                             Row(
@@ -922,7 +919,7 @@ fun HomeScreen(
                                 .background(Color(0xFFEC4899).copy(alpha = 0.22f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("❤️", fontSize = 20.sp)
+                            AppIcon("❤️", size = 23.dp)
                         }
                         Column {
                             Row(
@@ -987,7 +984,7 @@ fun HomeScreen(
                                 .background(Sky.copy(alpha = 0.20f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("🔄", fontSize = 16.sp)
+                            AppIcon("🔄", size = 18.dp)
                         }
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1109,7 +1106,7 @@ fun HomeScreen(
             containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("🛡️", fontSize = 18.sp)
+                    AppIcon("🛡️", size = 21.dp)
                     Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
@@ -1224,7 +1221,7 @@ fun HomeScreen(
             containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("📊", fontSize = 18.sp)
+                    AppIcon("📊", size = 21.dp)
                     Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
@@ -1573,7 +1570,8 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     FilterChip(
                         selected = selectedAccountId == a.id,
                         onClick = { selectedAccountId = a.id },
-                        label = { Text("${accType.icon} ${a.name} ($count)") }
+                        label = { Text("${a.name} ($count)") },
+                        leadingIcon = { AppIcon(accType.icon, tint = if (selectedAccountId == a.id) Sky else Dim, size = 16.dp) }
                     )
                 }
             }
@@ -1590,7 +1588,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(accType.icon, fontSize = 16.sp)
+                                AppIcon(accType.icon, tint = Sky, size = 18.dp)
                                 Text("Database: ${selAcc.first.name}", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                             Text("Saldo: ${selAcc.second.rp()}", color = if (selAcc.second >= 0) Mint else Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)

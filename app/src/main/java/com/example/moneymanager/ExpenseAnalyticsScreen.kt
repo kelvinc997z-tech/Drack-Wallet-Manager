@@ -119,7 +119,7 @@ fun ExpenseAnalyticsScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("📄", fontSize = 12.sp)
+                            AppIcon("📄", size = 14.dp)
                             Text("PDF", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -221,7 +221,7 @@ fun ExpenseAnalyticsScreen(
                                 .background(Sky.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text("📄", fontSize = 20.sp)
+                            AppIcon("📄", size = 23.dp)
                         }
                         Column {
                             Text(
@@ -279,7 +279,7 @@ fun ExpenseAnalyticsScreen(
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 Text("Unduh", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text("↓", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                AppIcon("↓", size = 16.dp)
                             }
                         }
                     }
@@ -331,7 +331,7 @@ fun ExpenseAnalyticsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(16.dp)
                         ) {
-                            Text("📊", fontSize = 32.sp)
+                            AppIcon("📊", size = 37.dp)
                             Text(
                                 "Belum ada pengeluaran di $monthName",
                                 color = Ink,
@@ -414,7 +414,8 @@ fun ExpenseAnalyticsScreen(
                         icon = it.category.icon.ifBlank { "🏷️" },
                         color = it.category.color,
                         amount = it.totalAmount,
-                        percentage = it.percentage
+                        // CategoryExpenseItem.percentage berskala 0..100, bar memakai 0..1
+                        percentage = it.percentage / 100f
                     )
                 }
                 Spacer(Modifier.height(14.dp))
@@ -422,8 +423,10 @@ fun ExpenseAnalyticsScreen(
                     items = propItems,
                     isDark = LocalIsDark.current,
                     onItemClick = { clicked ->
-                        selectedCategory = categoryExpenses.firstOrNull { it.category.id == clicked.categoryId }
-                    }
+                        val hit = categoryExpenses.firstOrNull { it.category.id == clicked.categoryId }
+                        selectedCategory = if (hit == selectedCategory) null else hit
+                    },
+                    selectedId = selectedCategory?.category?.id
                 )
             }
         }
@@ -489,7 +492,7 @@ fun ExpenseAnalyticsScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text("📄", fontSize = 20.sp)
+                    AppIcon("📄", size = 23.dp)
                     Text("Laporan PDF Selesai", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
@@ -566,7 +569,10 @@ fun ExpenseAnalyticsScreen(
 }
 
 /**
- * Native Jetpack Compose Canvas Donut Chart with responsive animations and segment highlighting
+ * Donut "Proporsi Pengeluaran" — memakai [LiquidDonut]:
+ * ring tergambar melingkar saat muncul, potongan bisa diketuk (menonjol & bercahaya),
+ * dan cairan di tengah naik setinggi persentase kategori terpilih.
+ * Ketuk lubang tengah untuk melepas pilihan (perilaku lama tetap ada).
  */
 @Composable
 fun DonutChartCanvas(
@@ -574,74 +580,23 @@ fun DonutChartCanvas(
     selected: CategoryExpenseItem?,
     onSelect: (CategoryExpenseItem) -> Unit
 ) {
-    val animatedProgress by animateFloatAsState(
-        targetValue = 1f,
-        animationSpec = tween(durationMillis = 800),
-        label = "donut_draw_anim"
-    )
-
-    Canvas(
-        modifier = Modifier
-            .size(210.dp)
-            .testTag("donut_chart_canvas")
-            .clickable {
-                // Tapping rotates or clears selection
+    LiquidDonut(
+        slices = categoryExpenses.map { DonutSlice(it.category.id, it.category.color, it.percentage / 100f) },
+        selectedKey = selected?.category?.id,
+        onTap = { key ->
+            if (key == null) {
                 if (selected != null) onSelect(selected)
-            }
-    ) {
-        val strokeWidth = 32.dp.toPx()
-        val highlightedStrokeWidth = 40.dp.toPx()
-        val diameter = size.minDimension - highlightedStrokeWidth
-        val topLeft = Offset(
-            (size.width - diameter) / 2f,
-            (size.height - diameter) / 2f
-        )
-        val arcSize = Size(diameter, diameter)
-
-        var currentAngle = -90f // Start from 12 o'clock
-
-        // Background track
-        drawArc(
-            color = Hairline.copy(alpha = 0.05f),
-            startAngle = 0f,
-            sweepAngle = 360f,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = strokeWidth)
-        )
-
-        categoryExpenses.forEach { item ->
-            val sliceSweep = ((item.percentage / 100f) * 360f) * animatedProgress
-            val isCurrentSelected = selected == item
-            val isAnySelected = selected != null
-
-            // Slight gap between slices
-            val sweepWithGap = if (sliceSweep > 4f) sliceSweep - 2f else sliceSweep
-
-            val sliceColor = if (isCurrentSelected) {
-                item.category.color
-            } else if (isAnySelected) {
-                item.category.color.copy(alpha = 0.28f)
             } else {
-                item.category.color
+                categoryExpenses.firstOrNull { it.category.id == key }?.let(onSelect)
             }
-
-            val currentStroke = if (isCurrentSelected) highlightedStrokeWidth else strokeWidth
-
-            drawArc(
-                color = sliceColor,
-                startAngle = currentAngle,
-                sweepAngle = sweepWithGap,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = currentStroke, cap = StrokeCap.Round)
-            )
-
-            currentAngle += sliceSweep
-        }
-    }
+        },
+        modifier = Modifier
+            .size(220.dp)
+            .testTag("donut_chart_canvas"),
+        ringWidth = 30.dp,
+        centerFill = (selected?.percentage ?: 0f) / 100f,
+        centerColor = selected?.category?.color ?: Sky
+    )
 }
 
 /**

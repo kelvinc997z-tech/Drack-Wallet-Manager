@@ -150,7 +150,7 @@ fun CategoryIconPickerSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(group.icon, fontSize = 14.sp)
+                                AppIcon(group.icon, tint = if (selectedGroupIndex == index) Sky else appTextDim(), size = 16.dp)
                                 Text(
                                     text = group.title,
                                     fontSize = 12.sp,
@@ -193,10 +193,7 @@ fun CategoryIconPickerSheet(
                             },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = iconStr,
-                            fontSize = 22.sp
-                        )
+                        AppIcon(iconStr, tint = if (isPicked) Sky else Ink, size = 22.dp)
                     }
                 }
             }

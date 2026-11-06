@@ -25,7 +25,8 @@ private fun AccChips(s: UiState, selected: Long?, onPick: (Long) -> Unit) {
             FilterChip(
                 selected = selected == a.id,
                 onClick = { onPick(a.id) },
-                label = { Text("${at.icon} ${a.name}") }
+                label = { Text(a.name) },
+                leadingIcon = { AppIcon(at.icon, tint = if (selected == a.id) Sky else Dim, size = 16.dp) }
             )
         }
     }
@@ -206,7 +207,7 @@ fun AccountDetailSheet(
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(accType.icon, fontSize = 20.sp)
+                    AppIcon(accType.icon, tint = Sky, size = 22.dp)
                     Text(account.name, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
