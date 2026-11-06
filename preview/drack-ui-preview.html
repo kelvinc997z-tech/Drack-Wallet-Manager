@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRACK Wallet — Preview Efek UI</title>
+<style>
+  :root { --bg:#041B36; --surface:#0E1A2E; --ink:#fff; --dim:#C3D3E6; --sky:#7CC4FF; --hair:255,255,255;
+          --mint:#5BE6A8; --coral:#FF9B9B; --blue:#2E9BEA; --amber:#FFD166; --field:rgba(255,255,255,.05); }
+  .light { --bg:#F1F5F9; --surface:#FFFFFF; --ink:#0F172A; --dim:#64748B; --sky:#0284C7; --hair:15,23,42; --field:#F8FAFC; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; gap:14px; padding:18px 10px 30px;
+         font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:#0b0f17; color:#cbd5e1; }
+  .note { max-width:430px; font-size:12px; line-height:1.5; text-align:center; color:#94a3b8; }
+  .phone { position:relative; width:390px; height:820px; border-radius:42px; overflow:hidden; background:var(--bg);
+           box-shadow:0 0 0 10px #1f2937, 0 30px 80px rgba(0,0,0,.6); transition:background .28s; color:var(--ink); }
+  .blobs { position:absolute; inset:0; pointer-events:none; transition:opacity .3s;
+    background: radial-gradient(circle at 20% 10%, rgba(0,102,174,.45), transparent 60%),
+                radial-gradient(circle at 85% 38%, rgba(26,134,214,.35), transparent 55%),
+                radial-gradient(circle at 30% 92%, rgba(10,63,122,.55), transparent 60%); }
+  .light .blobs { background: radial-gradient(circle at 20% 10%, rgba(186,230,253,.65), transparent 60%),
+                radial-gradient(circle at 85% 38%, rgba(224,242,254,.85), transparent 55%),
+                radial-gradient(circle at 30% 92%, rgba(207,250,254,.5), transparent 60%); }
+  .status { height:38px; display:flex; justify-content:space-between; align-items:center; padding:0 26px; font-size:12px; font-weight:600; position:relative; z-index:3; }
+  .screen { position:absolute; top:38px; left:0; right:0; bottom:0; overflow-y:auto; padding:6px 16px 130px; scrollbar-width:none; }
+  .screen::-webkit-scrollbar { display:none; }
+  .row { display:flex; align-items:center; }
+  .between { justify-content:space-between; }
+  .pill { padding:7px 12px; border-radius:20px; background:rgba(var(--hair),.08); border:1px solid rgba(var(--hair),.14); font-size:13px; font-weight:700; display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .iconbtn { width:36px; height:36px; border-radius:50%; background:rgba(var(--hair),.10); border:1px solid rgba(var(--hair),.18); display:grid; place-items:center; cursor:pointer; font-size:14px; }
+  .card { border-radius:22px; background:rgba(5,38,71,.75); border:1px solid rgba(255,255,255,.16); padding:16px; margin-top:12px; transition:background .26s,border-color .26s; }
+  .light .card { background:#fff; border-color:#CBD5E1; }
+  .muted { color:var(--dim); font-size:12px; }
+  .big { font-size:30px; font-weight:800; letter-spacing:-.5px; margin:4px 0 10px; }
+  .txrow { position:relative; display:flex; align-items:center; padding:8px 0; }
+  .txrow canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .catic { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:18px; flex:none; }
+  .del { margin-left:8px; width:32px; height:32px; border-radius:50%; background:rgba(255,155,155,.14); display:grid; place-items:center; cursor:pointer; flex:none; }
+  .light .del { background:#FEE2E2; }
+  .hint { font-size:11px; color:var(--sky); margin-top:6px; }
+  /* Slide night & day */
+  .dn { position:relative; width:64px; height:32px; border-radius:16px; cursor:pointer; touch-action:none; overflow:hidden; border:1px solid rgba(129,140,248,.55); }
+  .dn canvas { position:absolute; inset:0; width:100%; height:100%; }
+  /* bottom bar */
+  .bar { position:absolute; left:0; right:0; bottom:0; padding:0 12px 22px; display:flex; align-items:flex-end; gap:10px; z-index:5; }
+  .barwrap { position:relative; flex:1; height:82px; }
+  .barwrap svg { position:absolute; inset:0; overflow:visible; filter:drop-shadow(0 8px 18px rgba(0,0,0,.35)); }
+  .light .barwrap svg { filter:drop-shadow(0 8px 18px rgba(148,163,184,.55)); }
+  .tabs { position:absolute; inset:0; display:flex; padding:0 14px; }
+  .tab { flex:1; position:relative; cursor:pointer; display:flex; justify-content:center; }
+  .tab .ic { position:absolute; top:34px; width:22px; height:22px; transition:color .2s; }
+  .tab .lb { position:absolute; bottom:8px; font-size:10px; font-weight:500; color:#8A9BB4; transition:color .2s; white-space:nowrap; }
+  .light .tab .lb { color:#94A3B8; }
+  .tab.on .lb { color:var(--ink); font-weight:700; }
+  .fab { width:56px; height:56px; margin-bottom:4px; border-radius:50%; display:grid; place-items:center; cursor:pointer; color:#fff; font-size:30px; font-weight:300;
+         background:linear-gradient(135deg,#2E9BEA,#1A86D6); box-shadow:0 8px 20px rgba(46,155,234,.5); transition:transform .15s; }
+  .light .fab { background:linear-gradient(135deg,#2563EB,#1D4ED8); }
+  .fab:active, .tab:active { transform:scale(.92); }
+  /* goosey */
+  #goo { position:absolute; top:38px; left:0; right:0; z-index:20; pointer-events:none; }
+  #goo svg { position:absolute; left:0; top:0; overflow:visible; }
+  #gcard { position:absolute; left:14px; right:14px; border-radius:24px; padding:12px 14px; display:flex; align-items:center; gap:12px; pointer-events:auto; cursor:pointer;
+           background:var(--surface); box-shadow:0 16px 32px rgba(0,0,0,.35); transform-origin:50% 0; opacity:0; }
+  .light #gcard { box-shadow:0 16px 32px rgba(148,163,184,.45); }
+  #gcard .gi { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:17px; flex:none; }
+  #gcard .gt { font-size:11px; font-weight:700; letter-spacing:.3px; }
+  #gcard .gm { font-size:13px; font-weight:600; margin-top:2px; }
+  #gcard .ga { margin-left:auto; padding:8px 12px; border-radius:14px; font-size:12px; font-weight:800; flex:none; }
+  /* sign up */
+  #signup { position:absolute; top:38px; left:0; right:0; bottom:0; z-index:8; background:var(--bg); transform:translateX(100%); transition:transform .38s cubic-bezier(0,0,.2,1), background .28s; overflow:hidden; }
+  #signup.open { transform:none; }
+  .su-inner { position:absolute; inset:0; overflow-y:auto; padding:8px 20px 30px; scrollbar-width:none; }
+  .back { width:40px; height:40px; border-radius:50%; background:rgba(var(--hair),.08); display:grid; place-items:center; cursor:pointer; font-size:18px; }
+  .steps { position:relative; height:270px; overflow-x:clip; }
+  .step { position:absolute; left:0; right:0; top:0; transition:transform .38s cubic-bezier(0,0,.2,1), opacity .22s; }
+  .step.out-left { transform:translateX(-33%) scale(.92); opacity:0; pointer-events:none; transition:transform .32s cubic-bezier(.4,0,.2,1), opacity .2s; }
+  .step.in-right { transform:translateX(100%); opacity:0; pointer-events:none; }
+  h1 { font-size:28px; font-weight:800; margin:0 0 6px; }
+  .fl { position:relative; height:60px; border-radius:16px; background:var(--field); border:1px solid rgba(var(--hair),.14); margin-top:14px; display:flex; align-items:center; padding:0 16px; transition:border-color .2s; cursor:text; }
+  .fl.focus { border:1.5px solid var(--sky); }
+  .fl.err { border-color:var(--coral); }
+  .fl .em { font-size:16px; margin-right:12px; }
+  .fl label { position:absolute; left:56px; top:50%; font-size:14px; color:var(--dim); transform-origin:0 50%;
+              transform:translateY(-50%); transition:transform .35s cubic-bezier(.34,1.3,.64,1), color .2s, font-weight .2s; pointer-events:none; }
+  .fl.float label { transform:translateY(calc(-50% - 11px)) scale(.78); font-weight:600; }
+  .fl.focus label { color:var(--sky); }
+  .fl.err label { color:var(--coral); }
+  .fl input { position:absolute; left:56px; right:44px; bottom:10px; border:0; outline:0; background:transparent; color:var(--ink); font:600 15px system-ui; opacity:0; caret-color:var(--sky); }
+  .fl.float input { opacity:1; }
+  .fl .ok { position:absolute; right:16px; color:var(--mint); font-weight:900; transform:scale(0); transition:transform .3s cubic-bezier(.34,1.56,.64,1); }
+  .fl.valid .ok { transform:scale(1); }
+  .errt { color:var(--coral); font-size:11px; margin:4px 0 0 6px; height:0; overflow:hidden; transition:height .2s; }
+  .errt.show { height:14px; }
+  /* load & success button */
+  .lsb { position:relative; height:54px; margin:18px auto 0; border-radius:18px; overflow:hidden; background:rgba(var(--hair),.08); cursor:pointer;
+         display:grid; place-items:center; width:100%; transition:width .45s cubic-bezier(.3,1.25,.5,1), border-radius .3s; }
+  .light .lsb { background:#E2E8F0; }
+  .lsb.compact { width:54px; border-radius:27px; }
+  .lsb canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .lsb .succ { position:absolute; inset:0; background:var(--mint); opacity:0; transition:opacity .22s; }
+  .lsb.success .succ { opacity:1; }
+  .lsb span { position:relative; font-weight:700; font-size:15px; white-space:nowrap; }
+  .spin { position:relative; width:22px; height:22px; border-radius:50%; border:2.5px solid #fff; border-right-color:transparent; animation:spin .85s linear infinite; display:none; }
+  .lsb.loading .spin { display:block; } .lsb.loading span, .lsb.success span { display:none; }
+  .lsb svg { position:relative; display:none; }
+  .lsb.success svg { display:block; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .draw { stroke-dasharray:60; stroke-dashoffset:60; }
+  .lsb.success .draw { animation:draw .38s .05s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  /* OTP */
+  .otp { position:relative; display:flex; gap:8px; margin-top:16px; }
+  .otp input { position:absolute; inset:0; opacity:0; width:100%; font-size:1px; }
+  .box { flex:1; aspect-ratio:.86; border-radius:14px; background:var(--field); border:1px solid rgba(var(--hair),.16); display:grid; place-items:center;
+         font-size:22px; font-weight:900; transition:border-color .2s, background .2s; }
+  .box.filled { border:1.8px solid var(--mint); background:rgba(91,230,168,.14); animation:bounce .55s cubic-bezier(.3,1.9,.45,1); }
+  .box.active { border:1.8px solid var(--sky); }
+  .box.active::after { content:""; width:2px; height:22px; background:var(--sky); animation:blink .52s infinite alternate; }
+  .otp.error .box { border-color:var(--coral); background:rgba(255,155,155,.12); }
+  .otp.shake { animation:shake .3s; }
+  @keyframes bounce { 0% { transform:scale(.78) translateY(-8px); } 100% { transform:scale(1) translateY(0); } }
+  @keyframes blink { to { opacity:0; } }
+  @keyframes shake { 0%{transform:translateX(0)} 17%{transform:translateX(14px)} 34%{transform:translateX(-12px)} 51%{transform:translateX(9px)} 68%{transform:translateX(-6px)} 85%{transform:translateX(3px)} 100%{transform:translateX(0)} }
+  .finish { margin-top:12px; width:100%; height:54px; border:0; border-radius:18px; background:var(--mint); color:#041B36; font:700 15px system-ui; cursor:pointer; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:430px; }
+  .controls button { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:10px; padding:8px 12px; font-size:12px; cursor:pointer; }
+</style>
+</head>
+<body>
+<div class="note"><b>Preview simulasi (HTML)</b> dari efek di branch <code>claude/eager-noether-kcvrag</code>, memakai rumus animasi, ukuran, dan warna yang sama dengan kode Kotlin. Ini <u>bukan</u> tangkapan layar aplikasi Android asli. Coba: ketuk/geser toggle ☀️/🌙, ketuk tab bawah, ketuk 💧 untuk hapus, ketuk 👤 untuk Sign Up.</div>
+
+<div class="phone" id="phone">
+  <div class="blobs"></div>
+  <div class="status"><span>9:41</span><span>● ● ▮</span></div>
+
+  <div class="screen" id="home">
+    <div class="row between" style="padding:4px 0">
+      <div class="pill"><span style="width:8px;height:8px;border-radius:50%;background:var(--mint)"></span>Dompet DRACK <span class="muted">▾</span></div>
+      <div class="row" style="gap:8px">
+        <div class="dn" id="dn"><canvas id="dnc" width="128" height="64"></canvas></div>
+        <div class="iconbtn" id="remindBtn" title="Pengingat">⏰</div>
+        <div class="iconbtn" id="profileBtn" title="Daftar">👤</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="muted">Total Saldo</div>
+      <div class="big">Rp 12.480.000</div>
+      <div class="row" style="gap:18px">
+        <div><div class="muted">Pemasukan</div><div style="color:var(--mint);font-weight:700">+ Rp 8.500.000</div></div>
+        <div><div class="muted">Pengeluaran</div><div style="color:var(--coral);font-weight:700">- Rp 2.140.000</div></div>
+      </div>
+    </div>
+    <div style="font-weight:600;font-size:15px;margin:16px 4px 0">Transaksi Terbaru</div>
+    <div class="card" id="txlist" style="padding:6px 16px"></div>
+    <div class="hint">Ketuk 💧 untuk melihat Liquid Delete, lalu "Urungkan" di notifikasi untuk mengembalikan.</div>
+  </div>
+
+  <div class="bar">
+    <div class="barwrap" id="barwrap">
+      <svg id="barsvg"><path id="barpath"/><ellipse id="bubble"/><circle id="glow"/></svg>
+      <div class="tabs" id="tabs"></div>
+    </div>
+    <div class="fab" id="fab">+</div>
+  </div>
+
+  <div id="signup">
+    <div class="su-inner">
+      <div class="row between" style="padding:6px 0">
+        <div class="back" id="suBack">←</div>
+        <div class="dn" id="dn2"><canvas id="dnc2" width="128" height="64"></canvas></div>
+      </div>
+      <svg id="zig" width="350" height="56" style="margin-top:14px;overflow:visible"></svg>
+      <div class="steps" id="steps">
+        <div class="step" id="s1">
+          <h1>Buat Akun</h1>
+          <div class="muted" style="font-size:13px">Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan.</div>
+          <div class="fl" data-k="name"><span class="em">👤</span><label>Nama Lengkap</label><input autocomplete="off"><span class="ok">✓</span></div><div class="errt" data-e="name">Minimal 2 karakter</div>
+          <div class="fl" data-k="email"><span class="em">✉️</span><label>Alamat Email</label><input type="email" autocomplete="off"><span class="ok">✓</span></div><div class="errt" data-e="email">Format email tidak valid</div>
+          <div class="fl" data-k="pass"><span class="em">🔒</span><label>Kata Sandi</label><input type="password"><span class="ok">✓</span></div><div class="errt" data-e="pass">Minimal 6 karakter</div>
+          <div class="lsb" id="b1"><canvas></canvas><div class="succ"></div><div class="spin"></div><span>Daftar &amp; Kirim OTP</span>
+            <svg width="22" height="22" viewBox="0 0 22 22"><path class="draw" d="M2.2 12.1 L8.8 18 L20.2 4.4" fill="none" stroke="#041B36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="step in-right" id="s2">
+          <h1>Verifikasi Email</h1>
+          <div class="muted" style="font-size:13px" id="sentTo">Masukkan 6 digit kode yang kami kirim. Kode berlaku 10 menit.</div>
+          <div class="otp" id="otp"><input id="otpIn" inputmode="numeric" maxlength="6"></div>
+          <div style="color:var(--coral);font-size:12px;font-weight:600;margin-top:8px;min-height:15px" id="otpErr"></div>
+          <div class="muted">Tidak menerima kode? <b style="color:var(--sky);cursor:pointer" id="resend">Kirim Ulang</b></div>
+          <div class="lsb" id="b2"><canvas></canvas><div class="succ"></div><div class="spin"></div><span>Verifikasi</span>
+            <svg width="22" height="22" viewBox="0 0 22 22"><path class="draw" d="M2.2 12.1 L8.8 18 L20.2 4.4" fill="none" stroke="#041B36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        </div>
+        <div class="step in-right" id="s3" style="text-align:center">
+          <canvas id="checkc" width="300" height="300" style="width:150px;height:150px"></canvas>
+          <h1 id="doneTitle" style="opacity:0;transition:opacity .32s, transform .32s;transform:translateY(16px)">Email Terverifikasi</h1>
+          <div class="muted" id="doneSub" style="font-size:13px;opacity:0;transition:opacity .32s">Akun DRACK Wallet Anda sudah aktif.</div>
+          <button class="finish" id="finish">Mulai Kelola Keuangan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="goo"><svg id="goosvg" width="390" height="140"><path id="neck"/></svg>
+    <div id="gcard"><div class="gi" id="gi"></div><div style="min-width:0"><div class="gt" id="gt"></div><div class="gm" id="gm"></div></div><div class="ga" id="ga"></div></div>
+  </div>
+</div>
+
+<div class="controls">
+  <button id="cGoo">Tampilkan Goosey Drop</button>
+  <button id="cRem">Simulasi Pengingat ⏰</button>
+  <button id="cTheme">Ganti Light/Dark</button>
+</div>
+
+<script>
+// ---------- util ----------
+const $ = s => document.querySelector(s);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const seg = (p,s,e) => clamp((p-s)/(e-s),0,1);
+const easeOut = t => 1-Math.pow(1-t,3);
+const easeInOut = t => t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2;
+const lerp = (a,b,t) => a+(b-a)*t;
+const hex = h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
+const lerpC = (a,b,t) => { const x=hex(a), y=hex(b); return `rgb(${x.map((v,i)=>Math.round(lerp(v,y[i],t))).join(',')})`; };
+const css = v => getComputedStyle($('#phone')).getPropertyValue(v).trim();
+// damped spring like Compose spring(dampingRatio, stiffness)
+function Spring(v, damping=0.72, stiffness=200) { return { v, vel:0, target:v, d:damping, k:stiffness,
+  step(dt){ const w=Math.sqrt(this.k); const a=-this.k*(this.v-this.target)-2*this.d*w*this.vel; this.vel+=a*dt; this.v+=this.vel*dt; },
+  done(){ return Math.abs(this.v-this.target)<1e-3 && Math.abs(this.vel)<1e-3; } }; }
+const animators = new Set();
+let last = performance.now();
+function loop(now){ const dt=Math.min(0.033,(now-last)/1000); last=now; animators.forEach(f=>f(dt,now)); requestAnimationFrame(loop); }
+requestAnimationFrame(loop);
+
+// ---------- theme ----------
+let isDark = true;
+function setTheme(dark, silent){ if (dark===isDark && !silent) return; isDark = dark; $('#phone').classList.toggle('light', !dark);
+  dnToggles.forEach(t=>t.sync()); if(!silent) goosey({title:'Tampilan Berubah', msg: dark?'Mode Malam Aktif 🌙':'Mode Siang Aktif ☀️', icon: dark?'🌙':'☀️', accent: dark?'#7CC4FF':'#F59E0B'}); }
+
+// ---------- Slide Night & Day ----------
+const dnToggles = [];
+function makeToggle(el, cv){
+  const ctx = cv.getContext('2d'); const pos = Spring(isDark?1:0, 1.0, 300); let dragging=false, startX=0, startP=0, moved=false;
+  function draw(){ const p=pos.v, W=128, H=64; ctx.clearRect(0,0,W,H);
+    const g=ctx.createLinearGradient(0,0,W,0); g.addColorStop(0, lerpC('#38BDF8','#0B1226',p)); g.addColorStop(1, lerpC('#7DD3FC','#1E1B4B',p)); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const sa=clamp((p-.35)/.65,0,1); if(sa>0){ [[.18,.30],[.30,.68],[.42,.25],[.12,.62],[.50,.55]].forEach(([x,y],i)=>{ ctx.fillStyle=`rgba(255,255,255,${sa*(.6+.1*i)})`; ctx.beginPath(); ctx.arc(W*x-(1-p)*20,H*y,(0.9+(i%2)*.6)*2,0,7); ctx.fill(); }); }
+    const ca=clamp(1-p*1.6,0,1); if(ca>0){ ctx.fillStyle=`rgba(255,255,255,${.92*ca})`; const bx=W*.66+p*36, by=H*.62; [[0,0,10],[14,-6,13],[28,0,9]].forEach(([dx,dy,r])=>{ctx.beginPath();ctx.arc(bx+dx,by+dy,r,0,7);ctx.fill();}); ctx.fillRect(bx,by-2,28,11); }
+    const travel=W-52-12, kx=6+26+travel*p, ky=32, moving = dragging || Math.abs(pos.v-pos.target)>.04, s = moving?1.12:1, r=26;
+    ctx.save(); ctx.translate(kx,ky); ctx.scale(s,2-s);
+    if(p<.6){ const gl=ctx.createRadialGradient(0,0,0,0,0,r*1.6); gl.addColorStop(0,`rgba(255,243,176,${(1-p/.6)*.6})`); gl.addColorStop(1,'rgba(255,243,176,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(0,0,r*1.6,0,7); ctx.fill(); }
+    const kg=ctx.createRadialGradient(-r*.3,-r*.3,0,-r*.3,-r*.3,r*1.4); kg.addColorStop(0,lerpC('#FDE047','#E2E8F0',p)); kg.addColorStop(1,lerpC('#F59E0B','#94A3B8',p)); ctx.fillStyle=kg; ctx.beginPath(); ctx.arc(0,0,r,0,7); ctx.fill();
+    if(p>.4){ const a=(p-.4)/.6; ctx.fillStyle=`rgba(100,116,139,${.55*a})`; [[.25,-.2,.22],[-.3,.28,.14],[.15,.42,.10]].forEach(([x,y,rr])=>{ctx.beginPath();ctx.arc(r*x,r*y,r*rr,0,7);ctx.fill();}); }
+    ctx.restore(); }
+  function commit(dark){ pos.target = dark?1:0; setTheme(dark); }
+  el.addEventListener('pointerdown', e=>{ dragging=true; moved=false; startX=e.clientX; startP=pos.v; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointermove', e=>{ if(!dragging) return; const dx=e.clientX-startX; if(Math.abs(dx)>3) moved=true; pos.v=clamp(startP+dx/26,0,1); pos.vel=0; });
+  el.addEventListener('pointerup', ()=>{ dragging=false; if(moved) commit(pos.v>=.5); else commit(!isDark); });
+  animators.add(dt=>{ if(!dragging) pos.step(dt); draw(); });
+  const t = { sync(){ if(!dragging) pos.target=isDark?1:0; } }; dnToggles.push(t); return t;
+}
+makeToggle($('#dn'), $('#dnc')); makeToggle($('#dn2'), $('#dnc2'));
+$('#cTheme').onclick = () => setTheme(!isDark);
+
+// ---------- Goosey Drop ----------
+const queue = []; let current = null;
+function goosey(n){ if(current){ if(queue.length>=4) queue.shift(); queue.push(n); } else start(n); }
+function start(n){
+  current = n; const card=$('#gcard'), neckP=$('#neck');
+  $('#gi').textContent=n.icon; $('#gi').style.background=n.accent+'33'; $('#gt').textContent=n.title; $('#gt').style.color=n.accent; $('#gm').textContent=n.msg;
+  card.style.border=`1px solid ${n.accent}73`; const ga=$('#ga');
+  if(n.action){ ga.style.display='block'; ga.textContent=n.action; ga.style.background=n.accent+'38'; ga.style.color=isDark?n.accent:'#0F172A'; } else ga.style.display='none';
+  const H = card.offsetHeight || 64, gap=14, hidden=-(H+gap);
+  const drop=Spring(0,.58,260), sx=Spring(.74,.42,200), sy=Spring(1.18,.42,200); drop.target=1;
+  let neck=1, t=0, phase='in', outT=0, dragY=0; const dur = n.action?6000:3800;
+  const absorb = () => { if(phase!=='in') return; phase='out'; outT=0; };
+  card.onclick = e => { if(e.target===ga && n.onAction) n.onAction(); absorb(); };
+  let sy0=null; card.onpointerdown=e=>{sy0=e.clientY;}; card.onpointermove=e=>{ if(sy0!==null) dragY=Math.min(0,e.clientY-sy0); }; card.onpointerup=()=>{ if(dragY<-48) absorb(); sy0=null; dragY=0; };
+  const anim = dt => { t+=dt*1000;
+    if(phase==='in'){ drop.step(dt);
+      if(t>230){ if(t<340){ sx.v=lerp(sx.v,1.07,.35); sy.v=lerp(sy.v,.9,.35);} else { sx.target=1; sy.target=1; sx.step(dt); sy.step(dt);} neck=Math.max(0,1-easeInOut(clamp((t-230)/420,0,1))); }
+      if(t>dur) absorb(); }
+    else { outT+=dt*1000; const k=clamp(outT/260,0,1); neck=Math.min(1,outT/140); drop.v=1-easeInOut(k); sx.v=lerp(sx.v,.7,.18); sy.v=lerp(sy.v,1.12,.18);
+      if(k>=1){ animators.delete(anim); card.style.opacity=0; neckP.setAttribute('d',''); current=null; if(queue.length) start(queue.shift()); return; } }
+    const y = hidden+(gap-hidden)*drop.v+dragY;
+    card.style.top=y+'px'; card.style.opacity=clamp(drop.v*1.6,0,1); card.style.transform=`scale(${sx.v},${sy.v})`;
+    // anchor + metaball neck
+    const cx=195, aw=96*(.55+.45*neck)*1, ah=12*neck, top=Math.max(0,y); let d='';
+    if(neck>.01 && drop.v>.01){ d+=`M${cx-aw/2} ${-ah} h${aw} a${ah} ${ah} 0 0 1 0 ${ah*2} h${-aw} a${ah} ${ah} 0 0 1 0 ${-ah*2}Z`;
+      if(top>1){ const th=aw*.36, bh=64*(.5+.5*neck), w=Math.max(2,22*neck*neck), my=top*.5;
+        d+=`M${cx-th} 0 C${cx-th} ${my*.6} ${cx-w} ${my*.8} ${cx-w} ${my} C${cx-w} ${my*1.25} ${cx-bh} ${top*.85} ${cx-bh} ${top+2} L${cx+bh} ${top+2} C${cx+bh} ${top*.85} ${cx+w} ${my*1.25} ${cx+w} ${my} C${cx+w} ${my*.8} ${cx+th} ${my*.6} ${cx+th} 0Z`; } }
+    neckP.setAttribute('d',d); neckP.setAttribute('fill', css('--surface'));
+  };
+  animators.add(anim);
+}
+$('#cGoo').onclick = () => goosey({title:'DRACK Wallet', msg:'Rekening "BCA" ditambahkan', icon:'✅', accent:'#5BE6A8'});
+const reminder = () => goosey({title:'Pengingat Pembayaran', msg:'Listrik & Internet Rutin · Rp 475.000', icon:'⏰', accent:'#FFD166'});
+$('#cRem').onclick = reminder; $('#remindBtn').onclick = reminder;
+
+// ---------- Liquid Delete ----------
+const txs = [ {id:1,ic:'🍜',c:'#FB923C',n:'Makan siang',k:'Makanan',a:'- Rp 45.000',out:1}, {id:2,ic:'🚕',c:'#60A5FA',n:'Grab ke kantor',k:'Transportasi',a:'- Rp 32.000',out:1},
+  {id:3,ic:'💼',c:'#5BE6A8',n:'Gaji November',k:'Gaji',a:'+ Rp 8.500.000',out:0}, {id:4,ic:'☕',c:'#A78BFA',n:'Kopi susu',k:'Makanan',a:'- Rp 28.000',out:1} ];
+let shown = txs.slice();
+function renderTx(){ const box=$('#txlist'); box.innerHTML='';
+  shown.forEach(t=>{ const r=document.createElement('div'); r.className='txrow';
+    r.innerHTML=`<div class="catic" style="background:${t.c}38">${t.ic}</div><div style="flex:1;margin-left:12px;min-width:0"><div>${t.n}</div><div class="muted">${t.k} · 6 Nov 2026</div></div>
+      <div style="font-weight:600;color:${t.out?'var(--coral)':'var(--mint)'}">${t.a}</div><div class="del">💧</div><canvas></canvas>`;
+    r.querySelector('.del').onclick = () => liquidDelete(r, t); box.appendChild(r); }); }
+function liquidDelete(row, tx){
+  if(row.dataset.del) return; row.dataset.del=1; const cv=row.querySelector('canvas'); const W=row.offsetWidth, H=row.offsetHeight; cv.width=W*2; cv.height=H*2; const ctx=cv.getContext('2d'); ctx.scale(2,2);
+  const content=[...row.children].filter(c=>c!==cv); const wrap=document.createElement('div'); wrap.style.cssText='display:flex;align-items:center;width:100%;transform-origin:50% 50%'; content.forEach(c=>wrap.appendChild(c)); row.insertBefore(wrap,cv);
+  let rnd=20240611; const rand=()=>((rnd=(rnd*16807)%2147483647)/2147483647);
+  const parts=[...Array(18)].map((_,i)=>({a:-Math.PI/2+(rand()-.5)*Math.PI*1.5, s:rand()*.9+.5, r:rand()*3.5+2.5, acc:i%4===0}));
+  let t=0; const coral='255,155,155', blue='46,155,234';
+  const anim = dt => { t+=dt*1000; const p=clamp(t/640,0,1);
+    const jelly=seg(p,0,.22), flood=easeOut(seg(p,.08,.42)), gather=easeInOut(seg(p,.42,.72)), splash=easeOut(seg(p,.70,1)), wob=Math.sin(jelly*Math.PI*2);
+    wrap.style.transform=`scale(${1+.035*wob-.08*gather},${1-.08*wob-.25*gather})`; wrap.style.opacity=1-seg(p,.30,.55);
+    ctx.clearRect(0,0,W,H); const cx=W/2, cy=H/2, dr=Math.min(W,H)*.22;
+    if(gather<=0){ const lv=H*(1-flood), amp=5*(1-flood*.6); ctx.beginPath(); ctx.moveTo(0,H); ctx.lineTo(0,lv); for(let x=0;x<=W;x+=8) ctx.lineTo(x, clamp(lv+Math.sin(x/W*3*Math.PI+p*18)*amp,0,H)); ctx.lineTo(W,H); ctx.closePath(); ctx.fillStyle=`rgba(${coral},${.30+.55*flood})`; ctx.fill(); }
+    else if(splash<=0 || gather<1){ const bw=lerp(W,dr*2,gather), bh=lerp(H,dr*2,gather), cr=lerp(14,bh/2,gather); ctx.fillStyle=`rgba(${coral},.85)`; ctx.beginPath(); ctx.roundRect(cx-bw/2,cy-bh/2,bw,bh,cr); ctx.fill();
+      ctx.fillStyle=`rgba(255,255,255,${.35*gather})`; ctx.beginPath(); ctx.arc(cx-dr*.35,cy-dr*.35,dr*.28,0,7); ctx.fill(); }
+    if(splash>0){ ctx.fillStyle=`rgba(${coral},${.85*(1-splash)})`; ctx.beginPath(); ctx.arc(cx,cy,dr*(1-splash),0,7); ctx.fill();
+      parts.forEach(pt=>{ const d=H*1.1*pt.s*splash, g=H*.9*splash*splash; ctx.fillStyle=`rgba(${pt.acc?blue:coral},${1-splash})`; ctx.beginPath(); ctx.arc(cx+Math.cos(pt.a)*d*1.8, cy+Math.sin(pt.a)*d+g, pt.r*(1-splash*.5),0,7); ctx.fill(); }); }
+    if(p>=1){ const c=clamp((t-640)/200,0,1); row.style.overflow='hidden'; row.style.height=(H*(1-easeInOut(c)))+'px'; row.style.padding=(8*(1-c))+'px 0';
+      if(c>=1){ animators.delete(anim); shown=shown.filter(x=>x.id!==tx.id); renderTx();
+        goosey({title:'Transaksi Dihapus', msg:'Transaksi dihapus', icon:'💧', accent:'#FF9B9B', action:'Urungkan', onAction:()=>{ shown=txs.filter(x=>shown.includes(x)||x.id===tx.id); renderTx(); }}); } } };
+  animators.add(anim);
+}
+renderTx();
+
+// ---------- Liquid Bulge bar ----------
+const tabsDef = [
+  ['Beranda','<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'], ['Mutasi','<path d="M6 2h12v20l-3-2-3 2-3-2-3 2zM9 7h6M9 11h6M9 15h4"/>'],
+  ['Analisis','<path d="M12 3v9h9a9 9 0 1 1-9-9zM15 3a6 6 0 0 1 6 6h-6z"/>'], ['Kantong','<path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l13-4v4M16 13h2"/>'],
+  ['Pasangan','<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'] ];
+let sel = 0; const bpos = Spring(0,.72,200); const lifts = tabsDef.map((_,i)=>Spring(i===0?1:0,.6,200));
+const tabsEl = $('#tabs');
+tabsDef.forEach(([l,svg],i)=>{ const d=document.createElement('div'); d.className='tab'+(i===0?' on':'');
+  d.innerHTML=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">${svg}</svg><div class="lb">${l}</div>`;
+  d.onclick=()=>{ sel=i; bpos.target=i; lifts.forEach((s,j)=>s.target=j===i?1:0); [...tabsEl.children].forEach((c,j)=>c.classList.toggle('on',j===i)); }; tabsEl.appendChild(d); });
+$('#fab').onclick = () => goosey({title:'DRACK Wallet', msg:'Membuka Catat Transaksi…', icon:'✨', accent:css('--sky')});
+animators.add(dt=>{ bpos.step(dt); lifts.forEach(s=>s.step(dt));
+  const W=$('#barwrap').offsetWidth, Hh=82, top=18, rt=14, rb=26, pad=14, tw=(W-pad*2)/5, cx0=pad+(bpos.v+.5)*tw, travel=Math.min(1,Math.abs(bpos.v-sel));
+  const cx=clamp(cx0,rt*2,W-rt*2), hw=Math.max(rt,Math.min(34*(1+.45*travel), cx-rt, W-cx-rt)), bh=top*(1-.35*travel);
+  const d=`M${rt} ${top} L${cx-hw} ${top} C${cx-hw*.5} ${top} ${cx-hw*.55} ${top-bh} ${cx} ${top-bh} C${cx+hw*.55} ${top-bh} ${cx+hw*.5} ${top} ${cx+hw} ${top} L${W-rt} ${top} Q${W} ${top} ${W} ${top+rt} L${W} ${Hh-rb} Q${W} ${Hh} ${W-rb} ${Hh} L${rb} ${Hh} Q0 ${Hh} 0 ${Hh-rb} L0 ${top+rt} Q0 ${top} ${rt} ${top}Z`;
+  const bp=$('#barpath'); bp.setAttribute('d',d); bp.setAttribute('fill', isDark?'#0E1A2E':'#fff'); bp.setAttribute('stroke', isDark?'rgba(255,255,255,.10)':'rgba(15,23,42,.08)');
+  const liquid=isDark?'#2E9BEA':'#2563EB', r=22*(1-.18*travel), st=1+.3*travel, cy=top+11;
+  const b=$('#bubble'); b.setAttribute('cx',cx0); b.setAttribute('cy',cy); b.setAttribute('rx',r*st); b.setAttribute('ry',r/st); b.setAttribute('fill',liquid);
+  const g=$('#glow'); g.setAttribute('cx',cx0); g.setAttribute('cy',cy); g.setAttribute('r',r*1.9); g.setAttribute('fill',liquid); g.setAttribute('opacity',isDark?.18:.1);
+  [...tabsEl.children].forEach((c,i)=>{ const ic=c.querySelector('.ic'), L=lifts[i].v; ic.style.transform=`translateY(${-16*L}px) scale(${1+.1*L})`; ic.style.color = i===sel?'#fff':(isDark?'#8A9BB4':'#94A3B8'); ic.style.stroke = i===sel?'#fff':'currentColor'; ic.style.fill = i===sel?'rgba(255,255,255,.25)':'none'; });
+});
+
+// ---------- Sign up ----------
+const su=$('#signup'); let step=1, code='', submitTried=false, otpVal='';
+$('#profileBtn').onclick = () => { su.classList.add('open'); };
+$('#suBack').onclick = () => { if(step===2) go(1); else su.classList.remove('open'); };
+// Zigzag
+const zig=$('#zig'); const zsx=350/6, zex=350*5/6, zmy=18, segs=14; let zp=`M${zsx} ${zmy}`; for(let i=1;i<=segs;i++) zp+=` L${zsx+i*(zex-zsx)/segs} ${i===segs?zmy:(i%2?zmy-7:zmy+7)}`;
+zig.innerHTML=`<defs><linearGradient id="zg"><stop offset="0" stop-color="#2E9BEA"/><stop offset="1" stop-color="#5BE6A8"/></linearGradient></defs>
+  <path d="${zp}" fill="none" stroke="rgba(var(--hair),.14)" stroke-width="2" stroke-linejoin="round" style="stroke:rgba(128,140,160,.35)"/>
+  <path id="zact" d="${zp}" fill="none" stroke="url(#zg)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle id="zdot" r="2.5" fill="#5BE6A8"/><circle id="zhalo" r="7" fill="#5BE6A8"/>
+  ${[0,1,2].map(i=>`<g transform="translate(${350/6+i*350/3},${zmy})"><circle class="zn" r="15"/><text class="zt" text-anchor="middle" dy="4.5" font-size="12" font-weight="700"></text></g>`).join('')}
+  ${['Data Diri','Verifikasi','Selesai'].map((s,i)=>`<text class="zl" x="${350/6+i*350/3}" y="52" text-anchor="middle" font-size="11">${s}</text>`).join('')}`;
+const zact=$('#zact'), zlen=zact.getTotalLength(); zact.style.strokeDasharray=zlen; const zdraw=Spring(0,1,90);
+animators.add((dt,now)=>{ zdraw.step(dt); zact.style.strokeDashoffset=zlen*(1-zdraw.v);
+  const pulse=(now%1400)/1400, end=Math.min(1,zdraw.v+.5), pt=zact.getPointAtLength(zlen*(zdraw.v+(end-zdraw.v)*pulse));
+  ['#zdot','#zhalo'].forEach((s,i)=>{ const c=$(s); c.setAttribute('cx',pt.x); c.setAttribute('cy',pt.y); c.setAttribute('opacity', zdraw.v>=.999?0:(i?.35:.9)*(1-pulse)); });
+  document.querySelectorAll('.zn').forEach((c,i)=>{ const n=i+1; c.setAttribute('fill', step>n?'#5BE6A8':step===n?'#2E9BEA':(isDark?'#14263F':'#E2E8F0')); c.parentNode.querySelector('text').textContent = step>n?'✓':n;
+    c.parentNode.querySelector('text').setAttribute('fill', step>n?'#041B36':step===n?'#fff':css('--dim')); c.setAttribute('transform', `scale(${step===n?1.15:1})`); });
+  document.querySelectorAll('.zl').forEach((t,i)=>{ t.setAttribute('fill', step===i+1?css('--ink'):css('--dim')); t.setAttribute('font-weight', step===i+1?700:500); });
+});
+function go(n){ const steps=['#s1','#s2','#s3'].map(s=>$(s)); const fwd=n>step;
+  steps.forEach((s,i)=>{ s.classList.remove('out-left','in-right'); if(i+1<n) s.classList.add('out-left'); if(i+1>n) s.classList.add('in-right'); if(!fwd && i+1===step) { s.classList.add('in-right'); } });
+  step=n; zdraw.target=(n-1)/2; if(n===2) setTimeout(()=>$('#otpIn').focus(),350); if(n===3) checkDraw(); }
+// Floating labels
+const vals={name:'',email:'',pass:''}; const valid={ name:v=>v.trim().length>=2, email:v=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.trim()), pass:v=>v.length>=6 };
+document.querySelectorAll('.fl').forEach(f=>{ const k=f.dataset.k, inp=f.querySelector('input');
+  f.onclick=()=>inp.focus(); inp.onfocus=()=>{f.classList.add('focus','float');}; inp.onblur=()=>{f.classList.remove('focus'); if(!inp.value) f.classList.remove('float');};
+  inp.oninput=()=>{ vals[k]=inp.value; f.classList.toggle('valid',valid[k](inp.value)); refreshErr(); };
+  inp.onkeydown=e=>{ if(e.key==='Enter') submit1(); }; });
+function refreshErr(){ Object.keys(vals).forEach(k=>{ const bad=submitTried&&!valid[k](vals[k]); document.querySelector(`.fl[data-k=${k}]`).classList.toggle('err',bad); document.querySelector(`[data-e=${k}]`).classList.toggle('show',bad); }); }
+// Flow fill buttons
+function flowFill(btn, getP){ const cv=btn.querySelector('canvas'), ctx=cv.getContext('2d'); const f=Spring(0,.75,60);
+  animators.add((dt,now)=>{ f.target=btn.classList.contains('loading')||btn.classList.contains('success')?1:getP(); f.step(dt); const W=btn.offsetWidth*2, H=108; if(cv.width!==W){cv.width=W;cv.height=H;}
+    ctx.clearRect(0,0,W,H); if(f.v<=.001) return; const front=W*clamp(f.v,0,1), amp=f.v>=.999?0:12, ph=(now/2200)*Math.PI*2;
+    const g=ctx.createLinearGradient(0,0,W,0); g.addColorStop(0,'#2E9BEA'); g.addColorStop(1,isDark?'#1A86D6':'#1D4ED8'); ctx.fillStyle=g; ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(front,0);
+    for(let y=0;y<=H;y+=4) ctx.lineTo(clamp(front+Math.sin(y/H*2*Math.PI+ph)*amp,0,W),y); ctx.lineTo(0,H); ctx.closePath(); ctx.fill();
+    btn.querySelector('span').style.color = f.v>.55?'#fff':(isDark?'rgba(255,255,255,.75)':'#334155'); }); }
+const prog1=()=>Object.keys(vals).filter(k=>valid[k](vals[k])).length/3; flowFill($('#b1'),prog1); flowFill($('#b2'),()=>otpVal.length/6);
+function loadSuccess(btn, ms, then){ btn.classList.add('compact','loading'); setTimeout(()=>{ btn.classList.remove('loading'); btn.classList.add('success'); setTimeout(()=>{ then(); setTimeout(()=>btn.classList.remove('compact','success'),400); },550); },ms); }
+function submit1(){ submitTried=true; refreshErr(); if(prog1()<1 || $('#b1').classList.contains('compact')) return;
+  loadSuccess($('#b1'),900,()=>{ code=String(Math.floor(100000+Math.random()*900000)); $('#sentTo').textContent=`Masukkan 6 digit kode yang kami kirim ke ${vals.email.trim().toLowerCase()}. Kode berlaku 10 menit.`;
+    goosey({title:'Preview · OTP tidak benar-benar dikirim', msg:`Kode OTP Anda: ${code}`, icon:'🧪', accent:'#FFD166', action:'Isi', onAction:()=>setOtp(code)}); go(2); }); }
+$('#b1').onclick=submit1;
+// Box bounce OTP
+const otpEl=$('#otp'); const boxes=[...Array(6)].map(()=>{ const b=document.createElement('div'); b.className='box'; otpEl.appendChild(b); return b; });
+const otpIn=$('#otpIn'); otpEl.onclick=()=>otpIn.focus();
+function paintOtp(){ boxes.forEach((b,i)=>{ const d=otpVal[i]||''; const was=b.textContent; b.textContent=d; b.classList.toggle('filled',!!d); if(d&&!was){ b.style.animation='none'; b.offsetWidth; b.style.animation=''; }
+  b.classList.toggle('active', document.activeElement===otpIn && i===Math.min(otpVal.length,5) && !d); }); }
+function setOtp(v){ otpVal=v.replace(/\D/g,'').slice(0,6); otpIn.value=otpVal; otpEl.classList.remove('error'); $('#otpErr').textContent=''; paintOtp(); if(otpVal.length===6) verify(); }
+otpIn.oninput=()=>setOtp(otpIn.value); otpIn.onfocus=paintOtp; otpIn.onblur=paintOtp;
+let attempts=5;
+function verify(){ if($('#b2').classList.contains('compact')) return; const btn=$('#b2'); btn.classList.add('compact','loading');
+  setTimeout(()=>{ if(otpVal===code){ btn.classList.remove('loading'); btn.classList.add('success'); setTimeout(()=>{ go(3); btn.classList.remove('compact','success'); },600); }
+    else { btn.classList.remove('compact','loading'); attempts--; $('#otpErr').textContent=`Kode salah. Sisa percobaan: ${attempts}`; otpEl.classList.add('error'); otpEl.classList.remove('shake'); otpEl.offsetWidth; otpEl.classList.add('shake'); } },700); }
+$('#b2').onclick=()=>{ if(otpVal.length===6) verify(); };
+$('#resend').onclick=()=>{ code=String(Math.floor(100000+Math.random()*900000)); attempts=5; setOtp(''); goosey({title:'Preview · OTP baru', msg:`Kode OTP Anda: ${code}`, icon:'🧪', accent:'#FFD166', action:'Isi', onAction:()=>setOtp(code)}); };
+// Check draw
+function checkDraw(){ const cv=$('#checkc'), ctx=cv.getContext('2d'); let t=0; $('#doneTitle').style.opacity=0; $('#doneSub').style.opacity=0; $('#doneTitle').style.transform='translateY(16px)';
+  const anim=dt=>{ t+=dt*1000; const ring=easeInOut(clamp(t/520,0,1)), ripple=clamp((t-520)/900,0,1), chk=easeInOut(clamp((t-520)/420,0,1)); const c=150, r=300*.34;
+    ctx.clearRect(0,0,300,300); if(ripple>0){ ctx.strokeStyle=`rgba(91,230,168,${.35*(1-ripple)})`; ctx.lineWidth=6; ctx.beginPath(); ctx.arc(c,c,r*(1+.45*easeOut(ripple)),0,7); ctx.stroke(); }
+    ctx.fillStyle=`rgba(91,230,168,${.14*ring})`; ctx.beginPath(); ctx.arc(c,c,r,0,7); ctx.fill(); ctx.strokeStyle='#5BE6A8'; ctx.lineWidth=8; ctx.lineCap='round'; ctx.lineJoin='round';
+    ctx.beginPath(); ctx.arc(c,c,r,-Math.PI/2,-Math.PI/2+Math.PI*2*ring); ctx.stroke();
+    if(chk>0){ const a=[c-r*.45,c+r*.02], b=[c-r*.1,c+r*.36], e=[c+r*.5,c-r*.32]; ctx.lineWidth=12; ctx.beginPath(); ctx.moveTo(...a);
+      if(chk<.4){ const k=chk/.4; ctx.lineTo(lerp(a[0],b[0],k),lerp(a[1],b[1],k)); } else { ctx.lineTo(...b); const k=(chk-.4)/.6; ctx.lineTo(lerp(b[0],e[0],k),lerp(b[1],e[1],k)); } ctx.stroke(); }
+    if(t>940){ $('#doneTitle').style.opacity=1; $('#doneTitle').style.transform='none'; $('#doneSub').style.opacity=1; }
+    if(t>1500) animators.delete(anim); };
+  animators.add(anim); }
+$('#finish').onclick=()=>{ su.classList.remove('open'); goosey({title:'Akun Berhasil Dibuat', msg:`Selamat datang di DRACK Wallet, ${vals.name.trim()||'Pengguna'}!`, icon:'🎉', accent:'#5BE6A8'});
+  setTimeout(()=>{ go(1); setOtp(''); },400); };
+</script>
+</body>
+</html>

@@ -199,7 +199,8 @@ fun LiquidBulgeBottomBar(
             // Gelembung cairan di dalam tonjolan
             Canvas(Modifier.matchParentSize()) {
                 val bubbleR = 22.dp.toPx() * (1f - 0.18f * travel)
-                val cy = topInset.toPx() + 6.dp.toPx()
+                // Pusat gelembung = pusat ikon aktif yang terangkat (top 34dp + 11dp − lift 16dp)
+                val cy = topInset.toPx() + 11.dp.toPx()
                 drawCircle(
                     brush = Brush.radialGradient(
                         listOf(liquid.copy(alpha = if (isDark) 0.35f else 0.22f), Color.Transparent),
@@ -257,7 +258,7 @@ fun LiquidBulgeBottomBar(
                                 .padding(top = topInset + 16.dp)
                                 .size(22.dp)
                                 .graphicsLayer {
-                                    translationY = -10.dp.toPx() * lift
+                                    translationY = -16.dp.toPx() * lift
                                     val s = 1f + 0.1f * lift
                                     scaleX = s
                                     scaleY = s
