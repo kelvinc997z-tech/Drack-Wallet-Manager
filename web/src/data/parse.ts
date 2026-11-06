@@ -1,0 +1,65 @@
+/** Dokumen Firestore → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
+import type { Account, Category, Pocket, SpendLimit, Subcategory, Tx } from '../types'
+
+type D = Record<string, unknown>
+const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
+const numOrNull = (d: D, k: string) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : null)
+const str = (d: D, k: string, def: string) => (typeof d[k] === 'string' ? (d[k] as string) : def)
+const strOrNull = (d: D, k: string) => (typeof d[k] === 'string' ? (d[k] as string) : null)
+const bool = (d: D, k: string, def = false) => (typeof d[k] === 'boolean' ? (d[k] as boolean) : def)
+const longId = (id: string) => (/^-?\d+$/.test(id) ? Number(id) : null)
+
+export const parseAccount = (id: string, d: D): Account | null => {
+  const key = longId(id)
+  return key == null ? null : { id: key, name: str(d, 'name', 'Rekening'), initialBalance: num(d, 'initialBalance'), isArchived: bool(d, 'isArchived'), type: str(d, 'type', 'BANK') }
+}
+
+export const parseCategory = (id: string, d: D): Category => ({
+  id, name: str(d, 'name', id), color: num(d, 'color', 0xff94a3b8), isIncome: bool(d, 'isIncome'),
+  isArchived: bool(d, 'isArchived'), sortOrder: num(d, 'sortOrder'), icon: str(d, 'icon', ''),
+})
+
+export const parseSubcategory = (id: string, d: D): Subcategory => ({
+  id, parentCategoryId: str(d, 'parentCategoryId', 'other'), name: str(d, 'name', id), isArchived: bool(d, 'isArchived'), sortOrder: num(d, 'sortOrder'),
+})
+
+export const parsePocket = (id: string, d: D): Pocket | null => {
+  const key = longId(id)
+  return key == null ? null : { id: key, name: str(d, 'name', 'Kantong'), goal: num(d, 'goal'), color: num(d, 'color', 0xff2e9bea) }
+}
+
+export const parseTx = (id: string, d: D): Tx | null => {
+  const key = longId(id)
+  if (key == null) return null
+  return {
+    id: key,
+    accountId: num(d, 'accountId'),
+    categoryId: str(d, 'categoryId', 'other'),
+    amount: num(d, 'amount'),
+    type: str(d, 'type', 'OUT').toUpperCase() === 'IN' ? 'IN' : 'OUT',
+    note: str(d, 'note', ''),
+    date: num(d, 'date', Date.now()),
+    pocketId: numOrNull(d, 'pocketId'),
+    isTransfer: bool(d, 'isTransfer'),
+    transferId: strOrNull(d, 'transferId'),
+    isRecurring: bool(d, 'isRecurring'),
+    recurringFrequency: strOrNull(d, 'recurringFrequency'),
+    nextRecurringDate: numOrNull(d, 'nextRecurringDate'),
+    isUnlimitedRecurring: bool(d, 'isUnlimitedRecurring', true),
+  }
+}
+
+export const parseLimit = (id: string, d: D): SpendLimit | null => {
+  const key = longId(id)
+  return key == null ? null : { id: key, categoryId: strOrNull(d, 'categoryId'), monthlyLimit: num(d, 'monthlyLimit'), periodMonth: str(d, 'periodMonth', '') }
+}
+
+/** Model → isi dokumen (semua field ditulis, seperti toMap() di CloudSync.kt). */
+export const txDoc = (t: Tx) => ({
+  id: t.id, accountId: t.accountId, categoryId: t.categoryId, amount: t.amount, type: t.type, note: t.note, date: t.date,
+  pocketId: t.pocketId, isTransfer: t.isTransfer, transferId: t.transferId, isRecurring: t.isRecurring,
+  recurringFrequency: t.recurringFrequency, nextRecurringDate: t.nextRecurringDate, isUnlimitedRecurring: t.isUnlimitedRecurring,
+})
+export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type })
+export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color })
+export const limitDoc = (l: SpendLimit) => ({ id: l.id, categoryId: l.categoryId, monthlyLimit: l.monthlyLimit, periodMonth: l.periodMonth })

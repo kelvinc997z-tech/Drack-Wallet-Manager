@@ -1,0 +1,117 @@
+/**
+ * Aturan pembukuan — port dari Ledger.kt agar angka di web SAMA dengan di HP.
+ *  - Saldo rekening = saldo awal + Σ IN − Σ OUT (semua transaksi rekening itu).
+ *  - Saldo kantong  = Σ OUT berpocketId − Σ IN berpocketId.
+ *  - Pemasukan/pengeluaran bulan = IN/OUT yang BUKAN transfer.
+ */
+import type { Account, Category, Pocket, SpendLimit, Tx, WalletData } from './types'
+import { DEFAULT_CATEGORIES, TRANSFER_CATEGORY } from './types'
+
+export const MAX_AMOUNT = 100_000_000_000_000
+
+export const accountBalance = (a: Account, txs: Tx[]) =>
+  a.initialBalance + txs.reduce((s, t) => (t.accountId === a.id ? s + (t.type === 'IN' ? t.amount : -t.amount) : s), 0)
+
+export const pocketBalance = (pocketId: number, txs: Tx[]) =>
+  txs.reduce((s, t) => (t.pocketId === pocketId ? s + (t.type === 'OUT' ? t.amount : -t.amount) : s), 0)
+
+export const monthRange = (y: number, m: number) => [new Date(y, m, 1).getTime(), new Date(y, m + 1, 1).getTime()] as const
+
+export const inRange = (txs: Tx[], from: number, to: number) => txs.filter((t) => t.date >= from && t.date < to)
+
+export const income = (txs: Tx[]) => txs.reduce((s, t) => (t.type === 'IN' && !t.isTransfer ? s + t.amount : s), 0)
+export const expense = (txs: Tx[]) => txs.reduce((s, t) => (t.type === 'OUT' && !t.isTransfer ? s + t.amount : s), 0)
+
+/** Semua transaksi yang ikut terhapus (dua sisi transfer antar rekening). */
+export const deletionGroup = (all: Tx[], t: Tx) => (t.transferId ? all.filter((x) => x.transferId === t.transferId) : [t])
+
+export const newTransferId = () => 'tf_' + crypto.randomUUID().replace(/-/g, '').slice(0, 8)
+
+/** ID numerik baru untuk dokumen (aman sebagai Long di Room, unik antar perangkat). */
+export const newNumericId = () => Date.now() * 1000 + Math.floor(Math.random() * 1000)
+
+/** Kategori lengkap: dari database bila ada, jika belum tersinkron pakai kategori bawaan. */
+export const allCategories = (d: WalletData): Category[] =>
+  (d.categories.length ? [...d.categories] : DEFAULT_CATEGORIES).sort((a, b) => a.sortOrder - b.sortOrder)
+
+export const makeCategoryOf = (cats: Category[]) => {
+  const map = new Map(cats.map((c) => [c.id, c]))
+  const defs = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]))
+  return (id: string): Category => map.get(id) ?? defs.get(id) ?? TRANSFER_CATEGORY
+}
+
+export interface Wealth {
+  total: number
+  accounts: number
+  pockets: number
+  balances: Map<number, number>
+  pocketBalances: Map<number, number>
+}
+
+export const wealth = (accounts: Account[], pockets: Pocket[], txs: Tx[]): Wealth => {
+  const balances = new Map<number, number>()
+  let accTotal = 0
+  for (const a of accounts) {
+    const b = accountBalance(a, txs)
+    balances.set(a.id, b)
+    accTotal += b
+  }
+  const pocketBalances = new Map<number, number>()
+  let pTotal = 0
+  for (const p of pockets) {
+    const b = pocketBalance(p.id, txs)
+    pocketBalances.set(p.id, b)
+    pTotal += b
+  }
+  return { total: accTotal + pTotal, accounts: accTotal, pockets: pTotal, balances, pocketBalances }
+}
+
+export interface Slice { id: string; name: string; color: number; icon: string; amount: number; count: number }
+
+/** Pengeluaran per kategori (tanpa transfer), urut terbesar. */
+export const expenseByCategory = (txs: Tx[], categoryOf: (id: string) => Category): Slice[] => {
+  const m = new Map<string, Slice>()
+  for (const t of txs) {
+    if (t.type !== 'OUT' || t.isTransfer) continue
+    const c = categoryOf(t.categoryId)
+    const s = m.get(c.id) ?? { id: c.id, name: c.name, color: c.color, icon: c.icon, amount: 0, count: 0 }
+    s.amount += t.amount
+    s.count++
+    m.set(c.id, s)
+  }
+  return [...m.values()].sort((a, b) => b.amount - a.amount)
+}
+
+export const globalLimit = (limits: SpendLimit[]) => limits.find((l) => l.categoryId == null && l.monthlyLimit > 0) ?? null
+export const categoryLimit = (limits: SpendLimit[], catId: string) =>
+  limits.find((l) => l.categoryId === catId && l.monthlyLimit > 0) ?? null
+
+/** Pengeluaran harian N hari terakhir (hari ini termasuk). */
+export const dailyExpense = (txs: Tx[], days: number) => {
+  const today = new Date()
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1)).getTime()
+  const out = Array.from({ length: days }, (_, i) => {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (days - 1) + i)
+    return { date: d.getTime(), amount: 0 }
+  })
+  for (const t of txs) {
+    if (t.type !== 'OUT' || t.isTransfer || t.date < start) continue
+    const d = new Date(t.date)
+    const idx = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - start) / 86400000)
+    if (idx >= 0 && idx < days) out[idx].amount += t.amount
+  }
+  return out
+}
+
+export type Check = { ok: true } | { ok: false; message: string }
+const ok: Check = { ok: true }
+const err = (message: string): Check => ({ ok: false, message })
+
+export const checkAmount = (amount: number): Check =>
+  !Number.isFinite(amount) || amount <= 0 || amount > MAX_AMOUNT ? err('Nominal tidak valid') : ok
+export const checkName = (label: string, name: string, others: string[]): Check => {
+  const n = name.trim()
+  if (!n) return err(`${label} wajib diisi`)
+  if (others.some((o) => o.toLowerCase() === n.toLowerCase())) return err(`${label} sudah dipakai`)
+  return ok
+}
