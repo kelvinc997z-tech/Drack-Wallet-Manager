@@ -5,7 +5,14 @@ import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.example.moneymanager.CrashReportScreen
+import com.example.moneymanager.CrashReporter
 import com.example.moneymanager.DrackWalletApp
+import com.example.moneymanager.SafeMode
 import com.example.moneymanager.ThemeState
 import com.example.moneymanager.WalletProfile
 
@@ -19,6 +26,11 @@ import com.example.moneymanager.WalletProfile
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Catat crash apa pun agar bisa dilaporkan dari dalam aplikasi pada pembukaan berikutnya
+        CrashReporter.install(this)
+        val pendingCrash = CrashReporter.pendingReport(this)
+        SafeMode.enabled = CrashReporter.shouldUseSafeMode(this)
+
         // Wire App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
         enableEdgeToEdge()
@@ -33,7 +45,19 @@ class MainActivity : FragmentActivity() {
         WalletProfile.init(this)
 
         setContent {
-            DrackWalletApp()
+            var crashReport by remember { mutableStateOf(pendingCrash) }
+            val report = crashReport
+            if (report != null) {
+                CrashReportScreen(
+                    report = report,
+                    onContinue = {
+                        CrashReporter.clearReport(this)
+                        crashReport = null
+                    }
+                )
+            } else {
+                DrackWalletApp()
+            }
         }
     }
 }

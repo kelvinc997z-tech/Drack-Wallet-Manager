@@ -82,6 +82,12 @@ val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF04213B) else Color.Whi
  */
 val LocalHazeState = androidx.compose.runtime.staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
 
+/**
+ * Saklar blur latar sungguhan (Haze). Dimatikan sementara sambil menyelidiki laporan force close
+ * setelah update Tilt & Glassmorphism; tab bar tetap tampil sebagai kaca tembus pandang.
+ */
+const val ENABLE_BACKDROP_BLUR = false
+
 /** Permukaan dialog/sheet. */
 val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
@@ -132,7 +138,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
-                if (isDark) return@drawBehind
+                if (isDark || size.width < 1f) return@drawBehind
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
                     size.width * 0.85f,

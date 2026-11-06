@@ -130,6 +130,9 @@ fun AppRoot(
     val reduceMotion = rememberReduceMotion()
     // Sumber blur untuk efek kaca buram (glassmorphism) pada tab bar
     val hazeState = remember { dev.chrisbanes.haze.HazeState() }
+    // Blur hanya dipakai di Android 12+, bila diaktifkan, dan tidak dalam mode aman (setelah crash)
+    val useBlur = ENABLE_BACKDROP_BLUR && !SafeMode.enabled &&
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
     // Semua notifikasi in-app dialirkan ke GooseyCenter dan ditampilkan dengan efek Goosey Drop.
     val notify: (GooseyNotification) -> Unit = { GooseyCenter.show(it) }
 
@@ -312,10 +315,10 @@ fun AppRoot(
             }
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
-              CompositionLocalProvider(LocalHazeState provides hazeState) {
+              CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
                 AnimatedContent(
                     targetState = tab,
-                    modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
+                    modifier = Modifier.fillMaxSize().then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
                         else (fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 24 }) togetherWith fadeOut(tween(120))
