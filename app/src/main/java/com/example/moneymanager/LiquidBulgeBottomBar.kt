@@ -132,7 +132,7 @@ fun LiquidBulgeBottomBar(
             NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
             NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
             NavBulgeItem("Analisis", Icons.Outlined.PieChart, Icons.Filled.PieChart, 2),
-            NavBulgeItem("Kantong", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
+            NavBulgeItem("Aset", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
             NavBulgeItem("Pasangan", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, 7)
         )
     }

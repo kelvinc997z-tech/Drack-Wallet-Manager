@@ -177,6 +177,7 @@ fun appIconFor(emoji: String): ImageVector? {
         "↙" -> Icons.Rounded.SouthWest
         "⇄" -> Icons.Rounded.SwapHoriz
         "↓" -> Icons.Rounded.Download
+        "⏏" -> Icons.AutoMirrored.Rounded.Logout
         "📉" -> Icons.AutoMirrored.Rounded.TrendingDown
         else -> null
     }

@@ -175,6 +175,8 @@ fun HomeScreen(
     onNavigateToCoupleSpace: () -> Unit = {},
     /** Buka tab Mutasi (daftar transaksi lengkap). */
     onNavigateToMutasi: () -> Unit = {},
+    /** Buka menu Rekening & Kantong. */
+    onNavigateToAssets: () -> Unit = {},
     onOpenManageAccounts: () -> Unit = {},
     onOpenManageCategories: () -> Unit = {},
     onOpenAccountDetail: (AccountEntity, Long) -> Unit = { _, _ -> },
@@ -194,7 +196,6 @@ fun HomeScreen(
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
     var selectedCategoryForEdit by remember { mutableStateOf<Category?>(null) }
 
-    var selectedAssetTab by rememberSaveable { mutableIntStateOf(0) }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -431,76 +432,39 @@ fun HomeScreen(
             }
         }
         item {
-            // OKX Segmented Asset Tabs
-            OkxSegmentedTabs(
-                selectedTab = selectedAssetTab.coerceIn(0, 1),
-                onTabSelected = { selectedAssetTab = it },
-                tabs = listOf("Rekening (${s.accounts.size})", "Transaksi Terbaru")
-            )
+            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Transaksi Terbaru", color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Rekening & Kantong ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
+            }
         }
         item {
-            // Dynamic content based on selected OKX tab
-            when (selectedAssetTab.coerceIn(0, 1)) {
-                0 -> {
-                    // Token Asset Rows for Accounts
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                // Transaksi terbaru (Liquid Delete); daftar lengkap ada di tab Mutasi
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (s.recent.isEmpty()) {
+                        Text("Belum ada transaksi di bulan ini", color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                    } else {
+                        SwipeDeleteHint()
+                    }
+                    s.recent.forEach { t ->
+                        val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
+                        TxRow(t = t, accountName = accName) { vm.deleteTx(t) }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Hairline.copy(alpha = 0.05f))
+                            .clickable { onNavigateToMutasi() }
+                            .padding(vertical = 12.dp)
+                            .testTag("btn_see_all_tx"),
+                        contentAlignment = Alignment.Center
                     ) {
-                        s.accounts.forEachIndexed { index, (acc, bal) ->
-                            OkxTokenAssetRow(
-                                account = acc,
-                                balance = bal,
-                                totalWealth = s.wealth,
-                                index = index,
-                                h = h,
-                                onClick = { onOpenAccountDetail(acc, bal) }
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(if (isDarkMode) Color.White.copy(alpha = 0.05f) else Color(0xFFE2E8F0))
-                                .clickable { onOpenManageAccounts() }
-                                .padding(vertical = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("+ Tambah / Kelola Rekening", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
+                        Text("Lihat semua di Mutasi ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                1 -> {
-                    // Transaksi terbaru (Liquid Delete); daftar lengkap ada di tab Mutasi
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        if (s.recent.isEmpty()) {
-                            Text("Belum ada transaksi di bulan ini", color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
-                        } else {
-                            SwipeDeleteHint()
-                        }
-                        s.recent.forEach { t ->
-                            val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
-                            TxRow(t = t, accountName = accName) { vm.deleteTx(t) }
-                        }
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Hairline.copy(alpha = 0.05f))
-                                .clickable { onNavigateToMutasi() }
-                                .padding(vertical = 12.dp)
-                                .testTag("btn_see_all_tx"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Lihat semua di Mutasi ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
         }
         item {
             // Spend Limit Card (Batas Pengeluaran Bulanan)
@@ -1382,55 +1346,6 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                 }
             }
         }
-    }
-}
-
-@Composable
-fun PocketScreen(s: UiState, vm: MainViewModel, onMove: (PocketUi, Boolean) -> Unit, onNew: () -> Unit) {
-    val month = s.month.month.getDisplayName(TextStyle.FULL, Locale("id", "ID")).replaceFirstChar { it.uppercase() }
-    fun sg(v: Long) = (if (v >= 0) "+ " else "- ") + kotlin.math.abs(v).rp()
-    LazyColumn(
-        Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 120.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item { Text("Kantong", color = appTextPrimary(), fontSize = 20.sp, fontWeight = FontWeight.Bold) }
-        item { MonthNav(s, vm) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !s.allTime, onClick = { vm.setAllTime(false) }, label = { Text("Sampai akhir $month") })
-                FilterChip(selected = s.allTime, onClick = { vm.setAllTime(true) }, label = { Text("Total keseluruhan") })
-            }
-        }
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                Text("Total semua kantong", color = appTextDim(), fontSize = 12.sp)
-                Text(s.pocketTotal.rp(), color = appTextPrimary(), fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                Text("Gerakan $month: ${sg(s.pocketMonthMove)}", color = if (s.pocketMonthMove >= 0) Mint else Coral, fontSize = 12.sp)
-            }
-        }
-        items(s.pockets, key = { it.p.id }) { p ->
-            val color = Color(p.p.color)
-            val pct = if (p.p.goal > 0) (p.balance.toFloat() / p.p.goal).coerceIn(0f, 1f) else 0f
-            GlassCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(p.p.name, color = appTextPrimary(), fontWeight = FontWeight.SemiBold)
-                    Text(if (p.p.goal > 0) "${(pct * 100).toInt()}%" else "Tanpa target", color = color, fontSize = 12.sp)
-                }
-                Text(p.balance.rp(), color = appTextPrimary(), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                LinearProgressIndicator(progress = { pct }, color = color, trackColor = Color.White.copy(.12f),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).height(8.dp).clip(CircleShape))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (p.p.goal > 0) "Target ${p.p.goal.rp()}" else "", color = appTextDim(), fontSize = 12.sp)
-                    Text("$month: ${sg(p.monthMove)}", color = appTextDim(), fontSize = 12.sp)
-                }
-                Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button({ onMove(p, true) }, Modifier.weight(1f)) { Text("Setor") }
-                    OutlinedButton({ onMove(p, false) }, Modifier.weight(1f)) { Text("Tarik") }
-                }
-            }
-        }
-        item { Button(onNew, Modifier.fillMaxWidth().height(48.dp)) { Text("Kantong baru") } }
     }
 }
 

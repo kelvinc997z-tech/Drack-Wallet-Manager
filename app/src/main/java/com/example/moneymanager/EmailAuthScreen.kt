@@ -61,6 +61,8 @@ fun EmailAuthScreen(
     var localNotice by remember { mutableStateOf<String?>(null) }
     var isSuccessNotice by remember { mutableStateOf(false) }
     var showForgotPasswordDialog by remember { mutableStateOf(false) }
+    var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showRenameWallet by remember { mutableStateOf(false) }
     var resetEmailInput by remember { mutableStateOf("") }
 
     val emailValid = remember(email) {
@@ -124,117 +126,19 @@ fun EmailAuthScreen(
         // If User is already signed in
         val user = currentUser
         if (user != null) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp)
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(72.dp)
-                            .clip(CircleShape)
-                            .background(Sky.copy(alpha = 0.20f))
-                            .border(2.dp, Sky, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AccountCircle,
-                            contentDescription = "Avatar",
-                            tint = Sky,
-                            modifier = Modifier.size(54.dp)
-                        )
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = user.email ?: "Pengguna Terautentikasi",
-                            color = Ink,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(Mint)
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text(
-                                text = "Akun Email Terhubung",
-                                color = Mint,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-
-                    HorizontalDivider(
-                        color = Hairline.copy(alpha = 0.12f),
-                        modifier = Modifier.padding(vertical = 4.dp)
-                    )
-
-                    // Info items
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Penyimpanan Lokal", color = Dim, fontSize = 13.sp)
-                        Text("Tersimpan Aman di Perangkat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text("Status Autentikasi", color = Dim, fontSize = 13.sp)
-                        Text("Firebase Auth Aktif", color = Mint, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = {
-                            vm.signOut()
-                            localNotice = "Berhasil keluar dari akun"
-                            isSuccessNotice = true
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = Coral.copy(alpha = 0.20f),
-                            contentColor = Coral
-                        ),
-                        border = BorderStroke(1.dp, Coral.copy(alpha = 0.6f))
-                    ) {
-                        Icon(Icons.Default.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Keluar dari Akun (Sign Out)", fontWeight = FontWeight.Bold)
-                    }
-
-                    if (onBack != null) {
-                        OutlinedButton(
-                            onClick = onBack,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.2f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
-                        ) {
-                            Text("Kembali ke Beranda")
-                        }
-                    }
-                }
-            }
+            val st by vm.state.collectAsState()
+            ProfileHeaderCard(
+                displayName = WalletProfile.name,
+                email = user.email,
+                isVerified = user.isEmailVerified,
+                stats = listOf(
+                    "Rekening" to st.accounts.size.toString(),
+                    "Kantong" to st.pockets.size.toString(),
+                    "Transaksi bln ini" to st.monthTx.size.toString()
+                ),
+                onEditName = { showRenameWallet = true },
+                modifier = Modifier.padding(top = 4.dp)
+            )
         } else {
             // Header Branding
         Column(
@@ -589,130 +493,143 @@ fun EmailAuthScreen(
             mutableStateOf(BiometricAuthManager.isBiometricLockEnabled(context))
         }
 
-        // --- 0. Tema Tampilan (Day / Night Mode Toggle) ---
+        // --- Pengaturan dikelompokkan (gaya OKX / iOS) ---
         if (onToggleTheme != null) {
-            GlassCard(modifier = Modifier.fillMaxWidth().testTag("theme_settings_card")) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(42.dp)
-                                .clip(CircleShape)
-                                .background(if (isDark) BankBlue.copy(alpha = 0.20f) else Color(0xFFFBBF24).copy(alpha = 0.20f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(if (isDark) "🌙" else "☀️", fontSize = 18.sp)
-                        }
-                        Column {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Tema Tampilan", color = appTextPrimary(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(if (isDark) Sky.copy(alpha = 0.2f) else Color(0xFFF59E0B).copy(alpha = 0.2f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text(if (isDark) "Night Mode" else "Day Mode", color = if (isDark) Sky else Color(0xFFD97706), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Text(
-                                text = if (isDark) "Mode malam gelap navy untuk kenyamanan mata" else "Mode siang terang bersih kontras tinggi",
-                                color = appTextDim(),
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    FlipKnopDayNight(
-                        isDark = isDark,
-                        onToggle = onToggleTheme
-                    )
-                }
-            }
-        }
-
-        // --- Google Drive Cloud Backup & Restore ---
-        GoogleDriveBackupSection(
-            isDark = isDark,
-            onNotify = { onGooseyNotify?.invoke(it) }
-        )
-
-        // --- 1. Keamanan Biometrik / Sidik Jari (Pindah ke Account) ---
-        GlassCard(modifier = Modifier.fillMaxWidth().testTag("biometric_security_card")) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(CircleShape)
-                            .background(if (isBioEnabled) Mint.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.08f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(if (isBioEnabled) "🔒" else "🔓", fontSize = 18.sp)
-                    }
-                    Column {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text("Kunci Biometrik & Sidik Jari", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            if (isBioEnabled) {
-                                Box(
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(Mint.copy(alpha = 0.2f))
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                ) {
-                                    Text("Aktif", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Text(
-                            text = if (isBioEnabled) "Aplikasi diamankan dengan sensor sidik jari atau PIN perangkat"
-                                   else "Aktifkan untuk mengunci akses ke DRACK Wallet",
-                            color = Dim,
-                            fontSize = 11.sp,
-                            lineHeight = 15.sp
-                        )
-                    }
-                }
-
-                Switch(
-                    checked = isBioEnabled,
-                    onCheckedChange = { newState ->
-                        isBioEnabled = newState
-                        BiometricAuthManager.setBiometricLockEnabled(context, newState)
-                        GooseyCenter.toast(if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan")
-                    },
-                    modifier = Modifier.testTag("biometric_toggle_switch"),
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color(0xFF04213B),
-                        checkedTrackColor = Mint,
-                        uncheckedThumbColor = Dim,
-                        uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
-                    )
+            SettingsSection("Tampilan", Modifier.testTag("theme_settings_card")) {
+                SettingsRow(
+                    icon = if (isDark) "🌙" else "☀",
+                    accent = if (isDark) Sky else Amber,
+                    title = "Tema Tampilan",
+                    subtitle = if (isDark) "Mode malam · latar hitam" else "Mode siang · terang & kontras",
+                    trailing = { FlipKnopDayNight(isDark = isDark, onToggle = onToggleTheme) }
                 )
             }
         }
 
-        // --- 2. Ekspor Data Transaksi (XLS, CSV, PDF) Berdasarkan Filter ---
-        AccountTransactionExportCard(vm = vm)
+        SettingsSection("Keamanan", Modifier.testTag("biometric_security_card")) {
+            SettingsRow(
+                icon = if (isBioEnabled) "🔒" else "🔓",
+                accent = if (isBioEnabled) Mint else Dim,
+                title = "Kunci Biometrik & Sidik Jari",
+                subtitle = if (isBioEnabled) "Aplikasi dikunci dengan sidik jari / PIN perangkat"
+                           else "Aktifkan untuk mengunci akses ke DRACK Wallet",
+                trailing = {
+                    Switch(
+                        checked = isBioEnabled,
+                        onCheckedChange = { newState ->
+                            isBioEnabled = newState
+                            BiometricAuthManager.setBiometricLockEnabled(context, newState)
+                            GooseyCenter.toast(if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan")
+                        },
+                        modifier = Modifier.testTag("biometric_toggle_switch"),
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color(0xFF04213B),
+                            checkedTrackColor = Mint,
+                            uncheckedThumbColor = Dim,
+                            uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
+                        )
+                    )
+                }
+            )
+            val signedInEmail = currentUser?.email
+            if (signedInEmail != null) {
+                SettingsDivider()
+                SettingsRow(
+                    icon = "🔑",
+                    accent = Sky,
+                    title = "Ganti Kata Sandi",
+                    subtitle = "Kirim tautan ganti kata sandi ke $signedInEmail",
+                    onClick = {
+                        vm.sendPasswordReset(signedInEmail) {
+                            GooseyCenter.show(
+                                GooseyNotification(
+                                    title = "Tautan Terkirim",
+                                    message = "Cek email $signedInEmail untuk mengganti kata sandi.",
+                                    iconEmoji = "✉️",
+                                    accentColor = Mint
+                                )
+                            )
+                        }
+                    },
+                    trailing = { Text("›", color = Dim, fontSize = 22.sp) },
+                    modifier = Modifier.testTag("btn_change_password")
+                )
+            }
+        }
+
+        SettingsSection("Data") {
+            ExpandableSettingsRow(
+                icon = "☁",
+                accent = Sky,
+                title = "Cadangan & Pulihkan",
+                subtitle = "Simpan atau pulihkan data lewat file / Google Drive"
+            ) {
+                GoogleDriveBackupSection(
+                    isDark = isDark,
+                    onNotify = { onGooseyNotify?.invoke(it) }
+                )
+            }
+            SettingsDivider()
+            ExpandableSettingsRow(
+                icon = "📄",
+                accent = Amber,
+                title = "Ekspor Data Transaksi",
+                subtitle = "Excel, CSV, atau PDF dengan filter"
+            ) {
+                AccountTransactionExportCard(vm = vm)
+            }
+        }
+
+        if (currentUser != null) {
+            SettingsSection("Akun") {
+                SettingsRow(
+                    icon = "⏏",
+                    accent = Coral,
+                    title = "Keluar dari Akun",
+                    titleColor = Coral,
+                    subtitle = "Data di perangkat ini tetap tersimpan",
+                    onClick = { showSignOutConfirm = true },
+                    modifier = Modifier.testTag("btn_sign_out")
+                )
+            }
+        }
+
+        val appVersion = remember {
+            try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
+        }
+        Text(
+            "DRACK Wallet" + (if (appVersion.isNotBlank()) " · v$appVersion" else ""),
+            color = Dim.copy(alpha = 0.7f), fontSize = 11.sp,
+            modifier = Modifier.padding(top = 4.dp)
+        )
+    }
+
+    if (showRenameWallet) {
+        EditWalletNameDialog(onDismiss = { showRenameWallet = false })
+    }
+
+    // Konfirmasi keluar akun
+    if (showSignOutConfirm) {
+        AlertDialog(
+            onDismissRequest = { showSignOutConfirm = false },
+            containerColor = DialogSurface,
+            title = { Text("Keluar dari akun?", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = { Text("Data keuangan di perangkat ini tetap tersimpan. Anda bisa masuk lagi kapan saja.", color = Dim, fontSize = 13.sp) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSignOutConfirm = false
+                        vm.signOut()
+                        localNotice = "Berhasil keluar dari akun"
+                        isSuccessNotice = true
+                        GooseyCenter.toast("Berhasil keluar dari akun")
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Color(0xFF2A0A0A)),
+                    modifier = Modifier.testTag("btn_confirm_sign_out")
+                ) { Text("Keluar", fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text("Batal", color = Dim) } }
+        )
     }
 
     // Forgot Password Dialog
