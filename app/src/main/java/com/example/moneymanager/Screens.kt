@@ -16,6 +16,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -104,6 +105,13 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit
         isDeleting = isDeleting,
         onDeleted = onDelete
     ) {
+      // Geser ke kiri untuk menghapus → efek Liquid Delete
+      SwipeToDeleteRow(
+          onDeleteRequest = { isDeleting = true },
+          enabled = !isDeleting,
+          label = "Hapus",
+          modifier = Modifier.testTag("tx_row_${t.id}")
+      ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(c.color.copy(alpha = if (isDark) .22f else .15f)), contentAlignment = Alignment.Center) {
                 if (c.icon.isNotBlank()) {
@@ -139,19 +147,18 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit
                 Text("${c.name}$accLabel · ${t.date.fmtDate()}", color = appTextDim(), fontSize = 12.sp)
             }
             Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontWeight = FontWeight.SemiBold)
-            Box(
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .background(if (isDark) Coral.copy(alpha = 0.14f) else Color(0xFFFEE2E2))
-                    .clickable(enabled = !isDeleting) { isDeleting = true }
-                    .testTag("btn_delete_tx_${t.id}"),
-                contentAlignment = Alignment.Center
-            ) {
-                AppIcon("💧", size = 16.dp)
-            }
         }
+      }
+    }
+}
+
+/** Petunjuk kecil di atas daftar transaksi. */
+@Composable
+fun SwipeDeleteHint(modifier: Modifier = Modifier) {
+    Row(modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        AppIcon("↙", tint = appTextDim(), size = 12.dp, modifier = Modifier.graphicsLayer { rotationZ = 45f })
+        Spacer(Modifier.width(4.dp))
+        Text("Geser transaksi ke kiri untuk menghapus", color = appTextDim(), fontSize = 11.sp)
     }
 }
 
@@ -368,7 +375,7 @@ fun HomeScreen(
                     ) {
                         GlassActionButton(icon = "↗", label = "Pengeluaran", onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send")
                         GlassActionButton(icon = "↙", label = "Pemasukan", onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive")
-                        GlassActionButton(icon = "⇄", label = "Pindah", onClick = { onOpenManageAccounts() }, testTag = "okx_btn_transfer")
+                        GlassActionButton(icon = "⇄", label = "Transfer", onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer")
                         GlassActionButton(icon = "📊", label = "Analisis", onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics")
                     }
                 }
@@ -472,6 +479,8 @@ fun HomeScreen(
                     ) {
                         if (s.recent.isEmpty()) {
                             Text("Belum ada transaksi di bulan ini", color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                        } else {
+                            SwipeDeleteHint()
                         }
                         s.recent.forEach { t ->
                             val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
@@ -1359,6 +1368,8 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     color = appTextDim()
                 )
             }
+        } else {
+            item { SwipeDeleteHint() }
         }
         filteredTxs.groupBy { it.date.fmtDate() }.forEach { (date, list) ->
             item { Title(date) }

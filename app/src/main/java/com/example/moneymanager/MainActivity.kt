@@ -164,7 +164,7 @@ fun AppRoot(
                         GooseyNotification(
                             title = "Transaksi Dihapus",
                             message = msg,
-                            iconEmoji = "💧",
+                            iconEmoji = "🗑",
                             accentColor = Coral,
                             actionLabel = "Urungkan",
                             onAction = { vm.restore(e.txs) }

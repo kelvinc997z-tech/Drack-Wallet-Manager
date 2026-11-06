@@ -48,7 +48,7 @@ data class GooseyNotification(
     val id: Long = gooseyIdSeq.incrementAndGet(),
     val title: String = "Pemberitahuan",
     val message: String,
-    val iconEmoji: String = "💧",
+    val iconEmoji: String = "✨",
     val accentColor: Color = Sky,
     val actionLabel: String? = null,
     val onAction: (() -> Unit)? = null,
