@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -75,6 +76,12 @@ val Hairline: Color get() = if (ThemeState.isDark) Color.White else InkDay
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
 val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF04213B) else Color.White
 
+/**
+ * Sumber blur (Haze) untuk efek kaca buram. Disediakan oleh AppRoot; konten layar ditandai
+ * sebagai sumber, dan permukaan melayang (mis. tab bar) memburamkan konten di belakangnya.
+ */
+val LocalHazeState = androidx.compose.runtime.staticCompositionLocalOf<dev.chrisbanes.haze.HazeState?> { null }
+
 /** Permukaan dialog/sheet. */
 val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
@@ -114,10 +121,11 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
-    // Malam: cahaya latar sangat tipis (indigo & biru dingin) agar terasa tenang dan elegan
-    val blob1 = if (isDark) Color(0xFF3B5BDB).copy(alpha = 0.16f) else Color(0xFFBAE6FD).copy(alpha = 0.65f)
-    val blob2 = if (isDark) Color(0xFF2E9BEA).copy(alpha = 0.07f) else Color(0xFFE0F2FE).copy(alpha = 0.85f)
-    val blob3 = if (isDark) Color(0xFF4C3D8F).copy(alpha = 0.12f) else Color(0xFFCFFAFE).copy(alpha = 0.50f)
+    // Cahaya warna di latar: cukup terlihat agar kartu kaca (glassmorphism) "membiaskan" warna,
+    // tetap tenang di mode Midnight.
+    val blob1 = if (isDark) Color(0xFF3B5BDB).copy(alpha = 0.30f) else Color(0xFFBAE6FD).copy(alpha = 0.75f)
+    val blob2 = if (isDark) Color(0xFF14B8A6).copy(alpha = 0.14f) else Color(0xFFE0F2FE).copy(alpha = 0.90f)
+    val blob3 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.22f) else Color(0xFFE9D5FF).copy(alpha = 0.55f)
 
     Box(
         Modifier
@@ -149,29 +157,39 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
 fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val shape = RoundedCornerShape(22.dp)
-    val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
+    val base = (if (onClick != null) modifier.pressScale(onClick = onClick) else modifier).touchTilt()
 
+    // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = if (isDark) BankGlassTint.copy(alpha = 0.92f) else Color.White,
+        targetValue = if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
-    val cardBorder by animateColorAsState(
-        targetValue = if (isDark) Color.White.copy(alpha = 0.07f) else Color(0xFFCBD5E1),
-        animationSpec = tween(260),
-        label = "cardBorderAnim"
-    )
-    val cardSheen = if (isDark) {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.035f), Color.Transparent))
+    val sheen = if (isDark) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.01f), Color.White.copy(alpha = 0.03f)))
     } else {
-        Brush.linearGradient(listOf(Color.White, Color(0xFFFAFCFF)))
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f)))
+    }
+    val borderBrush = if (isDark) {
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.12f)))
+    } else {
+        Brush.linearGradient(listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))
     }
 
     Column(
-        base.clip(shape)
+        base
+            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = 0.35f)))
+            .clip(shape)
             .background(cardBg)
-            .background(cardSheen)
-            .border(1.dp, cardBorder, shape)
+            .background(sheen)
+            .drawBehind {
+                // Garis cahaya tipis di tepi atas, seperti pantulan pada kaca
+                drawLine(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (isDark) 0.35f else 0.9f), Color.Transparent)),
+                    start = Offset(size.width * 0.12f, 0.75f), end = Offset(size.width * 0.88f, 0.75f), strokeWidth = 1.5f
+                )
+            }
+            .border(1.dp, borderBrush, shape)
             .padding(16.dp),
         content = content
     )
