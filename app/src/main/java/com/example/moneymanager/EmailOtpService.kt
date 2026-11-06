@@ -30,11 +30,19 @@ import java.security.SecureRandom
 class EmailOtpService(private val context: Context) {
 
     sealed interface Delivery {
-        /** Email berisi kode telah diantrekan ke alamat tujuan. */
-        data class Sent(val email: String) : Delivery
+        /** Email berisi kode telah diantrekan ke koleksi `mail` (dokumen [mailDocId]). */
+        data class Sent(val email: String, val mailDocId: String) : Delivery
+        /**
+         * Antrean OTP tidak bisa dipakai (mis. aturan Firestore belum di-deploy), jadi dikirim
+         * email verifikasi bawaan Firebase berisi tautan — tidak butuh ekstensi/SMTP apa pun.
+         */
+        data class LinkSent(val email: String) : Delivery
         /** Firebase tidak tersedia: kode ditampilkan langsung (hanya untuk pengujian). */
         data class Demo(val code: String) : Delivery
     }
+
+    /** Status pengiriman email OTP oleh ekstensi Trigger Email. */
+    enum class MailStatus { Delivered, Failed, Unknown }
 
     sealed interface VerifyResult {
         object Success : VerifyResult
@@ -83,31 +91,85 @@ class EmailOtpService(private val context: Context) {
         // Pakai email dari akun Firebase (sudah dinormalisasi) agar cocok dengan aturan keamanan `mail`.
         val recipient = user.email ?: email
 
-        withTimeout(NETWORK_TIMEOUT_MS) {
-            firestore.collection("users").document(user.uid)
-                .collection("private").document("emailOtp")
-                .set(
-                    mapOf(
-                        "codeHash" to hash,
-                        "salt" to salt,
-                        "expiresAt" to expiresAt,
-                        "attempts" to 0,
-                        "createdAt" to System.currentTimeMillis()
-                    )
-                ).await()
+        try {
+            val mailId = withTimeout(NETWORK_TIMEOUT_MS) {
+                firestore.collection("users").document(user.uid)
+                    .collection("private").document("emailOtp")
+                    .set(
+                        mapOf(
+                            "codeHash" to hash,
+                            "salt" to salt,
+                            "expiresAt" to expiresAt,
+                            "attempts" to 0,
+                            "createdAt" to System.currentTimeMillis()
+                        )
+                    ).await()
 
-            firestore.collection("mail").add(
-                mapOf(
-                    "to" to recipient,
-                    "message" to mapOf(
-                        "subject" to "Kode Verifikasi DRACK Wallet: $code",
-                        "text" to buildText(displayName, code),
-                        "html" to buildHtml(displayName, code)
+                firestore.collection("mail").add(
+                    mapOf(
+                        "to" to recipient,
+                        "message" to mapOf(
+                            "subject" to "Kode Verifikasi DRACK Wallet: $code",
+                            "text" to buildText(displayName, code),
+                            "html" to buildHtml(displayName, code)
+                        )
                     )
-                )
-            ).await()
+                ).await().id
+            }
+            Delivery.Sent(recipient, mailId)
+        } catch (e: Exception) {
+            // Firestore menolak/gagal (aturan belum di-deploy, database salah, offline, dll.):
+            // pakai email verifikasi bawaan Firebase supaya pengguna tetap bisa menyelesaikan pendaftaran.
+            withTimeout(NETWORK_TIMEOUT_MS) { user.sendEmailVerification().await() }
+            Delivery.LinkSent(recipient)
         }
-        Delivery.Sent(recipient)
+    }
+
+    /**
+     * Menunggu ekstensi "Trigger Email" memproses email OTP. Ekstensi menulis `delivery.state`
+     * (SUCCESS / ERROR) ke dokumen `mail`. Bila ekstensi belum terpasang, field itu tidak pernah
+     * muncul → [MailStatus.Unknown] setelah [timeoutMs].
+     */
+    suspend fun awaitMailDelivery(mailDocId: String, timeoutMs: Long = 25_000L): MailStatus {
+        val firestore = db ?: return MailStatus.Unknown
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            try {
+                val snap = withTimeout(NETWORK_TIMEOUT_MS) { firestore.collection("mail").document(mailDocId).get().await() }
+                when (snap.getString("delivery.state")) {
+                    "SUCCESS" -> return MailStatus.Delivered
+                    "ERROR" -> return MailStatus.Failed
+                }
+            } catch (_: Exception) {
+                // Tidak bisa membaca status (mis. aturan lama tanpa izin baca) — terus tunggu hingga batas waktu.
+            }
+            kotlinx.coroutines.delay(3_000L)
+        }
+        return MailStatus.Unknown
+    }
+
+    /** Kirim email verifikasi bawaan Firebase (berisi tautan). Mengembalikan alamat tujuan. */
+    suspend fun sendVerificationLink(): Result<String> = runCatching {
+        val user = auth?.currentUser ?: error("Sesi pendaftaran berakhir. Silakan daftar atau masuk lagi.")
+        withTimeout(NETWORK_TIMEOUT_MS) { user.sendEmailVerification().await() }
+        user.email.orEmpty()
+    }.recoverCatching { e ->
+        if (e is com.google.firebase.FirebaseTooManyRequestsException) {
+            throw IllegalStateException("Terlalu sering meminta email. Tunggu beberapa menit lalu coba lagi.")
+        }
+        throw e
+    }
+
+    /** true bila pengguna sudah mengklik tautan verifikasi Firebase. */
+    suspend fun isEmailVerified(): Boolean = try {
+        val user = auth?.currentUser
+        if (user == null) false
+        else {
+            withTimeout(NETWORK_TIMEOUT_MS) { user.reload().await() }
+            auth?.currentUser?.isEmailVerified == true
+        }
+    } catch (_: Exception) {
+        false
     }
 
     suspend fun verify(input: String): VerifyResult {

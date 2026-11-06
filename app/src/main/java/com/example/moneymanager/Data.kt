@@ -241,9 +241,20 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
-        fun build(c: Context) = Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
-            .build()
+        @Volatile private var instance: AppDb? = null
+
+        /**
+         * Satu instance database untuk seluruh aplikasi.
+         * Sebelumnya setiap pemanggilan membuat instance baru, sehingga perubahan yang ditulis lewat
+         * instance lain (mis. restore dari file .json) tidak memicu pembaruan layar sampai aplikasi
+         * dibuka ulang — Room hanya memberi tahu pengamat pada instance yang sama.
+         */
+        fun build(c: Context): AppDb = instance ?: synchronized(this) {
+            instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .build()
+                .also { instance = it }
+        }
     }
 }
 

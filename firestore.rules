@@ -37,7 +37,9 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['to', 'message'])
         && request.resource.data.to == request.auth.token.email
         && request.resource.data.message.keys().hasOnly(['subject', 'text', 'html']);
-      allow read, update, delete: if false;
+      // Pengguna boleh membaca status pengiriman email miliknya sendiri (delivery.state dari ekstensi)
+      allow read: if isAuthenticated() && resource.data.to == request.auth.token.email;
+      allow update, delete: if false;
     }
 
     match /couples/{coupleId} {
