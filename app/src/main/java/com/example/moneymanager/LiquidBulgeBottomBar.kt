@@ -28,7 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
+import dev.chrisbanes.haze.hazeEffect
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -188,12 +192,30 @@ fun LiquidBulgeBottomBar(
                 bottomCorner = with(density) { 26.dp.toPx() }
             )
 
+            // Glassmorphism: konten layar yang digulir di bawah bar terlihat buram (Android 12+).
+            // Perangkat lama memakai warna solid sebagai cadangan.
+            val haze = LocalHazeState.current
+            val canBlur = haze != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+            val glassBorder = Brush.linearGradient(
+                if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
+                else listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.6f))
+            )
             Box(
                 Modifier
                     .matchParentSize()
                     .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF94A3B8))
-                    .background(barBg, shape)
-                    .border(1.dp, borderColor, shape)
+                    .clip(shape)
+                    .then(
+                        if (canBlur) Modifier.hazeEffect(
+                            state = haze!!,
+                            style = HazeStyle(
+                                blurRadius = 24.dp,
+                                tint = HazeTint(barBg.copy(alpha = if (isDark) 0.60f else 0.68f))
+                            )
+                        ) else Modifier.background(barBg)
+                    )
+                    .border(1.dp, if (canBlur) glassBorder else Brush.linearGradient(listOf(borderColor, borderColor)), shape)
+                    .testTag("liquid_bulge_glass")
             )
 
             // Gelembung cairan di dalam tonjolan

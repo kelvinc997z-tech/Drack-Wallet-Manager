@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.collectLatest
 
 class MainActivity : FragmentActivity() {
@@ -127,6 +128,8 @@ fun AppRoot(
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? FragmentActivity
     val reduceMotion = rememberReduceMotion()
+    // Sumber blur untuk efek kaca buram (glassmorphism) pada tab bar
+    val hazeState = remember { dev.chrisbanes.haze.HazeState() }
     // Semua notifikasi in-app dialirkan ke GooseyCenter dan ditampilkan dengan efek Goosey Drop.
     val notify: (GooseyNotification) -> Unit = { GooseyCenter.show(it) }
 
@@ -161,7 +164,7 @@ fun AppRoot(
                         GooseyNotification(
                             title = "Transaksi Dihapus",
                             message = msg,
-                            iconEmoji = "💧",
+                            iconEmoji = "🗑",
                             accentColor = Coral,
                             actionLabel = "Urungkan",
                             onAction = { vm.restore(e.txs) }
@@ -309,8 +312,10 @@ fun AppRoot(
             }
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
+              CompositionLocalProvider(LocalHazeState provides hazeState) {
                 AnimatedContent(
                     targetState = tab,
+                    modifier = Modifier.fillMaxSize().hazeSource(state = hazeState),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
                         else (fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 24 }) togetherWith fadeOut(tween(120))
@@ -394,6 +399,7 @@ fun AppRoot(
                             .navigationBarsPadding()
                     )
                 }
+              } // CompositionLocalProvider(LocalHazeState)
             }
         }
 

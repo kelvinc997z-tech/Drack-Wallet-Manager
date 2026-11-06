@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DRACK Wallet — Pilihan Gaya 3D</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:#07090d; color:#cbd5e1; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:18px 10px 30px; }
+  h1 { font-size:18px; text-align:center; margin:0 0 4px; color:#fff; }
+  .lead { text-align:center; font-size:12px; color:#94a3b8; margin:0 auto 18px; max-width:760px; line-height:1.5; }
+  .grid { display:flex; flex-wrap:wrap; gap:22px; justify-content:center; }
+  .col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .tag { font-size:13px; font-weight:800; color:#fff; } .tag small { display:block; font-weight:500; color:#94a3b8; font-size:11px; text-align:center; margin-top:2px; }
+  .phone { position:relative; width:340px; height:640px; border-radius:38px; overflow:hidden; background:#0B0E14; box-shadow:0 0 0 8px #1f2937, 0 24px 60px rgba(0,0,0,.6); padding:18px 16px; perspective:900px; }
+  .phone::before { content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(circle at 20% 8%, rgba(59,91,219,.18), transparent 55%), radial-gradient(circle at 80% 90%, rgba(76,61,143,.14), transparent 55%); }
+  .muted { color:#9AA3B2; font-size:11px; }
+  .sec { font-size:13px; font-weight:700; color:#fff; margin:16px 2px 8px; }
+
+  /* ---------- shared structure ---------- */
+  .hero { position:relative; border-radius:24px; padding:18px; color:#fff; transform-style:preserve-3d; }
+  .hero .bal { font-size:28px; font-weight:800; margin:4px 0 2px; }
+  .acts { display:flex; justify-content:space-between; margin-top:16px; }
+  .act { display:flex; flex-direction:column; align-items:center; gap:7px; font-size:10px; font-weight:700; color:#e5e7eb; cursor:pointer; }
+  .ab { width:50px; height:50px; border-radius:16px; display:grid; place-items:center; transition:transform .12s, box-shadow .12s; }
+  .ab svg { width:22px; height:22px; }
+  .row { display:flex; align-items:center; gap:12px; }
+  .donut { width:118px; height:118px; flex:none; }
+  .legend div { display:flex; align-items:center; gap:7px; font-size:11px; padding:3px 0; color:#e5e7eb; } .legend i { width:8px; height:8px; border-radius:50%; }
+  .bar { position:absolute; left:12px; right:12px; bottom:16px; height:64px; border-radius:24px; display:flex; align-items:center; justify-content:space-around; padding:0 8px; }
+  .bar .t { display:flex; flex-direction:column; align-items:center; gap:3px; font-size:9px; color:#8A9BB4; }
+  .bar .t svg { width:20px; height:20px; }
+  .bar .t.on { color:#fff; font-weight:700; }
+  .bar .on .bub { width:40px; height:40px; border-radius:50%; display:grid; place-items:center; margin-top:-30px; }
+
+  /* ---------- A · Soft Depth (lapisan & bayangan bertingkat) ---------- */
+  .A .hero { background:linear-gradient(160deg,#1c2330,#12161e); box-shadow:0 1px 0 rgba(255,255,255,.08) inset, 0 -1px 0 rgba(0,0,0,.5) inset, 0 18px 30px rgba(0,0,0,.55), 0 4px 8px rgba(0,0,0,.4); }
+  .A .ab { background:linear-gradient(160deg,#232b3a,#151a23); box-shadow:0 1px 0 rgba(255,255,255,.10) inset, 0 8px 14px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.5); }
+  .A .ab:active { transform:translateY(2px); box-shadow:0 1px 0 rgba(255,255,255,.06) inset, 0 2px 4px rgba(0,0,0,.6), 0 0 0 rgba(0,0,0,0); }
+  .A .card { border-radius:20px; padding:14px; background:linear-gradient(160deg,#1a202b,#12161e); box-shadow:0 1px 0 rgba(255,255,255,.07) inset, 0 14px 24px rgba(0,0,0,.5); }
+  .A .bar { background:linear-gradient(180deg,#1d2430,#131821); box-shadow:0 1px 0 rgba(255,255,255,.08) inset, 0 16px 30px rgba(0,0,0,.7); }
+  .A .on .bub { background:linear-gradient(160deg,#4aa8f0,#1f6fc0); box-shadow:0 1px 0 rgba(255,255,255,.4) inset, 0 8px 16px rgba(46,155,234,.45); }
+
+  /* ---------- B · Tilt & Parallax (kartu miring mengikuti jari/gyro, isi berlapis) ---------- */
+  .B .hero { background:linear-gradient(135deg,#1e3a8a 0%,#2e9bea 55%,#5be6a8 130%); box-shadow:0 26px 40px -12px rgba(46,155,234,.55); transition:transform .08s linear; overflow:hidden; cursor:grab; }
+  .B .hero::after { content:""; position:absolute; inset:0; border-radius:24px; pointer-events:none; background:radial-gradient(circle at var(--lx,30%) var(--ly,20%), rgba(255,255,255,.35), transparent 45%); mix-blend-mode:soft-light; }
+  .B .hero .lay1 { transform:translateZ(30px); } .B .hero .lay2 { transform:translateZ(55px); }
+  .B .hero .coin { position:absolute; right:-18px; top:-22px; width:110px; height:110px; border-radius:50%; background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,.08) 60%); transform:translateZ(20px); opacity:.5; }
+  .B .ab { background:rgba(255,255,255,.18); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.25); }
+  .B .card { border-radius:20px; padding:14px; background:rgba(22,27,36,.9); border:1px solid rgba(255,255,255,.07); transition:transform .08s linear; transform-style:preserve-3d; }
+  .B .bar { background:rgba(22,27,36,.92); border:1px solid rgba(255,255,255,.08); box-shadow:0 14px 30px rgba(0,0,0,.6); }
+  .B .on .bub { background:#2E9BEA; box-shadow:0 10px 18px rgba(46,155,234,.5); }
+
+  /* ---------- C · Glossy 3D Objects (ikon & tombol bervolume, ring donut berketebalan) ---------- */
+  .C .hero { background:linear-gradient(160deg,#171c26,#0f131a); border:1px solid rgba(255,255,255,.06); box-shadow:0 16px 30px rgba(0,0,0,.5); }
+  .C .ab { border-radius:50%; position:relative; box-shadow:0 10px 16px rgba(0,0,0,.5), 0 -2px 0 rgba(0,0,0,.35) inset, 0 2px 0 rgba(255,255,255,.35) inset; }
+  .C .ab::after { content:""; position:absolute; left:18%; right:18%; top:8%; height:38%; border-radius:50%; background:linear-gradient(rgba(255,255,255,.55),rgba(255,255,255,0)); }
+  .C .ab:active { transform:scale(.94) translateY(2px); }
+  .C .card { border-radius:20px; padding:14px; background:linear-gradient(160deg,#171c26,#0f131a); border:1px solid rgba(255,255,255,.06); }
+  .C .bar { background:linear-gradient(180deg,#1b212c,#11151c); border:1px solid rgba(255,255,255,.07); box-shadow:0 16px 30px rgba(0,0,0,.7); }
+  .C .on .bub { background:radial-gradient(circle at 35% 30%, #8fd0ff, #2E9BEA 45%, #15508f); box-shadow:0 10px 18px rgba(46,155,234,.5), 0 -2px 0 rgba(0,0,0,.3) inset; }
+
+  .note { max-width:760px; margin:18px auto 0; font-size:12px; color:#94a3b8; line-height:1.6; }
+  .note b { color:#e5e7eb; }
+</style>
+</head>
+<body>
+<h1>Pilihan gaya 3D untuk DRACK Wallet</h1>
+<p class="lead">Preview simulasi (HTML). Coba <b>geser jari / mouse di atas kartu</b> pada gaya B (di aplikasi bisa juga mengikuti kemiringan HP lewat gyroscope), dan <b>tekan tombol aksi</b> untuk merasakan efek tekannya.</p>
+<div class="grid" id="grid"></div>
+<div class="note">
+  <b>A · Soft Depth</b>: permukaan seperti timbul berlapis dengan cahaya dari atas dan bayangan bertingkat. Tombol "tenggelam" saat ditekan. Paling kalem dan menyatu dengan Midnight.<br>
+  <b>B · Tilt &amp; Parallax</b>: kartu saldo bergradien yang miring mengikuti jari/kemiringan HP. Isinya berlapis pada kedalaman berbeda dan ada kilau cahaya yang bergerak. Paling "wow" dan terasa premium (mirip kartu bank digital).<br>
+  <b>C · Glossy 3D Objects</b>: tombol dan ikon berbentuk objek bervolume (kilap dan bevel), donut punya ketebalan seperti cincin 3D. Paling playful.
+</div>
+<script>
+const P = {"ne": "M9.0 6.0L9.0 6.0c0.0 0.56 0.45 1.0 1.0 1.0h5.59L4.7 17.89c-0.39 0.39 -0.39 1.02 0.0 1.41h0.0c0.39 0.39 1.02 0.39 1.41 0.0L17.0 8.41V14.0c0.0 0.55 0.45 1.0 1.0 1.0H18.0c0.55 0.0 1.0 -0.45 1.0 -1.0V6.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0H10.0C9.45 5.0 9.0 5.45 9.0 6.0Z", "sw": "M15.0 18.0L15.0 18.0c0.0 -0.56 -0.45 -1.0 -1.0 -1.0H8.41L19.3 6.11c0.39 -0.39 0.39 -1.02 0.0 -1.41l0.0 0.0c-0.39 -0.39 -1.02 -0.39 -1.41 0.0L7.0 15.59V10.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0H6.0c-0.55 0.0 -1.0 0.45 -1.0 1.0V18.0c0.0 0.55 0.45 1.0 1.0 1.0H14.0C14.55 19.0 15.0 18.55 15.0 18.0Z", "swap": "M6.14 11.86l-2.78 2.79c-0.19 0.2 -0.19 0.51 0.0 0.71l2.78 2.79c0.31 0.32 0.85 0.09 0.85 -0.35L6.99 16.0L13.0 16.0c0.55 0.0 1.0 -0.45 1.0 -1.0s-0.45 -1.0 -1.0 -1.0L6.99 14.0v-1.79c0.0 -0.45 -0.54 -0.67 -0.85 -0.35ZM20.65 8.65l-2.78 -2.79c-0.31 -0.32 -0.85 -0.09 -0.85 0.35L17.02 8.0L11.0 8.0c-0.55 0.0 -1.0 0.45 -1.0 1.0s0.45 1.0 1.0 1.0h6.01v1.79c0.0 0.45 0.54 0.67 0.85 0.35l2.78 -2.79c0.2 -0.19 0.2 -0.51 0.01 -0.7Z", "chart": "M6.0 20.0L6.0 20.0c1.1 0.0 2.0 -0.9 2.0 -2.0v-7.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0c-1.1 0.0 -2.0 0.9 -2.0 2.0v7.0C4.0 19.1 4.9 20.0 6.0 20.0ZM16.0 15.0v3.0c0.0 1.1 0.9 2.0 2.0 2.0h0.0c1.1 0.0 2.0 -0.9 2.0 -2.0v-3.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0C16.9 13.0 16.0 13.9 16.0 15.0ZM12.0 20.0L12.0 20.0c1.1 0.0 2.0 -0.9 2.0 -2.0V6.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0c-1.1 0.0 -2.0 0.9 -2.0 2.0v12.0C10.0 19.1 10.9 20.0 12.0 20.0Z", "home": "M10.0 19.0v-5.0h4.0v5.0c0.0 0.55 0.45 1.0 1.0 1.0h3.0c0.55 0.0 1.0 -0.45 1.0 -1.0v-7.0h1.7c0.46 0.0 0.68 -0.57 0.33 -0.87L12.67 3.6c-0.38 -0.34 -0.96 -0.34 -1.34 0.0l-8.36 7.53c-0.34 0.3 -0.13 0.87 0.33 0.87H5.0v7.0c0.0 0.55 0.45 1.0 1.0 1.0h3.0c0.55 0.0 1.0 -0.45 1.0 -1.0Z", "list": "M14.0 9.0h-4.0C9.45 9.0 9.0 8.55 9.0 8.0v0.0c0.0 -0.55 0.45 -1.0 1.0 -1.0h4.0c0.55 0.0 1.0 0.45 1.0 1.0v0.0C15.0 8.55 14.55 9.0 14.0 9.0ZM14.0 12.0h-4.0c-0.55 0.0 -1.0 -0.45 -1.0 -1.0v0.0c0.0 -0.55 0.45 -1.0 1.0 -1.0h4.0c0.55 0.0 1.0 0.45 1.0 1.0v0.0C15.0 11.55 14.55 12.0 14.0 12.0ZM19.5 3.5L18.0 2.0l-1.5 1.5L15.0 2.0l-1.5 1.5L12.0 2.0l-1.5 1.5L9.0 2.0L7.5 3.5L6.0 2.0v14.0H4.0c-0.55 0.0 -1.0 0.45 -1.0 1.0v2.0c0.0 1.66 1.34 3.0 3.0 3.0h12.0c1.66 0.0 3.0 -1.34 3.0 -3.0V2.0L19.5 3.5ZM15.0 20.0H6.0c-0.55 0.0 -1.0 -0.45 -1.0 -1.0v-1.0h3.0h4.0h3.0V20.0ZM19.0 19.0c0.0 0.55 -0.45 1.0 -1.0 1.0s-1.0 -0.45 -1.0 -1.0v-2.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0h-2.0h-2.0H8.0V5.0h11.0V19.0ZM17.0 8.0m-1.0 0.0a1.0 1.0 0.0 1 1 2.0 0.0a1.0 1.0 0.0 1 1 -2.0 0.0M17.0 11.0m-1.0 0.0a1.0 1.0 0.0 1 1 2.0 0.0a1.0 1.0 0.0 1 1 -2.0 0.0", "pie": "M11.0 3.18v17.64c0.0 0.64 -0.59 1.12 -1.21 0.98C5.32 20.8 2.0 16.79 2.0 12.0s3.32 -8.8 7.79 -9.8c0.62 -0.14 1.21 0.34 1.21 0.98ZM13.03 3.18v6.81c0.0 0.55 0.45 1.0 1.0 1.0h6.79c0.64 0.0 1.12 -0.59 0.98 -1.22c-0.85 -3.76 -3.8 -6.72 -7.55 -7.57c-0.63 -0.14 -1.22 0.34 -1.22 0.98ZM13.03 14.01v6.81c0.0 0.64 0.59 1.12 1.22 0.98c3.76 -0.85 6.71 -3.82 7.56 -7.58c0.14 -0.62 -0.35 -1.22 -0.98 -1.22h-6.79c-0.56 0.01 -1.01 0.46 -1.01 1.01Z", "wallet": "M10.0 16.0L10.0 8.0c0.0 -1.1 0.89 -2.0 2.0 -2.0h9.0L21.0 5.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0L5.0 3.0c-1.11 0.0 -2.0 0.9 -2.0 2.0v14.0c0.0 1.1 0.89 2.0 2.0 2.0h14.0c1.1 0.0 2.0 -0.9 2.0 -2.0v-1.0h-9.0c-1.11 0.0 -2.0 -0.9 -2.0 -2.0ZM13.0 8.0c-0.55 0.0 -1.0 0.45 -1.0 1.0v6.0c0.0 0.55 0.45 1.0 1.0 1.0h9.0L22.0 8.0h-9.0ZM16.0 13.5c-0.83 0.0 -1.5 -0.67 -1.5 -1.5s0.67 -1.5 1.5 -1.5s1.5 0.67 1.5 1.5s-0.67 1.5 -1.5 1.5Z", "heart": "M13.35 20.13c-0.76 0.69 -1.93 0.69 -2.69 -0.01l-0.11 -0.1C5.3 15.27 1.87 12.16 2.0 8.28c0.06 -1.7 0.93 -3.33 2.34 -4.29c2.64 -1.8 5.9 -0.96 7.66 1.1c1.76 -2.06 5.02 -2.91 7.66 -1.1c1.41 0.96 2.28 2.59 2.34 4.29c0.14 3.88 -3.3 6.99 -8.55 11.76l-0.1 0.09Z"};
+const svg=(n,c)=>`<svg viewBox="0 0 24 24"><path fill="${c}" d="${P[n]}"/></svg>`;
+const acts=[['ne','Pengeluaran','#FF9B9B'],['sw','Pemasukan','#5BE6A8'],['swap','Pindah','#8AB4F8'],['chart','Analisis','#e5e7eb']];
+const cats=[['#F87171',.38,'Makan'],['#A78BFA',.25,'Belanja'],['#5AA9F0',.17,'Transport'],['#FBBF24',.13,'Tagihan'],['#2DD4BF',.07,'Hiburan']];
+const styles=[['A','A · Soft Depth','Timbul berlapis, kalem'],['B','B · Tilt & Parallax','Miring mengikuti jari/gyro'],['C','C · Glossy 3D Objects','Objek bervolume, playful']];
+const glossBg={'#FF9B9B':'radial-gradient(circle at 35% 30%,#ffd0d0,#FF7A7A 50%,#b84a4a)','#5BE6A8':'radial-gradient(circle at 35% 30%,#c9ffe6,#34d399 50%,#1d8a5f)','#8AB4F8':'radial-gradient(circle at 35% 30%,#d6e6ff,#5b8ef0 50%,#2f56a8)','#e5e7eb':'radial-gradient(circle at 35% 30%,#ffffff,#9aa3b2 55%,#4b5563)'};
+document.getElementById('grid').innerHTML = styles.map(([k,t,s])=>`
+ <div class="col"><div class="tag">${t}<small>${s}</small></div>
+ <div class="phone ${k}">
+  <div class="hero" data-tilt="${k==='B'?1:0}">
+   ${k==='B'?'<div class="coin"></div>':''}
+   <div class="lay1"><div class="muted" style="color:${k==='B'?'rgba(255,255,255,.8)':''}">Total Nilai Aset</div><div class="bal">Rp 12.480.000</div>
+   <div class="muted" style="color:${k==='B'?'rgba(255,255,255,.75)':''}">+ Rp 6.360.000 bulan ini</div></div>
+   <div class="acts lay2">${acts.map(([i,l,c])=>`<div class="act"><div class="ab" style="${k==='C'?'background:'+glossBg[c]:''}">${svg(i,k==='C'?'#fff':(k==='B'?'#fff':c))}</div>${l}</div>`).join('')}</div>
+  </div>
+  <div class="sec">Proporsi Pengeluaran</div>
+  <div class="card" data-tilt="${k==='B'?1:0}"><div class="row"><canvas class="donut" width="236" height="236" data-k="${k}"></canvas>
+   <div class="legend" style="flex:1">${cats.slice(0,4).map(([c,f,n])=>`<div><i style="background:${c}"></i><span style="flex:1">${n}</span><b>${Math.round(f*100)}%</b></div>`).join('')}</div></div></div>
+  <div class="bar">${[['home','Beranda'],['list','Mutasi'],['pie','Analisis'],['wallet','Kantong'],['heart','Pasangan']].map(([i,l],j)=>j===0?`<div class="t on"><div class="bub">${svg(i,'#fff')}</div>${l}</div>`:`<div class="t">${svg(i,'#8A9BB4')}${l}</div>`).join('')}</div>
+ </div></div>`).join('');
+
+// Donut per gaya
+document.querySelectorAll('canvas.donut').forEach(cv=>{
+  const k=cv.dataset.k, c=cv.getContext('2d'), W=236, cx=118, cy=118, r=78, ring=30;
+  let start=-Math.PI/2;
+  if(k==='C'){ // cincin berketebalan: gambar sisi bawah dulu
+    let s=start; cats.forEach(([col,f])=>{ const e=s+f*Math.PI*2; for(let d=10;d>0;d-=2){ c.strokeStyle=shade(col,-.45); c.lineWidth=ring; c.beginPath(); c.arc(cx,cy+d,r,s+.03,e-.03); c.stroke(); } s=e; });
+  }
+  cats.forEach(([col,f])=>{ const e=start+f*Math.PI*2;
+    if(k==='A'){ c.shadowColor='rgba(0,0,0,.55)'; c.shadowBlur=14; c.shadowOffsetY=6; }
+    const g=c.createLinearGradient(0,cy-r,0,cy+r); g.addColorStop(0,shade(col,k==='C'?.35:.12)); g.addColorStop(1,shade(col,k==='C'?-.15:-.08));
+    c.strokeStyle=g; c.lineWidth=ring; c.beginPath(); c.arc(cx,cy,r,start+.03,e-.03); c.stroke(); c.shadowColor='transparent';
+    start=e; });
+  if(k==='C'){ c.strokeStyle='rgba(255,255,255,.28)'; c.lineWidth=4; c.beginPath(); c.arc(cx,cy-4,r+ring/2-6,Math.PI*1.08,Math.PI*1.92); c.stroke(); }
+  if(k==='A'){ c.strokeStyle='rgba(255,255,255,.10)'; c.lineWidth=2; c.beginPath(); c.arc(cx,cy,r-ring/2,0,7); c.stroke(); }
+  c.fillStyle='#fff'; c.font='bold 30px system-ui'; c.textAlign='center'; c.textBaseline='middle'; c.fillText('5',cx,cy-8); c.fillStyle='#9AA3B2'; c.font='18px system-ui'; c.fillText('kategori',cx,cy+18);
+});
+function shade(hex,p){ const n=parseInt(hex.slice(1),16); let r=n>>16,g=n>>8&255,b=n&255; const t=p<0?0:255, a=Math.abs(p); r=Math.round((t-r)*a+r); g=Math.round((t-g)*a+g); b=Math.round((t-b)*a+b); return `rgb(${r},${g},${b})`; }
+
+// Tilt (gaya B)
+document.querySelectorAll('[data-tilt="1"]').forEach(el=>{
+  const move=(x,y)=>{ const b=el.getBoundingClientRect(), px=(x-b.left)/b.width-.5, py=(y-b.top)/b.height-.5;
+    el.style.transform=`rotateY(${px*16}deg) rotateX(${-py*14}deg)`; el.style.setProperty('--lx',(px+.5)*100+'%'); el.style.setProperty('--ly',(py+.5)*100+'%'); };
+  el.addEventListener('pointermove',e=>move(e.clientX,e.clientY));
+  el.addEventListener('pointerleave',()=>{ el.style.transition='transform .5s cubic-bezier(.2,.8,.2,1)'; el.style.transform=''; setTimeout(()=>el.style.transition='',500); });
+});
+// Animasi idle agar terlihat 3D tanpa disentuh
+let t0=performance.now(); (function idle(now){ const t=(now-t0)/1000; document.querySelectorAll('.B [data-tilt="1"]').forEach((el,i)=>{ if(el.matches(':hover')) return; const px=Math.sin(t*.8+i)*.35, py=Math.cos(t*.6+i)*.3;
+  el.style.transform=`rotateY(${px*16}deg) rotateX(${-py*14}deg)`; el.style.setProperty('--lx',(px+.5)*100+'%'); el.style.setProperty('--ly',(py+.5)*100+'%'); }); requestAnimationFrame(idle); })(t0);
+</script>
+</body>
+</html>
