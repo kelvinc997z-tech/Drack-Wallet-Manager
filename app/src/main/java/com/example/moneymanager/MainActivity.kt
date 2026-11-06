@@ -327,6 +327,7 @@ fun AppRoot(
                             onNavigateToAnalytics = { tab = 2 },
                             onNavigateToReminders = { tab = 6 },
                             onNavigateToCoupleSpace = { tab = 7 },
+                            onNavigateToMutasi = { tab = 1 },
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
