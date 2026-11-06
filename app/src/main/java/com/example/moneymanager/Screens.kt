@@ -21,6 +21,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.report.PdfReportGenerator
@@ -178,6 +180,9 @@ fun HomeScreen(
     val trend30Days by vm.expenseTrend30Days.collectAsState()
     val spendLimit by vm.spendLimit.collectAsState()
     var showSetLimitDialog by remember { mutableStateOf(false) }
+    var showRenameWallet by remember { mutableStateOf(false) }
+    val walletCtx = LocalContext.current
+    remember { WalletProfile.init(walletCtx) }
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
     var selectedCategoryForEdit by remember { mutableStateOf<Category?>(null) }
 
@@ -208,9 +213,33 @@ fun HomeScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Box(Modifier.size(8.dp).clip(CircleShape).background(Mint))
-                        Text("Dompet DRACK", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            WalletProfile.name,
+                            color = appTextPrimary(),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 130.dp)
+                        )
+                        // Tombol ubah nama dompet (pill sendiri tetap membuka Kelola Rekening)
+                        Box(
+                            modifier = Modifier
+                                .size(22.dp)
+                                .clip(CircleShape)
+                                .background(Hairline.copy(alpha = 0.08f))
+                                .clickable { showRenameWallet = true }
+                                .semantics { contentDescription = "Ubah nama dompet" }
+                                .testTag("btn_edit_wallet_name"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("✎", color = appTextDim(), fontSize = 11.sp)
+                        }
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
                     }
+                }
+                if (showRenameWallet) {
+                    EditWalletNameDialog(onDismiss = { showRenameWallet = false })
                 }
 
                 Row(

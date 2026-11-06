@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.fragment.app.FragmentActivity
 import com.example.moneymanager.DrackWalletApp
 import com.example.moneymanager.ThemeState
+import com.example.moneymanager.WalletProfile
 
 /**
  * Activity peluncur (terdaftar di AndroidManifest sebagai `.MainActivity`).
@@ -29,6 +30,7 @@ class MainActivity : FragmentActivity() {
 
         // Muat preferensi Light/Dark sebelum frame pertama agar tidak berkedip
         ThemeState.init(this)
+        WalletProfile.init(this)
 
         setContent {
             DrackWalletApp()

@@ -59,7 +59,7 @@
   /* goosey */
   #goo { position:absolute; top:38px; left:0; right:0; z-index:20; pointer-events:none; }
   #goo svg { position:absolute; left:0; top:0; overflow:visible; }
-  #gcard { position:absolute; left:14px; right:14px; border-radius:24px; padding:12px 14px; display:flex; align-items:center; gap:12px; pointer-events:auto; cursor:pointer;
+  #gcard { position:absolute; left:14px; right:14px; border-radius:24px; padding:12px 14px; display:flex; align-items:center; gap:12px; pointer-events:none; cursor:pointer;
            background:var(--surface); box-shadow:0 16px 32px rgba(0,0,0,.35); transform-origin:50% 0; opacity:0; }
   .light #gcard { box-shadow:0 16px 32px rgba(148,163,184,.45); }
   #gcard .gi { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font-size:17px; flex:none; }
@@ -149,7 +149,7 @@
 
   <div class="screen" id="home">
     <div class="row between" style="padding:4px 0">
-      <div class="pill"><span style="width:8px;height:8px;border-radius:50%;background:var(--mint)"></span>Dompet DRACK <span class="muted">▾</span></div>
+      <div class="pill"><span style="width:8px;height:8px;border-radius:50%;background:var(--mint)"></span><span id="wname" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Dompet DRACK</span><span id="wedit" title="Ubah nama dompet" style="width:22px;height:22px;border-radius:50%;background:rgba(var(--hair),.08);display:grid;place-items:center;font-size:11px;color:var(--dim)">✎</span><span class="muted">▾</span></div>
       <div class="row" style="gap:8px">
         <div class="dn" id="dn"><canvas id="dnc" width="128" height="64"></canvas></div>
         <div class="iconbtn" id="remindBtn" title="Pengingat">⏰</div>
@@ -227,8 +227,8 @@
 </div>
 
 <div class="styles" id="styles">
-  <button data-s="goo" class="on">Goosey Drop (sekarang)</button>
-  <button data-s="island">A · Island Morph</button>
+  <button data-s="goo">Goosey Drop (lama)</button>
+  <button data-s="island" class="on">A · Island Morph (dipakai)</button>
   <button data-s="glass">B · Glass Slide</button>
   <button data-s="rise">C · Liquid Rise</button>
 </div>
@@ -290,11 +290,11 @@ $('#cTheme').onclick = () => setTheme(!isDark);
 // ---------- Goosey Drop ----------
 const queue = []; let current = null;
 function goosey(n){ if(current){ if(queue.length>=4) queue.shift(); queue.push(n); } else start(n); }
-let nstyle='goo';
+let nstyle='island';
 function start(n){ current=n; const done=()=>{ current=null; if(queue.length) start(queue.shift()); };
   ({goo:startGoo, island:startIsland, glass:startGlass, rise:startRise})[nstyle](n, done); }
 function startGoo(n, done){
-  const card=$('#gcard'), neckP=$('#neck');
+  const card=$('#gcard'); card.style.pointerEvents='auto', neckP=$('#neck');
   $('#gi').textContent=n.icon; $('#gi').style.background=n.accent+'33'; $('#gt').textContent=n.title; $('#gt').style.color=n.accent; $('#gm').textContent=n.msg;
   card.style.border=`1px solid ${n.accent}73`; const ga=$('#ga');
   if(n.action){ ga.style.display='block'; ga.textContent=n.action; ga.style.background=n.accent+'38'; ga.style.color=isDark?n.accent:'#0F172A'; } else ga.style.display='none';
@@ -309,7 +309,7 @@ function startGoo(n, done){
       if(t>230){ if(t<340){ sx.v=lerp(sx.v,1.07,.35); sy.v=lerp(sy.v,.9,.35);} else { sx.target=1; sy.target=1; sx.step(dt); sy.step(dt);} neck=Math.max(0,1-easeInOut(clamp((t-230)/420,0,1))); }
       if(t>dur) absorb(); }
     else { outT+=dt*1000; const k=clamp(outT/260,0,1); neck=Math.min(1,outT/140); drop.v=1-easeInOut(k); sx.v=lerp(sx.v,.7,.18); sy.v=lerp(sy.v,1.12,.18);
-      if(k>=1){ animators.delete(anim); card.style.opacity=0; neckP.setAttribute('d',''); done(); return; } }
+      if(k>=1){ animators.delete(anim); card.style.opacity=0; card.style.pointerEvents='none'; neckP.setAttribute('d',''); done(); return; } }
     const y = hidden+(gap-hidden)*drop.v+dragY;
     card.style.top=y+'px'; card.style.opacity=clamp(drop.v*1.6,0,1); card.style.transform=`scale(${sx.v},${sy.v})`;
     // anchor + metaball neck
@@ -373,6 +373,7 @@ function startRise(n, done){ const c=fillN(n), body=c.querySelector('.nbody'), n
 document.querySelectorAll('#styles button').forEach(b=>b.onclick=()=>{ nstyle=b.dataset.s; document.querySelectorAll('#styles button').forEach(x=>x.classList.toggle('on',x===b));
   goosey({title:'Transaksi Dihapus', msg:'Transaksi dihapus', icon:'💧', accent:'#FF9B9B', action:'Urungkan', onAction:()=>{}}); });
 document.querySelectorAll('.act').forEach(a=>a.onclick=()=>goosey({title:'DRACK Wallet', msg:'Membuka '+a.dataset.n+'…', icon:'✨', accent:css('--sky')}));
+$('#wedit').onclick=e=>{ e.stopPropagation(); const v=prompt('Ubah Nama Dompet (maks. 24 karakter)', $('#wname').textContent); if(v===null) return; const n=(v.replace(/\s+/g,' ').trim().slice(0,24))||'Dompet DRACK'; $('#wname').textContent=n; goosey({title:'Nama Dompet Diperbarui', msg:'Sekarang bernama "'+n+'"', icon:'✏️', accent:'#5BE6A8'}); };
 $('#cGoo').onclick = () => goosey({title:'DRACK Wallet', msg:'Rekening "BCA" ditambahkan', icon:'✅', accent:'#5BE6A8'});
 const reminder = () => goosey({title:'Pengingat Pembayaran', msg:'Listrik & Internet Rutin · Rp 475.000', icon:'⏰', accent:'#FFD166'});
 $('#cRem').onclick = reminder; $('#remindBtn').onclick = reminder;
