@@ -505,7 +505,7 @@ fun FloatingLabelInput(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
         label = "floatLabel"
     )
-    val accent = if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7)
+    val accent = if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7)
     val idleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.12f)
     val borderColor by animateColorAsState(
         targetValue = when {
@@ -681,7 +681,7 @@ fun ZigzagStepIndicator(
                         targetValue = when {
                             passed -> Mint
                             current -> BankBlue
-                            else -> if (isDark) Color(0xFF14263F) else Color(0xFFE2E8F0)
+                            else -> if (isDark) Color(0xFF1B212C) else Color(0xFFE2E8F0)
                         },
                         label = "zigNodeBg$i"
                     )
@@ -951,7 +951,7 @@ fun BoxBounceOtpGroup(
                 val border by animateColorAsState(
                     targetValue = when {
                         isError -> Coral
-                        active -> if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7)
+                        active -> if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7)
                         filled -> Mint
                         else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF0F172A).copy(alpha = 0.14f)
                     },
@@ -986,7 +986,7 @@ fun BoxBounceOtpGroup(
                                 .width(2.dp)
                                 .height(22.dp)
                                 .graphicsLayer { alpha = cursorAlpha }
-                                .background(if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7))
+                                .background(if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7))
                         )
                     }
                 }

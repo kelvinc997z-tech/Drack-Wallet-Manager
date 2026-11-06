@@ -41,13 +41,15 @@ fun ManualAddTxScreen(
     vm: MainViewModel,
     onBack: (() -> Unit)? = null,
     onSuccessSaved: (() -> Unit)? = null,
-    onManageCategories: (() -> Unit)? = null
+    onManageCategories: (() -> Unit)? = null,
+    /** Tipe awal: 0 = Pengeluaran, 1 = Pemasukan, 2 = Transfer. */
+    initialType: Int = 0
 ) {
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
-    var txTypeIndex by remember { mutableIntStateOf(0) }
+    var txTypeIndex by remember(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
     var amountString by remember { mutableStateOf("") }
     var selectedFromAccountId by remember(s.accounts) {
         mutableStateOf(s.accounts.firstOrNull()?.first?.id)

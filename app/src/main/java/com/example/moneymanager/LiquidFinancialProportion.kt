@@ -171,7 +171,7 @@ fun MultiSegmentLiquidBar(
             .height(26.dp)
             .shadow(6.dp, RoundedCornerShape(14.dp), spotColor = Sky.copy(alpha = 0.3f))
             .clip(RoundedCornerShape(14.dp))
-            .background(if (isDark) Color(0xFF07172C) else Color(0xFFE2E8F0))
+            .background(if (isDark) Color(0xFF0E1218) else Color(0xFFE2E8F0))
             .border(1.dp, if (isDark) Color.White.copy(alpha = 0.2f) else Color(0xFFCBD5E1), RoundedCornerShape(14.dp))
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -316,7 +316,7 @@ fun LiquidCategoryProportionRow(
                 .fillMaxWidth()
                 .height(8.dp)
                 .clip(RoundedCornerShape(6.dp))
-                .background(if (isDark) Color(0xFF091F38) else Color(0xFFE2E8F0))
+                .background(if (isDark) Color(0xFF161B24) else Color(0xFFE2E8F0))
         ) {
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val fillWidth = size.width * animatedPercent

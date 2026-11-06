@@ -484,7 +484,7 @@ fun GoogleDriveBackupSection(
                         .testTag("btn_restore_gdrive"),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isDark) Color(0xFF103358) else Color(0xFFE2E8F0),
+                        containerColor = if (isDark) Color(0xFF232A36) else Color(0xFFE2E8F0),
                         contentColor = if (isDark) Sky else Color(0xFF0369A1)
                     )
                 ) {
