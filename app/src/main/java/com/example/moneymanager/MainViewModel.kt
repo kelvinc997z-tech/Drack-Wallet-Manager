@@ -189,6 +189,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _authError.value = null
     }
 
+    /** Pesan error autentikasi yang jelas, termasuk masalah konfigurasi Firebase yang umum. */
+    private fun authErrorMessage(exc: Exception, fallback: String): String {
+        val code = (exc as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+        return when {
+            code == "ERROR_OPERATION_NOT_ALLOWED" ->
+                "Login Email/Sandi belum diaktifkan. Aktifkan di Firebase Console → Authentication → Sign-in method → Email/Password."
+            exc is com.google.firebase.FirebaseNetworkException -> "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi."
+            exc is com.google.firebase.FirebaseTooManyRequestsException -> "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."
+            exc is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "Akun tidak ditemukan. Silakan daftar terlebih dahulu."
+            exc is com.google.firebase.auth.FirebaseAuthUserCollisionException -> "Email ini sudah terdaftar. Silakan masuk."
+            exc is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
+            exc is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
+                if (code == "ERROR_INVALID_EMAIL") "Format email tidak valid." else "Email atau kata sandi tidak sesuai."
+            else -> exc.localizedMessage ?: fallback
+        }
+    }
+
     fun signInWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
         val a = auth ?: run {
             _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
@@ -206,11 +223,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             .addOnFailureListener { exc ->
                 _authLoading.value = false
-                _authError.value = when (exc) {
-                    is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "Akun tidak ditemukan. Silakan daftar terlebih dahulu."
-                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Email atau kata sandi tidak sesuai."
-                    else -> exc.localizedMessage ?: "Gagal masuk. Periksa koneksi internet Anda."
-                }
+                _authError.value = authErrorMessage(exc, "Gagal masuk. Periksa koneksi internet Anda.")
             }
     }
 
@@ -231,12 +244,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             .addOnFailureListener { exc ->
                 _authLoading.value = false
-                _authError.value = when (exc) {
-                    is com.google.firebase.auth.FirebaseAuthUserCollisionException -> "Email ini sudah terdaftar. Silakan masuk."
-                    is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
-                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Format email tidak valid."
-                    else -> exc.localizedMessage ?: "Gagal mendaftar. Periksa koneksi internet Anda."
-                }
+                _authError.value = authErrorMessage(exc, "Gagal mendaftar. Periksa koneksi internet Anda.")
             }
     }
 

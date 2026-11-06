@@ -101,6 +101,10 @@ fun SignUpFlowScreen(
     var resendCooldown by remember { mutableIntStateOf(0) }
     var demoMode by remember { mutableStateOf(false) }
     var sentTo by remember { mutableStateOf("") }
+    // Mode tautan: email verifikasi bawaan Firebase (cadangan bila email OTP tidak terkirim)
+    var linkMode by remember { mutableStateOf(false) }
+    var linkBusy by remember { mutableStateOf(false) }
+    var deliveryWatch by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     val nameValid = fullName.trim().length >= 2
     val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
@@ -118,7 +122,43 @@ fun SignUpFlowScreen(
         }
     }
 
+    fun completeViaLink() {
+        if (step != 2 || verifyPhase != ButtonPhase.Idle) return
+        scope.launch {
+            verifyPhase = ButtonPhase.Success
+            delay(600)
+            step = 3
+            verifyPhase = ButtonPhase.Idle
+        }
+    }
+
+    fun switchToLink(reason: String?) {
+        if (linkBusy) return
+        linkBusy = true
+        scope.launch {
+            otpService.sendVerificationLink()
+                .onSuccess { to ->
+                    linkMode = true
+                    if (to.isNotBlank()) sentTo = to
+                    onGooseyNotify(
+                        GooseyNotification(
+                            title = "Tautan Verifikasi Dikirim",
+                            message = (reason?.let { "$it " } ?: "") + "Buka email dari Firebase dan klik tautannya.",
+                            iconEmoji = "📬",
+                            accentColor = Sky,
+                            durationMillis = 7000L
+                        )
+                    )
+                }
+                .onFailure { e ->
+                    onGooseyNotify(GooseyNotification(title = "Gagal Mengirim Tautan", message = e.localizedMessage ?: "Periksa koneksi internet.", iconEmoji = "⚠️", accentColor = Coral))
+                }
+            linkBusy = false
+        }
+    }
+
     fun deliverOtp(onDone: (Boolean) -> Unit) {
+        deliveryWatch?.cancel()
         scope.launch {
             val res = otpService.sendOtp(email.trim(), fullName.trim())
             res.onSuccess { delivery ->
@@ -131,10 +171,34 @@ fun SignUpFlowScreen(
                         sentTo = delivery.email
                         onGooseyNotify(
                             GooseyNotification(
-                                title = "Kode OTP Terkirim",
+                                title = "Mengirim Kode OTP",
                                 message = "Cek kotak masuk ${delivery.email} (juga folder Spam).",
                                 iconEmoji = "✉️",
                                 accentColor = Mint
+                            )
+                        )
+                        // Pastikan email benar-benar terkirim; bila tidak terkonfirmasi, kirim tautan Firebase.
+                        deliveryWatch = scope.launch {
+                            when (otpService.awaitMailDelivery(delivery.mailDocId)) {
+                                EmailOtpService.MailStatus.Delivered -> Unit
+                                EmailOtpService.MailStatus.Failed ->
+                                    if (step == 2 && !linkMode) switchToLink("Layanan email OTP gagal mengirim.")
+                                EmailOtpService.MailStatus.Unknown ->
+                                    if (step == 2 && !linkMode) switchToLink("Kode OTP belum terkonfirmasi terkirim.")
+                            }
+                        }
+                    }
+                    is EmailOtpService.Delivery.LinkSent -> {
+                        demoMode = false
+                        linkMode = true
+                        sentTo = delivery.email
+                        onGooseyNotify(
+                            GooseyNotification(
+                                title = "Tautan Verifikasi Dikirim",
+                                message = "Buka email dari Firebase di ${delivery.email} (cek Spam) lalu klik tautannya.",
+                                iconEmoji = "📬",
+                                accentColor = Sky,
+                                durationMillis = 7000L
                             )
                         )
                     }
@@ -160,6 +224,17 @@ fun SignUpFlowScreen(
                 formError = msg
                 onGooseyNotify(GooseyNotification(title = "Pengiriman Gagal", message = msg, iconEmoji = "⚠️", accentColor = Coral))
                 onDone(false)
+            }
+        }
+    }
+
+    // Deteksi otomatis: setelah pengguna mengklik tautan di email lalu kembali ke aplikasi
+    LaunchedEffect(step, linkMode) {
+        while (step == 2 && linkMode) {
+            delay(4000)
+            if (otpService.isEmailVerified()) {
+                completeViaLink()
+                break
             }
         }
     }
@@ -395,6 +470,43 @@ fun SignUpFlowScreen(
                         },
                         color = sub, fontSize = 13.sp
                     )
+                    AnimatedVisibility(visible = linkMode) {
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Sky.copy(alpha = 0.10f))
+                                .padding(14.dp)
+                                .testTag("card_verify_link"),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                AppIcon("📬", tint = Sky, size = 20.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Verifikasi lewat tautan email", color = text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(
+                                "Kami mengirim email dari Firebase ke ${sentTo.ifBlank { email.trim() }}. Buka email itu (cek juga folder Spam), klik tautannya, lalu kembali ke sini. Aplikasi akan mendeteksinya otomatis.",
+                                color = sub, fontSize = 12.sp
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Button(
+                                    onClick = {
+                                        scope.launch {
+                                            if (otpService.isEmailVerified()) completeViaLink()
+                                            else onGooseyNotify(GooseyNotification(title = "Belum Terverifikasi", message = "Tautan di email belum diklik. Coba lagi setelah membukanya.", iconEmoji = "⚠️", accentColor = Amber))
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
+                                    modifier = Modifier.testTag("btn_check_link")
+                                ) { Text("Saya sudah klik", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                                TextButton(onClick = { switchToLink(null) }, enabled = !linkBusy) {
+                                    Text("Kirim ulang tautan", color = Sky, fontSize = 13.sp)
+                                }
+                            }
+                        }
+                    }
                     if (demoMode) {
                         Text(
                             "Mode demo: layanan email Firebase belum terhubung di perangkat ini, kode ditampilkan di notifikasi.",
@@ -438,6 +550,19 @@ fun SignUpFlowScreen(
                                     .testTag("btn_resend_otp")
                             )
                         }
+                    }
+                    if (!linkMode && !demoMode) {
+                        Text(
+                            "Kode tidak kunjung datang? Verifikasi lewat tautan email",
+                            color = Sky,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable(enabled = !linkBusy) { switchToLink(null) }
+                                .padding(vertical = 2.dp)
+                                .testTag("btn_use_link")
+                        )
                     }
 
                     Spacer(Modifier.height(4.dp))

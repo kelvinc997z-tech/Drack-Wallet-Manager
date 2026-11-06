@@ -30,6 +30,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.room.withTransaction
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedReader
@@ -160,15 +161,8 @@ object GoogleDriveBackupManager {
 
     suspend fun restoreFromInputStream(context: Context, inputStream: InputStream): Result<BackupStats> = withContext(Dispatchers.IO) {
         try {
-            val reader = BufferedReader(InputStreamReader(inputStream))
-            val sb = java.lang.StringBuilder()
-            var line: String?
-            while (reader.readLine().also { line = it } != null) {
-                sb.append(line)
-            }
-            reader.close()
-
-            val root = JSONObject(sb.toString())
+            val content = inputStream.use { BufferedReader(InputStreamReader(it, Charsets.UTF_8)).readText() }
+            val root = JSONObject(content)
             val appSig = root.optString("app", "")
             if (appSig != "DRACK_WALLET" && appSig != "FINEASE") {
                 return@withContext Result.failure(IllegalArgumentException("File cadangan bukan format DRACK Wallet yang valid."))
@@ -269,12 +263,32 @@ object GoogleDriveBackupManager {
                 )
             }
 
-            // Write into Database
-            if (accounts.isNotEmpty()) dao.insertAccounts(accounts)
-            if (pockets.isNotEmpty()) dao.insertPockets(pockets)
-            if (categories.isNotEmpty()) dao.insertCategories(categories)
-            if (subcategories.isNotEmpty()) dao.insertSubcategories(subcategories)
-            if (txs.isNotEmpty()) dao.insertTxs(txs)
+            // Parse Spend Limits (sebelumnya ikut diekspor tetapi tidak pernah dipulihkan)
+            val limitsArr = root.optJSONArray("spend_limits") ?: JSONArray()
+            val limits = mutableListOf<SpendLimitEntity>()
+            for (i in 0 until limitsArr.length()) {
+                val o = limitsArr.getJSONObject(i)
+                limits.add(
+                    SpendLimitEntity(
+                        id = o.optLong("id", 0),
+                        categoryId = if (o.has("categoryId") && !o.isNull("categoryId")) o.getString("categoryId") else null,
+                        monthlyLimit = o.optLong("monthlyLimit", 0),
+                        periodMonth = o.optString("periodMonth", "")
+                    )
+                )
+            }
+
+            // Tulis ke database dalam satu transaksi (semua masuk, atau tidak sama sekali).
+            // Memakai instance database yang sama dengan ViewModel, jadi layar langsung diperbarui.
+            db.withTransaction {
+                if (accounts.isNotEmpty()) dao.insertAccounts(accounts)
+                if (pockets.isNotEmpty()) dao.insertPockets(pockets)
+                // Timpa kategori sesuai backup (nama, warna, ikon), termasuk kategori bawaan dengan ID sama
+                categories.forEach { dao.upsertCategory(it) }
+                if (subcategories.isNotEmpty()) dao.insertSubcategories(subcategories)
+                if (txs.isNotEmpty()) dao.insertTxs(txs)
+                limits.forEach { dao.upsertSpendLimit(it) }
+            }
 
             val stats = BackupStats(
                 accountCount = accounts.size,
