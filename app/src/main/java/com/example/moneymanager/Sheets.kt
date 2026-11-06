@@ -61,7 +61,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Tambah Transaksi", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text("Tambah Transaksi", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Pengeluaran", "Pemasukan", "Transfer").forEachIndexed { i, l ->
                 FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) })
@@ -92,7 +92,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         ) {
             val localDate = java.time.Instant.ofEpochMilli(dateMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
             val formattedDate = localDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("id", "ID")))
-            Text("Tanggal: $formattedDate", color = Color.White, fontSize = 12.sp)
+            Text("Tanggal: $formattedDate", color = Ink, fontSize = 12.sp)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -148,7 +148,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
     val title = when (mode) { "new" -> "Kantong Baru"; "in" -> "Setor ke ${pocket?.p?.name}"; else -> "Tarik dari ${pocket?.p?.name}" }
 
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (mode == "new") OutlinedTextField(name, { name = it }, label = { Text("Nama kantong") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         AmountField(amount, if (mode == "new") "Target (Rp, opsional)" else "Nominal (Rp)") { amount = it }
         if (mode != "new") {
@@ -207,7 +207,7 @@ fun AccountDetailSheet(
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(accType.icon, fontSize = 20.sp)
-                    Text(account.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(account.name, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(
                     modifier = Modifier
@@ -222,15 +222,15 @@ fun AccountDetailSheet(
             Box(
                 Modifier
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .border(1.dp, Hairline.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
                     .clickable {
                         onDone()
                         onEditAccount()
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("Ubah Rekening", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text("Ubah Rekening", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -242,7 +242,7 @@ fun AccountDetailSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text("Saldo Awal", color = Dim, fontSize = 10.sp)
-                    Text(account.initialBalance.rp(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(account.initialBalance.rp(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("Tercatat di Database", color = Dim, fontSize = 10.sp)
@@ -263,12 +263,12 @@ fun AccountDetailSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Riwayat Transaksi", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text("Riwayat Transaksi", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (!viewAllTime) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                        .background(if (!viewAllTime) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                         .border(1.dp, if (!viewAllTime) Sky else Color.Transparent, RoundedCornerShape(8.dp))
                         .clickable { viewAllTime = false }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
@@ -278,7 +278,7 @@ fun AccountDetailSheet(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (viewAllTime) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                        .background(if (viewAllTime) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                         .border(1.dp, if (viewAllTime) Sky else Color.Transparent, RoundedCornerShape(8.dp))
                         .clickable { viewAllTime = true }
                         .padding(horizontal = 8.dp, vertical = 4.dp)

@@ -1,9 +1,9 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.GooseyCenter
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -104,9 +104,9 @@ fun BillsScreen(
     ) { isGranted ->
         if (isGranted) {
             onTestNotification(null)
-            Toast.makeText(context, "Notifikasi pengingat tagihan berhasil dikirim!", Toast.LENGTH_SHORT).show()
+            GooseyCenter.toast("Notifikasi pengingat tagihan berhasil dikirim!")
         } else {
-            Toast.makeText(context, "Izin notifikasi tidak diizinkan di pengaturan.", Toast.LENGTH_SHORT).show()
+            GooseyCenter.toast("Izin notifikasi tidak diizinkan di pengaturan.")
         }
     }
 
@@ -118,13 +118,13 @@ fun BillsScreen(
             ) == PackageManager.PERMISSION_GRANTED
             if (hasPerm) {
                 onTestNotification(bill)
-                Toast.makeText(context, "Notifikasi pengingat dikirim ke bilah notifikasi!", Toast.LENGTH_SHORT).show()
+                GooseyCenter.toast("Notifikasi pengingat dikirim ke bilah notifikasi!")
             } else {
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         } else {
             onTestNotification(bill)
-            Toast.makeText(context, "Notifikasi pengingat dikirim ke bilah notifikasi!", Toast.LENGTH_SHORT).show()
+            GooseyCenter.toast("Notifikasi pengingat dikirim ke bilah notifikasi!")
         }
     }
 
@@ -144,7 +144,7 @@ fun BillsScreen(
                     onClick = {
                         onPayBill(bill, true)
                         billToPay = null
-                        Toast.makeText(context, "${bill.title} lunas & otomatis tercatat di pengeluaran!", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("${bill.title} lunas & otomatis tercatat di pengeluaran!")
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                     shape = RoundedCornerShape(12.dp)
@@ -157,7 +157,7 @@ fun BillsScreen(
                     onClick = {
                         onPayBill(bill, false)
                         billToPay = null
-                        Toast.makeText(context, "${bill.title} ditandai lunas tanpa menambah transaksi.", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("${bill.title} ditandai lunas tanpa menambah transaksi.")
                     }
                 ) {
                     Text("Hanya Tandai Lunas")
@@ -310,9 +310,9 @@ fun BillsScreen(
                         if (title.isNotBlank() && amount > 0 && day in 1..31) {
                             onAddBill(title, amount, day, category, reminderDays, notes)
                             showAddBillDialog = false
-                            Toast.makeText(context, "Tagihan $title berhasil dijadwalkan!", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Tagihan $title berhasil dijadwalkan!")
                         } else {
-                            Toast.makeText(context, "Harap lengkapi nama, nominal, dan tanggal jatuh tempo (1-31)", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Harap lengkapi nama, nominal, dan tanggal jatuh tempo (1-31)")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),

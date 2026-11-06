@@ -126,47 +126,47 @@ fun AppRoot(
     val s by vm.state.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val activity = context as? FragmentActivity
-    val snack = remember { SnackbarHostState() }
     val reduceMotion = rememberReduceMotion()
-    var gooseyNotification by remember { mutableStateOf<GooseyNotification?>(null) }
+    // Semua notifikasi in-app dialirkan ke GooseyCenter dan ditampilkan dengan efek Goosey Drop.
+    val notify: (GooseyNotification) -> Unit = { GooseyCenter.show(it) }
 
     val handleToggleTheme: (Boolean) -> Unit = { newDark ->
         onToggleTheme(newDark)
-        gooseyNotification = GooseyNotification(
+        notify(GooseyNotification(
             title = "Tampilan Berubah",
             message = if (newDark) "Mode Malam Aktif 🌙" else "Mode Siang Aktif ☀️",
             iconEmoji = if (newDark) "🌙" else "☀️",
-            accentColor = if (newDark) Sky else Color(0xFFF59E0B)
-        )
+            accentColor = if (newDark) Color(0xFF7CC4FF) else Color(0xFFF59E0B)
+        ))
     }
 
     LaunchedEffect(Unit) {
         vm.events.collectLatest { e ->
             when (e) {
                 is UiEvent.Message -> {
-                    gooseyNotification = GooseyNotification(
-                        title = "DRACK Wallet",
-                        message = e.text,
-                        iconEmoji = if (e.text.contains("Pengingat") || e.text.contains("⏰")) "⏰" else "✨",
-                        accentColor = if (e.text.contains("Pengingat")) Amber else Sky
+                    val isReminder = e.text.contains("Pengingat") || e.text.contains("⏰")
+                    val (emoji, accent) = GooseyCenter.styleFor(e.text)
+                    notify(
+                        GooseyNotification(
+                            title = if (isReminder) "Pengingat Pembayaran" else "DRACK Wallet",
+                            message = e.text,
+                            iconEmoji = if (isReminder) "⏰" else emoji,
+                            accentColor = if (isReminder) Amber else accent
+                        )
                     )
-                    snack.showSnackbar(e.text, duration = SnackbarDuration.Short)
                 }
                 is UiEvent.Deleted -> {
                     val msg = if (e.txs.size > 1) "Transfer dihapus (kedua sisi)" else "Transaksi dihapus"
-                    gooseyNotification = GooseyNotification(
-                        title = "Liquid Delete Selesai",
-                        message = msg,
-                        iconEmoji = "💧",
-                        accentColor = Coral,
-                        actionLabel = "Urungkan",
-                        onAction = { vm.restore(e.txs) }
+                    notify(
+                        GooseyNotification(
+                            title = "Transaksi Dihapus",
+                            message = msg,
+                            iconEmoji = "💧",
+                            accentColor = Coral,
+                            actionLabel = "Urungkan",
+                            onAction = { vm.restore(e.txs) }
+                        )
                     )
-                    val r = snack.showSnackbar(
-                        message = msg,
-                        actionLabel = "Urungkan", duration = SnackbarDuration.Long
-                    )
-                    if (r == SnackbarResult.ActionPerformed) vm.restore(e.txs)
                 }
             }
         }
@@ -250,7 +250,7 @@ fun AppRoot(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = "DRACK Wallet Terkunci",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -357,7 +357,7 @@ fun AppRoot(
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme,
                             onNavigateToSignUp = { tab = 8 },
-                            onGooseyNotify = { gooseyNotification = it }
+                            onGooseyNotify = notify
                         )
                         6 -> ReminderSchedulerScreen(
                             s = s,
@@ -371,28 +371,12 @@ fun AppRoot(
                             vm = vm,
                             onBack = { tab = 5 },
                             onSuccessSignUp = { tab = 0 },
-                            onGooseyNotify = { gooseyNotification = it },
+                            onGooseyNotify = notify,
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme
                         )
                     }
                 }
-
-                // Organic Goosey Drop Floating Notification
-                if (gooseyNotification != null) {
-                    GooseyDropNotification(
-                        notification = gooseyNotification,
-                        onDismiss = { gooseyNotification = null },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 4.dp)
-                    )
-                }
-
-                SnackbarHost(
-                    snack,
-                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp)
-                )
 
                 // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7)
                 if (tab in listOf(0, 1, 2, 3, 7)) {
@@ -407,6 +391,9 @@ fun AppRoot(
                 }
             }
         }
+
+        // Goosey Drop: satu host untuk semua notifikasi (pesan, hapus transaksi, pengingat, validasi)
+        GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
     }
 
     sheet?.let { sh ->

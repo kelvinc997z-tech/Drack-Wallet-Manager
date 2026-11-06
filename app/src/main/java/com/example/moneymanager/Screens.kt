@@ -84,6 +84,15 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
 
 @Composable
 fun TxRow(t: TxEntity, accountName: String? = null, onDelete: () -> Unit) {
+    // key(t.id): state animasi Liquid Delete melekat pada transaksi, bukan pada posisi baris.
+    // Tanpa ini, setelah satu baris terhapus, baris berikutnya mewarisi state "terhapus" dan ikut hilang.
+    key(t.id) {
+        TxRowContent(t = t, accountName = accountName, onDelete = onDelete)
+    }
+}
+
+@Composable
+private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit) {
     var isDeleting by remember { mutableStateOf(false) }
     val c = categoryOf(t.categoryId)
     val out = t.type == TxType.OUT
@@ -134,7 +143,7 @@ fun TxRow(t: TxEntity, accountName: String? = null, onDelete: () -> Unit) {
                     .size(32.dp)
                     .clip(CircleShape)
                     .background(if (isDark) Coral.copy(alpha = 0.14f) else Color(0xFFFEE2E2))
-                    .clickable { isDeleting = true }
+                    .clickable(enabled = !isDeleting) { isDeleting = true }
                     .testTag("btn_delete_tx_${t.id}"),
                 contentAlignment = Alignment.Center
             ) {
@@ -1136,7 +1145,7 @@ fun HomeScreen(
                         showSetLimitDialog = false
                     },
                     enabled = limitParsed > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF04213B)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("btn_save_spend_limit")
                 ) {

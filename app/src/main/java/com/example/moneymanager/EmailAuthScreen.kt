@@ -24,7 +24,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import android.app.DatePickerDialog
-import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import com.example.report.TransactionExportHelper
 import com.example.security.BiometricAuthManager
@@ -99,12 +98,12 @@ fun EmailAuthScreen(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f))
+                        .background(Hairline.copy(alpha = 0.10f))
                 ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Kembali",
-                        tint = Color.White
+                        tint = Ink
                     )
                 }
             } else {
@@ -113,7 +112,7 @@ fun EmailAuthScreen(
 
             Text(
                 text = if (currentUser != null) "Profil Akun" else "Autentikasi",
-                color = Color.White,
+                color = Ink,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -154,7 +153,7 @@ fun EmailAuthScreen(
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             text = user.email ?: "Pengguna Terautentikasi",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -177,7 +176,7 @@ fun EmailAuthScreen(
                     }
 
                     HorizontalDivider(
-                        color = Color.White.copy(alpha = 0.12f),
+                        color = Hairline.copy(alpha = 0.12f),
                         modifier = Modifier.padding(vertical = 4.dp)
                     )
 
@@ -187,7 +186,7 @@ fun EmailAuthScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text("Penyimpanan Lokal", color = Dim, fontSize = 13.sp)
-                        Text("Tersimpan Aman di Perangkat", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Tersimpan Aman di Perangkat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
 
                     Row(
@@ -228,8 +227,8 @@ fun EmailAuthScreen(
                                 .fillMaxWidth()
                                 .height(48.dp),
                             shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+                            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.2f)),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
                         ) {
                             Text("Kembali ke Beranda")
                         }
@@ -260,7 +259,7 @@ fun EmailAuthScreen(
             Spacer(Modifier.height(10.dp))
             Text(
                 text = "DRACK Wallet Manager",
-                color = Color.White,
+                color = Ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -278,7 +277,7 @@ fun EmailAuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(Hairline.copy(alpha = 0.08f))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -386,9 +385,9 @@ fun EmailAuthScreen(
                 isError = email.isNotBlank() && !emailValid,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Sky,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                    focusedTextColor = Ink,
+                    unfocusedTextColor = Ink
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
@@ -426,9 +425,9 @@ fun EmailAuthScreen(
                 isError = password.isNotEmpty() && !passwordValid,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Sky,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                    focusedTextColor = Ink,
+                    unfocusedTextColor = Ink
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
@@ -458,9 +457,9 @@ fun EmailAuthScreen(
                     isError = confirmPassword.isNotEmpty() && !confirmPasswordValid,
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = Sky,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White
+                        unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                        focusedTextColor = Ink,
+                        unfocusedTextColor = Ink
                     ),
                     shape = RoundedCornerShape(14.dp)
                 )
@@ -524,15 +523,15 @@ fun EmailAuthScreen(
                 .testTag("submit_auth_button"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Sky,
-                contentColor = Color(0xFF04213B),
-                disabledContainerColor = Color.White.copy(alpha = 0.12f),
+                contentColor = OnSky,
+                disabledContainerColor = Hairline.copy(alpha = 0.12f),
                 disabledContentColor = Dim
             )
         ) {
             if (authLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = Color(0xFF04213B),
+                    color = OnSky,
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
@@ -553,9 +552,9 @@ fun EmailAuthScreen(
                 .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.15f))
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
             Text(" ATAU ", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp))
-            HorizontalDivider(modifier = Modifier.weight(1f), color = Color.White.copy(alpha = 0.15f))
+            HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
         }
 
         // Guest / Offline Mode Button
@@ -567,8 +566,8 @@ fun EmailAuthScreen(
                 .fillMaxWidth()
                 .height(48.dp),
             shape = RoundedCornerShape(14.dp),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.20f)),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.20f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
         ) {
             Icon(Icons.Default.Storage, contentDescription = null, tint = Mint, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
@@ -662,7 +661,7 @@ fun EmailAuthScreen(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(if (isBioEnabled) Mint.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.08f)),
+                            .background(if (isBioEnabled) Mint.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.08f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(if (isBioEnabled) "🔒" else "🔓", fontSize = 18.sp)
@@ -672,7 +671,7 @@ fun EmailAuthScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Text("Kunci Biometrik & Sidik Jari", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("Kunci Biometrik & Sidik Jari", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             if (isBioEnabled) {
                                 Box(
                                     modifier = Modifier
@@ -699,18 +698,14 @@ fun EmailAuthScreen(
                     onCheckedChange = { newState ->
                         isBioEnabled = newState
                         BiometricAuthManager.setBiometricLockEnabled(context, newState)
-                        Toast.makeText(
-                            context,
-                            if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan",
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        GooseyCenter.toast(if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan")
                     },
                     modifier = Modifier.testTag("biometric_toggle_switch"),
                     colors = SwitchDefaults.colors(
                         checkedThumbColor = Color(0xFF04213B),
                         checkedTrackColor = Mint,
                         uncheckedThumbColor = Dim,
-                        uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
+                        uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
                     )
                 )
             }
@@ -724,9 +719,9 @@ fun EmailAuthScreen(
     if (showForgotPasswordDialog) {
         AlertDialog(
             onDismissRequest = { showForgotPasswordDialog = false },
-            containerColor = Color(0xFF16213A),
+            containerColor = DialogSurface,
             title = {
-                Text("Reset Kata Sandi", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                Text("Reset Kata Sandi", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -743,9 +738,9 @@ fun EmailAuthScreen(
                         modifier = Modifier.fillMaxWidth(),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = Sky,
-                            unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                            focusedTextColor = Color.White,
-                            unfocusedTextColor = Color.White
+                            unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                            focusedTextColor = Ink,
+                            unfocusedTextColor = Ink
                         )
                     )
                 }
@@ -764,7 +759,7 @@ fun EmailAuthScreen(
                             )
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF04213B))
+                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
                 ) {
                     Text("Kirim Tautan")
                 }
@@ -848,7 +843,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                     Text("📊", fontSize = 18.sp)
                 }
                 Column {
-                    Text("Ekspor Data Transaksi", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text("Ekspor Data Transaksi", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text("Unduh laporan dalam format XLS, CSV, atau PDF", color = Dim, fontSize = 11.sp)
                 }
             }
@@ -857,7 +852,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(10.dp))
 
         // 1. Format File Selector
-        Text("Pilih Format Berkas:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Pilih Format Berkas:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -871,8 +866,8 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = if (isSel) badgeColor.copy(alpha = 0.22f) else Color.White.copy(alpha = 0.06f),
-                    border = BorderStroke(1.dp, if (isSel) badgeColor else Color.White.copy(alpha = 0.12f)),
+                    color = if (isSel) badgeColor.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f),
+                    border = BorderStroke(1.dp, if (isSel) badgeColor else Hairline.copy(alpha = 0.12f)),
                     modifier = Modifier
                         .weight(1f)
                         .clickable { selectedFormat = fmt }
@@ -888,7 +883,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                                 TransactionExportHelper.ExportFormat.CSV -> "📄 CSV"
                                 TransactionExportHelper.ExportFormat.PDF -> "📕 PDF"
                             },
-                            color = if (isSel) badgeColor else Color.White,
+                            color = if (isSel) badgeColor else Ink,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -905,7 +900,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 2. Filter Tipe Transaksi
-        Text("Filter Tipe Transaksi:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Filter Tipe Transaksi:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -925,7 +920,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 3. Filter Kategori
-        Text("Filter Kategori:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Filter Kategori:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -950,7 +945,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 4. Rentang Tanggal (Start & End Date)
-        Text("Rentang Tanggal (Mulai & Selesai):", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text("Rentang Tanggal (Mulai & Selesai):", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -960,7 +955,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
-                        .background(if (isP) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                        .background(if (isP) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                         .border(1.dp, if (isP) Sky else Color.Transparent, RoundedCornerShape(8.dp))
                         .clickable {
                             datePreset = preset
@@ -987,7 +982,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         }
                         .padding(horizontal = 8.dp, vertical = 5.dp)
                 ) {
-                    Text(preset, color = if (isP) Sky else Color.White, fontSize = 11.sp, fontWeight = if (isP) FontWeight.Bold else FontWeight.Normal)
+                    Text(preset, color = if (isP) Sky else Ink, fontSize = 11.sp, fontWeight = if (isP) FontWeight.Bold else FontWeight.Normal)
                 }
             }
         }
@@ -1014,7 +1009,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                     Text("Mulai:", color = Dim, fontSize = 10.sp)
                     Text(
                         text = if (startDateMillis != null) dateFormat.format(Date(startDateMillis!!)) else "Semua",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1036,7 +1031,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                     Text("Selesai:", color = Dim, fontSize = 10.sp)
                     Text(
                         text = if (endDateMillis != null) dateFormat.format(Date(endDateMillis!!)) else "Sekarang",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1051,7 +1046,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.06f))
+                .background(Hairline.copy(alpha = 0.06f))
                 .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -1075,7 +1070,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             Button(
                 onClick = {
                     if (filteredList.isEmpty()) {
-                        Toast.makeText(context, "Tidak ada data transaksi yang cocok dengan filter", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Tidak ada data transaksi yang cocok dengan filter")
                         return@Button
                     }
                     val result = TransactionExportHelper.exportTransactions(
@@ -1085,15 +1080,11 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         format = selectedFormat,
                         filter = currentFilter
                     )
-                    Toast.makeText(
-                        context,
-                        "Berhasil disimpan ke Unduhan: ${result.fileName}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    GooseyCenter.toast("Berhasil disimpan ke Unduhan: ${result.fileName}")
                 },
                 enabled = filteredList.isNotEmpty(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF04213B)),
+                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
                 modifier = Modifier
                     .weight(1f)
                     .height(46.dp)
@@ -1107,7 +1098,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             OutlinedButton(
                 onClick = {
                     if (filteredList.isEmpty()) {
-                        Toast.makeText(context, "Tidak ada data transaksi yang cocok untuk dibagikan", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Tidak ada data transaksi yang cocok untuk dibagikan")
                         return@OutlinedButton
                     }
                     val result = TransactionExportHelper.exportTransactions(
@@ -1121,8 +1112,8 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                 },
                 enabled = filteredList.isNotEmpty(),
                 shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
+                border = BorderStroke(1.dp, Hairline.copy(alpha = 0.25f)),
                 modifier = Modifier
                     .weight(1f)
                     .height(46.dp)

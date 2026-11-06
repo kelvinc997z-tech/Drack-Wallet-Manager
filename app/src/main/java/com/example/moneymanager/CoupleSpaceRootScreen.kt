@@ -5,7 +5,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -69,7 +68,7 @@ fun CoupleSpaceRootScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(BankBg)
+            .background(appBgColor())
             .statusBarsPadding()
     ) {
         // Top App Bar
@@ -91,14 +90,14 @@ fun CoupleSpaceRootScreen(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Kembali",
-                        tint = Color.White
+                        tint = Ink
                     )
                 }
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "Ruang Suami - Istri",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 17.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -155,7 +154,7 @@ fun CoupleSpaceRootScreen(
                 CoupleAuthAndPairingScreen(
                     coupleSpace = space,
                     onSignedIn = {
-                        Toast.makeText(context, "Berhasil masuk dengan akun Google!", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Berhasil masuk dengan akun Google!")
                     },
                     onCreateSpace = { partnerName, partnerRole, coupleName ->
                         coupleVm.createCoupleSpace(
@@ -163,10 +162,10 @@ fun CoupleSpaceRootScreen(
                             partnerRole = partnerRole,
                             coupleName = coupleName,
                             onSuccess = { created ->
-                                Toast.makeText(context, "Ruang dibuat! Kode: ${created.inviteCode}", Toast.LENGTH_LONG).show()
+                                GooseyCenter.toast("Ruang dibuat! Kode: ${created.inviteCode}")
                             },
                             onError = { err ->
-                                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                                GooseyCenter.toast(err)
                             }
                         )
                     },
@@ -176,10 +175,10 @@ fun CoupleSpaceRootScreen(
                             partnerName = partnerName,
                             partnerRole = partnerRole,
                             onSuccess = { joined ->
-                                Toast.makeText(context, "Selamat! Terhubung dengan ${joined.partner1Name}", Toast.LENGTH_LONG).show()
+                                GooseyCenter.toast("Selamat! Terhubung dengan ${joined.partner1Name}")
                             },
                             onError = { err ->
-                                Toast.makeText(context, err, Toast.LENGTH_LONG).show()
+                                GooseyCenter.toast(err)
                             }
                         )
                     },

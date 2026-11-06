@@ -1,8 +1,8 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.GooseyCenter
 import android.app.Activity
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -248,7 +248,7 @@ fun DrackSignInScreen(
                     try {
                         val targetActivity = hostActivity
                         if (targetActivity == null) {
-                            Toast.makeText(context, "Sistem Activity tidak tersedia untuk login", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Sistem Activity tidak tersedia untuk login")
                             return@launch
                         }
                         val clientId = context.getString(R.string.default_web_client_id)
@@ -263,28 +263,20 @@ fun DrackSignInScreen(
                             Firebase.auth.signInWithCredential(authCredential).await()
                             onSignedIn()
                         } else {
-                            Toast.makeText(context, "Tipe kredensial tidak valid", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Tipe kredensial tidak valid")
                         }
                     } catch (e: GetCredentialCancellationException) {
                         Log.d("DrackSignIn", "User cancelled Google sign in dialog")
                     } catch (e: NoCredentialException) {
                         Log.e("DrackSignIn", "No credential available", e)
-                        Toast.makeText(
-                            context,
-                            "Tidak ada akun Google yang terpasang di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android.",
-                            Toast.LENGTH_LONG
-                        ).show()
+                        GooseyCenter.toast("Tidak ada akun Google yang terpasang di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android.")
                     } catch (e: Exception) {
                         Log.e("DrackSignIn", "Login error", e)
                         val msg = e.localizedMessage ?: "Terjadi kesalahan saat masuk"
                         if (msg.contains("No credentials", ignoreCase = true) || msg.contains("16", ignoreCase = true)) {
-                            Toast.makeText(
-                                context,
-                                "Akun Google belum terpasang di perangkat/emulator ini. Masuk ke akun Google terlebih dahulu.",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            GooseyCenter.toast("Akun Google belum terpasang di perangkat/emulator ini. Masuk ke akun Google terlebih dahulu.")
                         } else {
-                            Toast.makeText(context, "Login gagal: $msg", Toast.LENGTH_LONG).show()
+                            GooseyCenter.toast("Login gagal: $msg")
                         }
                     } finally {
                         isSigningIn = false

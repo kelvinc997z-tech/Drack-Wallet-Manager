@@ -1,11 +1,11 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.GooseyCenter
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -181,7 +181,7 @@ fun CoupleAuthAndPairingScreen(
                         try {
                             val targetActivity = hostActivity
                             if (targetActivity == null) {
-                                Toast.makeText(context, "Sistem Activity tidak tersedia untuk login", Toast.LENGTH_SHORT).show()
+                                GooseyCenter.toast("Sistem Activity tidak tersedia untuk login")
                                 return@launch
                             }
                             val clientId = context.getString(R.string.default_web_client_id)
@@ -196,29 +196,21 @@ fun CoupleAuthAndPairingScreen(
                                 Firebase.auth.signInWithCredential(authCredential).await()
                                 onSignedIn()
                             } else {
-                                Toast.makeText(context, "Tipe kredensial tidak valid", Toast.LENGTH_SHORT).show()
+                                GooseyCenter.toast("Tipe kredensial tidak valid")
                             }
                         } catch (e: GetCredentialCancellationException) {
                             // User cancelled account chooser dialog
                             Log.d("CoupleAuth", "User cancelled Google sign in dialog")
                         } catch (e: NoCredentialException) {
                             Log.e("CoupleAuth", "No credential available", e)
-                            Toast.makeText(
-                                context,
-                                "Tidak ada akun Google yang tersambung di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android / Google Play Store.",
-                                Toast.LENGTH_LONG
-                            ).show()
+                            GooseyCenter.toast("Tidak ada akun Google yang tersambung di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android / Google Play Store.")
                         } catch (e: Exception) {
                             Log.e("CoupleAuth", "Login error", e)
                             val message = e.localizedMessage ?: "Terjadi kesalahan saat masuk"
                             if (message.contains("No credentials", ignoreCase = true) || message.contains("16", ignoreCase = true)) {
-                                Toast.makeText(
-                                    context,
-                                    "Akun Google belum terpasang di perangkat. Tambahkan akun Google di pengaturan Android untuk melanjutkan.",
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                GooseyCenter.toast("Akun Google belum terpasang di perangkat. Tambahkan akun Google di pengaturan Android untuk melanjutkan.")
                             } else {
-                                Toast.makeText(context, "Login gagal: $message", Toast.LENGTH_LONG).show()
+                                GooseyCenter.toast("Login gagal: $message")
                             }
                         } finally {
                             isSigningIn = false
@@ -404,7 +396,7 @@ fun CoupleAuthAndPairingScreen(
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText("Tautan DrackWallet", coupleSpace.inviteLink)
                             clipboard.setPrimaryClip(clip)
-                            Toast.makeText(context, "Tautan undangan berhasil disalin!", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Tautan undangan berhasil disalin!")
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().height(46.dp)
@@ -609,7 +601,7 @@ fun CoupleAuthAndPairingScreen(
                             if (householdName.isNotBlank() && partnerName.isNotBlank()) {
                                 onCreateSpace(partnerName, partnerRole, householdName)
                             } else {
-                                Toast.makeText(context, "Lengkapi nama ruang dan nama panggilan", Toast.LENGTH_SHORT).show()
+                                GooseyCenter.toast("Lengkapi nama ruang dan nama panggilan")
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -654,7 +646,7 @@ fun CoupleAuthAndPairingScreen(
                                     val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
                                     if (text.isNotBlank()) {
                                         inputInviteInput = text.trim()
-                                        Toast.makeText(context, "Ditempel dari clipboard!", Toast.LENGTH_SHORT).show()
+                                        GooseyCenter.toast("Ditempel dari clipboard!")
                                     }
                                 }
                             ) {
@@ -703,7 +695,7 @@ fun CoupleAuthAndPairingScreen(
                             if (inputInviteInput.isNotBlank()) {
                                 onJoinSpace(inputInviteInput, partnerName, partnerRole)
                             } else {
-                                Toast.makeText(context, "Masukkan tautan atau kode undangan pasangan", Toast.LENGTH_SHORT).show()
+                                GooseyCenter.toast("Masukkan tautan atau kode undangan pasangan")
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),

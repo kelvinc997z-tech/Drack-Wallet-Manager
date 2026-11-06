@@ -1,10 +1,10 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.GooseyCenter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -293,7 +293,7 @@ fun CoupleCollaborationScreen(
                             onAddSharedTransaction(title, amount, type, category, wallet, splitType, notes)
                             showAddTxSheet = false
                         } else {
-                            Toast.makeText(context, "Lengkapi deskripsi dan nominal transaksi", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Lengkapi deskripsi dan nominal transaksi")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -353,7 +353,7 @@ fun CoupleCollaborationScreen(
                             onAddGoal(goalTitle, target, category)
                             showAddGoalSheet = false
                         } else {
-                            Toast.makeText(context, "Lengkapi nama dan target impian", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Lengkapi nama dan target impian")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -395,7 +395,7 @@ fun CoupleCollaborationScreen(
                         if (amount > 0) {
                             onDepositGoal(goal.id, amount)
                             depositGoalTarget = null
-                            Toast.makeText(context, "Berhasil menyetor ${PdfReportGenerator.formatRupiah(amount)} ke impian!", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Berhasil menyetor ${PdfReportGenerator.formatRupiah(amount)} ke impian!")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose)
@@ -465,7 +465,7 @@ fun CoupleCollaborationScreen(
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         val clip = ClipData.newPlainText("Tautan Seruma", coupleSpace.inviteLink)
                         clipboard.setPrimaryClip(clip)
-                        Toast.makeText(context, "Tautan berhasil disalin!", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Tautan berhasil disalin!")
                         showLinkDialog = false
                     }
                 ) {
@@ -962,7 +962,7 @@ fun FairShareCalculatorView(
                     Button(
                         onClick = {
                             onSaveIncomes(hIncome, wIncome)
-                            Toast.makeText(context, "Data rasio gaji tersimpan di akun berdua!", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Data rasio gaji tersimpan di akun berdua!")
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                         shape = RoundedCornerShape(10.dp),

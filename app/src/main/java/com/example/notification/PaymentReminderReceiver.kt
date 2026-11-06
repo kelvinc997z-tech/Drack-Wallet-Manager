@@ -4,7 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
+import com.example.moneymanager.Amber
 import com.example.moneymanager.AppDb
+import com.example.moneymanager.GooseyCenter
+import com.example.moneymanager.GooseyNotification
+import com.example.moneymanager.rp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.firstOrNull
@@ -27,6 +31,18 @@ class PaymentReminderReceiver : BroadcastReceiver() {
             frequency = frequency,
             reminderId = reminderId
         )
+
+        // 1b. Bila aplikasi sedang terbuka, tampilkan juga sebagai notifikasi Goosey Drop in-app
+        if (GooseyCenter.isForeground) {
+            GooseyCenter.show(
+                GooseyNotification(
+                    title = "Pengingat Pembayaran",
+                    message = if (amount > 0L) "$title · ${amount.rp()}" else title,
+                    iconEmoji = "⏰",
+                    accentColor = Amber
+                )
+            )
+        }
 
         // 2. Reschedule the next alarm iteration if reminder is still enabled in database
         if (reminderId > 0L) {

@@ -141,7 +141,7 @@ fun BouncingBallThinking(
         ) {
             Text(
                 text = title,
-                color = Color.White,
+                color = Ink,
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )
