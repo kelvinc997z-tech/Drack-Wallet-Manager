@@ -166,6 +166,8 @@ fun HomeScreen(
     onNavigateToAnalytics: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
     onNavigateToCoupleSpace: () -> Unit = {},
+    /** Buka tab Mutasi (daftar transaksi lengkap). */
+    onNavigateToMutasi: () -> Unit = {},
     onOpenManageAccounts: () -> Unit = {},
     onOpenManageCategories: () -> Unit = {},
     onOpenAccountDetail: (AccountEntity, Long) -> Unit = { _, _ -> },
@@ -177,7 +179,6 @@ fun HomeScreen(
     var hide by remember { mutableStateOf(false) }
     val h: (Long) -> String = { if (hide) "Rp ••••••" else it.rp() }
     val user by vm.user.collectAsState()
-    val trend30Days by vm.expenseTrend30Days.collectAsState()
     val spendLimit by vm.spendLimit.collectAsState()
     var showSetLimitDialog by remember { mutableStateOf(false) }
     var showRenameWallet by remember { mutableStateOf(false) }
@@ -307,10 +308,12 @@ fun HomeScreen(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("Total Nilai Aset", color = appTextDim(), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                            Text(
-                                text = if (hide) "👁️‍🗨️" else "👁️",
-                                fontSize = 13.sp,
-                                modifier = Modifier.clickable { hide = !hide }
+                            AppIcon(
+                                emoji = if (hide) "🙈" else "👁",
+                                tint = appTextDim(),
+                                size = 16.dp,
+                                contentDescription = if (hide) "Tampilkan saldo" else "Sembunyikan saldo",
+                                modifier = Modifier.clip(CircleShape).clickable { hide = !hide }
                             )
                         }
 
@@ -386,16 +389,65 @@ fun HomeScreen(
             }
         }
         item {
+            // Pintasan ringkas — menggantikan banner besar Analisis AI, Pengingat, dan Ruang Pasangan
+            val remindersList by vm.reminders.collectAsState()
+            val activeRemindersCount = remindersList.count { it.isEnabled }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeShortcut(
+                    icon = "⏰", title = "Pengingat",
+                    subtitle = if (activeRemindersCount > 0) "$activeRemindersCount aktif" else "Atur jadwal",
+                    accent = Amber, onClick = onNavigateToReminders,
+                    modifier = Modifier.weight(1f).testTag("shortcut_reminders")
+                )
+                HomeShortcut(
+                    icon = "✨", title = "Analisis AI", subtitle = "Grafik & insight",
+                    accent = Sky, onClick = onNavigateToAnalytics,
+                    modifier = Modifier.weight(1f).testTag("shortcut_analytics")
+                )
+                HomeShortcut(
+                    icon = "❤", title = "Pasangan", subtitle = "Ruang berdua",
+                    accent = Color(0xFFF472B6), onClick = onNavigateToCoupleSpace,
+                    modifier = Modifier.weight(1f).testTag("shortcut_couple")
+                )
+            }
+        }
+        item {
+            // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
+            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {
+                MonthNav(s, vm)
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AppIcon("↙", tint = appIncomeColor(), size = 14.dp)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Pemasukan", color = appTextDim(), fontSize = 12.sp)
+                        }
+                        Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                    Box(Modifier.width(1.dp).height(34.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            AppIcon("↗", tint = appExpenseColor(), size = 14.dp)
+                            Spacer(Modifier.width(4.dp))
+                            Text("Pengeluaran", color = appTextDim(), fontSize = 12.sp)
+                        }
+                        Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                }
+            }
+        }
+        item {
             // OKX Segmented Asset Tabs
             OkxSegmentedTabs(
-                selectedTab = selectedAssetTab,
+                selectedTab = selectedAssetTab.coerceIn(0, 1),
                 onTabSelected = { selectedAssetTab = it },
-                tabs = listOf("Rekening (${s.accounts.size})", "Kantong (${s.pockets.size})", "Mutasi", "Proporsi")
+                tabs = listOf("Rekening (${s.accounts.size})", "Transaksi Terbaru")
             )
         }
         item {
             // Dynamic content based on selected OKX tab
-            when (selectedAssetTab) {
+            when (selectedAssetTab.coerceIn(0, 1)) {
                 0 -> {
                     // Token Asset Rows for Accounts
                     Column(
@@ -427,52 +479,7 @@ fun HomeScreen(
                     }
                 }
                 1 -> {
-                    // Kantong Vaults
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        if (s.pockets.isEmpty()) {
-                            Text("Belum ada kantong tabungan aktif", color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
-                        }
-                        s.pockets.forEachIndexed { index, p ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .entrance(index)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (isDarkMode) BankSurface.copy(alpha = 0.70f) else Color.White)
-                                    .border(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0), RoundedCornerShape(18.dp))
-                                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(Color(p.p.color).copy(alpha = 0.20f))
-                                            .border(1.dp, Color(p.p.color).copy(alpha = 0.6f), CircleShape),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        AppIcon("👛", size = 18.dp)
-                                    }
-                                    Column {
-                                        Text(p.p.name, color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                        Text("Target: " + (if (p.p.goal > 0) p.p.goal.rp() else "Bebas"), color = appTextDim(), fontSize = 11.sp)
-                                    }
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(h(p.available), color = Mint, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                    Text("Tersedia", color = appTextDim(), fontSize = 10.sp)
-                                }
-                            }
-                        }
-                    }
-                }
-                2 -> {
-                    // Recent Transactions with Liquid Delete
+                    // Transaksi terbaru (Liquid Delete); daftar lengkap ada di tab Mutasi
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -484,65 +491,21 @@ fun HomeScreen(
                             val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
                             TxRow(t = t, accountName = accName) { vm.deleteTx(t) }
                         }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Hairline.copy(alpha = 0.05f))
+                                .clickable { onNavigateToMutasi() }
+                                .padding(vertical = 12.dp)
+                                .testTag("btn_see_all_tx"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Lihat semua di Mutasi ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
-                3 -> {
-                    // Liquid Financial Proportion
-                    val catExpenses = s.monthTx.filter { it.type == TxType.OUT && !it.isTransfer }
-                        .groupBy { it.categoryId }
-                        .map { (catId, txList) ->
-                            val cat = categoryOf(catId)
-                            val amount = txList.sumOf { it.amount }
-                            val percent = if (s.expense > 0) amount.toFloat() / s.expense else 0f
-                            FinancialProportionItem(
-                                categoryId = catId,
-                                categoryName = cat.name,
-                                icon = cat.icon.ifBlank { "🏷️" },
-                                color = cat.color,
-                                amount = amount,
-                                percentage = percent
-                            )
-                        }
-                        .sortedByDescending { it.amount }
-
-                    LiquidFinancialProportionCard(
-                        items = catExpenses,
-                        totalExpense = s.expense,
-                        isDark = isDarkMode
-                    )
-                }
             }
-        }
-        item { MonthNav(s, vm) }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                GlassCard(Modifier.weight(1f)) { Text("Pemasukan", color = appTextDim(), fontSize = 12.sp); Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.SemiBold) }
-                GlassCard(Modifier.weight(1f)) { Text("Pengeluaran", color = appTextDim(), fontSize = 12.sp); Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.SemiBold) }
-            }
-        }
-        item {
-            val catExpenses = s.monthTx.filter { it.type == TxType.OUT && !it.isTransfer }
-                .groupBy { it.categoryId }
-                .map { (catId, txList) ->
-                    val cat = categoryOf(catId)
-                    val amount = txList.sumOf { it.amount }
-                    val percent = if (s.expense > 0) amount.toFloat() / s.expense else 0f
-                    FinancialProportionItem(
-                        categoryId = catId,
-                        categoryName = cat.name,
-                        icon = cat.icon.ifBlank { "🏷️" },
-                        color = cat.color,
-                        amount = amount,
-                        percentage = percent
-                    )
-                }
-                .sortedByDescending { it.amount }
-
-            LiquidFinancialProportionCard(
-                items = catExpenses,
-                totalExpense = s.expense,
-                isDark = isDarkMode
-            )
         }
         item {
             // Spend Limit Card (Batas Pengeluaran Bulanan)
@@ -737,223 +700,6 @@ fun HomeScreen(
                                 }
                             )
                         }
-                    }
-                }
-            }
-        }
-        item {
-            // Interactive D3 / Recharts-style Line Chart for 30-Day Expense Trends
-            ExpenseTrendLineChart(trends = trend30Days)
-        }
-        item {
-            // Visualisasi & AI Analytics Banner Card
-            val analyticsBg = if (isDarkMode) Color(0xFF1B212C).copy(alpha = 0.85f) else Color.White
-            val analyticsBorder = if (isDarkMode) {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Sky.copy(alpha = 0.6f), Color(0xFF8B5CF6).copy(alpha = 0.35f))
-                )
-            } else {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFBAE6FD), Color(0xFFDDD6FE))
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .background(analyticsBg)
-                    .border(1.dp, analyticsBorder, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .clickable { onNavigateToAnalytics() }
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            AppIcon("📊", size = 16.dp)
-                            Text("Visualisasi & AI Analisis", color = if (isDarkMode) Sky else Color(0xFF0284C7), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Text(
-                            text = if (s.expense > 0) "Diagram kategori pengeluaran dan evaluasi cerdas Gemini 3.8 Flash" else "Catat pengeluaran untuk melihat grafik donat & analisis AI",
-                            color = appTextDim(),
-                            fontSize = 11.sp,
-                            maxLines = 2,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .background(Sky.copy(alpha = 0.15f))
-                            .border(1.dp, Sky.copy(alpha = 0.4f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Buka ›", color = if (isDarkMode) Sky else Color(0xFF0284C7), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-        item {
-            // Payment Reminders Banner
-            val remindersList by vm.reminders.collectAsState()
-            val activeRemindersCount = remindersList.count { it.isEnabled }
-            val reminderBg = if (isDarkMode) Color(0xFF1B212C).copy(alpha = 0.85f) else Color.White
-            val reminderBorder = if (isDarkMode) {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFF38BDF8).copy(alpha = 0.45f), Color(0xFF818CF8).copy(alpha = 0.25f))
-                )
-            } else {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFBAE6FD), Color(0xFFC7D2FE))
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .background(reminderBg)
-                    .border(1.dp, reminderBorder, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .clickable { onNavigateToReminders() }
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(Sky.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon("⏰", size = 18.dp)
-                        }
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("Pengingat Pembayaran", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                if (activeRemindersCount > 0) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                                            .background(Mint.copy(alpha = 0.2f))
-                                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                                    ) {
-                                        Text("$activeRemindersCount aktif", color = if (isDarkMode) Mint else Color(0xFF059669), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                            Text(
-                                text = if (activeRemindersCount > 0) "Alarm rutin harian & mingguan aktif untuk tagihan" else "Atur jadwal harian/mingguan dari riwayat transaksi",
-                                color = appTextDim(),
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .background(Sky.copy(alpha = 0.15f))
-                            .border(1.dp, Sky.copy(alpha = 0.4f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Kelola ›", color = if (isDarkMode) Sky else Color(0xFF0284C7), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        // Ruang Pasangan (Suami - Istri) Banner Card
-        item {
-            val coupleBg = if (isDarkMode) Color(0xFF1E162B).copy(alpha = 0.88f) else Color.White
-            val coupleBorder = if (isDarkMode) {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFEC4899).copy(alpha = 0.6f), Color(0xFF6366F1).copy(alpha = 0.35f))
-                )
-            } else {
-                androidx.compose.ui.graphics.Brush.linearGradient(
-                    listOf(Color(0xFFFBCFE8), Color(0xFFE0E7FF))
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .background(coupleBg)
-                    .border(1.dp, coupleBorder, androidx.compose.foundation.shape.RoundedCornerShape(20.dp))
-                    .clickable { onNavigateToCoupleSpace() }
-                    .padding(16.dp)
-                    .testTag("couple_space_banner")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEC4899).copy(alpha = 0.22f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon("❤️", size = 23.dp)
-                        }
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text("Ruang Suami - Istri", color = appTextPrimary(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Box(
-                                    modifier = Modifier
-                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                                        .background(Color(0xFFEC4899).copy(alpha = 0.25f))
-                                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                                ) {
-                                    Text("Undangan & Tautan", color = Color(0xFFF472B6), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Text(
-                                text = "Koneksi 2 akun via kode undangan & tautan. Split bill, belanjaan, dan tabungan bersama berdua.",
-                                color = appTextDim(),
-                                fontSize = 11.sp,
-                                maxLines = 2,
-                                modifier = Modifier.padding(top = 2.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .background(Color(0xFFEC4899).copy(alpha = 0.20f))
-                            .border(1.dp, Color(0xFFEC4899).copy(alpha = 0.5f), androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    ) {
-                        Text("Buka ›", color = Color(0xFFF472B6), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -1688,5 +1434,33 @@ fun PocketScreen(s: UiState, vm: MainViewModel, onMove: (PocketUi, Boolean) -> U
             }
         }
         item { Button(onNew, Modifier.fillMaxWidth().height(48.dp)) { Text("Kantong baru") } }
+    }
+}
+
+/** Kartu pintasan kecil di Beranda. */
+@Composable
+fun HomeShortcut(
+    icon: String,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(18.dp))
+            .background(Hairline.copy(alpha = 0.05f))
+            .border(1.dp, Hairline.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+            .pressScale(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Box(
+            Modifier.size(32.dp).clip(CircleShape).background(accent.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(icon, tint = accent, size = 17.dp) }
+        Spacer(Modifier.height(10.dp))
+        Text(title, color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(subtitle, color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
