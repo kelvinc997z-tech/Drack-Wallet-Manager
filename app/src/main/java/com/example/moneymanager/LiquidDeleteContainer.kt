@@ -1,153 +1,197 @@
 package com.example.moneymanager
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
+import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
 
 data class LiquidParticle(
-    val initialX: Float,
-    val initialY: Float,
     val angle: Double,
     val speed: Float,
-    val color: Color,
-    val radius: Float
+    val radius: Float,
+    val useAccent: Boolean
 )
 
+private fun seg(p: Float, start: Float, end: Float): Float =
+    ((p - start) / (end - start)).coerceIn(0f, 1f)
+
+private fun easeOut(t: Float): Float = 1f - (1f - t) * (1f - t) * (1f - t)
+private fun easeInOut(t: Float): Float = if (t < 0.5f) 4f * t * t * t else 1f - (-2f * t + 2f).let { it * it * it } / 2f
+
 /**
- * Liquid Delete Effect for Transactions.
- * When delete is initiated:
- * 1. Liquid jelly deformation (horizontal stretch, vertical squash)
- * 2. Suction into a central droplet
- * 3. Dynamic droplet splash / burst outward with colorful particles
- * 4. Smooth vertical collapse to 0dp before invoking onDeleted()
+ * Efek "Liquid Delete" untuk menghapus transaksi.
+ *
+ * Fase (total ±800 ms):
+ * 1. Jelly    : baris bergoyang (stretch horizontal, squash vertikal).
+ * 2. Flood    : cairan coral naik dari bawah dengan permukaan bergelombang, menutupi baris.
+ * 3. Gather   : cairan mengerut menjadi pil lalu satu tetesan bulat di tengah.
+ * 4. Splash   : tetesan pecah, percikan jatuh dengan gravitasi.
+ * 5. Collapse : tinggi baris menyusut ke 0 sehingga daftar di bawahnya naik mulus.
+ * Setelah selesai barulah [onDeleted] dipanggil (logika hapus tidak berubah).
+ *
+ * Catatan: pemanggil wajib membungkus baris dengan `key(id)` di dalam daftar,
+ * agar state animasi tidak berpindah ke baris lain setelah item terhapus.
  */
 @Composable
 fun LiquidDeleteContainer(
     isDeleting: Boolean,
     onDeleted: () -> Unit,
     modifier: Modifier = Modifier,
+    liquidColor: Color = Coral,
+    accentColor: Color = BankBlue,
     content: @Composable () -> Unit
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    var animationStarted by remember { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
+    val latestOnDeleted by rememberUpdatedState(onDeleted)
+    val progress = remember { Animatable(0f) }
+    val collapse = remember { Animatable(1f) }
 
-    // Liquid stretch / squash animatables
-    val scaleX = remember { Animatable(1.0f) }
-    val scaleY = remember { Animatable(1.0f) }
-    val alpha = remember { Animatable(1.0f) }
-    val particleProgress = remember { Animatable(0.0f) }
-    var showParticles by remember { mutableStateOf(false) }
-
-    // Particles list
     val particles = remember {
-        List(24) {
-            val angle = Random.nextDouble(0.0, Math.PI * 2)
-            val speed = Random.nextFloat() * 140f + 60f
-            val color = if (it % 2 == 0) Coral else BankBlue
-            val radius = Random.nextFloat() * 4.5f + 2.5f
-            LiquidParticle(0f, 0f, angle, speed, color, radius)
+        val rnd = Random(20240611)
+        List(18) {
+            LiquidParticle(
+                angle = -PI / 2 + (rnd.nextDouble() - 0.5) * PI * 1.5,
+                speed = rnd.nextFloat() * 0.9f + 0.5f,
+                radius = rnd.nextFloat() * 3.5f + 2.5f,
+                useAccent = it % 4 == 0
+            )
         }
     }
 
     LaunchedEffect(isDeleting) {
-        if (isDeleting && !animationStarted) {
-            animationStarted = true
-
-            // Phase 1: Jelly stretch & squash
-            launch {
-                scaleX.animateTo(1.08f, tween(120, easing = FastOutSlowInEasing))
-                scaleY.animateTo(0.72f, tween(120, easing = FastOutSlowInEasing))
-
-                // Phase 2: Suction into liquid droplet
-                scaleX.animateTo(0.25f, tween(180, easing = FastOutSlowInEasing))
-                scaleY.animateTo(0.25f, tween(180, easing = FastOutSlowInEasing))
-                alpha.animateTo(0f, tween(140))
-            }
-
-            // Phase 3: Particle splash burst
-            launch {
-                delay(180)
-                showParticles = true
-                particleProgress.animateTo(1.0f, tween(320, easing = FastOutSlowInEasing))
-                showParticles = false
-
-                // Phase 4: Notify deletion
-                delay(80)
-                onDeleted()
-            }
+        if (!isDeleting) {
+            progress.snapTo(0f)
+            collapse.snapTo(1f)
+            return@LaunchedEffect
         }
+        if (reduceMotion) {
+            latestOnDeleted()
+            return@LaunchedEffect
+        }
+        progress.animateTo(1f, tween(durationMillis = 640, easing = LinearEasing))
+        collapse.animateTo(0f, tween(durationMillis = 200, easing = EaseInOutMove))
+        latestOnDeleted()
     }
 
-    AnimatedVisibility(
-        visible = !animationStarted || alpha.value > 0.05f || showParticles,
-        exit = shrinkVertically(
-            animationSpec = spring(dampingRatio = 0.70f, stiffness = Spring.StiffnessMediumLow)
-        ),
+    val p = progress.value
+    val jelly = seg(p, 0f, 0.22f)
+    val flood = easeOut(seg(p, 0.08f, 0.42f))
+    val gather = easeInOut(seg(p, 0.42f, 0.72f))
+    val splash = easeOut(seg(p, 0.70f, 1f))
+    val wobble = sin(jelly * PI * 2).toFloat()
+
+    Box(
         modifier = modifier
+            .fillMaxWidth()
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                val h = (placeable.height * collapse.value).roundToInt()
+                layout(placeable.width, h) { placeable.place(0, 0) }
+            }
+            .then(if (collapse.value < 1f) Modifier.clipToBounds() else Modifier)
+            .testTag("liquid_delete_container")
     ) {
+        // Konten asli: bergoyang lalu larut ke dalam cairan
         Box(
-            modifier = Modifier
+            Modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    this.scaleX = scaleX.value
-                    this.scaleY = scaleY.value
-                    this.alpha = alpha.value
-                },
-            contentAlignment = Alignment.Center
+                    if (p > 0f) {
+                        scaleX = 1f + 0.035f * wobble - 0.08f * gather
+                        scaleY = 1f - 0.08f * wobble - 0.25f * gather
+                        alpha = 1f - seg(p, 0.30f, 0.55f)
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                    }
+                }
         ) {
             content()
+        }
 
-            if (showParticles) {
-                Canvas(
-                    modifier = Modifier
-                        .matchParentSize()
-                        .graphicsLayer { this.alpha = 1f - particleProgress.value * 0.7f }
-                ) {
-                    val centerX = size.width / 2f
-                    val centerY = size.height / 2f
-                    val progress = particleProgress.value
+        if (p > 0f) {
+            Canvas(Modifier.matchParentSize()) {
+                val w = size.width
+                val h = size.height
+                val cx = w / 2f
+                val cy = h / 2f
 
-                    particles.forEach { p ->
-                        val dist = p.speed * progress
-                        val px = centerX + cos(p.angle).toFloat() * dist
-                        val py = centerY + sin(p.angle).toFloat() * dist
-                        val particleAlpha = (1f - progress).coerceIn(0f, 1f)
+                // Fase 2 & 3: genangan cairan
+                if (splash <= 0f || gather < 1f) {
+                    val dropR = min(h, w) * 0.22f
+                    val bodyW = w + (dropR * 2f - w) * gather
+                    val bodyH = h + (dropR * 2f - h) * gather
+                    val left = cx - bodyW / 2f
+                    val corner = 14f + (bodyH / 2f - 14f) * gather
 
+                    if (gather <= 0f) {
+                        // Banjir naik dengan permukaan gelombang
+                        val level = h * (1f - flood)
+                        val amp = 5f * (1f - flood * 0.6f)
+                        val path = Path().apply {
+                            moveTo(0f, h)
+                            lineTo(0f, level)
+                            var x = 0f
+                            while (x <= w) {
+                                val y = level + sin((x / w) * 3f * PI + p * 18f).toFloat() * amp
+                                lineTo(x, y.coerceIn(0f, h))
+                                x += 8f
+                            }
+                            lineTo(w, h)
+                            close()
+                        }
+                        drawPath(path, color = liquidColor.copy(alpha = 0.30f + 0.55f * flood))
+                    } else {
+                        drawRoundRect(
+                            color = liquidColor.copy(alpha = 0.85f),
+                            topLeft = Offset(left, cy - bodyH / 2f),
+                            size = Size(bodyW, bodyH),
+                            cornerRadius = CornerRadius(corner, corner)
+                        )
+                        // Kilau kecil di tetesan
                         drawCircle(
-                            color = p.color.copy(alpha = particleAlpha),
-                            radius = p.radius * (1f - progress * 0.5f),
+                            color = Color.White.copy(alpha = 0.35f * gather),
+                            radius = dropR * 0.28f,
+                            center = Offset(cx - dropR * 0.35f, cy - dropR * 0.35f)
+                        )
+                    }
+                }
+
+                // Fase 4: tetesan pecah + percikan bergravitasi
+                if (splash > 0f) {
+                    val dropR = min(h, w) * 0.22f
+                    drawCircle(
+                        color = liquidColor.copy(alpha = 0.85f * (1f - splash)),
+                        radius = dropR * (1f - splash),
+                        center = Offset(cx, cy)
+                    )
+                    val reach = h * 1.1f
+                    particles.forEach { pt ->
+                        val d = reach * pt.speed * splash
+                        val gravity = h * 0.9f * splash * splash
+                        val px = cx + cos(pt.angle).toFloat() * d * 1.8f
+                        val py = cy + sin(pt.angle).toFloat() * d + gravity
+                        drawCircle(
+                            color = (if (pt.useAccent) accentColor else liquidColor).copy(alpha = (1f - splash).coerceIn(0f, 1f)),
+                            radius = pt.radius * (1f - splash * 0.5f),
                             center = Offset(px, py)
                         )
                     }

@@ -130,12 +130,12 @@ fun ManualAddTxScreen(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.10f))
+                            .background(Hairline.copy(alpha = 0.10f))
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Kembali",
-                            tint = Color.White
+                            tint = Ink
                         )
                     }
                     Spacer(Modifier.width(10.dp))
@@ -143,7 +143,7 @@ fun ManualAddTxScreen(
                 Column {
                     Text(
                         text = "Input Transaksi",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -159,8 +159,8 @@ fun ManualAddTxScreen(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .border(1.dp, Hairline.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -198,7 +198,7 @@ fun ManualAddTxScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = successNotice.orEmpty(),
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -219,7 +219,7 @@ fun ManualAddTxScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(Hairline.copy(alpha = 0.06f))
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
@@ -271,7 +271,7 @@ fun ManualAddTxScreen(
             // Large Formatted Display
             Text(
                 text = amountLong.rp(),
-                color = if (amountLong > 0) typeColor else Color.White.copy(alpha = 0.4f),
+                color = if (amountLong > 0) typeColor else Ink.copy(alpha = 0.4f),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
@@ -302,9 +302,9 @@ fun ManualAddTxScreen(
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = typeColor,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                    focusedTextColor = Ink,
+                    unfocusedTextColor = Ink
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
@@ -321,7 +321,7 @@ fun ManualAddTxScreen(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(Hairline.copy(alpha = 0.08f))
                             .clickable {
                                 val current = amountString.toLongOrNull() ?: 0L
                                 amountString = (current + inc).toString()
@@ -361,7 +361,7 @@ fun ManualAddTxScreen(
                     .fillMaxWidth()
                     .border(
                         1.dp,
-                        if (isOverLimit) Coral.copy(alpha = 0.8f) else if (isNearLimit) Color(0xFFFBBF24).copy(alpha = 0.6f) else Color.White.copy(alpha = 0.12f),
+                        if (isOverLimit) Coral.copy(alpha = 0.8f) else if (isNearLimit) Color(0xFFFBBF24).copy(alpha = 0.6f) else Hairline.copy(alpha = 0.12f),
                         RoundedCornerShape(20.dp)
                     )
                     .testTag("spend_limit_warning_card")
@@ -378,7 +378,7 @@ fun ManualAddTxScreen(
                         )
                         Text(
                             text = "Batas Pengeluaran Bulanan",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -401,7 +401,7 @@ fun ManualAddTxScreen(
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
                     color = if (isOverLimit) Coral else if (isNearLimit) Color(0xFFFBBF24) else Mint,
-                    trackColor = Color.White.copy(alpha = 0.1f)
+                    trackColor = Hairline.copy(alpha = 0.1f)
                 )
 
                 Spacer(Modifier.height(8.dp))
@@ -505,12 +505,12 @@ fun ManualAddTxScreen(
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = if (txTypeIndex == 1) Mint.copy(alpha = 0.25f) else Sky.copy(alpha = 0.25f),
                             selectedLabelColor = if (txTypeIndex == 1) Mint else Sky,
-                            labelColor = Color.White
+                            labelColor = Ink
                         ),
                         border = FilterChipDefaults.filterChipBorder(
                             enabled = true,
                             selected = isSelected,
-                            borderColor = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Color.White.copy(alpha = 0.15f)
+                            borderColor = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Hairline.copy(alpha = 0.15f)
                         )
                     )
                 }
@@ -542,12 +542,12 @@ fun ManualAddTxScreen(
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Mint.copy(alpha = 0.25f),
                                 selectedLabelColor = Mint,
-                                labelColor = Color.White
+                                labelColor = Ink
                             ),
                             border = FilterChipDefaults.filterChipBorder(
                                 enabled = true,
                                 selected = isSelected,
-                                borderColor = if (isSelected) Mint else Color.White.copy(alpha = 0.15f)
+                                borderColor = if (isSelected) Mint else Hairline.copy(alpha = 0.15f)
                             )
                         )
                     }
@@ -587,10 +587,10 @@ fun ManualAddTxScreen(
                                     modifier = Modifier
                                         .weight(1f)
                                         .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) cat.color.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.05f))
+                                        .background(if (isSelected) cat.color.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.05f))
                                         .border(
                                             width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = if (isSelected) cat.color else Color.White.copy(alpha = 0.10f),
+                                            color = if (isSelected) cat.color else Hairline.copy(alpha = 0.10f),
                                             shape = RoundedCornerShape(12.dp)
                                         )
                                         .clickable { selectedCategoryId = cat.id }
@@ -624,7 +624,7 @@ fun ManualAddTxScreen(
                                         }
                                         Text(
                                             text = cat.name,
-                                            color = if (isSelected) Color.White else Dim,
+                                            color = if (isSelected) Ink else Dim,
                                             fontSize = 11.sp,
                                             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                                             maxLines = 1,
@@ -668,8 +668,8 @@ fun ManualAddTxScreen(
                                 val isPicked = note.contains("[${sub.name}]")
                                 Surface(
                                     shape = RoundedCornerShape(8.dp),
-                                    color = if (isPicked) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f),
-                                    border = BorderStroke(1.dp, if (isPicked) Sky else Color.White.copy(alpha = 0.15f)),
+                                    color = if (isPicked) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f),
+                                    border = BorderStroke(1.dp, if (isPicked) Sky else Hairline.copy(alpha = 0.15f)),
                                     modifier = Modifier.clickable {
                                         if (isPicked) {
                                             note = note.replace("[${sub.name}]", "").trim()
@@ -681,7 +681,7 @@ fun ManualAddTxScreen(
                                 ) {
                                     Text(
                                         text = (if (isPicked) "✓ " else "") + sub.name,
-                                        color = if (isPicked) Sky else Color.White,
+                                        color = if (isPicked) Sky else Ink,
                                         fontSize = 11.sp,
                                         fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Normal,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -760,7 +760,7 @@ fun ManualAddTxScreen(
                     Column {
                         Text(
                             text = displayDateText,
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -777,7 +777,7 @@ fun ManualAddTxScreen(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(Hairline.copy(alpha = 0.08f))
                             .clickable {
                                 val prev = currentLocalDate.minusDays(1)
                                 selectedDateMillis = prev.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -826,7 +826,7 @@ fun ManualAddTxScreen(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (isRecurring) Sky.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.08f)),
+                                .background(if (isRecurring) Sky.copy(alpha = 0.2f) else Hairline.copy(alpha = 0.08f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(if (isRecurring) "🔄" else "⏱️", fontSize = 16.sp)
@@ -836,7 +836,7 @@ fun ManualAddTxScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Transaksi Berulang", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("Transaksi Berulang", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (isRecurring) {
                                     Box(
                                         modifier = Modifier
@@ -864,7 +864,7 @@ fun ManualAddTxScreen(
                             checkedThumbColor = Color(0xFF04213B),
                             checkedTrackColor = Sky,
                             uncheckedThumbColor = Dim,
-                            uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
+                            uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
                         )
                     )
                 }
@@ -882,7 +882,7 @@ fun ManualAddTxScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.06f))
+                            .background(Hairline.copy(alpha = 0.06f))
                             .padding(4.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -954,7 +954,7 @@ fun ManualAddTxScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isUnlimitedRecurring) Mint.copy(alpha = 0.15f) else Color.White.copy(alpha = 0.05f))
+                            .background(if (isUnlimitedRecurring) Mint.copy(alpha = 0.15f) else Hairline.copy(alpha = 0.05f))
                             .border(1.dp, if (isUnlimitedRecurring) Mint.copy(alpha = 0.4f) else Color.Transparent, RoundedCornerShape(10.dp))
                             .clickable { isUnlimitedRecurring = !isUnlimitedRecurring }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -964,7 +964,7 @@ fun ManualAddTxScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("♾️", fontSize = 16.sp)
                             Column {
-                                Text("Berulang Selamanya (Unlimited)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("Berulang Selamanya (Unlimited)", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text("Otomatis ditambahkan setiap periode tanpa batas", color = Dim, fontSize = 10.sp)
                             }
                         }
@@ -1009,9 +1009,9 @@ fun ManualAddTxScreen(
                 },
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = Sky,
-                    unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                    focusedTextColor = Ink,
+                    unfocusedTextColor = Ink
                 ),
                 shape = RoundedCornerShape(14.dp)
             )
@@ -1080,8 +1080,8 @@ fun ManualAddTxScreen(
                 .testTag("save_transaction_button"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Sky,
-                contentColor = Color(0xFF04213B),
-                disabledContainerColor = Color.White.copy(alpha = 0.12f),
+                contentColor = OnSky,
+                disabledContainerColor = Hairline.copy(alpha = 0.12f),
                 disabledContentColor = Dim
             )
         ) {
@@ -1109,7 +1109,7 @@ fun ManualAddTxScreen(
                     .fillMaxWidth()
                     .height(44.dp),
                 shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
+                border = BorderStroke(1.dp, Hairline.copy(alpha = 0.2f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim)
             ) {
                 Text("Bersihkan Form", fontSize = 13.sp)
@@ -1142,23 +1142,23 @@ fun ManualAddTxScreen(
                 }
             },
             colors = DatePickerDefaults.colors(
-                containerColor = Color(0xFF16213A)
+                containerColor = DialogSurface
             )
         ) {
             DatePicker(
                 state = datePickerState,
                 colors = DatePickerDefaults.colors(
-                    containerColor = Color(0xFF16213A),
-                    titleContentColor = Color.White,
-                    headlineContentColor = Color.White,
+                    containerColor = DialogSurface,
+                    titleContentColor = Ink,
+                    headlineContentColor = Ink,
                     weekdayContentColor = Dim,
                     subheadContentColor = Dim,
-                    yearContentColor = Color.White,
+                    yearContentColor = Ink,
                     currentYearContentColor = Sky,
-                    selectedYearContentColor = Color.White,
+                    selectedYearContentColor = OnSky,
                     selectedYearContainerColor = Sky,
-                    dayContentColor = Color.White,
-                    selectedDayContentColor = Color(0xFF04213B),
+                    dayContentColor = Ink,
+                    selectedDayContentColor = OnSky,
                     selectedDayContainerColor = Sky,
                     todayContentColor = Sky,
                     todayDateBorderColor = Sky
@@ -1175,16 +1175,16 @@ fun ManualAddTxScreen(
 
         AlertDialog(
             onDismissRequest = { showAddAccountDialog = false },
-            containerColor = Color(0xFF16213A),
+            containerColor = DialogSurface,
             title = {
-                Text("Tambah Rekening Baru", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Tambah Rekening Baru", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Pilih Jenis Rekening:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Pilih Jenis Rekening:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1194,8 +1194,8 @@ fun ManualAddTxScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSel) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
-                                    .border(1.dp, if (isSel) Sky else Color.White.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
+                                    .background(if (isSel) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
+                                    .border(1.dp, if (isSel) Sky else Hairline.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
                                     .clickable {
                                         newAccType = at.name
                                         if (newAccName.isBlank() || AccountType.entries.any { newAccName.contains(it.title, true) }) {
@@ -1206,7 +1206,7 @@ fun ManualAddTxScreen(
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(at.icon, fontSize = 12.sp)
-                                    Text(at.title, color = if (isSel) Sky else Color.White, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal)
+                                    Text(at.title, color = if (isSel) Sky else Ink, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         }
@@ -1229,11 +1229,11 @@ fun ManualAddTxScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (newAccName.equals(preset, true)) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                                    .background(if (newAccName.equals(preset, true)) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                                     .clickable { newAccName = preset }
                                     .padding(horizontal = 8.dp, vertical = 4.dp)
                             ) {
-                                Text(preset, color = if (newAccName.equals(preset, true)) Sky else Color.White, fontSize = 11.sp)
+                                Text(preset, color = if (newAccName.equals(preset, true)) Sky else Ink, fontSize = 11.sp)
                             }
                         }
                     }

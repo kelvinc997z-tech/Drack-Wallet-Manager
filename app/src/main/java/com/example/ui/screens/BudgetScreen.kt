@@ -1,6 +1,6 @@
 package com.example.ui.screens
 
-import android.widget.Toast
+import com.example.moneymanager.GooseyCenter
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -230,9 +230,9 @@ fun BudgetScreen(
                         if (limit > 0) {
                             onSaveBudget(selectedCategory, limit)
                             showAddBudgetDialog = false
-                            Toast.makeText(context, "Anggaran $selectedCategory berhasil disimpan!", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Anggaran $selectedCategory berhasil disimpan!")
                         } else {
-                            Toast.makeText(context, "Harap masukkan nominal anggaran", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Harap masukkan nominal anggaran")
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = GlassMint),

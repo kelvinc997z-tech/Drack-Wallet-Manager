@@ -1,9 +1,9 @@
 package com.example.moneymanager
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.*
@@ -14,26 +14,33 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,16 +50,19 @@ import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
 
+private enum class ButtonPhase { Idle, Loading, Success }
+
 /**
- * Full Sign Up Screen with 7 Choreographed Animation Flows:
- * 1. Floating Label (Floating animated input headers)
- * 2. Zigzag (Dynamic pulsing zigzag progress path between steps)
- * 3. Flow Fill (Organic sinusoidal liquid wave filling container as inputs validate)
- * 4. Load & Success (Morphing bouncy spinner into success checkmark)
- * 5. Push Slide (Fluid horizontal push transition between Steps)
- * 6. Box Bounce (Tactile spring overshoot on each OTP 6-box digit entry)
- * 7. Check Draw (Dynamic vector path drawing of checkmark upon verification)
- * With realistic Email OTP verification flow sent to registered email!
+ * Full Sign Up Screen — alur 3 langkah dengan 7 efek:
+ * 1. Floating Label  : label input melayang naik & mengecil saat fokus/terisi.
+ * 2. Zigzag          : indikator langkah berupa jalur zigzag yang "tergambar" mengikuti progres.
+ * 3. Flow Fill       : tombol utama terisi cairan bergelombang seiring kelengkapan form.
+ * 4. Load & Success  : tombol menyusut jadi lingkaran pemuat, lalu berubah hijau dengan centang.
+ * 5. Push Slide      : langkah baru mendorong langkah lama keluar secara horizontal.
+ * 6. Box Bounce      : setiap kotak OTP memantul saat digit diisi (dan bergetar bila salah).
+ * 7. Check Draw      : lingkaran & centang tergambar sebagai tanda verifikasi berhasil.
+ *
+ * Verifikasi memakai OTP 6 digit yang dikirim ke email yang didaftarkan (lihat [EmailOtpService]).
  */
 @Composable
 fun SignUpFlowScreen(
@@ -63,438 +73,410 @@ fun SignUpFlowScreen(
     isDark: Boolean = true,
     onToggleTheme: ((Boolean) -> Unit)? = null
 ) {
-    val coroutineScope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val otpService = remember { EmailOtpService(context.applicationContext) }
 
-    // Current Step: 1 = Registration Info, 2 = Email OTP Verification, 3 = Check Draw Celebration
-    var currentStep by remember { mutableIntStateOf(1) }
+    val authError by vm.authError.collectAsState()
+    val currentUser by vm.user.collectAsState()
 
-    // Form inputs
-    var fullName by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    // 1 = Data diri, 2 = Verifikasi OTP, 3 = Selesai
+    var step by rememberSaveable { mutableIntStateOf(1) }
+
+    var fullName by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf("") }
+    var password by rememberSaveable { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var submitAttempted by remember { mutableStateOf(false) }
 
-    // OTP state
-    var generatedOtp by remember { mutableStateOf("") }
-    var otpDigits by remember { mutableStateOf(List(6) { "" }) }
-    var otpError by remember { mutableStateOf(false) }
-    var resendCooldown by remember { mutableIntStateOf(60) }
-    var isSubmittingInfo by remember { mutableStateOf(false) }
-    var isVerifyingOtp by remember { mutableStateOf(false) }
+    var infoPhase by remember { mutableStateOf(ButtonPhase.Idle) }
+    var verifyPhase by remember { mutableStateOf(ButtonPhase.Idle) }
+    var formError by remember { mutableStateOf<String?>(null) }
 
-    // Calculate validation fill fraction for Flow Fill (0.0f to 1.0f)
+    var otp by remember { mutableStateOf("") }
+    var otpError by remember { mutableStateOf<String?>(null) }
+    var otpErrorTick by remember { mutableIntStateOf(0) }
+    var resendCooldown by remember { mutableIntStateOf(0) }
+    var demoMode by remember { mutableStateOf(false) }
+    var sentTo by remember { mutableStateOf("") }
+
     val nameValid = fullName.trim().length >= 2
     val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val passwordValid = password.length >= 6
-    val formProgress by remember(nameValid, emailValid, passwordValid) {
-        derivedStateOf {
-            var p = 0f
-            if (nameValid) p += 0.33f
-            if (emailValid) p += 0.33f
-            if (passwordValid) p += 0.34f
-            p
-        }
-    }
+    val formProgress = listOf(nameValid, emailValid, passwordValid).count { it } / 3f
+    val text = if (isDark) Color.White else Color(0xFF0F172A)
+    val sub = if (isDark) Dim else Color(0xFF64748B)
 
-    // Function to generate and dispatch OTP
-    fun dispatchEmailOtp() {
-        val code = (100000..999999).random().toString()
-        generatedOtp = code
-        resendCooldown = 60
-        onGooseyNotify(
-            GooseyNotification(
-                title = "Verifikasi Email DRACK",
-                message = "Kode OTP Anda: $code (Kirim ke ${email.trim()})",
-                iconEmoji = "✉️",
-                accentColor = Mint,
-                actionLabel = "Salin",
-                onAction = {
-                    otpDigits = code.map { it.toString() }
-                }
-            )
-        )
-    }
+    BackHandler(enabled = step == 2) { step = 1 }
 
-    // Timer for OTP cooldown
-    LaunchedEffect(currentStep, resendCooldown) {
-        if (currentStep == 2 && resendCooldown > 0) {
+    LaunchedEffect(step, resendCooldown) {
+        if (step == 2 && resendCooldown > 0) {
             delay(1000)
             resendCooldown--
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .background(if (isDark) BankBg else Color(0xFFF1F5F9))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 12.dp)
-                .padding(bottom = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Header Top Bar
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 4.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                IconButton(
-                    onClick = {
-                        if (currentStep > 1) currentStep-- else onBack()
-                    },
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0))
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali",
-                        tint = if (isDark) Color.White else Color(0xFF0F172A)
-                    )
-                }
-
-                Text(
-                    text = "Daftar Akun Baru",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color.White else Color(0xFF0F172A)
-                )
-
-                if (onToggleTheme != null) {
-                    FlipKnopDayNight(
-                        isDark = isDark,
-                        onToggle = onToggleTheme
-                    )
-                } else {
-                    Spacer(Modifier.size(40.dp))
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            // 2. EFFECT: ZIGZAG Progress Indicator
-            ZigzagStepIndicator(
-                currentStep = currentStep,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 12.dp)
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            // 5. EFFECT: PUSH SLIDE Content Transitions
-            AnimatedContent(
-                targetState = currentStep,
-                transitionSpec = {
-                    if (targetState > initialState) {
-                        (slideInHorizontally(tween(340)) { it } + fadeIn(tween(280)))
-                            .togetherWith(slideOutHorizontally(tween(300)) { -it } + fadeOut(tween(200)))
-                    } else {
-                        (slideInHorizontally(tween(340)) { -it } + fadeIn(tween(280)))
-                            .togetherWith(slideOutHorizontally(tween(300)) { it } + fadeOut(tween(200)))
-                    }
-                },
-                label = "stepPushSlideTransition"
-            ) { step ->
-                when (step) {
-                    1 -> {
-                        // ==========================================
-                        // STEP 1: Registration Form with Flow Fill
-                        // ==========================================
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shadow(
-                                    14.dp,
-                                    RoundedCornerShape(28.dp),
-                                    spotColor = BankBlue.copy(alpha = 0.35f)
-                                )
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(if (isDark) BankSurface.copy(alpha = 0.90f) else Color.White)
-                                .border(
-                                    1.dp,
-                                    if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFFE2E8F0),
-                                    RoundedCornerShape(28.dp)
-                                )
-                        ) {
-                            // 3. EFFECT: FLOW FILL Liquid Wave Background
-                            FlowFillWaveCanvas(
-                                fillProgress = formProgress,
-                                isDark = isDark,
-                                modifier = Modifier.matchParentSize()
+    fun deliverOtp(onDone: (Boolean) -> Unit) {
+        scope.launch {
+            val res = otpService.sendOtp(email.trim(), fullName.trim())
+            res.onSuccess { delivery ->
+                otp = ""
+                otpError = null
+                resendCooldown = EmailOtpService.RESEND_COOLDOWN_S
+                when (delivery) {
+                    is EmailOtpService.Delivery.Sent -> {
+                        demoMode = false
+                        sentTo = delivery.email
+                        onGooseyNotify(
+                            GooseyNotification(
+                                title = "Kode OTP Terkirim",
+                                message = "Cek kotak masuk ${delivery.email} (juga folder Spam).",
+                                iconEmoji = "✉️",
+                                accentColor = Mint
                             )
-
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(22.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Text(
-                                    text = "Lengkapi Data Diri",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) Color.White else Color(0xFF0F172A)
-                                )
-                                Text(
-                                    text = "Kami akan mengirimkan 6 digit OTP verifikasi ke email aktif Anda.",
-                                    fontSize = 12.sp,
-                                    color = if (isDark) Dim else Color(0xFF64748B),
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(Modifier.height(4.dp))
-
-                                // 1. EFFECT: FLOATING LABEL Inputs
-                                FloatingLabelInput(
-                                    label = "Nama Lengkap",
-                                    value = fullName,
-                                    onValueChange = { fullName = it },
-                                    icon = "👤",
-                                    isDark = isDark,
-                                    testTag = "input_signup_fullname"
-                                )
-
-                                FloatingLabelInput(
-                                    label = "Alamat Email",
-                                    value = email,
-                                    onValueChange = { email = it },
-                                    icon = "✉️",
-                                    keyboardType = KeyboardType.Email,
-                                    isDark = isDark,
-                                    testTag = "input_signup_email"
-                                )
-
-                                FloatingLabelInput(
-                                    label = "Kata Sandi",
-                                    value = password,
-                                    onValueChange = { password = it },
-                                    icon = "🔒",
-                                    isPassword = true,
-                                    passwordVisible = passwordVisible,
-                                    onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
-                                    isDark = isDark,
-                                    testTag = "input_signup_password"
-                                )
-
-                                Spacer(Modifier.height(8.dp))
-
-                                // 4. EFFECT: LOAD & SUCCESS Button
-                                val canProceed = nameValid && emailValid && passwordValid
-                                LoadAndSuccessButton(
-                                    text = "Daftar & Kirim OTP ➔",
-                                    enabled = canProceed,
-                                    isLoading = isSubmittingInfo,
-                                    onClick = {
-                                        focusManager.clearFocus()
-                                        isSubmittingInfo = true
-                                        coroutineScope.launch {
-                                            delay(700) // Simulated load
-                                            isSubmittingInfo = false
-                                            dispatchEmailOtp()
-                                            currentStep = 2 // Push slide to OTP step
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
+                        )
                     }
-
-                    2 -> {
-                        // ==========================================
-                        // STEP 2: Email OTP Verification Screen
-                        // ==========================================
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .shadow(
-                                    14.dp,
-                                    RoundedCornerShape(28.dp),
-                                    spotColor = Mint.copy(alpha = 0.35f)
-                                )
-                                .clip(RoundedCornerShape(28.dp))
-                                .background(if (isDark) BankSurface.copy(alpha = 0.90f) else Color.White)
-                                .border(
-                                    1.dp,
-                                    if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFFE2E8F0),
-                                    RoundedCornerShape(28.dp)
-                                )
-                                .padding(24.dp)
-                        ) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(16.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(64.dp)
-                                        .clip(CircleShape)
-                                        .background(Mint.copy(alpha = 0.20f))
-                                        .border(1.5.dp, Mint, CircleShape),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text("📬", fontSize = 30.sp)
-                                }
-
-                                Text(
-                                    text = "Verifikasi Kode OTP",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isDark) Color.White else Color(0xFF0F172A)
-                                )
-
-                                Text(
-                                    text = "Masukkan 6 digit kode yang telah dikirimkan ke:\n${email.trim()}",
-                                    fontSize = 13.sp,
-                                    color = if (isDark) Dim else Color(0xFF64748B),
-                                    textAlign = TextAlign.Center
-                                )
-
-                                Spacer(Modifier.height(8.dp))
-
-                                // 6. EFFECT: BOX BOUNCE 6-Digit OTP Inputs
-                                BoxBounceOtpGroup(
-                                    digits = otpDigits,
-                                    onDigitsChange = { newDigits ->
-                                        otpDigits = newDigits
-                                        otpError = false
-                                        // Auto-submit when all 6 filled
-                                        if (newDigits.none { it.isEmpty() }) {
-                                            val entered = newDigits.joinToString("")
-                                            if (entered == generatedOtp) {
-                                                isVerifyingOtp = true
-                                                coroutineScope.launch {
-                                                    delay(600)
-                                                    isVerifyingOtp = false
-                                                    currentStep = 3 // Check draw celebration!
-                                                }
-                                            } else {
-                                                otpError = true
-                                                onGooseyNotify(
-                                                    GooseyNotification(
-                                                        title = "Kode OTP Salah",
-                                                        message = "Kode yang Anda masukkan tidak cocok, silakan periksa kembali.",
-                                                        iconEmoji = "⚠️",
-                                                        accentColor = Coral
-                                                    )
-                                                )
-                                            }
-                                        }
-                                    },
-                                    isError = otpError,
-                                    isDark = isDark
-                                )
-
-                                if (otpError) {
-                                    Text(
-                                        text = "Kode OTP tidak valid! Silakan periksa kembali.",
-                                        color = Coral,
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-
-                                Spacer(Modifier.height(10.dp))
-
-                                // Resend OTP timer
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (resendCooldown > 0) {
-                                        Text(
-                                            text = "Kirim ulang kode dalam $resendCooldown detik",
-                                            fontSize = 12.sp,
-                                            color = if (isDark) Dim else Color(0xFF64748B)
-                                        )
-                                    } else {
-                                        Text(
-                                            text = "Tidak menerima kode? ",
-                                            fontSize = 12.sp,
-                                            color = if (isDark) Dim else Color(0xFF64748B)
-                                        )
-                                        Text(
-                                            text = "Kirim Ulang",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Mint,
-                                            modifier = Modifier
-                                                .clickable { dispatchEmailOtp() }
-                                                .testTag("btn_resend_otp")
-                                        )
-                                    }
-                                }
-
-                                Spacer(Modifier.height(6.dp))
-
-                                // Manual verification button
-                                val otpFilled = otpDigits.none { it.isEmpty() }
-                                LoadAndSuccessButton(
-                                    text = "Verifikasi Sekarang ✓",
-                                    enabled = otpFilled,
-                                    isLoading = isVerifyingOtp,
-                                    onClick = {
-                                        val entered = otpDigits.joinToString("")
-                                        if (entered == generatedOtp) {
-                                            isVerifyingOtp = true
-                                            coroutineScope.launch {
-                                                delay(500)
-                                                isVerifyingOtp = false
-                                                currentStep = 3
-                                            }
-                                        } else {
-                                            otpError = true
-                                        }
-                                    },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
-
-                    3 -> {
-                        // ==========================================
-                        // STEP 3: 7. EFFECT: CHECK DRAW Celebration
-                        // ==========================================
-                        CheckDrawCelebrationCard(
-                            fullName = fullName,
-                            email = email,
-                            isDark = isDark,
-                            onFinish = {
-                                // Register in ViewModel and enter app
-                                vm.signUpWithEmail(email.trim(), password)
-                                onGooseyNotify(
-                                    GooseyNotification(
-                                        title = "Akun Berhasil Dibuat",
-                                        message = "Selamat datang di DRACK Wallet, $fullName!",
-                                        iconEmoji = "🎉",
-                                        accentColor = Mint
-                                    )
-                                )
-                                onSuccessSignUp()
-                            }
+                    is EmailOtpService.Delivery.Demo -> {
+                        demoMode = true
+                        sentTo = email.trim()
+                        onGooseyNotify(
+                            GooseyNotification(
+                                title = "Mode Demo · Layanan email belum terhubung",
+                                message = "Kode OTP Anda: ${delivery.code}",
+                                iconEmoji = "🧪",
+                                accentColor = Amber,
+                                actionLabel = "Isi",
+                                onAction = { otp = delivery.code },
+                                durationMillis = 9000L
+                            )
                         )
                     }
                 }
+                onDone(true)
+            }.onFailure { e ->
+                val msg = "Gagal mengirim OTP: ${e.localizedMessage ?: "periksa koneksi internet"}"
+                formError = msg
+                onGooseyNotify(GooseyNotification(title = "Pengiriman Gagal", message = msg, iconEmoji = "⚠️", accentColor = Coral))
+                onDone(false)
+            }
+        }
+    }
+
+    fun submitInfo() {
+        submitAttempted = true
+        if (!(nameValid && emailValid && passwordValid) || infoPhase != ButtonPhase.Idle) return
+        focusManager.clearFocus()
+        keyboard?.hide()
+        formError = null
+        infoPhase = ButtonPhase.Loading
+
+        val finishToOtp: () -> Unit = {
+            deliverOtp { ok ->
+                if (ok) {
+                    scope.launch {
+                        infoPhase = ButtonPhase.Success
+                        delay(550)
+                        step = 2
+                        infoPhase = ButtonPhase.Idle
+                    }
+                } else {
+                    infoPhase = ButtonPhase.Idle
+                }
+            }
+        }
+
+        val signedInSameEmail = currentUser?.email?.equals(email.trim(), ignoreCase = true) == true
+        when {
+            // Kembali dari langkah OTP: akun sudah dibuat & masuk, cukup kirim ulang kode.
+            signedInSameEmail -> finishToOtp()
+            // Firebase tidak tersedia di perangkat ini → mode demo (perilaku lama tetap bisa diuji).
+            !otpService.isFirebaseAvailable -> finishToOtp()
+            else -> {
+                vm.clearAuthError()
+                vm.signUpWithEmail(email.trim(), password) { finishToOtp() }
+            }
+        }
+    }
+
+    // Tampilkan error pendaftaran dari ViewModel (mis. email sudah terdaftar)
+    LaunchedEffect(authError) {
+        val err = authError ?: return@LaunchedEffect
+        if (step == 1 && infoPhase == ButtonPhase.Loading) {
+            infoPhase = ButtonPhase.Idle
+            formError = err
+            onGooseyNotify(GooseyNotification(title = "Pendaftaran Gagal", message = err, iconEmoji = "⚠️", accentColor = Coral))
+        }
+    }
+
+    fun submitOtp() {
+        if (otp.length < EmailOtpService.OTP_LENGTH || verifyPhase != ButtonPhase.Idle) return
+        keyboard?.hide()
+        verifyPhase = ButtonPhase.Loading
+        scope.launch {
+            when (val r = otpService.verify(otp)) {
+                EmailOtpService.VerifyResult.Success -> {
+                    verifyPhase = ButtonPhase.Success
+                    delay(600)
+                    step = 3
+                    verifyPhase = ButtonPhase.Idle
+                }
+                is EmailOtpService.VerifyResult.Wrong -> {
+                    verifyPhase = ButtonPhase.Idle
+                    otpError = "Kode salah. Sisa percobaan: ${r.attemptsLeft}"
+                    otpErrorTick++
+                }
+                EmailOtpService.VerifyResult.Expired -> {
+                    verifyPhase = ButtonPhase.Idle
+                    otpError = "Kode sudah kedaluwarsa. Silakan kirim ulang."
+                    otpErrorTick++
+                    resendCooldown = 0
+                }
+                EmailOtpService.VerifyResult.TooManyAttempts -> {
+                    verifyPhase = ButtonPhase.Idle
+                    otpError = "Terlalu banyak percobaan. Kirim ulang kode baru."
+                    otpErrorTick++
+                    resendCooldown = 0
+                }
+                is EmailOtpService.VerifyResult.Error -> {
+                    verifyPhase = ButtonPhase.Idle
+                    otpError = r.message
+                    otpErrorTick++
+                }
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(top = 8.dp, bottom = 32.dp)
+    ) {
+        // Top bar
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .pressScale { if (step == 2) step = 1 else onBack() }
+                    .semantics { contentDescription = "Kembali" }
+                    .testTag("btn_signup_back"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = text, modifier = Modifier.size(20.dp))
+            }
+            if (onToggleTheme != null) {
+                FlipKnopDayNight(isDark = isDark, onToggle = onToggleTheme)
+            }
+        }
+
+        Spacer(Modifier.height(14.dp))
+
+        // 2. ZIGZAG
+        ZigzagStepIndicator(currentStep = step, modifier = Modifier.fillMaxWidth())
+
+        Spacer(Modifier.height(22.dp))
+
+        // 5. PUSH SLIDE
+        AnimatedContent(
+            targetState = step,
+            transitionSpec = {
+                val forward = targetState > initialState
+                val dir = if (forward) 1 else -1
+                (slideInHorizontally(tween(380, easing = EaseOutEntrance)) { full -> dir * full } + fadeIn(tween(220)))
+                    .togetherWith(
+                        slideOutHorizontally(tween(320, easing = EaseInOutMove)) { full -> -dir * full / 3 } +
+                            fadeOut(tween(200)) + scaleOut(tween(320), targetScale = 0.92f)
+                    )
+                    .using(SizeTransform(clip = false))
+            },
+            label = "signupPushSlide"
+        ) { s ->
+            when (s) {
+                1 -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Buat Akun", color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        "Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan.",
+                        color = sub, fontSize = 13.sp
+                    )
+                    Spacer(Modifier.height(6.dp))
+
+                    // 1. FLOATING LABEL
+                    FloatingLabelInput(
+                        label = "Nama Lengkap",
+                        value = fullName,
+                        onValueChange = { fullName = it; formError = null },
+                        icon = "👤",
+                        isDark = isDark,
+                        isValid = nameValid,
+                        errorText = if (submitAttempted && !nameValid) "Minimal 2 karakter" else null,
+                        imeAction = ImeAction.Next,
+                        onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
+                        testTag = "input_signup_fullname"
+                    )
+                    FloatingLabelInput(
+                        label = "Alamat Email",
+                        value = email,
+                        onValueChange = { email = it.trim(); formError = null },
+                        icon = "✉️",
+                        keyboardType = KeyboardType.Email,
+                        isDark = isDark,
+                        isValid = emailValid,
+                        errorText = if (submitAttempted && !emailValid) "Format email tidak valid" else null,
+                        imeAction = ImeAction.Next,
+                        onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
+                        testTag = "input_signup_email"
+                    )
+                    FloatingLabelInput(
+                        label = "Kata Sandi",
+                        value = password,
+                        onValueChange = { password = it; formError = null },
+                        icon = "🔒",
+                        isPassword = true,
+                        passwordVisible = passwordVisible,
+                        onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
+                        isDark = isDark,
+                        isValid = passwordValid,
+                        errorText = if (submitAttempted && !passwordValid) "Minimal 6 karakter" else null,
+                        imeAction = ImeAction.Done,
+                        onImeAction = { submitInfo() },
+                        testTag = "input_signup_password"
+                    )
+
+                    AnimatedVisibility(visible = formError != null) {
+                        Text(
+                            formError.orEmpty(),
+                            color = Coral,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(6.dp))
+
+                    // 3. FLOW FILL + 4. LOAD & SUCCESS
+                    LoadAndSuccessButton(
+                        text = "Daftar & Kirim OTP",
+                        enabled = true,
+                        isLoading = infoPhase == ButtonPhase.Loading,
+                        isSuccess = infoPhase == ButtonPhase.Success,
+                        fillProgress = formProgress,
+                        onClick = { submitInfo() },
+                        modifier = Modifier.fillMaxWidth().testTag("btn_signup_submit")
+                    )
+
+                    Text(
+                        "Dengan mendaftar, Anda menyetujui Ketentuan & Kebijakan Privasi DRACK Wallet.",
+                        color = sub, fontSize = 11.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    )
+                }
+
+                2 -> Column(
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
+                    Text("Verifikasi Email", color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(
+                        buildString {
+                            append("Masukkan 6 digit kode yang kami kirim ke ")
+                            append(sentTo.ifBlank { email.trim() })
+                            append(". Kode berlaku ${EmailOtpService.OTP_TTL_MS / 60_000} menit.")
+                        },
+                        color = sub, fontSize = 13.sp
+                    )
+                    if (demoMode) {
+                        Text(
+                            "Mode demo: layanan email Firebase belum terhubung di perangkat ini, kode ditampilkan di notifikasi.",
+                            color = Amber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+
+                    // 6. BOX BOUNCE
+                    BoxBounceOtpGroup(
+                        digits = List(EmailOtpService.OTP_LENGTH) { i -> otp.getOrNull(i)?.toString() ?: "" },
+                        onDigitsChange = { list ->
+                            otp = list.joinToString("")
+                            otpError = null
+                            if (otp.length == EmailOtpService.OTP_LENGTH) submitOtp()
+                        },
+                        isError = otpError != null,
+                        isDark = isDark,
+                        errorTick = otpErrorTick
+                    )
+
+                    AnimatedVisibility(visible = otpError != null) {
+                        Text(otpError.orEmpty(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (resendCooldown > 0) {
+                            Text("Kirim ulang kode dalam ${resendCooldown}d", color = sub, fontSize = 12.sp)
+                        } else {
+                            Text("Tidak menerima kode? ", color = sub, fontSize = 12.sp)
+                            Text(
+                                "Kirim Ulang",
+                                color = Sky,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { deliverOtp { } }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                                    .testTag("btn_resend_otp")
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(4.dp))
+
+                    LoadAndSuccessButton(
+                        text = "Verifikasi",
+                        enabled = otp.length == EmailOtpService.OTP_LENGTH,
+                        isLoading = verifyPhase == ButtonPhase.Loading,
+                        isSuccess = verifyPhase == ButtonPhase.Success,
+                        fillProgress = otp.length / EmailOtpService.OTP_LENGTH.toFloat(),
+                        onClick = { submitOtp() },
+                        modifier = Modifier.fillMaxWidth().testTag("btn_verify_otp")
+                    )
+                }
+
+                else -> CheckDrawCelebrationCard(
+                    fullName = fullName,
+                    email = sentTo.ifBlank { email.trim() },
+                    isDark = isDark,
+                    onFinish = {
+                        onGooseyNotify(
+                            GooseyNotification(
+                                title = "Akun Berhasil Dibuat",
+                                message = "Selamat datang di DRACK Wallet, ${fullName.trim().ifBlank { "Pengguna" }}!",
+                                iconEmoji = "🎉",
+                                accentColor = Mint
+                            )
+                        )
+                        onSuccessSignUp()
+                    }
+                )
             }
         }
     }
 }
 
 /**
- * 1. EFFECT: Floating Label Input Field
+ * 1. EFFECT: Floating Label Input.
+ * Label bergerak lewat graphicsLayer (tanpa relayout) sehingga tidak ada lompatan tata letak.
  */
 @Composable
 fun FloatingLabelInput(
@@ -507,238 +489,228 @@ fun FloatingLabelInput(
     onTogglePasswordVisibility: (() -> Unit)? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     isDark: Boolean = true,
-    testTag: String = ""
+    testTag: String = "",
+    isValid: Boolean = false,
+    errorText: String? = null,
+    imeAction: ImeAction = ImeAction.Next,
+    onImeAction: () -> Unit = {}
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val isFloating = isFocused || value.isNotEmpty()
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val floating = focused || value.isNotEmpty()
+    val focusRequester = remember { FocusRequester() }
 
-    val labelOffsetY by animateDpAsState(
-        targetValue = if (isFloating) (-20).dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
-        label = "labelOffsetY"
+    val t by animateFloatAsState(
+        targetValue = if (floating) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+        label = "floatLabel"
     )
-
-    val labelFontSize by animateFloatAsState(
-        targetValue = if (isFloating) 10f else 13.5f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "labelFontSize"
-    )
-
-    val labelColor by animateColorAsState(
-        targetValue = if (isFocused) (if (isDark) Sky else Color(0xFF0284C7)) else (if (isDark) Dim else Color(0xFF64748B)),
-        label = "labelColor"
-    )
-
+    val accent = if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7)
+    val idleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.12f)
     val borderColor by animateColorAsState(
-        targetValue = if (isFocused) (if (isDark) Sky else Color(0xFF0284C7)) else (if (isDark) Color.White.copy(alpha = 0.20f) else Color(0xFFCBD5E1)),
-        label = "borderColor"
+        targetValue = when {
+            errorText != null -> Coral
+            focused -> accent
+            else -> idleBorder
+        },
+        label = "floatBorder"
     )
+    val labelColor by animateColorAsState(
+        targetValue = when {
+            errorText != null -> Coral
+            focused -> accent
+            else -> if (isDark) Dim else Color(0xFF64748B)
+        },
+        label = "floatLabelColor"
+    )
+    val textColor = if (isDark) Color.White else Color(0xFF0F172A)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(58.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .background(if (isDark) Color(0xFF081A33).copy(alpha = 0.7f) else Color(0xFFF8FAFC))
-            .border(1.5.dp, borderColor, RoundedCornerShape(18.dp))
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+    Column {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(60.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF8FAFC))
+                .border(if (focused) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    focusRequester.requestFocus()
+                }
+                .padding(horizontal = 16.dp)
         ) {
-            Text(icon, fontSize = 16.sp, modifier = Modifier.padding(end = 12.dp))
-
-            Box(modifier = Modifier.weight(1f)) {
-                // Floating Label Text
-                Text(
-                    text = label,
-                    fontSize = labelFontSize.sp,
-                    color = labelColor,
-                    fontWeight = if (isFloating) FontWeight.Bold else FontWeight.Normal,
-                    modifier = Modifier.offset(y = labelOffsetY)
-                )
-
-                // Actual Text Input
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = if (isFloating) 14.dp else 0.dp)
-                        .testTag(testTag),
-                    singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                Text(icon, fontSize = 16.sp)
+                Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Text(
+                        text = label,
+                        color = labelColor,
                         fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isDark) Color.White else Color(0xFF0F172A)
-                    ),
-                    visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = keyboardType,
-                        imeAction = ImeAction.Next
-                    ),
-                    interactionSource = interactionSource,
-                    cursorBrush = SolidColor(if (isDark) Sky else Color(0xFF0284C7))
-                )
-            }
-
-            if (isPassword && onTogglePasswordVisibility != null) {
-                IconButton(
-                    onClick = onTogglePasswordVisibility,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Text(if (passwordVisible) "👁️" else "🙈", fontSize = 15.sp)
+                        fontWeight = if (floating) FontWeight.SemiBold else FontWeight.Normal,
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .graphicsLayer {
+                                val s = 1f - 0.22f * t
+                                scaleX = s
+                                scaleY = s
+                                transformOrigin = TransformOrigin(0f, 0.5f)
+                                translationY = -11.dp.toPx() * t
+                            }
+                    )
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        singleLine = true,
+                        interactionSource = interaction,
+                        textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = textColor),
+                        cursorBrush = SolidColor(accent),
+                        visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
+                        keyboardOptions = KeyboardOptions(keyboardType = if (isPassword) KeyboardType.Password else keyboardType, imeAction = imeAction),
+                        keyboardActions = KeyboardActions(onNext = { onImeAction() }, onDone = { onImeAction() }),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .fillMaxWidth()
+                            .padding(bottom = 10.dp)
+                            .focusRequester(focusRequester)
+                            .graphicsLayer { alpha = if (floating) 1f else 0f }
+                            .testTag(testTag)
+                    )
+                }
+                if (isPassword && onTogglePasswordVisibility != null) {
+                    IconButton(onClick = onTogglePasswordVisibility, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                            contentDescription = if (passwordVisible) "Sembunyikan kata sandi" else "Tampilkan kata sandi",
+                            tint = if (isDark) Dim else Color(0xFF64748B),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                } else {
+                    AnimatedVisibility(visible = isValid, enter = scaleIn() + fadeIn(), exit = fadeOut()) {
+                        Text("✓", color = Mint, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                    }
                 }
             }
+        }
+        AnimatedVisibility(visible = errorText != null) {
+            Text(
+                errorText.orEmpty(),
+                color = Coral,
+                fontSize = 11.sp,
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+            )
         }
     }
 }
 
 /**
- * 2. EFFECT: Zigzag Step Indicator
+ * 2. EFFECT: Zigzag Step Indicator.
+ * Jalur zigzag "tergambar" (PathMeasure) sampai langkah aktif, dengan titik cahaya yang berjalan.
  */
 @Composable
 fun ZigzagStepIndicator(
     currentStep: Int,
     modifier: Modifier = Modifier
 ) {
-    val steps = listOf("Data Diri", "Verifikasi OTP", "Selesai")
+    val steps = listOf("Data Diri", "Verifikasi", "Selesai")
     val isDark = LocalIsDark.current
-
-    // Infinite pulsing wave animation for zigzag
-    val infiniteTransition = rememberInfiniteTransition(label = "zigzagTransition")
-    val waveOffset by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "zigzagPulse"
+    val target = ((currentStep - 1).coerceIn(0, 2)) / 2f
+    val drawn by animateFloatAsState(
+        targetValue = target,
+        animationSpec = tween(700, easing = EaseInOutMove),
+        label = "zigzagDrawn"
     )
+    val infinite = rememberInfiniteTransition(label = "zigzagPulse")
+    val pulse by infinite.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
+        label = "zigzagPulseT"
+    )
+    val track = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.10f)
+    val textColor = if (isDark) Color.White else Color(0xFF0F172A)
+    val sub = if (isDark) Dim else Color(0xFF64748B)
 
-    Column(modifier = modifier) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(44.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            // Draw Zigzag line between the step circles
-            Canvas(modifier = Modifier.fillMaxWidth().height(24.dp)) {
-                val totalWidth = size.width
-                val startX = totalWidth * 0.18f
-                val endX = totalWidth * 0.82f
+    Column(modifier) {
+        Box(Modifier.fillMaxWidth().height(36.dp)) {
+            Canvas(Modifier.fillMaxSize()) {
+                val startX = size.width / 6f
+                val endX = size.width * 5f / 6f
                 val midY = size.height / 2f
-                val segments = 16
+                val amp = 7.dp.toPx()
+                val segments = 14
                 val stepX = (endX - startX) / segments
-
                 val path = Path().apply {
                     moveTo(startX, midY)
                     for (i in 1..segments) {
-                        val x = startX + i * stepX
-                        val y = if (i % 2 == 1) midY - 6.dp.toPx() else midY + 6.dp.toPx()
-                        lineTo(x, y)
+                        lineTo(startX + i * stepX, if (i == segments) midY else if (i % 2 == 1) midY - amp else midY + amp)
                     }
                 }
+                drawPath(path, track, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
 
-                // Background track
-                drawPath(
-                    path = path,
-                    color = if (isDark) Color.White.copy(alpha = 0.15f) else Color(0xFFCBD5E1),
-                    style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                )
-
-                // Active glowing pulse line
-                val activeRatio = when (currentStep) {
-                    1 -> 0.45f
-                    2 -> 0.85f
-                    else -> 1.0f
-                }
-
-                drawPath(
-                    path = path,
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(BankBlue, Mint, Sky),
-                        startX = startX,
-                        endX = startX + (endX - startX) * activeRatio
-                    ),
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                )
-            }
-
-            // Step Nodes (1, 2, 3)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceAround,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                steps.forEachIndexed { index, _ ->
-                    val stepNum = index + 1
-                    val isPassed = currentStep > stepNum
-                    val isCurrent = currentStep == stepNum
-
-                    val nodeScale by animateFloatAsState(
-                        targetValue = if (isCurrent) 1.18f else 1.0f,
-                        animationSpec = spring(dampingRatio = 0.55f),
-                        label = "nodeScale"
+                val measure = PathMeasure().apply { setPath(path, false) }
+                val len = measure.length
+                if (drawn > 0f) {
+                    val active = Path()
+                    measure.getSegment(0f, len * drawn, active, true)
+                    drawPath(
+                        active,
+                        brush = Brush.horizontalGradient(listOf(BankBlue, Mint), startX = startX, endX = endX),
+                        style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                     )
-
-                    Box(
-                        modifier = Modifier
-                            .scale(nodeScale)
-                            .size(34.dp)
-                            .shadow(
-                                if (isCurrent) 8.dp else 2.dp,
-                                CircleShape,
-                                spotColor = if (isPassed || isCurrent) Mint else Color.Transparent
-                            )
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    isPassed -> Mint
-                                    isCurrent -> BankBlue
-                                    else -> if (isDark) Color(0xFF102747) else Color(0xFFE2E8F0)
-                                }
-                            )
-                            .border(
-                                1.5.dp,
-                                if (isCurrent) Color.White else Color.Transparent,
-                                CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isPassed) {
-                            Text("✓", color = Color(0xFF041B36), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                        } else {
-                            Text(
-                                text = "$stepNum",
-                                color = if (isCurrent) Color.White else (if (isDark) Dim else Color(0xFF64748B)),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
+                }
+                // Titik cahaya berjalan di depan progres (menuju langkah berikutnya)
+                if (drawn < 1f) {
+                    val nextEnd = (drawn + 0.5f).coerceAtMost(1f)
+                    val d = len * (drawn + (nextEnd - drawn) * pulse)
+                    val pos = measure.getPosition(d)
+                    drawCircle(Mint.copy(alpha = 0.35f * (1f - pulse)), radius = 7.dp.toPx(), center = pos)
+                    drawCircle(Mint.copy(alpha = 0.9f * (1f - pulse)), radius = 2.5.dp.toPx(), center = pos)
+                }
+            }
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                steps.forEachIndexed { i, _ ->
+                    val n = i + 1
+                    val passed = currentStep > n
+                    val current = currentStep == n
+                    val scale by animateFloatAsState(
+                        targetValue = if (current) 1.15f else 1f,
+                        animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+                        label = "zigNode$i"
+                    )
+                    val bg by animateColorAsState(
+                        targetValue = when {
+                            passed -> Mint
+                            current -> BankBlue
+                            else -> if (isDark) Color(0xFF14263F) else Color(0xFFE2E8F0)
+                        },
+                        label = "zigNodeBg$i"
+                    )
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        Box(
+                            Modifier
+                                .graphicsLayer { scaleX = scale; scaleY = scale }
+                                .size(30.dp)
+                                .clip(CircleShape)
+                                .background(bg),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (passed) Text("✓", color = Color(0xFF041B36), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            else Text("$n", color = if (current) Color.White else sub, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
             }
         }
-
-        // Labels
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceAround
-        ) {
-            steps.forEachIndexed { index, title ->
-                val isCurrent = currentStep == index + 1
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth()) {
+            steps.forEachIndexed { i, title ->
                 Text(
-                    text = title,
+                    title,
+                    color = if (currentStep == i + 1) textColor else sub,
                     fontSize = 11.sp,
-                    fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isCurrent) (if (isDark) Sky else BankBlue) else (if (isDark) Dim else Color(0xFF64748B)),
-                    textAlign = TextAlign.Center
+                    fontWeight = if (currentStep == i + 1) FontWeight.Bold else FontWeight.Medium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -746,70 +718,53 @@ fun ZigzagStepIndicator(
 }
 
 /**
- * 3. EFFECT: Flow Fill Liquid Wave Canvas
+ * 3. EFFECT: Flow Fill — cairan bergelombang yang naik sesuai [fillProgress] (0..1).
  */
 @Composable
 fun FlowFillWaveCanvas(
     fillProgress: Float,
     isDark: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    colors: List<Color> = listOf(BankBlue, if (isDark) BankBlueMid else Color(0xFF1D4ED8))
 ) {
-    val animatedFill by animateFloatAsState(
+    val fill by animateFloatAsState(
         targetValue = fillProgress.coerceIn(0f, 1f),
-        animationSpec = spring(dampingRatio = 0.70f, stiffness = Spring.StiffnessMediumLow),
-        label = "animatedFlowFill"
+        animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
+        label = "flowFill"
     )
-
-    val infiniteTransition = rememberInfiniteTransition(label = "flowWaveTransition")
-    val wavePhase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 2f * PI.toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(2800, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "wavePhase"
+    val infinite = rememberInfiniteTransition(label = "flowWave")
+    val phase by infinite.animateFloat(
+        initialValue = 0f, targetValue = (2 * PI).toFloat(),
+        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing)),
+        label = "flowPhase"
     )
-
-    Canvas(modifier = modifier) {
-        if (animatedFill <= 0.02f) return@Canvas
-
+    Canvas(modifier) {
+        if (fill <= 0.001f) return@Canvas
         val w = size.width
         val h = size.height
-        val waterLevel = h * (1f - animatedFill * 0.28f) // Fills subtly up to 28% from bottom
-        val waveAmplitude = 8.dp.toPx()
-
-        val wavePath = Path().apply {
-            moveTo(0f, h)
-            lineTo(0f, waterLevel)
-
-            var x = 0f
-            while (x <= w) {
-                val y = waterLevel + sin((x / w * 2.5f * PI + wavePhase).toDouble()).toFloat() * waveAmplitude
-                lineTo(x, y)
-                x += 10f
+        // Cairan mengalir dari kiri ke kanan; tepi depannya bergelombang vertikal.
+        val front = w * fill
+        val amp = if (fill >= 0.999f) 0f else 6.dp.toPx()
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(front, 0f)
+            var y = 0f
+            while (y <= h) {
+                val x = front + sin((y / h) * 2 * PI + phase).toFloat() * amp
+                lineTo(x.coerceIn(0f, w), y)
+                y += 4f
             }
-
-            lineTo(w, h)
+            lineTo(front, h)
+            lineTo(0f, h)
             close()
         }
-
-        drawPath(
-            path = wavePath,
-            brush = Brush.verticalGradient(
-                colors = listOf(
-                    (if (isDark) BankBlue else Color(0xFF38BDF8)).copy(alpha = 0.16f),
-                    (if (isDark) Mint else Color(0xFF10B981)).copy(alpha = 0.24f)
-                ),
-                startY = waterLevel,
-                endY = h
-            )
-        )
+        drawPath(path, Brush.horizontalGradient(colors, startX = 0f, endX = w))
     }
 }
 
 /**
- * 4. EFFECT: Load & Success Button
+ * 4. EFFECT: Load & Success Button (dengan 3. Flow Fill sebagai latar).
+ * Idle → (ketuk) menyusut menjadi lingkaran pemuat → hijau dengan centang tergambar.
  */
 @Composable
 fun LoadAndSuccessButton(
@@ -817,161 +772,231 @@ fun LoadAndSuccessButton(
     enabled: Boolean,
     isLoading: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isSuccess: Boolean = false,
+    fillProgress: Float = 1f
 ) {
-    val infiniteTransition = rememberInfiniteTransition(label = "loadSpin")
-    val spinnerAngle by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(900, easing = LinearEasing)
-        ),
+    val isDark = LocalIsDark.current
+    val compact = isLoading || isSuccess
+    val height = 54.dp
+    val infinite = rememberInfiniteTransition(label = "loadSpin")
+    val spin by infinite.animateFloat(
+        initialValue = 0f, targetValue = 360f,
+        animationSpec = infiniteRepeatable(tween(850, easing = LinearEasing)),
         label = "spinAngle"
     )
+    val check = remember { Animatable(0f) }
+    LaunchedEffect(isSuccess) {
+        if (isSuccess) check.animateTo(1f, tween(380, easing = FastOutSlowInEasing)) else check.snapTo(0f)
+    }
+    val successBg by animateColorAsState(
+        targetValue = if (isSuccess) Mint else Color.Transparent,
+        animationSpec = tween(220),
+        label = "successBg"
+    )
+    val ready = fillProgress >= 0.999f && enabled
 
-    Button(
-        onClick = onClick,
-        enabled = enabled && !isLoading,
-        modifier = modifier
-            .height(52.dp)
-            .shadow(
-                if (enabled) 10.dp else 0.dp,
-                RoundedCornerShape(18.dp),
-                spotColor = BankBlue
-            ),
-        shape = RoundedCornerShape(18.dp),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = BankBlue,
-            contentColor = BankOnPrimary,
-            disabledContainerColor = BankBlue.copy(alpha = 0.35f),
-            disabledContentColor = Color.White.copy(alpha = 0.5f)
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val targetW = if (compact) height else maxWidth
+        val w by animateDpAsState(
+            targetValue = targetW,
+            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
+            label = "loadMorphW"
         )
-    ) {
-        if (isLoading) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Canvas(modifier = Modifier.size(20.dp)) {
+        val corner by animateDpAsState(if (compact) height / 2 else 18.dp, label = "loadMorphCorner")
+        val shape = RoundedCornerShape(corner)
+
+        Box(
+            modifier = Modifier
+                .width(w)
+                .height(height)
+                .clip(shape)
+                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0))
+                .pressScale(enabled = enabled && !compact) { onClick() }
+                .semantics { contentDescription = text },
+            contentAlignment = Alignment.Center
+        ) {
+            FlowFillWaveCanvas(
+                fillProgress = if (compact) 1f else fillProgress,
+                isDark = isDark,
+                modifier = Modifier.matchParentSize()
+            )
+            Box(Modifier.matchParentSize().background(successBg))
+
+            when {
+                isSuccess -> Canvas(Modifier.size(22.dp)) {
+                    val p = check.value
+                    val path = Path().apply {
+                        val a = Offset(size.width * 0.1f, size.height * 0.55f)
+                        val b = Offset(size.width * 0.4f, size.height * 0.82f)
+                        val c = Offset(size.width * 0.92f, size.height * 0.2f)
+                        moveTo(a.x, a.y)
+                        if (p < 0.4f) {
+                            val t = p / 0.4f
+                            lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+                        } else {
+                            lineTo(b.x, b.y)
+                            val t = (p - 0.4f) / 0.6f
+                            lineTo(b.x + (c.x - b.x) * t, b.y + (c.y - b.y) * t)
+                        }
+                    }
+                    drawPath(path, Color(0xFF041B36), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+                }
+                isLoading -> Canvas(Modifier.size(22.dp)) {
                     drawArc(
                         color = Color.White,
-                        startAngle = spinnerAngle,
-                        sweepAngle = 260f,
+                        startAngle = spin,
+                        sweepAngle = 270f,
                         useCenter = false,
-                        style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                        style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round)
                     )
                 }
-                Text("Memproses...", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                else -> Text(
+                    text = text,
+                    color = if (fillProgress > 0.55f) Color.White else (if (isDark) Color.White.copy(alpha = 0.75f) else Color(0xFF334155)),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    maxLines = 1
+                )
             }
-        } else {
-            Text(
-                text = text,
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
+            if (!ready && !compact) {
+                // Lapisan redup halus bila belum siap — tetap bisa diketuk agar validasi muncul
+                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (isDark) 0.08f else 0.02f)))
+            }
         }
     }
 }
 
 /**
- * 6. EFFECT: Box Bounce 6-Box OTP Input Group
+ * 6. EFFECT: Box Bounce OTP.
+ * Satu input tersembunyi menangani ketikan, hapus, dan tempel (paste) 6 digit sekaligus;
+ * enam kotak di atasnya memantul saat terisi dan bergetar bila kode salah.
  */
 @Composable
 fun BoxBounceOtpGroup(
     digits: List<String>,
     onDigitsChange: (List<String>) -> Unit,
     isError: Boolean,
-    isDark: Boolean
+    isDark: Boolean,
+    errorTick: Int = 0
 ) {
-    val focusRequesters = remember { List(6) { FocusRequester() } }
+    val length = digits.size
+    val value = digits.joinToString("")
+    val focusRequester = remember { FocusRequester() }
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val shake = remember { Animatable(0f) }
 
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+    LaunchedEffect(Unit) {
+        delay(350)
+        runCatching { focusRequester.requestFocus() }
+    }
+    LaunchedEffect(errorTick) {
+        if (errorTick > 0) {
+            for (x in listOf(14f, -12f, 9f, -6f, 3f, 0f)) shake.animateTo(x, tween(45))
+        }
+    }
+
+    val cursorAlpha by rememberInfiniteTransition(label = "otpCursor").animateFloat(
+        initialValue = 1f, targetValue = 0f,
+        animationSpec = infiniteRepeatable(tween(520), RepeatMode.Reverse),
+        label = "otpCursorA"
+    )
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .graphicsLayer { translationX = shake.value.dp.toPx() }
     ) {
-        digits.forEachIndexed { index, digit ->
-            val hasValue = digit.isNotEmpty()
+        BasicTextField(
+            value = TextFieldValue(value, selection = TextRange(value.length)),
+            onValueChange = { tfv ->
+                val clean = tfv.text.filter { it.isDigit() }.take(length)
+                if (clean != value) onDigitsChange(List(length) { i -> clean.getOrNull(i)?.toString() ?: "" })
+            },
+            interactionSource = interaction,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+            modifier = Modifier
+                .matchParentSize()
+                .focusRequester(focusRequester)
+                .graphicsLayer { alpha = 0f }
+                .testTag("otp_hidden_input"),
+            textStyle = TextStyle(color = Color.Transparent),
+            cursorBrush = SolidColor(Color.Transparent)
+        )
 
-            // Bounce scale overshoot on digit entry
-            val boxScale by animateFloatAsState(
-                targetValue = if (hasValue) 1.0f else 0.96f,
-                animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow),
-                label = "boxBounce_$index"
-            )
-
-            Box(
-                modifier = Modifier
-                    .scale(boxScale)
-                    .size(46.dp)
-                    .shadow(
-                        if (hasValue) 6.dp else 2.dp,
-                        RoundedCornerShape(14.dp),
-                        spotColor = if (isError) Coral else Mint
-                    )
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        when {
-                            isError -> Coral.copy(alpha = 0.15f)
-                            hasValue -> Mint.copy(alpha = 0.18f)
-                            else -> if (isDark) Color(0xFF091C36) else Color(0xFFF1F5F9)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    focusRequester.requestFocus()
+                },
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            digits.forEachIndexed { index, d ->
+                val filled = d.isNotEmpty()
+                val active = focused && index == value.length.coerceAtMost(length - 1) && !(value.length == length && index == length - 1 && filled)
+                val bounce = remember { Animatable(1f) }
+                val lift = remember { Animatable(0f) }
+                LaunchedEffect(filled) {
+                    if (filled) {
+                        launch {
+                            bounce.snapTo(0.78f)
+                            bounce.animateTo(1f, spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessMedium))
                         }
-                    )
-                    .border(
-                        width = if (hasValue) 2.dp else 1.dp,
-                        color = when {
-                            isError -> Coral
-                            hasValue -> Mint
-                            else -> if (isDark) Color.White.copy(alpha = 0.25f) else Color(0xFFCBD5E1)
-                        },
-                        shape = RoundedCornerShape(14.dp)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicTextField(
-                    value = digit,
-                    onValueChange = { input ->
-                        if (input.length <= 1 && input.all { it.isDigit() }) {
-                            val newList = digits.toMutableList()
-                            newList[index] = input
-                            onDigitsChange(newList)
-
-                            if (input.isNotEmpty() && index < 5) {
-                                focusRequesters[index + 1].requestFocus()
-                            }
-                        } else if (input.isEmpty()) {
-                            val newList = digits.toMutableList()
-                            newList[index] = ""
-                            onDigitsChange(newList)
-                        }
+                        lift.snapTo(-8f)
+                        lift.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
+                    }
+                }
+                val border by animateColorAsState(
+                    targetValue = when {
+                        isError -> Coral
+                        active -> if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7)
+                        filled -> Mint
+                        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF0F172A).copy(alpha = 0.14f)
                     },
-                    modifier = Modifier
-                        .focusRequester(focusRequesters[index])
-                        .testTag("otp_box_$index"),
-                    singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Black,
-                        color = if (isDark) Color.White else Color(0xFF0F172A),
-                        textAlign = TextAlign.Center
-                    ),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.NumberPassword,
-                        imeAction = if (index == 5) ImeAction.Done else ImeAction.Next
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onNext = {
-                            if (index < 5) focusRequesters[index + 1].requestFocus()
-                        }
-                    )
+                    label = "otpBorder$index"
                 )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .aspectRatio(0.86f)
+                        .graphicsLayer {
+                            scaleX = bounce.value
+                            scaleY = bounce.value
+                            translationY = lift.value.dp.toPx()
+                        }
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            when {
+                                isError -> Coral.copy(alpha = 0.12f)
+                                filled -> Mint.copy(alpha = if (isDark) 0.14f else 0.12f)
+                                else -> if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF8FAFC)
+                            }
+                        )
+                        .border(if (active || filled) 1.8.dp else 1.dp, border, RoundedCornerShape(14.dp))
+                        .testTag("otp_box_$index"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (filled) {
+                        Text(d, color = if (isDark) Color.White else Color(0xFF0F172A), fontSize = 22.sp, fontWeight = FontWeight.Black)
+                    } else if (active) {
+                        Box(
+                            Modifier
+                                .width(2.dp)
+                                .height(22.dp)
+                                .graphicsLayer { alpha = cursorAlpha }
+                                .background(if (isDark) Color(0xFF7CC4FF) else Color(0xFF0284C7))
+                        )
+                    }
+                }
             }
         }
     }
 }
 
 /**
- * 7. EFFECT: Check Draw Animated Celebration Card
+ * 7. EFFECT: Check Draw — lingkaran tergambar, lalu centang, lalu riak cahaya.
  */
 @Composable
 fun CheckDrawCelebrationCard(
@@ -980,99 +1005,89 @@ fun CheckDrawCelebrationCard(
     isDark: Boolean,
     onFinish: () -> Unit
 ) {
-    // Checkmark draw animation fraction (0f to 1f)
-    val checkProgress = remember { Animatable(0f) }
-    val cardScale = remember { Animatable(0.85f) }
+    val ring = remember { Animatable(0f) }
+    val check = remember { Animatable(0f) }
+    val ripple = remember { Animatable(0f) }
+    val content = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        cardScale.animateTo(1.0f, spring(dampingRatio = 0.60f, stiffness = Spring.StiffnessMediumLow))
-        delay(150)
-        checkProgress.animateTo(1.0f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+        ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
+        launch { ripple.animateTo(1f, tween(900, easing = LinearOutSlowInEasing)) }
+        check.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+        content.animateTo(1f, tween(320, easing = EaseOutEntrance))
     }
+    val text = if (isDark) Color.White else Color(0xFF0F172A)
+    val sub = if (isDark) Dim else Color(0xFF64748B)
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .scale(cardScale.value)
-            .shadow(16.dp, RoundedCornerShape(28.dp), spotColor = Mint)
-            .clip(RoundedCornerShape(28.dp))
-            .background(if (isDark) BankSurface else Color.White)
-            .border(2.dp, Mint.copy(alpha = 0.8f), RoundedCornerShape(28.dp))
-            .padding(28.dp),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Dynamic Drawn Checkmark Circle
-            Box(
-                modifier = Modifier
-                    .size(88.dp)
-                    .clip(CircleShape)
-                    .background(Mint.copy(alpha = 0.20f))
-                    .border(2.dp, Mint, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Canvas(modifier = Modifier.size(54.dp)) {
-                    val p = checkProgress.value
-                    if (p > 0f) {
-                        val path = Path().apply {
-                            val startX = size.width * 0.20f
-                            val startY = size.height * 0.52f
-                            val midX = size.width * 0.44f
-                            val midY = size.height * 0.74f
-                            val endX = size.width * 0.82f
-                            val endY = size.height * 0.28f
-
-                            moveTo(startX, startY)
-                            if (p <= 0.45f) {
-                                val t = p / 0.45f
-                                lineTo(startX + (midX - startX) * t, startY + (midY - startY) * t)
-                            } else {
-                                lineTo(midX, midY)
-                                val t = (p - 0.45f) / 0.55f
-                                lineTo(midX + (endX - midX) * t, midY + (endY - midY) * t)
-                            }
+        Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize().testTag("check_draw_canvas")) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val r = size.minDimension * 0.34f
+                if (ripple.value > 0f) {
+                    drawCircle(
+                        color = Mint.copy(alpha = 0.35f * (1f - ripple.value)),
+                        radius = r * (1f + 0.45f * ripple.value),
+                        center = center,
+                        style = Stroke(3.dp.toPx())
+                    )
+                }
+                drawCircle(Mint.copy(alpha = 0.14f * ring.value), radius = r, center = center)
+                drawArc(
+                    color = Mint,
+                    startAngle = -90f,
+                    sweepAngle = 360f * ring.value,
+                    useCenter = false,
+                    topLeft = Offset(center.x - r, center.y - r),
+                    size = androidx.compose.ui.geometry.Size(r * 2, r * 2),
+                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round)
+                )
+                val p = check.value
+                if (p > 0f) {
+                    val a = Offset(center.x - r * 0.45f, center.y + r * 0.02f)
+                    val b = Offset(center.x - r * 0.1f, center.y + r * 0.36f)
+                    val c = Offset(center.x + r * 0.5f, center.y - r * 0.32f)
+                    val path = Path().apply {
+                        moveTo(a.x, a.y)
+                        if (p < 0.4f) {
+                            val t = p / 0.4f
+                            lineTo(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+                        } else {
+                            lineTo(b.x, b.y)
+                            val t = (p - 0.4f) / 0.6f
+                            lineTo(b.x + (c.x - b.x) * t, b.y + (c.y - b.y) * t)
                         }
-
-                        drawPath(
-                            path = path,
-                            color = Mint,
-                            style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                        )
                     }
+                    drawPath(path, Mint, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
                 }
             }
+        }
 
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.graphicsLayer {
+                alpha = content.value
+                translationY = (1f - content.value) * 16.dp.toPx()
+            }
+        ) {
+            Text("Email Terverifikasi", color = text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                text = "Verifikasi Berhasil! 🎉",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (isDark) Color.White else Color(0xFF0F172A)
+                "Halo ${fullName.trim().ifBlank { "Pengguna" }}, email $email berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif.",
+                color = sub, fontSize = 13.sp, textAlign = TextAlign.Center
             )
-
-            Text(
-                text = "Email $email telah berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif dan siap digunakan!",
-                fontSize = 13.sp,
-                color = if (isDark) Dim else Color(0xFF64748B),
-                textAlign = TextAlign.Center
-            )
-
             Spacer(Modifier.height(8.dp))
-
             Button(
                 onClick = onFinish,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
+                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("btn_signup_finish"),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Mint,
-                    contentColor = Color(0xFF041B36)
-                )
+                colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Color(0xFF041B36))
             ) {
-                Text("Mulai Kelola Keuangan ➔", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("Mulai Kelola Keuangan", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }

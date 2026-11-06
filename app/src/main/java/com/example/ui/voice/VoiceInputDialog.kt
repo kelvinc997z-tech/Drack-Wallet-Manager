@@ -1,5 +1,6 @@
 package com.example.ui.voice
 
+import com.example.moneymanager.GooseyCenter
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -9,7 +10,6 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import com.example.voice.VoiceTransactionParser
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -199,7 +199,7 @@ fun VoiceInputDialog(
 
     fun startListening() {
         if (speechRecognizer == null) {
-            Toast.makeText(context, "Pengenal suara tidak didukung di perangkat ini. Gunakan tombol simulasi di bawah.", Toast.LENGTH_LONG).show()
+            GooseyCenter.toast("Pengenal suara tidak didukung di perangkat ini. Gunakan tombol simulasi di bawah.")
             statusMessage = "Pengenal suara sistem tidak aktif. Anda dapat klik contoh simulasi di bawah!"
             return
         }
@@ -234,7 +234,7 @@ fun VoiceInputDialog(
         if (isGranted) {
             startListening()
         } else {
-            Toast.makeText(context, "Izin mikrofon diperlukan untuk mencatat via suara. Anda tetap bisa memakai simulasi suara.", Toast.LENGTH_SHORT).show()
+            GooseyCenter.toast("Izin mikrofon diperlukan untuk mencatat via suara. Anda tetap bisa memakai simulasi suara.")
             statusMessage = "Izin mikrofon ditolak. Anda dapat menggunakan tombol simulasi teks suara di bawah!"
         }
     }
@@ -637,7 +637,7 @@ fun VoiceInputDialog(
                                     )
                                     onDismiss()
                                 } else {
-                                    Toast.makeText(context, "Mohon lengkapi judul dan nominal", Toast.LENGTH_SHORT).show()
+                                    GooseyCenter.toast("Mohon lengkapi judul dan nominal")
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),

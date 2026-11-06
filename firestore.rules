@@ -21,6 +21,23 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isAuthenticated();
       allow write: if isOwner(userId);
+
+      // Data privat milik pengguna (mis. hash OTP verifikasi email). Hanya pemilik.
+      match /private/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // Antrean email untuk ekstensi Firebase "Trigger Email from Firestore".
+    // Klien hanya boleh membuat email ke alamat emailnya sendiri (mencegah penyalahgunaan
+    // sebagai relay spam) dan tidak dapat membaca/mengubah antrean.
+    match /mail/{mailId} {
+      allow create: if isAuthenticated()
+        && request.auth.token.email != null
+        && request.resource.data.keys().hasOnly(['to', 'message'])
+        && request.resource.data.to == request.auth.token.email
+        && request.resource.data.message.keys().hasOnly(['subject', 'text', 'html']);
+      allow read, update, delete: if false;
     }
 
     match /couples/{coupleId} {

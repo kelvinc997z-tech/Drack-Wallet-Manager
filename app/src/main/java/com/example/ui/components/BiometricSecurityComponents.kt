@@ -1,6 +1,6 @@
 package com.example.ui.components
 
-import android.widget.Toast
+import com.example.moneymanager.GooseyCenter
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -107,7 +107,7 @@ fun BiometricLockScreen(
             onResult = { result ->
                 when (result) {
                     is BiometricAuthResult.Success -> {
-                        Toast.makeText(context, "Kunci terbuka berhasil", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Kunci terbuka berhasil")
                         onUnlocked()
                     }
                     is BiometricAuthResult.Failed -> {
@@ -353,7 +353,7 @@ fun BiometricLockScreen(
                         // Accept any valid 4+ digit PIN or default
                         if (inputPin.length >= 4) {
                             showPinFallbackDialog = false
-                            Toast.makeText(context, "Akses diberikan via PIN", Toast.LENGTH_SHORT).show()
+                            GooseyCenter.toast("Akses diberikan via PIN")
                             onUnlocked()
                         } else {
                             pinError = true
@@ -468,13 +468,9 @@ fun BiometricSettingsDialog(
                                                 pendingToggleValue = true
                                                 BiometricAuthManager.setBiometricLockEnabled(context, true)
                                                 onBiometricToggled(true)
-                                                Toast.makeText(
-                                                    context,
-                                                    "Kunci biometrik berhasil diaktifkan",
-                                                    Toast.LENGTH_SHORT
-                                                ).show()
+                                                GooseyCenter.toast("Kunci biometrik berhasil diaktifkan")
                                             } else if (result is BiometricAuthResult.Error) {
-                                                Toast.makeText(context, result.message, Toast.LENGTH_SHORT).show()
+                                                GooseyCenter.toast(result.message)
                                             }
                                         }
                                     )
@@ -482,11 +478,7 @@ fun BiometricSettingsDialog(
                                     pendingToggleValue = false
                                     BiometricAuthManager.setBiometricLockEnabled(context, false)
                                     onBiometricToggled(false)
-                                    Toast.makeText(
-                                        context,
-                                        "Kunci biometrik dinonaktifkan",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    GooseyCenter.toast("Kunci biometrik dinonaktifkan")
                                 }
                             },
                             modifier = Modifier.testTag("biometric_toggle_switch")

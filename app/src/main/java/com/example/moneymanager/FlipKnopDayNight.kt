@@ -2,33 +2,42 @@ package com.example.moneymanager
 
 import android.content.Context
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
 val LocalIsDark = compositionLocalOf { true }
 
@@ -59,10 +68,15 @@ object ThemeState {
 }
 
 /**
- * OKX Wallet Style Day & Night Toggle.
- * Follows Rule 4 (Scale to 0.97 on press), Rule 5 (Stretch moving knobs 12%),
- * and Rule 13 (No bounce on everyday UI).
- * Guaranteed to click and automatically transitions between Light and Dark mode.
+ * "Slide Night & Day" — toggle Light/Dark mode.
+ *
+ * - Ketuk untuk berganti, atau geser knob (slide) ke kiri/kanan: knob mengikuti jari,
+ *   lalu melenting ke sisi terdekat saat dilepas.
+ * - Siang: langit biru, matahari bercahaya, awan. Malam: langit gelap, bulan berkawah, bintang.
+ *   Pemandangan ikut bergeser seiring posisi knob sehingga transisinya terasa kontinu.
+ * - Knob meregang ±12% saat bergerak, tanpa pantulan berlebih (UI sehari-hari).
+ *
+ * Nama fungsi dipertahankan agar seluruh pemanggil lama tetap bekerja.
  */
 @Composable
 fun FlipKnopDayNight(
@@ -70,158 +84,197 @@ fun FlipKnopDayNight(
     onToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    SlideNightDayToggle(isDark = isDark, onToggle = onToggle, modifier = modifier)
+}
+
+@Composable
+fun SlideNightDayToggle(
+    isDark: Boolean = LocalIsDark.current,
+    onToggle: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
+    val latestOnToggle by rememberUpdatedState(onToggle)
 
-    // Animated knob horizontal slide offset (76dp pill, 28dp knob -> 4dp to 44dp)
-    val knobOffset by animateDpAsState(
-        targetValue = if (isDark) 44.dp else 4.dp,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-        label = "knobSlide"
-    )
+    val trackW = 64.dp
+    val trackH = 32.dp
+    val knobPad = 3.dp
+    val knobSize = trackH - knobPad * 2
 
-    // Animated 3D flip rotation around Y-axis
-    val rotationY by animateFloatAsState(
-        targetValue = if (isDark) 180f else 0f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-        label = "knobRotation"
-    )
+    // 0f = siang (knob kiri), 1f = malam (knob kanan)
+    val pos = remember { Animatable(if (isDark) 1f else 0f) }
+    var dragging by remember { mutableStateOf(false) }
 
-    // Rule 5: Stretch moving knobs 12% during motion
-    val isMoving = rotationY > 5f && rotationY < 175f
-    val knobStretchX by animateFloatAsState(
-        targetValue = if (isMoving) 1.12f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "knobStretchX"
-    )
-    val knobStretchY by animateFloatAsState(
-        targetValue = if (isMoving) 0.88f else 1.0f,
-        animationSpec = spring(stiffness = Spring.StiffnessMedium),
-        label = "knobStretchY"
-    )
-
-    // Vibrant day/night scenery colors
-    val dayPillBg = Brush.horizontalGradient(
-        listOf(Color(0xFF38BDF8), Color(0xFF60A5FA), Color(0xFF93C5FD))
-    )
-    val nightPillBg = Brush.horizontalGradient(
-        listOf(Color(0xFF0F172A), Color(0xFF1E293B), Color(0xFF334155))
-    )
-
-    val borderTint by animateColorAsState(
-        targetValue = if (isDark) Color(0xFF818CF8).copy(alpha = 0.8f) else Color(0xFF38BDF8).copy(alpha = 0.9f),
-        label = "borderTint"
-    )
-
-    var lastToggleTime by remember { mutableLongStateOf(0L) }
-
-    val handleToggleClick: () -> Unit = {
-        val now = System.currentTimeMillis()
-        if (now - lastToggleTime > 300L) {
-            lastToggleTime = now
-            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            ThemeState.toggle(context)
-            onToggle(ThemeState.isDark)
+    // Sinkron bila tema diubah dari tempat lain
+    LaunchedEffect(isDark) {
+        if (!dragging) {
+            val target = if (isDark) 1f else 0f
+            if (reduceMotion) pos.snapTo(target)
+            else pos.animateTo(target, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
         }
     }
+
+    var lastToggleTime by remember { mutableLongStateOf(0L) }
+    fun commit(targetDark: Boolean) {
+        val now = System.currentTimeMillis()
+        if (targetDark != ThemeState.isDark && now - lastToggleTime > 250L) {
+            lastToggleTime = now
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            ThemeState.toggle(context, targetDark)
+            latestOnToggle(targetDark)
+        }
+        scope.launch {
+            pos.animateTo(
+                if (targetDark) 1f else 0f,
+                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+            )
+        }
+    }
+
+    // Regangan knob sebanding kecepatan (selisih posisi terhadap tujuan)
+    val restTarget = if (ThemeState.isDark) 1f else 0f
+    val moving = dragging || kotlin.math.abs(pos.value - restTarget) > 0.04f
+    val stretch by animateFloatAsState(
+        targetValue = if (moving) 1.12f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "knobStretch"
+    )
+
+    val p = pos.value
+    val daySky = lerpColor(Color(0xFF38BDF8), Color(0xFF0B1226), p)
+    val daySky2 = lerpColor(Color(0xFF7DD3FC), Color(0xFF1E1B4B), p)
+    val borderTint by animateColorAsState(
+        targetValue = if (isDark) Color(0xFF818CF8).copy(alpha = 0.55f) else Color(0xFF0EA5E9).copy(alpha = 0.55f),
+        label = "dnBorder"
+    )
 
     Box(
         modifier = modifier
-            .size(76.dp, 36.dp)
-            .pressScale(targetScale = 0.96f) {
-                handleToggleClick()
+            .size(trackW, trackH)
+            .semantics(mergeDescendants = true) {
+                role = Role.Switch
+                stateDescription = if (isDark) "Mode malam" else "Mode siang"
+                contentDescription = "Geser untuk mengganti mode siang atau malam"
             }
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (isDark) nightPillBg else dayPillBg)
-            .border(1.5.dp, borderTint, RoundedCornerShape(20.dp))
-            .padding(horizontal = 2.dp)
-            .testTag("toggle_dark_light_mode"),
-        contentAlignment = Alignment.CenterStart
+            .clip(RoundedCornerShape(50))
+            .background(Brush.horizontalGradient(listOf(daySky, daySky2)))
+            .border(1.dp, borderTint, RoundedCornerShape(50))
+            .pointerInput(Unit) {
+                val travelPx = (trackW - knobSize - knobPad * 2).toPx()
+                detectHorizontalDragGestures(
+                    onDragStart = { dragging = true },
+                    onHorizontalDrag = { change, delta ->
+                        change.consume()
+                        scope.launch { pos.snapTo((pos.value + delta / travelPx).coerceIn(0f, 1f)) }
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        commit(pos.value >= 0.5f)
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        commit(ThemeState.isDark)
+                    }
+                )
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { commit(!ThemeState.isDark) })
+            }
+            .testTag("toggle_dark_light_mode")
     ) {
-        // Decorative cues (stars for night, cloud for day)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isDark) {
-                Text(
-                    text = "✦",
-                    color = Color(0xFFFDE047).copy(alpha = 0.9f),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 2.dp)
-                )
-                Text(
-                    text = "Night",
-                    color = Color.White.copy(alpha = 0.90f),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(end = 2.dp)
-                )
-            } else {
-                Text(
-                    text = "Day",
-                    color = Color(0xFF0369A1),
-                    fontSize = 9.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 4.dp)
-                )
-                Text(
-                    text = "☁️",
-                    fontSize = 9.sp,
-                    modifier = Modifier.padding(end = 2.dp)
+        // Pemandangan: awan (siang) dan bintang (malam) ikut bergeser bersama knob
+        Canvas(Modifier.matchParentSize()) {
+            val w = size.width
+            val h = size.height
+            // Bintang — memudar masuk saat malam
+            val starAlpha = ((p - 0.35f) / 0.65f).coerceIn(0f, 1f)
+            if (starAlpha > 0f) {
+                val stars = listOf(0.18f to 0.30f, 0.30f to 0.68f, 0.42f to 0.25f, 0.12f to 0.62f, 0.50f to 0.55f)
+                stars.forEachIndexed { i, (sx, sy) ->
+                    drawCircle(
+                        color = Color.White.copy(alpha = starAlpha * (0.6f + 0.1f * i)),
+                        radius = (0.9f + (i % 2) * 0.6f).dp.toPx(),
+                        center = Offset(w * sx - (1f - p) * 10.dp.toPx(), h * sy)
+                    )
+                }
+            }
+            // Awan — bergeser keluar ke kanan saat malam
+            val cloudAlpha = (1f - p * 1.6f).coerceIn(0f, 1f)
+            if (cloudAlpha > 0f) {
+                val dx = p * 18.dp.toPx()
+                val c = Color.White.copy(alpha = 0.92f * cloudAlpha)
+                val baseX = w * 0.66f + dx
+                val baseY = h * 0.62f
+                drawCircle(c, radius = 5.dp.toPx(), center = Offset(baseX, baseY))
+                drawCircle(c, radius = 6.5.dp.toPx(), center = Offset(baseX + 7.dp.toPx(), baseY - 3.dp.toPx()))
+                drawCircle(c, radius = 4.5.dp.toPx(), center = Offset(baseX + 14.dp.toPx(), baseY))
+                drawRoundRect(
+                    c,
+                    topLeft = Offset(baseX, baseY - 1.dp.toPx()),
+                    size = Size(14.dp.toPx(), 5.5.dp.toPx()),
+                    cornerRadius = CornerRadius(3.dp.toPx())
                 )
             }
         }
 
-        // Sliding & Flipping Knop with Rule 5 Stretch 12%
+        // Knob: matahari → bulan
         Box(
             modifier = Modifier
-                .offset(x = knobOffset)
-                .size(28.dp)
+                .padding(knobPad)
+                .offset { IntOffset(((trackW - knobSize - knobPad * 2).toPx() * p).roundToInt(), 0) }
+                .size(knobSize)
                 .graphicsLayer {
-                    this.rotationY = rotationY
-                    this.scaleX = knobStretchX
-                    this.scaleY = knobStretchY
-                    cameraDistance = 14f * density
+                    scaleX = stretch
+                    scaleY = 2f - stretch
                 }
-                .shadow(
-                    elevation = 4.dp,
-                    shape = CircleShape,
-                    spotColor = if (isDark) Color(0xFF818CF8) else Color(0xFFF59E0B)
-                )
-                .clip(CircleShape)
-                .background(
-                    Brush.radialGradient(
-                        if (isDark) {
-                            listOf(Color(0xFF6366F1), Color(0xFF312E81))
-                        } else {
-                            listOf(Color(0xFFFDE047), Color(0xFFF59E0B))
-                        }
-                    )
-                )
-                .border(
-                    1.5.dp,
-                    if (isDark) Color(0xFFA5B4FC) else Color(0xFFFFFBEB),
-                    CircleShape
-                ),
-            contentAlignment = Alignment.Center
+                .shadow(4.dp, CircleShape, spotColor = lerpColor(Color(0xFFF59E0B), Color(0xFF6366F1), p))
         ) {
-            if (isDark) {
-                Text(
-                    text = "🌙",
-                    fontSize = 13.sp,
-                    modifier = Modifier.graphicsLayer { this.rotationY = 180f }
+            Canvas(Modifier.matchParentSize()) {
+                val r = size.minDimension / 2f
+                val center = Offset(size.width / 2f, size.height / 2f)
+                // Cahaya matahari
+                if (p < 0.6f) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0xFFFFF3B0).copy(alpha = (1f - p / 0.6f) * 0.6f), Color.Transparent),
+                            center = center, radius = r * 1.6f
+                        ),
+                        radius = r * 1.6f, center = center
+                    )
+                }
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(
+                            lerpColor(Color(0xFFFDE047), Color(0xFFE2E8F0), p),
+                            lerpColor(Color(0xFFF59E0B), Color(0xFF94A3B8), p)
+                        ),
+                        center = Offset(center.x - r * 0.3f, center.y - r * 0.3f),
+                        radius = r * 1.4f
+                    ),
+                    radius = r, center = center
                 )
-            } else {
-                Text(
-                    text = "☀️",
-                    fontSize = 13.sp
-                )
+                // Kawah bulan muncul saat malam
+                if (p > 0.4f) {
+                    val a = ((p - 0.4f) / 0.6f).coerceIn(0f, 1f)
+                    val crater = Color(0xFF64748B).copy(alpha = 0.55f * a)
+                    drawCircle(crater, radius = r * 0.22f, center = Offset(center.x + r * 0.25f, center.y - r * 0.2f))
+                    drawCircle(crater, radius = r * 0.14f, center = Offset(center.x - r * 0.3f, center.y + r * 0.28f))
+                    drawCircle(crater, radius = r * 0.10f, center = Offset(center.x + r * 0.15f, center.y + r * 0.42f))
+                }
             }
         }
     }
+}
+
+private fun lerpColor(a: Color, b: Color, t: Float): Color {
+    val f = t.coerceIn(0f, 1f)
+    return Color(
+        red = a.red + (b.red - a.red) * f,
+        green = a.green + (b.green - a.green) * f,
+        blue = a.blue + (b.blue - a.blue) * f,
+        alpha = a.alpha + (b.alpha - a.alpha) * f
+    )
 }

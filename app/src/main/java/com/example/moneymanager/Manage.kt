@@ -46,7 +46,7 @@ private fun ManageRow(
 ) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = .06f)).pressScale(onClick = onClick).padding(12.dp),
+            .background(Hairline.copy(alpha = .06f)).pressScale(onClick = onClick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
@@ -59,7 +59,7 @@ private fun ManageRow(
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(title, color = Ink, fontWeight = FontWeight.SemiBold)
                 if (typeTitle != null) {
                     Box(
                         modifier = Modifier
@@ -94,7 +94,7 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Kelola Rekening", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Kelola Rekening", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
         Text("Atur jenis rekening: Bank, E-Wallet, Tunai/Kas, Tabungan, atau Investasi:", color = Dim, fontSize = 12.sp)
@@ -168,23 +168,23 @@ private fun AccountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF16213A),
-        title = { Text(if (existing == null) "Rekening Baru" else "Ubah Rekening", color = Color.White) },
+        containerColor = DialogSurface,
+        title = { Text(if (existing == null) "Rekening Baru" else "Ubah Rekening", color = Ink) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Account Type Selector
-                Text("Pilih Jenis Rekening:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("Pilih Jenis Rekening:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AccountType.entries.forEach { at ->
                         val isSelected = selectedType == at.name || selectedType == at.id
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
-                                .border(1.dp, if (isSelected) Sky else Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+                                .background(if (isSelected) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
+                                .border(1.dp, if (isSelected) Sky else Hairline.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
                                 .clickable {
                                     selectedType = at.name
                                     if (name.isBlank() || AccountType.entries.any { name.contains(it.title, true) }) {
@@ -195,7 +195,7 @@ private fun AccountDialog(
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(at.icon, fontSize = 12.sp)
-                                Text(at.title, color = if (isSelected) Sky else Color.White, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                                Text(at.title, color = if (isSelected) Sky else Ink, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
                             }
                         }
                     }
@@ -217,12 +217,12 @@ private fun AccountDialog(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (name.equals(preset, true)) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                                .background(if (name.equals(preset, true)) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                                 .border(1.dp, if (name.equals(preset, true)) Sky else Color.Transparent, RoundedCornerShape(8.dp))
                                 .clickable { name = preset }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text(preset, color = Color.White, fontSize = 11.sp)
+                            Text(preset, color = Ink, fontSize = 11.sp)
                         }
                     }
                 }
@@ -276,10 +276,10 @@ fun CategoryFoldDownRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.06f))
+            .background(Hairline.copy(alpha = 0.06f))
             .border(
                 1.dp,
-                if (expanded) category.color.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                if (expanded) category.color.copy(alpha = 0.5f) else Hairline.copy(alpha = 0.08f),
                 RoundedCornerShape(16.dp)
             )
             .padding(12.dp)
@@ -307,12 +307,12 @@ fun CategoryFoldDownRow(
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(category.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(category.name, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     if (category.archived) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(4.dp))
-                                .background(Color.White.copy(alpha = 0.1f))
+                                .background(Hairline.copy(alpha = 0.1f))
                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                         ) {
                             Text("Arsip", color = Dim, fontSize = 9.sp)
@@ -355,7 +355,7 @@ fun CategoryFoldDownRow(
                     .padding(top = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Divider(color = Color.White.copy(alpha = 0.1f))
+                Divider(color = Hairline.copy(alpha = 0.1f))
 
                 Text(
                     text = "Subkategori di dalam ${category.name}:",
@@ -390,7 +390,7 @@ fun CategoryFoldDownRow(
                                     ) {
                                         Text(
                                             text = sub.name,
-                                            color = Color.White,
+                                            color = Ink,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.weight(1f)
@@ -469,7 +469,7 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Kelola Kategori", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Kelola Kategori", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -535,9 +535,9 @@ private fun CategoryDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = Color(0xFF16213A),
+        containerColor = DialogSurface,
         title = {
-            Text(if (existing == null) "Kategori Baru" else "Ubah Kategori", color = Color.White, fontWeight = FontWeight.Bold)
+            Text(if (existing == null) "Kategori Baru" else "Ubah Kategori", color = Ink, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -570,7 +570,7 @@ private fun CategoryDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = name.ifBlank { "Nama Kategori" },
-                                color = Color.White,
+                                color = Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
@@ -603,7 +603,7 @@ private fun CategoryDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Logo & Ikon Kategori", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Logo & Ikon Kategori", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     OutlinedButton(
                         onClick = { showIconPicker = true },
                         shape = RoundedCornerShape(10.dp),
@@ -616,7 +616,7 @@ private fun CategoryDialog(
                 }
 
                 // Color Palette Picker
-                Text("Pilihan Warna Kategori", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Pilihan Warna Kategori", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -629,7 +629,7 @@ private fun CategoryDialog(
                                 .background(Color(c))
                                 .border(
                                     if (picked == i) 3.dp else 0.dp,
-                                    Color.White,
+                                    Ink,
                                     CircleShape
                                 )
                                 .pressScale { picked = i }

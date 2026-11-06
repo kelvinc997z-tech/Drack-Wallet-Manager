@@ -193,7 +193,7 @@ fun ExpenseAnalyticsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF131E35).copy(alpha = 0.85f))
+                    .background(DialogSurface.copy(alpha = 0.85f))
                     .border(
                         1.dp,
                         Brush.linearGradient(
@@ -226,7 +226,7 @@ fun ExpenseAnalyticsScreen(
                         Column {
                             Text(
                                 text = "Laporan PDF Bulanan",
-                                color = Color.White,
+                                color = Ink,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -262,14 +262,14 @@ fun ExpenseAnalyticsScreen(
                         modifier = Modifier.testTag("btn_download_pdf_report"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Sky,
-                            contentColor = Color(0xFF04213B)
+                            contentColor = OnSky
                         ),
                         shape = RoundedCornerShape(12.dp),
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         if (isGeneratingPdf) {
                             CircularProgressIndicator(
-                                color = Color(0xFF04213B),
+                                color = OnSky,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp)
                             )
@@ -297,7 +297,7 @@ fun ExpenseAnalyticsScreen(
                 ) {
                     Text(
                         text = "Proporsi Pengeluaran",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -323,7 +323,7 @@ fun ExpenseAnalyticsScreen(
                             .fillMaxWidth()
                             .height(200.dp)
                             .clip(RoundedCornerShape(16.dp))
-                            .background(Color.White.copy(alpha = 0.04f)),
+                            .background(Hairline.copy(alpha = 0.04f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
@@ -334,7 +334,7 @@ fun ExpenseAnalyticsScreen(
                             Text("📊", fontSize = 32.sp)
                             Text(
                                 "Belum ada pengeluaran di $monthName",
-                                color = Color.White,
+                                color = Ink,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
@@ -375,7 +375,7 @@ fun ExpenseAnalyticsScreen(
                                 )
                                 Text(
                                     text = String.format(Locale.US, "%.1f%%", item.percentage),
-                                    color = Color.White,
+                                    color = Ink,
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold
                                 )
@@ -392,7 +392,7 @@ fun ExpenseAnalyticsScreen(
                                 )
                                 Text(
                                     text = s.expense.rp(),
-                                    color = Color.White,
+                                    color = Ink,
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -433,7 +433,7 @@ fun ExpenseAnalyticsScreen(
             item {
                 Text(
                     text = "Rincian Kategori (${categoryExpenses.size})",
-                    color = Color.White,
+                    color = Ink,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp)
@@ -483,28 +483,28 @@ fun ExpenseAnalyticsScreen(
     pdfResult?.let { result ->
         AlertDialog(
             onDismissRequest = { pdfResult = null },
-            containerColor = Color(0xFF131D33),
+            containerColor = DialogSurface,
             title = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text("📄", fontSize = 20.sp)
-                    Text("Laporan PDF Selesai", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Laporan PDF Selesai", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         text = "Dokumen PDF pengeluaran $monthName berhasil digenerate dari database Room.",
-                        color = Color.White.copy(alpha = 0.9f),
+                        color = Ink.copy(alpha = 0.9f),
                         fontSize = 13.sp
                     )
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
+                            .background(Hairline.copy(alpha = 0.08f))
                             .padding(10.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -522,7 +522,7 @@ fun ExpenseAnalyticsScreen(
                     onClick = {
                         PdfReportGenerator.openPdf(context, result.file)
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF04213B)),
+                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
                     shape = RoundedCornerShape(10.dp)
                 ) {
                     Text("Buka PDF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -534,7 +534,7 @@ fun ExpenseAnalyticsScreen(
                         onClick = {
                             PdfReportGenerator.sharePdf(context, result.file)
                         },
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Text("Bagikan", fontSize = 12.sp)
@@ -553,9 +553,9 @@ fun ExpenseAnalyticsScreen(
     pdfError?.let { err ->
         AlertDialog(
             onDismissRequest = { pdfError = null },
-            containerColor = Color(0xFF131D33),
+            containerColor = DialogSurface,
             title = { Text("Gagal Membuat PDF", color = Coral, fontWeight = FontWeight.Bold) },
-            text = { Text(err, color = Color.White) },
+            text = { Text(err, color = Ink) },
             confirmButton = {
                 TextButton(onClick = { pdfError = null }) {
                     Text("Tutup", color = Sky)
@@ -602,7 +602,7 @@ fun DonutChartCanvas(
 
         // Background track
         drawArc(
-            color = Color.White.copy(alpha = 0.05f),
+            color = Hairline.copy(alpha = 0.05f),
             startAngle = 0f,
             sweepAngle = 360f,
             useCenter = false,
@@ -666,12 +666,12 @@ fun CategoryExpenseBarCard(
             .clip(shape)
             .background(
                 if (isSelected) item.category.color.copy(alpha = 0.12f)
-                else Color.White.copy(alpha = 0.06f)
+                else Hairline.copy(alpha = 0.06f)
             )
             .border(
                 width = if (isSelected) 1.5.dp else 1.dp,
                 color = if (isSelected) item.category.color.copy(alpha = 0.7f)
-                else Color.White.copy(alpha = 0.12f),
+                else Hairline.copy(alpha = 0.12f),
                 shape = shape
             )
             .clickable(onClick = onClick)
@@ -704,7 +704,7 @@ fun CategoryExpenseBarCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.category.name,
-                        color = Color.White,
+                        color = Ink,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp
                     )
@@ -718,7 +718,7 @@ fun CategoryExpenseBarCard(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = item.totalAmount.rp(),
-                        color = Color.White,
+                        color = Ink,
                         fontWeight = FontWeight.Bold,
                         fontSize = 14.sp
                     )
@@ -744,7 +744,7 @@ fun CategoryExpenseBarCard(
                     .fillMaxWidth()
                     .height(6.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(Hairline.copy(alpha = 0.08f))
             ) {
                 Box(
                     modifier = Modifier
@@ -776,14 +776,14 @@ fun AiFinancialAnalysisCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(aiShape)
-            .background(Color(0xFF131D33).copy(alpha = 0.85f))
+            .background(DialogSurface.copy(alpha = 0.85f))
             .border(
                 1.dp,
                 Brush.linearGradient(
                     listOf(
                         Sky.copy(alpha = 0.6f),
                         Color(0xFF8B5CF6).copy(alpha = 0.4f),
-                        Color.White.copy(alpha = 0.1f)
+                        Hairline.copy(alpha = 0.1f)
                     )
                 ),
                 aiShape
@@ -824,7 +824,7 @@ fun AiFinancialAnalysisCard(
                     Column {
                         Text(
                             text = "AI Analisis Keuangan",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -852,7 +852,7 @@ fun AiFinancialAnalysisCard(
                 }
             }
 
-            Divider(color = Color.White.copy(alpha = 0.1f))
+            Divider(color = Hairline.copy(alpha = 0.1f))
 
             // Body based on state
             when (aiState) {
@@ -873,7 +873,7 @@ fun AiFinancialAnalysisCard(
                                 .testTag("btn_ai_analyze"),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Sky,
-                                contentColor = Color(0xFF04213B)
+                                contentColor = OnSky
                             ),
                             shape = RoundedCornerShape(14.dp)
                         ) {
@@ -962,7 +962,7 @@ fun AiFinancialAnalysisCard(
                         // Executive Summary
                         Text(
                             text = aiState.summary,
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 13.sp,
                             lineHeight = 20.sp
                         )
@@ -1005,7 +1005,7 @@ fun AiFinancialAnalysisCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
-                                        .background(Color.White.copy(alpha = 0.05f))
+                                        .background(Hairline.copy(alpha = 0.05f))
                                         .padding(10.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     verticalAlignment = Alignment.Top
@@ -1026,7 +1026,7 @@ fun AiFinancialAnalysisCard(
                                     }
                                     Text(
                                         text = rec,
-                                        color = Color.White,
+                                        color = Ink,
                                         fontSize = 12.sp,
                                         lineHeight = 17.sp
                                     )
@@ -1117,8 +1117,8 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.04f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
+            .background(Hairline.copy(alpha = 0.04f))
+            .border(1.dp, Hairline.copy(alpha = 0.08f), RoundedCornerShape(16.dp))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -1183,7 +1183,7 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
+                    .background(Hairline.copy(alpha = 0.05f))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -1210,7 +1210,7 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
+                    .background(Hairline.copy(alpha = 0.05f))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)

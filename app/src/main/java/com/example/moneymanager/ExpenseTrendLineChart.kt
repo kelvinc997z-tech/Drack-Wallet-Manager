@@ -77,7 +77,7 @@ fun ExpenseTrendLineChart(
                 Column {
                     Text(
                         text = "Tren Pengeluaran 30 Hari",
-                        color = Color.White,
+                        color = Ink,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -116,8 +116,8 @@ fun ExpenseTrendLineChart(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                    .background(Hairline.copy(alpha = 0.05f))
+                    .border(1.dp, Hairline.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
                     .padding(10.dp)
             ) {
                 Column {
@@ -135,8 +135,8 @@ fun ExpenseTrendLineChart(
                 modifier = Modifier
                     .weight(1f)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                    .background(Hairline.copy(alpha = 0.05f))
+                    .border(1.dp, Hairline.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
                     .padding(10.dp)
             ) {
                 Column {
@@ -155,8 +155,8 @@ fun ExpenseTrendLineChart(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
+                        .background(Hairline.copy(alpha = 0.05f))
+                        .border(1.dp, Hairline.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
                         .padding(10.dp)
                 ) {
                     Column {
@@ -185,7 +185,7 @@ fun ExpenseTrendLineChart(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xFF1E293B).copy(alpha = 0.95f))
+                        .background(DialogSurface.copy(alpha = 0.95f))
                         .border(1.dp, Sky.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
                         .padding(horizontal = 14.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -229,7 +229,7 @@ fun ExpenseTrendLineChart(
                 .height(180.dp)
                 .clip(RoundedCornerShape(14.dp))
                 .background(Color(0xFF0F172A).copy(alpha = 0.6f))
-                .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                .border(1.dp, Hairline.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
                 .pointerInput(trends) {
                     detectTapGestures(
                         onPress = { offset ->
@@ -270,21 +270,21 @@ fun ExpenseTrendLineChart(
                 val gridEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
 
                 drawLine(
-                    color = Color.White.copy(alpha = 0.08f),
+                    color = Hairline.copy(alpha = 0.08f),
                     start = Offset(0f, gridY100),
                     end = Offset(width, gridY100),
                     strokeWidth = 1f,
                     pathEffect = gridEffect
                 )
                 drawLine(
-                    color = Color.White.copy(alpha = 0.08f),
+                    color = Hairline.copy(alpha = 0.08f),
                     start = Offset(0f, gridY50),
                     end = Offset(width, gridY50),
                     strokeWidth = 1f,
                     pathEffect = gridEffect
                 )
                 drawLine(
-                    color = Color.White.copy(alpha = 0.12f),
+                    color = Hairline.copy(alpha = 0.12f),
                     start = Offset(0f, gridY0),
                     end = Offset(width, gridY0),
                     strokeWidth = 1.5f

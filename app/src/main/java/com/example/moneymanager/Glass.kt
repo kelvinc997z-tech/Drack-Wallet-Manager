@@ -44,8 +44,39 @@ val Amber = Color(0xFFFFD166)           // peringatan
 
 val Mint = Color(0xFF5BE6A8)   // pemasukan (kontras >= 5.8 di kartu)
 val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
-val Sky = Color(0xFF7CC4FF)    // aksen teks/tautan
-val Dim = Color(0xFFC3D3E6)    // teks sekunder
+
+/*
+ * Token adaptif Day/Night.
+ * Dibaca dari ThemeState (snapshot state), sehingga setiap composable yang memakainya
+ * otomatis recompose saat pengguna menggeser toggle Night & Day — tanpa perlu
+ * meneruskan parameter isDark ke setiap layar.
+ */
+private val SkyNight = Color(0xFF7CC4FF)
+private val SkyDay = Color(0xFF0284C7)
+private val DimNight = Color(0xFFC3D3E6)
+private val DimDay = Color(0xFF64748B)
+private val InkDay = Color(0xFF0F172A)
+
+/** Aksen teks/tautan (biru muda di malam, biru tegas di siang). */
+val Sky: Color get() = if (ThemeState.isDark) SkyNight else SkyDay
+
+/** Teks sekunder. */
+val Dim: Color get() = if (ThemeState.isDark) DimNight else DimDay
+
+/** Teks utama di atas latar/permukaan aplikasi (putih di malam, navy di siang). */
+val Ink: Color get() = if (ThemeState.isDark) Color.White else InkDay
+
+/**
+ * Warna dasar garis tipis, divider, dan latar transparan (pakai dengan .copy(alpha = …)).
+ * Di malam berupa putih tipis, di siang berupa navy tipis agar tetap terlihat di atas putih.
+ */
+val Hairline: Color get() = if (ThemeState.isDark) Color.White else InkDay
+
+/** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
+val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF04213B) else Color.White
+
+/** Permukaan dialog/sheet. */
+val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF131D33) else Color.White
 
 fun Long.rp(): String =
     (if (this < 0) "-" else "") + "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(abs(this))

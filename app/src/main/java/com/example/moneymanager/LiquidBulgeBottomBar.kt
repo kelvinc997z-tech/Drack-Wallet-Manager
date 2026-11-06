@@ -1,6 +1,7 @@
 package com.example.moneymanager
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -8,37 +9,112 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.PieChart
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
+import kotlin.math.min
 
 data class NavBulgeItem(
     val label: String,
-    val icon: String,
+    val icon: ImageVector,
+    val iconSelected: ImageVector,
     val targetTab: Int
 )
 
 /**
- * Bottom navigation bar with an organic "Liquid Bulge" effect.
- * The active item is embraced by a fluid upward bezier curve (liquid crest)
- * with a glowing droplet bubble and buoyant icon elevation.
+ * Bentuk bar dengan tonjolan cairan di tepi atas.
+ * Semua ukuran dalam px. [bulgeCenterX] mengikuti posisi tab aktif (teranimasi).
+ */
+private class LiquidBulgeShape(
+    private val bulgeCenterX: Float,
+    private val bulgeHalfWidth: Float,
+    private val bulgeHeight: Float,
+    private val topInset: Float,
+    private val topCorner: Float,
+    private val bottomCorner: Float
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val w = size.width
+        val top = topInset
+        val rt = topCorner
+
+        val body = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = 0f, top = top, right = w, bottom = size.height,
+                    topLeftCornerRadius = CornerRadius(rt, rt),
+                    topRightCornerRadius = CornerRadius(rt, rt),
+                    bottomRightCornerRadius = CornerRadius(bottomCorner, bottomCorner),
+                    bottomLeftCornerRadius = CornerRadius(bottomCorner, bottomCorner)
+                )
+            )
+        }
+
+        // Tonjolan hanya berdiri di bagian tepi atas yang lurus (di luar lengkung sudut),
+        // sehingga menyempit di dekat dinding — seperti cairan yang terhimpit.
+        val cx = bulgeCenterX.coerceIn(rt * 2f, w - rt * 2f)
+        val hw = min(bulgeHalfWidth, min(cx - rt, w - cx - rt)).coerceAtLeast(rt)
+        val bh = bulgeHeight
+
+        val bulge = Path().apply {
+            moveTo(cx - hw, top + 2f)
+            lineTo(cx - hw, top)
+            cubicTo(cx - hw * 0.5f, top, cx - hw * 0.55f, top - bh, cx, top - bh)
+            cubicTo(cx + hw * 0.55f, top - bh, cx + hw * 0.5f, top, cx + hw, top)
+            lineTo(cx + hw, top + 2f)
+            close()
+        }
+
+        return Outline.Generic(Path.combine(PathOperation.Union, body, bulge))
+    }
+}
+
+/**
+ * Bottom navigation "Liquid Bulge".
+ * - Tepi atas bar menggembung (liquid crest) tepat di atas tab aktif.
+ * - Saat berpindah tab, tonjolan mengalir dengan pegas: melebar & memipih selama bergerak,
+ *   lalu kembali membulat ketika berhenti — layaknya tetesan cairan.
+ * - Gelembung aktif mengangkat ikon ke dalam tonjolan.
  */
 @Composable
 fun LiquidBulgeBottomBar(
@@ -49,197 +125,176 @@ fun LiquidBulgeBottomBar(
 ) {
     val items = remember {
         listOf(
-            NavBulgeItem("Beranda", "🏠", 0),
-            NavBulgeItem("Mutasi", "📋", 1),
-            NavBulgeItem("Analisis", "📊", 2),
-            NavBulgeItem("Kantong", "👛", 3),
-            NavBulgeItem("Pasangan", "❤️", 7)
+            NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
+            NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
+            NavBulgeItem("Analisis", Icons.Outlined.PieChart, Icons.Filled.PieChart, 2),
+            NavBulgeItem("Kantong", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
+            NavBulgeItem("Pasangan", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, 7)
         )
     }
 
     val selectedIndex = items.indexOfFirst { it.targetTab == currentTab }.coerceAtLeast(0)
+    val reduceMotion = rememberReduceMotion()
 
-    // Animated position of liquid bulge center (0f to 4f)
-    val animatedIndex by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
-        label = "bulgeIndex"
-    )
+    val position = remember { Animatable(selectedIndex.toFloat()) }
+    LaunchedEffect(selectedIndex) {
+        if (reduceMotion) position.snapTo(selectedIndex.toFloat())
+        else position.animateTo(
+            selectedIndex.toFloat(),
+            spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)
+        )
+    }
+    // Seberapa jauh tonjolan masih harus mengalir (0 = diam). Dipakai untuk efek regangan cairan.
+    val travel = min(1f, abs(position.value - selectedIndex))
 
     val isDark = LocalIsDark.current
-    val barBg = if (isDark) BankSurface.copy(alpha = 0.92f) else Color(0xFFFFFFFF).copy(alpha = 0.94f)
-    val liquidColor = if (isDark) BankBlue else Color(0xFF2563EB)
-    val liquidGlow = if (isDark) Sky else Color(0xFF60A5FA)
+    val density = LocalDensity.current
+    val barBg = if (isDark) Color(0xFF0E1A2E) else Color.White
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
+    val liquid = if (isDark) BankBlue else Color(0xFF2563EB)
+    val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)
+
+    val topInset = 18.dp
+    val barHeight = 64.dp
+    val hPad = 14.dp
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 12.dp)
+            .padding(bottom = 8.dp)
+            .testTag("liquid_bulge_bar"),
+        verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Main Liquid Bar Container
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .weight(1f)
-                .height(68.dp)
-                .shadow(12.dp, RoundedCornerShape(32.dp), spotColor = if (isDark) BankBlue.copy(alpha = 0.4f) else Color(0xFF94A3B8))
-                .clip(RoundedCornerShape(32.dp))
-                .background(barBg)
-                .border(1.dp, if (isDark) Color.White.copy(alpha = 0.18f) else Color(0xFFCBD5E1), RoundedCornerShape(32.dp))
+                .height(barHeight + topInset)
         ) {
-            // Liquid Bulge Canvas Background
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val totalWidth = size.width
-                val tabWidth = totalWidth / items.size
-                val bulgeCenterX = (animatedIndex + 0.5f) * tabWidth
+            val widthPx = with(density) { maxWidth.toPx() }
+            val padPx = with(density) { hPad.toPx() }
+            val tabW = (widthPx - padPx * 2) / items.size
+            val centerX = padPx + (position.value + 0.5f) * tabW
 
-                val bulgeRadius = 38.dp.toPx()
-                val bulgeHeight = 18.dp.toPx()
+            val halfW = with(density) { 34.dp.toPx() } * (1f + 0.45f * travel)
+            val bulgeH = with(density) { topInset.toPx() } * (1f - 0.35f * travel)
+            val shape = LiquidBulgeShape(
+                bulgeCenterX = centerX,
+                bulgeHalfWidth = halfW,
+                bulgeHeight = bulgeH,
+                topInset = with(density) { topInset.toPx() },
+                topCorner = with(density) { 14.dp.toPx() },
+                bottomCorner = with(density) { 26.dp.toPx() }
+            )
 
-                // Draw liquid bulge curve extending upward
-                val path = Path().apply {
-                    moveTo(0f, 0f)
-                    val startX = (bulgeCenterX - bulgeRadius).coerceAtLeast(0f)
-                    lineTo(startX, 0f)
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF94A3B8))
+                    .background(barBg, shape)
+                    .border(1.dp, borderColor, shape)
+            )
 
-                    // Cubic bezier liquid crest
-                    cubicTo(
-                        bulgeCenterX - bulgeRadius * 0.55f, 0f,
-                        bulgeCenterX - bulgeRadius * 0.45f, -bulgeHeight,
-                        bulgeCenterX, -bulgeHeight
-                    )
-                    cubicTo(
-                        bulgeCenterX + bulgeRadius * 0.45f, -bulgeHeight,
-                        bulgeCenterX + bulgeRadius * 0.55f, 0f,
-                        (bulgeCenterX + bulgeRadius).coerceAtMost(totalWidth), 0f
-                    )
-                    lineTo(totalWidth, 0f)
-                    lineTo(totalWidth, size.height)
-                    lineTo(0f, size.height)
-                    close()
-                }
-
-                // Draw glowing liquid droplet around active tab
+            // Gelembung cairan di dalam tonjolan
+            Canvas(Modifier.matchParentSize()) {
+                val bubbleR = 22.dp.toPx() * (1f - 0.18f * travel)
+                // Pusat gelembung = pusat ikon aktif yang terangkat (top 34dp + 11dp − lift 16dp)
+                val cy = topInset.toPx() + 11.dp.toPx()
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(
-                            liquidGlow.copy(alpha = if (isDark) 0.35f else 0.25f),
-                            Color.Transparent
-                        ),
-                        center = androidx.compose.ui.geometry.Offset(bulgeCenterX, size.height * 0.45f),
-                        radius = bulgeRadius * 1.3f
+                        listOf(liquid.copy(alpha = if (isDark) 0.35f else 0.22f), Color.Transparent),
+                        center = Offset(centerX, cy),
+                        radius = bubbleR * 1.9f
                     ),
-                    center = androidx.compose.ui.geometry.Offset(bulgeCenterX, size.height * 0.45f),
-                    radius = bulgeRadius * 1.3f
+                    radius = bubbleR * 1.9f,
+                    center = Offset(centerX, cy)
                 )
-
-                // Draw liquid droplet pill behind active icon
-                drawCircle(
-                    color = liquidColor.copy(alpha = if (isDark) 0.22f else 0.16f),
-                    center = androidx.compose.ui.geometry.Offset(bulgeCenterX, size.height * 0.42f),
-                    radius = 24.dp.toPx(),
-                    style = Fill
+                // Tetesan sedikit lonjong saat mengalir
+                val stretch = 1f + 0.3f * travel
+                drawOval(
+                    color = liquid,
+                    topLeft = Offset(centerX - bubbleR * stretch, cy - bubbleR / stretch),
+                    size = Size(bubbleR * 2f * stretch, bubbleR * 2f / stretch)
                 )
             }
 
-            // Interactive Tab Items
             Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = hPad)
             ) {
                 items.forEachIndexed { index, item ->
-                    val isSelected = selectedIndex == index
-                    val itemScale by animateFloatAsState(
-                        targetValue = if (isSelected) 1.14f else 0.95f,
-                        animationSpec = spring(dampingRatio = 0.65f, stiffness = Spring.StiffnessMediumLow),
-                        label = "itemScale"
-                    )
-                    val itemOffsetY by animateFloatAsState(
-                        targetValue = if (isSelected) -4f else 0f,
-                        animationSpec = spring(dampingRatio = 0.68f, stiffness = Spring.StiffnessMediumLow),
-                        label = "itemOffsetY"
+                    val selected = index == selectedIndex
+                    val lift by animateFloatAsState(
+                        targetValue = if (selected) 1f else 0f,
+                        animationSpec = if (reduceMotion) tween(0) else spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow),
+                        label = "bulgeLift"
                     )
                     val labelColor by animateColorAsState(
-                        targetValue = if (isSelected) (if (isDark) Sky else Color(0xFF0284C7)) else (if (isDark) Dim else Color(0xFF64748B)),
-                        animationSpec = tween(220),
-                        label = "labelColor"
+                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF0F172A)) else inactive,
+                        animationSpec = tween(200),
+                        label = "bulgeLabel"
                     )
 
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
-                                onTabSelected(item.targetTab)
+                            .semantics {
+                                this.selected = selected
+                                contentDescription = item.label
                             }
+                            .pressScale(targetScale = 0.92f) { if (!selected) onTabSelected(item.targetTab) }
                             .testTag("nav_item_${item.label.lowercase()}"),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.TopCenter
                     ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
+                        // Ikon: naik ke dalam gelembung saat aktif
+                        Icon(
+                            imageVector = if (selected) item.iconSelected else item.icon,
+                            contentDescription = null,
+                            tint = if (selected) Color.White else inactive,
                             modifier = Modifier
-                                .scale(itemScale)
-                                .offset(y = itemOffsetY.dp)
-                        ) {
-                            Text(
-                                text = item.icon,
-                                fontSize = if (isSelected) 18.sp else 16.sp
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = item.label,
-                                color = labelColor,
-                                fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
-                                fontSize = 10.sp,
-                                maxLines = 1
-                            )
-                        }
+                                .padding(top = topInset + 16.dp)
+                                .size(22.dp)
+                                .graphicsLayer {
+                                    translationY = -16.dp.toPx() * lift
+                                    val s = 1f + 0.1f * lift
+                                    scaleX = s
+                                    scaleY = s
+                                }
+                        )
+                        Text(
+                            text = item.label,
+                            color = labelColor,
+                            fontSize = 10.sp,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 8.dp)
+                        )
                     }
                 }
             }
         }
 
-        // Tactile Add (+) FAB with Liquid Bounce
-        var isFabPressed by remember { mutableStateOf(false) }
-        val fabScale by animateFloatAsState(
-            targetValue = if (isFabPressed) 0.88f else 1.0f,
-            animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium),
-            label = "fabScale"
-        )
-
+        // Tombol tambah transaksi
         Box(
             modifier = Modifier
-                .size(58.dp)
-                .scale(fabScale)
-                .shadow(10.dp, CircleShape, spotColor = liquidColor)
-                .clip(CircleShape)
+                .padding(bottom = 4.dp)
+                .size(56.dp)
+                .shadow(12.dp, CircleShape, spotColor = liquid)
                 .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            liquidColor,
-                            if (isDark) BankBlueMid else Color(0xFF1D4ED8)
-                        )
-                    )
+                    Brush.linearGradient(listOf(liquid, if (isDark) BankBlueMid else Color(0xFF1D4ED8))),
+                    CircleShape
                 )
-                .border(1.5.dp, Color.White.copy(alpha = 0.4f), CircleShape)
-                .clickable {
-                    onFabClick()
-                }
+                .semantics(mergeDescendants = true) { contentDescription = "Catat transaksi" }
+                .pressScale(targetScale = 0.9f) { onFabClick() }
                 .testTag("fab_add_tx_liquid"),
             contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "+",
-                color = Color.White,
-                fontSize = 30.sp,
-                fontWeight = FontWeight.Black
-            )
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
         }
     }
 }

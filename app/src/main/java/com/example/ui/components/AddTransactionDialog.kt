@@ -1,8 +1,8 @@
 package com.example.ui.components
 
+import com.example.moneymanager.GooseyCenter
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -589,7 +589,7 @@ fun AddTransactionDialog(
                 onClick = {
                     val amount = amountText.toDoubleOrNull() ?: 0.0
                     if (title.isBlank() || amount <= 0.0) {
-                        Toast.makeText(context, "Harap isi keterangan dan nominal transaksi", Toast.LENGTH_SHORT).show()
+                        GooseyCenter.toast("Harap isi keterangan dan nominal transaksi")
                     } else {
                         onSave(title, amount, type, category, paymentMethod, dateMillis, notes)
                         onDismiss()

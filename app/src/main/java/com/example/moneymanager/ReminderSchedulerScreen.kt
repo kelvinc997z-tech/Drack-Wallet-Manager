@@ -91,7 +91,7 @@ fun ReminderSchedulerScreen(
                     Column {
                         Text(
                             text = "Pengingat Pembayaran",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 20.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -162,7 +162,7 @@ fun ReminderSchedulerScreen(
                             )
                             Text(
                                 text = "Izinkan notifikasi agar sistem dapat mengirimkan alarm jadwal pembayaran tepat waktu.",
-                                color = Color.White.copy(alpha = 0.8f),
+                                color = Ink.copy(alpha = 0.8f),
                                 fontSize = 11.sp
                             )
                         }
@@ -191,7 +191,7 @@ fun ReminderSchedulerScreen(
                         Text("✨", fontSize = 14.sp)
                         Text(
                             text = "Rekomendasi dari Riwayat Transaksi",
-                            color = Color.White,
+                            color = Ink,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -211,7 +211,7 @@ fun ReminderSchedulerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
+                        .background(Hairline.copy(alpha = 0.05f))
                         .padding(14.dp)
                 ) {
                     Text(
@@ -232,8 +232,8 @@ fun ReminderSchedulerScreen(
                             modifier = Modifier
                                 .width(220.dp)
                                 .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.08f))
-                                .border(1.dp, Color.White.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
+                                .background(Hairline.copy(alpha = 0.08f))
+                                .border(1.dp, Hairline.copy(alpha = 0.15f), RoundedCornerShape(18.dp))
                                 .padding(14.dp)
                         ) {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -274,7 +274,7 @@ fun ReminderSchedulerScreen(
 
                                 Text(
                                     text = sug.title,
-                                    color = Color.White,
+                                    color = Ink,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
                                     maxLines = 1,
@@ -325,7 +325,7 @@ fun ReminderSchedulerScreen(
             ) {
                 Text(
                     text = "Daftar Pengingat Aktif (${reminders.size})",
-                    color = Color.White,
+                    color = Ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -342,7 +342,7 @@ fun ReminderSchedulerScreen(
                         .testTag("btn_create_reminder"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("+ Buat Baru", color = Color(0xFF04213B), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("+ Buat Baru", color = OnSky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -354,8 +354,8 @@ fun ReminderSchedulerScreen(
                         .fillMaxWidth()
                         .height(180.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color.White.copy(alpha = 0.05f))
-                        .border(1.dp, Color.White.copy(alpha = 0.1f), RoundedCornerShape(20.dp)),
+                        .background(Hairline.copy(alpha = 0.05f))
+                        .border(1.dp, Hairline.copy(alpha = 0.1f), RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(
@@ -366,7 +366,7 @@ fun ReminderSchedulerScreen(
                         Text("⏰", fontSize = 36.sp)
                         Text(
                             text = "Belum Ada Pengingat Pembayaran",
-                            color = Color.White,
+                            color = Ink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
@@ -398,7 +398,7 @@ fun ReminderSchedulerScreen(
                 showCreateSheet = false
                 selectedPreset = null
             },
-            containerColor = Color(0xFF131D33)
+            containerColor = DialogSurface
         ) {
             ReminderFormSheet(
                 preset = selectedPreset,
@@ -423,7 +423,7 @@ fun ReminderSchedulerScreen(
     if (showTxPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showTxPickerSheet = false },
-            containerColor = Color(0xFF131D33)
+            containerColor = DialogSurface
         ) {
             Column(
                 modifier = Modifier
@@ -434,7 +434,7 @@ fun ReminderSchedulerScreen(
             ) {
                 Text(
                     text = "Pilih dari Riwayat Transaksi",
-                    color = Color.White,
+                    color = Ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -461,7 +461,7 @@ fun ReminderSchedulerScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.07f))
+                                    .background(Hairline.copy(alpha = 0.07f))
                                     .clickable {
                                         selectedPreset = SuggestedRecurringExpense(
                                             title = tx.note.ifBlank { cat.name },
@@ -495,7 +495,7 @@ fun ReminderSchedulerScreen(
                                         Column {
                                             Text(
                                                 text = tx.note.ifBlank { cat.name },
-                                                color = Color.White,
+                                                color = Ink,
                                                 fontWeight = FontWeight.SemiBold,
                                                 fontSize = 13.sp
                                             )
@@ -558,10 +558,10 @@ fun ReminderItemCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (reminder.isEnabled) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.03f))
+            .background(if (reminder.isEnabled) Hairline.copy(alpha = 0.08f) else Hairline.copy(alpha = 0.03f))
             .border(
                 1.dp,
-                if (reminder.isEnabled) Sky.copy(alpha = 0.35f) else Color.White.copy(alpha = 0.08f),
+                if (reminder.isEnabled) Sky.copy(alpha = 0.35f) else Hairline.copy(alpha = 0.08f),
                 shape
             )
             .padding(14.dp)
@@ -593,7 +593,7 @@ fun ReminderItemCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = reminder.title,
-                        color = if (reminder.isEnabled) Color.White else Dim,
+                        color = if (reminder.isEnabled) Ink else Dim,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
@@ -613,7 +613,7 @@ fun ReminderItemCard(
                         checkedThumbColor = Color(0xFF04213B),
                         checkedTrackColor = Sky,
                         uncheckedThumbColor = Dim,
-                        uncheckedTrackColor = Color.White.copy(alpha = 0.1f)
+                        uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
                     )
                 )
             }
@@ -623,7 +623,7 @@ fun ReminderItemCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.04f))
+                    .background(Hairline.copy(alpha = 0.04f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
@@ -705,7 +705,7 @@ fun ReminderFormSheet(
         ) {
             Text(
                 text = "Jadwalkan Pengingat Pembayaran",
-                color = Color.White,
+                color = Ink,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
@@ -757,9 +757,9 @@ fun ReminderFormSheet(
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_title"),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Sky,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                focusedTextColor = Ink,
+                unfocusedTextColor = Ink
             ),
             shape = RoundedCornerShape(14.dp)
         )
@@ -775,16 +775,16 @@ fun ReminderFormSheet(
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_amount"),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = Sky,
-                unfocusedBorderColor = Color.White.copy(alpha = 0.2f),
-                focusedTextColor = Color.White,
-                unfocusedTextColor = Color.White
+                unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
+                focusedTextColor = Ink,
+                unfocusedTextColor = Ink
             ),
             shape = RoundedCornerShape(14.dp)
         )
 
         // Frequency Selector (MONTHLY vs WEEKLY vs DAILY)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Frekuensi Pengingat", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Frekuensi Pengingat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -799,10 +799,10 @@ fun ReminderFormSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(if (isSelected) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
+                            .background(if (isSelected) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.06f))
                             .border(
                                 1.dp,
-                                if (isSelected) Sky else Color.White.copy(alpha = 0.12f),
+                                if (isSelected) Sky else Hairline.copy(alpha = 0.12f),
                                 RoundedCornerShape(12.dp)
                             )
                             .clickable { frequency = freqKey }
@@ -832,7 +832,7 @@ fun ReminderFormSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Pilih Tanggal Tagihan (Tiap Bulan)", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Pilih Tanggal Tagihan (Tiap Bulan)", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("Tanggal $selectedDayOfMonth", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
 
@@ -873,7 +873,7 @@ fun ReminderFormSheet(
                                     .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
                                 val formatted = localDt.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale("id", "ID")))
                                 Text("Pilih Tanggal dari Kalender", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text("Jatuh tempo: $formatted (Tiap tgl $selectedDayOfMonth)", color = Color.White, fontSize = 11.sp)
+                                Text("Jatuh tempo: $formatted (Tiap tgl $selectedDayOfMonth)", color = Ink, fontSize = 11.sp)
                             }
                         }
                         Text("Ubah ›", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -900,14 +900,14 @@ fun ReminderFormSheet(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isDaySelected) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                                .background(if (isDaySelected) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
                                 .border(1.dp, if (isDaySelected) Sky else Color.Transparent, RoundedCornerShape(8.dp))
                                 .clickable { selectedDayOfMonth = day }
                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                         ) {
                             Text(
                                 text = label,
-                                color = if (isDaySelected) Sky else Color.White,
+                                color = if (isDaySelected) Sky else Ink,
                                 fontSize = 11.sp,
                                 fontWeight = if (isDaySelected) FontWeight.Bold else FontWeight.Normal
                             )
@@ -927,13 +927,13 @@ fun ReminderFormSheet(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (isDaySelected) Sky else Color.White.copy(alpha = 0.08f))
+                                .background(if (isDaySelected) Sky else Hairline.copy(alpha = 0.08f))
                                 .clickable { selectedDayOfMonth = day },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "$day",
-                                color = if (isDaySelected) Color(0xFF04213B) else Color.White,
+                                color = if (isDaySelected) OnSky else Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -946,7 +946,7 @@ fun ReminderFormSheet(
         // If Weekly, Day of Week Picker
         AnimatedVisibility(visible = frequency == "WEEKLY") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Pilih Hari Pengingat", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text("Pilih Hari Pengingat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 val days = listOf(
                     1 to "Sen", 2 to "Sel", 3 to "Rab", 4 to "Kam",
                     5 to "Jum", 6 to "Sab", 7 to "Min"
@@ -961,13 +961,13 @@ fun ReminderFormSheet(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(if (isDaySelected) Sky else Color.White.copy(alpha = 0.08f))
+                                .background(if (isDaySelected) Sky else Hairline.copy(alpha = 0.08f))
                                 .clickable { selectedDayOfWeek = dInt },
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = dName,
-                                color = if (isDaySelected) Color(0xFF04213B) else Color.White,
+                                color = if (isDaySelected) OnSky else Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 12.sp
                             )
@@ -981,7 +981,7 @@ fun ReminderFormSheet(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text = "Waktu Alarm: ${String.format("%02d:%02d", selectedHour, selectedMinute)}",
-                color = Color.White,
+                color = Ink,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
             )
@@ -998,8 +998,8 @@ fun ReminderFormSheet(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isTimeSelected) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, if (isTimeSelected) Sky else Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
+                            .background(if (isTimeSelected) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.06f))
+                            .border(1.dp, if (isTimeSelected) Sky else Hairline.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
                             .clickable {
                                 selectedHour = h
                                 selectedMinute = m
@@ -1009,7 +1009,7 @@ fun ReminderFormSheet(
                     ) {
                         Text(
                             text = String.format("%02d:%02d", h, m),
-                            color = if (isTimeSelected) Sky else Color.White,
+                            color = if (isTimeSelected) Sky else Ink,
                             fontWeight = if (isTimeSelected) FontWeight.Bold else FontWeight.Normal,
                             fontSize = 11.sp
                         )
@@ -1020,7 +1020,7 @@ fun ReminderFormSheet(
 
         // Category Chips
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Kategori Pengeluaran", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Kategori Pengeluaran", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1030,8 +1030,8 @@ fun ReminderFormSheet(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(10.dp))
-                            .background(if (isCatSelected) cat.color.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.06f))
-                            .border(1.dp, if (isCatSelected) cat.color else Color.White.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
+                            .background(if (isCatSelected) cat.color.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.06f))
+                            .border(1.dp, if (isCatSelected) cat.color else Hairline.copy(alpha = 0.1f), RoundedCornerShape(10.dp))
                             .clickable { selectedCategory = cat.id }
                             .padding(horizontal = 12.dp, vertical = 6.dp)
                     ) {
@@ -1073,8 +1073,8 @@ fun ReminderFormSheet(
                 .testTag("btn_save_reminder"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Sky,
-                contentColor = Color(0xFF04213B),
-                disabledContainerColor = Color.White.copy(alpha = 0.08f),
+                contentColor = OnSky,
+                disabledContainerColor = Hairline.copy(alpha = 0.08f),
                 disabledContentColor = Dim
             ),
             shape = RoundedCornerShape(14.dp)
