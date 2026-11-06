@@ -336,6 +336,7 @@ fun AppRoot(
                             onNavigateToReminders = { tab = 6 },
                             onNavigateToCoupleSpace = { tab = 7 },
                             onNavigateToMutasi = { tab = 1 },
+                            onNavigateToAssets = { tab = 3 },
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
@@ -349,11 +350,13 @@ fun AppRoot(
                             vm = vm,
                             onNavigateToAddTx = { addTxType = 0; tab = 4 }
                         )
-                        3 -> PocketScreen(
+                        3 -> AssetsScreen(
                             s = s,
                             vm = vm,
                             onMove = { p, dep -> sheet = Sheet.Move(p, dep) },
-                            onNew = { sheet = Sheet.NewPocket }
+                            onNew = { sheet = Sheet.NewPocket },
+                            onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
+                            onOpenManageAccounts = { sheet = Sheet.ManageAccounts }
                         )
                         4 -> ManualAddTxScreen(
                             s = s,

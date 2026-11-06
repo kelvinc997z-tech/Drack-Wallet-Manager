@@ -1,0 +1,225 @@
+package com.example.moneymanager
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Kartu identitas di halaman Profil: avatar inisial bercincin gradien, nama dompet,
+ * email, status verifikasi, dan ringkasan statistik.
+ */
+@Composable
+fun ProfileHeaderCard(
+    displayName: String,
+    email: String?,
+    isVerified: Boolean?,
+    stats: List<Pair<String, String>>,
+    onEditName: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val initial = (displayName.firstOrNull { it.isLetterOrDigit() } ?: 'D').uppercaseChar().toString()
+    GlassCard(modifier.fillMaxWidth().testTag("profile_header_card")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color(0xFF1E3A8A), Color(0xFF2E9BEA), Color(0xFF34D3A0))))
+                    .padding(2.5.dp)
+                    .clip(CircleShape)
+                    .background(DialogSurface),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(initial, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        displayName, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Hairline.copy(alpha = 0.08f))
+                            .pressScale(onClick = onEditName)
+                            .testTag("btn_profile_edit_name"),
+                        contentAlignment = Alignment.Center
+                    ) { AppIcon("✎", tint = Dim, size = 14.dp, contentDescription = "Ubah nama dompet") }
+                }
+                Text(
+                    email ?: "Mode offline · data hanya di perangkat ini",
+                    color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                if (isVerified != null) {
+                    Spacer(Modifier.height(6.dp))
+                    val c = if (isVerified) Mint else Amber
+                    Row(
+                        Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(c.copy(alpha = 0.14f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AppIcon(if (isVerified) "✅" else "⚠", tint = c, size = 12.dp)
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            if (isVerified) "Email terverifikasi" else "Email belum terverifikasi",
+                            color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+        if (stats.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Hairline.copy(alpha = 0.04f))
+                    .padding(vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                stats.forEachIndexed { i, (label, value) ->
+                    if (i > 0) Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(value, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(label, color = Dim, fontSize = 10.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Judul kelompok + kartu kaca berisi baris-baris pengaturan. */
+@Composable
+fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier.fillMaxWidth()) {
+        Text(
+            title.uppercase(), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+        )
+        GlassCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = 0.dp), content = content)
+        }
+    }
+}
+
+/** Pemisah tipis di antara baris pengaturan. */
+@Composable
+fun SettingsDivider() {
+    HorizontalDivider(color = Hairline.copy(alpha = 0.07f), modifier = Modifier.padding(start = 50.dp, top = 4.dp, bottom = 4.dp))
+}
+
+/**
+ * Satu baris pengaturan: ikon berwarna, judul, keterangan, dan elemen di kanan
+ * (switch, chevron, atau nilai). Bila [onClick] diisi, seluruh baris bisa diketuk.
+ */
+@Composable
+fun SettingsRow(
+    icon: String,
+    accent: Color,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    titleColor: Color = Ink,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .then(if (onClick != null) Modifier.pressScale(targetScale = 0.98f, onClick = onClick).semantics { role = Role.Button } else Modifier)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(accent.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(icon, tint = accent, size = 19.dp) }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = titleColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(subtitle, color = Dim, fontSize = 11.sp, lineHeight = 15.sp)
+        }
+        if (trailing != null) {
+            Spacer(Modifier.width(10.dp))
+            trailing()
+        }
+    }
+}
+
+/** Baris pengaturan yang bisa dibuka-tutup untuk menampilkan konten tambahan. */
+@Composable
+fun ExpandableSettingsRow(
+    icon: String,
+    accent: Color,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+    initiallyExpanded: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    val rotation by animateFloatAsState(if (expanded) 90f else 0f, label = "chevron")
+    Column(modifier.fillMaxWidth()) {
+        SettingsRow(
+            icon = icon, accent = accent, title = title, subtitle = subtitle,
+            onClick = { expanded = !expanded },
+            trailing = {
+                Text("›", color = Dim, fontSize = 22.sp, modifier = Modifier.graphicsLayer { rotationZ = rotation })
+            }
+        )
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut()
+        ) {
+            Box(Modifier.fillMaxWidth().padding(top = 6.dp)) { content() }
+        }
+    }
+}
+
+/** Label nilai kecil di kanan baris (mis. "Aktif"). */
+@Composable
+fun SettingsValueChip(text: String, color: Color) {
+    Box(
+        Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.25f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) { Text(text, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+}
