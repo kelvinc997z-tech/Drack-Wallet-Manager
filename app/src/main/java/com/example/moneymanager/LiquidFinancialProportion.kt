@@ -31,6 +31,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import kotlin.math.roundToInt
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -67,9 +72,13 @@ fun LiquidDonut(
     ringWidth: Dp = 26.dp,
     centerFill: Float = 0f,
     centerColor: Color = Sky,
+    /** Tampilkan persentase di dalam tiap irisan (irisan < 6% dilewati agar tidak berdesakan). */
+    showPercentLabels: Boolean = true,
     content: @Composable BoxScope.() -> Unit = {}
 ) {
     val reduceMotion = rememberReduceMotion()
+    val textMeasurer = rememberTextMeasurer()
+    val labelSize = (ringWidth.value * 0.40f).coerceIn(9f, 12f).sp
     val dataKey = slices.joinToString { "${it.key}:${(it.fraction * 1000).toInt()}" }
     val reveal = remember { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(dataKey) {
@@ -174,6 +183,34 @@ fun LiquidDonut(
                     )
                 }
                 start += sweep
+            }
+
+            // Label persentase di dalam irisan
+            if (showPercentLabels && reveal.value > 0.6f) {
+                val labelAlpha = ((reveal.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+                var a0 = 0f
+                slices.forEachIndexed { i, s ->
+                    val sweep = s.fraction / total * 360f
+                    if (sweep >= 21.6f) {
+                        val p = pops.getOrElse(i) { 0f }
+                        val mid = Math.toRadians((a0 + sweep / 2f) - 90.0)
+                        val r = radius + 6.dp.toPx() * p
+                        val pos = Offset(c.x + (cos(mid) * r).toFloat(), c.y + (sin(mid) * r).toFloat())
+                        val pct = (s.fraction / total * 100f).roundToInt()
+                        val onLight = s.color.luminance() > 0.45f
+                        val dimmed = 1f - 0.65f * dim * (1f - p)
+                        val layout = textMeasurer.measure(
+                            "$pct%",
+                            TextStyle(
+                                color = (if (onLight) Color(0xFF0F172A) else Color.White).copy(alpha = labelAlpha * dimmed),
+                                fontSize = labelSize,
+                                fontWeight = FontWeight.ExtraBold
+                            )
+                        )
+                        drawText(layout, topLeft = Offset(pos.x - layout.size.width / 2f, pos.y - layout.size.height / 2f))
+                    }
+                    a0 += sweep
+                }
             }
 
             // Inti cairan

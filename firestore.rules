@@ -26,6 +26,13 @@ service cloud.firestore {
       match /private/{docId} {
         allow read, write: if isOwner(userId);
       }
+
+      // Data keuangan yang disinkronkan antara aplikasi HP dan website.
+      // Hanya pemilik akun, dan hanya koleksi yang dikenal.
+      match /{collection}/{docId} {
+        allow read, write: if isOwner(userId) && collection in
+          ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits'];
+      }
     }
 
     // Antrean email untuk ekstensi Firebase "Trigger Email from Firestore".

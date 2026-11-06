@@ -558,6 +558,29 @@ fun EmailAuthScreen(
         }
 
         SettingsSection("Data") {
+            val sync by vm.syncStatus.collectAsState()
+            val (syncTitle, syncColor) = when (val st = sync) {
+                is CloudSync.Status.Active -> "Tersinkron dengan website" to Mint
+                CloudSync.Status.Connecting -> "Menghubungkan…" to Sky
+                is CloudSync.Status.Paused -> "Dijeda" to Amber
+                is CloudSync.Status.Error -> "Bermasalah" to Coral
+                CloudSync.Status.Off -> "Nonaktif" to Dim
+            }
+            SettingsRow(
+                icon = "☁",
+                accent = syncColor,
+                title = "Sinkronisasi Cloud",
+                subtitle = when (val st = sync) {
+                    is CloudSync.Status.Active -> "Data yang sama dipakai di website & perangkat lain"
+                    CloudSync.Status.Connecting -> "Menyambungkan data ke akun Anda"
+                    is CloudSync.Status.Paused -> st.reason
+                    is CloudSync.Status.Error -> st.message
+                    CloudSync.Status.Off -> "Masuk dengan akun agar data tersinkron ke website"
+                },
+                trailing = { SettingsValueChip(syncTitle, syncColor) },
+                modifier = Modifier.testTag("row_cloud_sync")
+            )
+            SettingsDivider()
             ExpandableSettingsRow(
                 icon = "☁",
                 accent = Sky,

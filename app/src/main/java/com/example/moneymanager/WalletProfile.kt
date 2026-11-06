@@ -48,7 +48,17 @@ object WalletProfile {
         val clean = sanitize(newName).ifEmpty { DEFAULT_NAME }
         name = clean
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_NAME, clean).apply()
+        // Sebarkan ke akun cloud (website & perangkat lain) bila sinkronisasi aktif
+        CloudSync.active?.pushWalletName(clean)
         return clean
+    }
+
+    /** Terapkan nama dari cloud tanpa mengunggahnya balik. */
+    fun applyRemoteName(context: Context, remote: String) {
+        val clean = sanitize(remote).ifEmpty { DEFAULT_NAME }
+        if (clean == name) return
+        name = clean
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_NAME, clean).apply()
     }
 
     fun sanitize(input: String): String =
