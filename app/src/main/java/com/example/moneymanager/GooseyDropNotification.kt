@@ -290,7 +290,7 @@ fun IslandMorphNotification(
                         .background(accent.copy(alpha = 0.18f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(notification.iconEmoji, fontSize = 16.sp)
+                    AppIcon(notification.iconEmoji, tint = accent, size = 18.dp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {

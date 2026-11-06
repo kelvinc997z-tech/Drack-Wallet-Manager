@@ -539,7 +539,7 @@ fun FloatingLabelInput(
                 .padding(horizontal = 16.dp)
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                Text(icon, fontSize = 16.sp)
+                AppIcon(icon, tint = if (focused) accent else (if (isDark) Dim else Color(0xFF64748B)), size = 18.dp)
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     Text(
@@ -587,7 +587,7 @@ fun FloatingLabelInput(
                     }
                 } else {
                     AnimatedVisibility(visible = isValid, enter = scaleIn() + fadeIn(), exit = fadeOut()) {
-                        Text("✓", color = Mint, fontWeight = FontWeight.Black, fontSize = 16.sp)
+                        AppIcon("✓", tint = Mint, size = 18.dp)
                     }
                 }
             }
@@ -694,7 +694,7 @@ fun ZigzagStepIndicator(
                                 .background(bg),
                             contentAlignment = Alignment.Center
                         ) {
-                            if (passed) Text("✓", color = Color(0xFF041B36), fontWeight = FontWeight.Black, fontSize = 13.sp)
+                            if (passed) AppIcon("✓", tint = Color(0xFF041B36), size = 15.dp)
                             else Text("$n", color = if (current) Color.White else sub, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }

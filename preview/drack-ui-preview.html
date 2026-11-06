@@ -136,12 +136,30 @@
   .styles { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; max-width:430px; }
   .styles button { background:#111827; color:#cbd5e1; border:1px solid #334155; border-radius:999px; padding:7px 12px; font-size:12px; cursor:pointer; }
   .styles button.on { background:#2E9BEA; color:#fff; border-color:#2E9BEA; }
+  .ic24 { display:inline-block; vertical-align:middle; }
+  .donutwrap { position:relative; width:140px; height:140px; flex:none; }
+  .donutwrap canvas { width:140px; height:140px; display:block; cursor:pointer; }
+  .dcenter { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none; text-align:center; }
+  .leg { display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; cursor:pointer; transition:opacity .2s; }
+  .segbar { height:22px; border-radius:11px; overflow:hidden; background:rgba(var(--hair),.05); margin-top:14px; cursor:pointer; }
+  .segbar canvas, .trendc { width:100%; display:block; }
+  .prow { display:flex; align-items:center; gap:10px; padding:6px 8px; border-radius:14px; cursor:pointer; transition:background .2s, opacity .2s; opacity:0; transform:translateY(8px); }
+  .prow.in { opacity:1; transform:none; transition:opacity .35s, transform .35s, background .2s; }
+  .pbar { height:6px; border-radius:3px; background:rgba(var(--hair),.06); margin:8px 8px 0; overflow:hidden; }
+  .pbar i { display:block; height:100%; width:0; border-radius:3px; transition:width .9s cubic-bezier(.2,.8,.2,1); }
+  .chips { display:flex; gap:2px; padding:3px; border-radius:10px; background:rgba(var(--hair),.06); }
+  .chips b { padding:5px 9px; border-radius:8px; font-size:11px; font-weight:500; color:var(--dim); cursor:pointer; transition:background .2s; }
+  .chips b.on { background:rgba(138,180,248,.22); color:var(--ink); font-weight:700; }
+  .stats { display:flex; border-radius:14px; background:rgba(var(--hair),.04); padding:10px 0; margin-top:12px; }
+  .stats div { flex:1; text-align:center; border-left:1px solid rgba(var(--hair),.08); } .stats div:first-child { border:0; }
+  .stats small { display:block; font-size:10px; color:var(--dim); } .stats b { font-size:13px; }
+  .hd { display:flex; align-items:center; gap:10px; } .hdi { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(138,180,248,.14); flex:none; }
   .controls { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; max-width:430px; }
   .controls button { background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:10px; padding:8px 12px; font-size:12px; cursor:pointer; }
 </style>
 </head>
 <body>
-<div class="note"><b>Preview simulasi (HTML)</b> — dark mode Midnight + 4 gaya notifikasi. dari efek di branch <code>claude/eager-noether-kcvrag</code>, memakai rumus animasi, ukuran, dan warna yang sama dengan kode Kotlin. Ini <u>bukan</u> tangkapan layar aplikasi Android asli. Coba: ketuk/geser toggle ☀️/🌙, ketuk tab bawah, ketuk 💧 untuk hapus, ketuk 👤 untuk Sign Up.</div>
+<div class="note"><b>Preview simulasi (HTML)</b> — ikon Material Rounded, Proporsi Pengeluaran (donut cair) & Tren Pengeluaran baru. Gulir ke bawah di layar Beranda. dari efek di branch <code>claude/eager-noether-kcvrag</code>, memakai rumus animasi, ukuran, dan warna yang sama dengan kode Kotlin. Ini <u>bukan</u> tangkapan layar aplikasi Android asli. Coba: ketuk/geser toggle ☀️/🌙, ketuk tab bawah, ketuk 💧 untuk hapus, ketuk 👤 untuk Sign Up.</div>
 
 <div class="phone" id="phone">
   <div class="blobs"></div>
@@ -149,11 +167,11 @@
 
   <div class="screen" id="home">
     <div class="row between" style="padding:4px 0">
-      <div class="pill"><span style="width:8px;height:8px;border-radius:50%;background:var(--mint)"></span><span id="wname" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Dompet DRACK</span><span id="wedit" title="Ubah nama dompet" style="width:22px;height:22px;border-radius:50%;background:rgba(var(--hair),.08);display:grid;place-items:center;font-size:11px;color:var(--dim)">✎</span><span class="muted">▾</span></div>
+      <div class="pill"><span style="width:8px;height:8px;border-radius:50%;background:var(--mint)"></span><span id="wname" style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Dompet DRACK</span><span id="wedit" title="Ubah nama dompet" style="width:22px;height:22px;border-radius:50%;background:rgba(var(--hair),.08);display:grid;place-items:center;font-size:11px;color:var(--dim)" data-ic="edit" data-c="var(--dim)" data-s="13"></span><span class="muted">▾</span></div>
       <div class="row" style="gap:8px">
         <div class="dn" id="dn"><canvas id="dnc" width="128" height="64"></canvas></div>
-        <div class="iconbtn" id="remindBtn" title="Pengingat">⏰</div>
-        <div class="iconbtn" id="profileBtn" title="Daftar">👤</div>
+        <div class="iconbtn" id="remindBtn" title="Pengingat" data-ic="alarm" data-c="var(--ink)"></div>
+        <div class="iconbtn" id="profileBtn" title="Daftar" data-ic="person" data-c="var(--ink)"></div>
       </div>
     </div>
     <div class="card">
@@ -164,15 +182,31 @@
         <div><div class="muted">Pengeluaran</div><div style="color:var(--coral);font-weight:700">- Rp 2.140.000</div></div>
       </div>
       <div class="acts">
-        <div class="act" data-n="Catat Pengeluaran"><div class="ab" style="color:var(--coral)">↗</div>Pengeluaran</div>
-        <div class="act" data-n="Catat Pemasukan"><div class="ab" style="color:var(--mint)">↙</div>Pemasukan</div>
-        <div class="act" data-n="Pindah antar rekening"><div class="ab" style="color:var(--sky)">⇄</div>Pindah</div>
-        <div class="act" data-n="Analisis keuangan"><div class="ab">📊</div>Analisis</div>
+        <div class="act" data-n="Catat Pengeluaran"><div class="ab" data-ic="ne" data-c="var(--coral)"></div>Pengeluaran</div>
+        <div class="act" data-n="Catat Pemasukan"><div class="ab" data-ic="sw" data-c="var(--mint)"></div>Pemasukan</div>
+        <div class="act" data-n="Pindah antar rekening"><div class="ab" data-ic="swap" data-c="var(--sky)"></div>Pindah</div>
+        <div class="act" data-n="Analisis keuangan"><div class="ab" data-ic="chart" data-c="var(--ink)"></div>Analisis</div>
       </div>
     </div>
     <div style="font-weight:600;font-size:15px;margin:16px 4px 0">Transaksi Terbaru</div>
     <div class="card" id="txlist" style="padding:6px 16px"></div>
-    <div class="hint">Ketuk 💧 untuk melihat Liquid Delete, lalu "Urungkan" di notifikasi untuk mengembalikan.</div>
+    <div class="hint">Ketuk ikon tetes untuk melihat Liquid Delete, lalu "Urungkan" di notifikasi untuk mengembalikan.</div>
+    <div class="card" id="propCard">
+      <div class="row between"><div class="hd"><div class="hdi" data-ic="chart" data-c="var(--sky)"></div><div><div style="font-weight:700;font-size:15px">Proporsi Pengeluaran</div><div class="muted" style="font-size:11px">Ketuk kategori untuk melihat porsinya</div></div></div>
+        <div style="padding:5px 10px;border-radius:12px;background:rgba(255,155,155,.14);color:var(--coral);font-weight:800;font-size:12px">Rp 2.140.000</div></div>
+      <div class="row" style="gap:14px;margin-top:14px"><div class="donutwrap"><canvas id="donut" width="280" height="280"></canvas><div class="dcenter" id="dcenter"></div></div><div style="flex:1" id="legend"></div></div>
+      <div class="segbar"><canvas id="segbar" height="44"></canvas></div>
+      <div id="prows" style="margin-top:10px"></div>
+    </div>
+    <div class="card" id="trendCard">
+      <div class="row"><div class="hd" style="flex:1"><div class="hdi" data-ic="trend" data-c="var(--sky)"></div><div><div style="font-weight:700;font-size:15px">Tren Pengeluaran</div><div class="muted" style="font-size:11px" id="tsub">30 hari terakhir</div></div></div>
+        <div class="chips" id="tchips"><b data-r="7">7H</b><b data-r="14">14H</b><b data-r="30" class="on">30H</b></div></div>
+      <div class="row" style="align-items:flex-end;gap:8px;margin-top:14px"><div style="font-size:24px;font-weight:800" id="ttotal"></div><div id="tdelta"></div></div>
+      <div class="stats"><div><small>Rata-rata/hari</small><b style="color:var(--sky)" id="tavg"></b></div><div><small id="tpeakl">Puncak</small><b style="color:var(--amber)" id="tpeak"></b></div><div><small>Tanpa belanja</small><b style="color:var(--mint)" id="tzero"></b></div></div>
+      <canvas class="trendc" id="trend" height="400" style="height:200px;margin-top:14px;cursor:crosshair"></canvas>
+      <div class="row between muted" style="font-size:10px;padding-right:44px;margin-top:6px"><span id="tx0"></span><span id="tx1"></span><b style="color:var(--sky)">Hari Ini</b></div>
+      <div class="muted" style="text-align:center;font-size:11px;margin-top:8px" id="thint">Sentuh atau geser grafik untuk melihat detail per hari</div>
+    </div>
   </div>
 
   <div class="bar">
@@ -257,6 +291,11 @@ const animators = new Set();
 let last = performance.now();
 function loop(now){ const dt=Math.min(0.033,(now-last)/1000); last=now; animators.forEach(f=>f(dt,now)); requestAnimationFrame(loop); }
 requestAnimationFrame(loop);
+
+// ---------- ikon (path SVG diekstrak langsung dari material-icons-extended, Rounded) ----------
+const ICONS = {"fastfood":"M21.9 5.0H18.0V2.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0s-1.0 0.45 -1.0 1.0v3.0h-3.9c-0.59 0.0 -1.05 0.51 -1.0 1.1l0.12 1.21C14.9 8.16 18.0 10.77 18.0 15.0l0.02 8.0h1.7c0.84 0.0 1.53 -0.65 1.63 -1.47L22.89 6.1c0.06 -0.59 -0.4 -1.1 -0.99 -1.1ZM15.0 21.0H2.0c-0.55 0.0 -1.0 0.45 -1.0 1.0s0.45 1.0 1.0 1.0h13.0c0.55 0.0 1.0 -0.45 1.0 -1.0s-0.45 -1.0 -1.0 -1.0ZM2.1 15.0h12.8c0.62 0.0 1.11 -0.56 0.99 -1.16c-0.65 -3.23 -4.02 -4.85 -7.39 -4.85s-6.73 1.62 -7.39 4.85c-0.12 0.6 0.38 1.16 0.99 1.16ZM15.0 17.0H2.0c-0.55 0.0 -1.0 0.45 -1.0 1.0s0.45 1.0 1.0 1.0h13.0c0.55 0.0 1.0 -0.45 1.0 -1.0s-0.45 -1.0 -1.0 -1.0Z","car":"M18.92 6.01C18.72 5.42 18.16 5.0 17.5 5.0h-11.0c-0.66 0.0 -1.21 0.42 -1.42 1.01l-1.97 5.67c-0.07 0.21 -0.11 0.43 -0.11 0.66v7.16c0.0 0.83 0.67 1.5 1.5 1.5S6.0 20.33 6.0 19.5L6.0 19.0h12.0v0.5c0.0 0.82 0.67 1.5 1.5 1.5c0.82 0.0 1.5 -0.67 1.5 -1.5v-7.16c0.0 -0.22 -0.04 -0.45 -0.11 -0.66l-1.97 -5.67ZM6.5 16.0c-0.83 0.0 -1.5 -0.67 -1.5 -1.5S5.67 13.0 6.5 13.0s1.5 0.67 1.5 1.5S7.33 16.0 6.5 16.0ZM17.5 16.0c-0.83 0.0 -1.5 -0.67 -1.5 -1.5s0.67 -1.5 1.5 -1.5s1.5 0.67 1.5 1.5s-0.67 1.5 -1.5 1.5ZM5.0 11.0l1.27 -3.82c0.14 -0.4 0.52 -0.68 0.95 -0.68h9.56c0.43 0.0 0.81 0.28 0.95 0.68L19.0 11.0L5.0 11.0Z","bag":"M18.0 6.0h-2.0c0.0 -2.21 -1.79 -4.0 -4.0 -4.0S8.0 3.79 8.0 6.0H6.0C4.9 6.0 4.0 6.9 4.0 8.0v12.0c0.0 1.1 0.9 2.0 2.0 2.0h12.0c1.1 0.0 2.0 -0.9 2.0 -2.0V8.0C20.0 6.9 19.1 6.0 18.0 6.0ZM10.0 10.0c0.0 0.55 -0.45 1.0 -1.0 1.0s-1.0 -0.45 -1.0 -1.0V8.0h2.0V10.0ZM12.0 4.0c1.1 0.0 2.0 0.9 2.0 2.0h-4.0C10.0 4.9 10.9 4.0 12.0 4.0ZM16.0 10.0c0.0 0.55 -0.45 1.0 -1.0 1.0s-1.0 -0.45 -1.0 -1.0V8.0h2.0V10.0Z","bolt":"M10.67 21.0L10.67 21.0c-0.35 0.0 -0.62 -0.31 -0.57 -0.66L11.0 14.0H7.5c-0.88 0.0 -0.33 -0.75 -0.31 -0.78c1.26 -2.23 3.15 -5.53 5.65 -9.93c0.1 -0.18 0.3 -0.29 0.5 -0.29h0.0c0.35 0.0 0.62 0.31 0.57 0.66L13.01 10.0h3.51c0.4 0.0 0.62 0.19 0.4 0.66c-3.29 5.74 -5.2 9.09 -5.75 10.05C11.07 20.89 10.88 21.0 10.67 21.0Z","games":"M21.58 16.09l-1.09 -7.66C20.21 6.46 18.52 5.0 16.53 5.0H7.47C5.48 5.0 3.79 6.46 3.51 8.43l-1.09 7.66C2.2 17.63 3.39 19.0 4.94 19.0h0.0c0.68 0.0 1.32 -0.27 1.8 -0.75L9.0 16.0h6.0l2.25 2.25c0.48 0.48 1.13 0.75 1.8 0.75h0.0C20.61 19.0 21.8 17.63 21.58 16.09ZM11.0 11.0H9.0v2.0H8.0v-2.0H6.0v-1.0h2.0V8.0h1.0v2.0h2.0V11.0ZM15.0 10.0c-0.55 0.0 -1.0 -0.45 -1.0 -1.0c0.0 -0.55 0.45 -1.0 1.0 -1.0s1.0 0.45 1.0 1.0C16.0 9.55 15.55 10.0 15.0 10.0ZM17.0 13.0c-0.55 0.0 -1.0 -0.45 -1.0 -1.0c0.0 -0.55 0.45 -1.0 1.0 -1.0s1.0 0.45 1.0 1.0C18.0 12.55 17.55 13.0 17.0 13.0Z","med":"M17.0 3.0H7.0C6.45 3.0 6.0 3.45 6.0 4.0v0.0c0.0 0.55 0.45 1.0 1.0 1.0h10.0c0.55 0.0 1.0 -0.45 1.0 -1.0v0.0C18.0 3.45 17.55 3.0 17.0 3.0ZM17.0 6.0H7.0C5.9 6.0 5.0 6.9 5.0 8.0v11.0c0.0 1.1 0.9 2.0 2.0 2.0h10.0c1.1 0.0 2.0 -0.9 2.0 -2.0V8.0C19.0 6.9 18.1 6.0 17.0 6.0ZM14.5 15.0h-1.0v1.0c0.0 0.83 -0.67 1.5 -1.5 1.5h0.0c-0.83 0.0 -1.5 -0.67 -1.5 -1.5v-1.0h-1.0C8.67 15.0 8.0 14.33 8.0 13.5v0.0C8.0 12.67 8.67 12.0 9.5 12.0h1.0v-1.0c0.0 -0.83 0.67 -1.5 1.5 -1.5h0.0c0.83 0.0 1.5 0.67 1.5 1.5v1.0h1.0c0.83 0.0 1.5 0.67 1.5 1.5v0.0C16.0 14.33 15.33 15.0 14.5 15.0Z","drop":"M12.66 2.58c-0.38 -0.33 -0.95 -0.33 -1.33 0.0C6.45 6.88 4.0 10.62 4.0 13.8c0.0 4.98 3.8 8.2 8.0 8.2s8.0 -3.22 8.0 -8.2C20.0 10.62 17.55 6.88 12.66 2.58ZM7.83 14.0c0.37 0.0 0.67 0.26 0.74 0.62c0.41 2.22 2.28 2.98 3.64 2.87c0.43 -0.02 0.79 0.32 0.79 0.75c0.0 0.4 -0.32 0.73 -0.72 0.75c-2.13 0.13 -4.62 -1.09 -5.19 -4.12C7.01 14.42 7.37 14.0 7.83 14.0Z","alarm":"M15.87 15.25l-3.37 -2.0L12.5 8.72c0.0 -0.4 -0.32 -0.72 -0.72 -0.72h-0.06c-0.4 0.0 -0.72 0.32 -0.72 0.72v4.72c0.0 0.35 0.18 0.68 0.49 0.86l3.65 2.19c0.34 0.2 0.78 0.1 0.98 -0.24c0.21 -0.35 0.1 -0.8 -0.25 -1.0ZM21.18 5.01L18.1 2.45c-0.42 -0.35 -1.05 -0.3 -1.41 0.13c-0.35 0.42 -0.29 1.05 0.13 1.41l3.07 2.56c0.42 0.35 1.05 0.3 1.41 -0.13c0.36 -0.42 0.3 -1.05 -0.12 -1.41ZM4.1 6.55l3.07 -2.56c0.43 -0.36 0.49 -0.99 0.13 -1.41c-0.35 -0.43 -0.98 -0.48 -1.4 -0.13L2.82 5.01c-0.42 0.36 -0.48 0.99 -0.12 1.41c0.35 0.43 0.98 0.48 1.4 0.13ZM12.0 4.0c-4.97 0.0 -9.0 4.03 -9.0 9.0s4.03 9.0 9.0 9.0s9.0 -4.03 9.0 -9.0s-4.03 -9.0 -9.0 -9.0ZM12.0 20.0c-3.86 0.0 -7.0 -3.14 -7.0 -7.0s3.14 -7.0 7.0 -7.0s7.0 3.14 7.0 7.0s-3.14 7.0 -7.0 7.0Z","person":"M12.0 12.0c2.21 0.0 4.0 -1.79 4.0 -4.0s-1.79 -4.0 -4.0 -4.0s-4.0 1.79 -4.0 4.0s1.79 4.0 4.0 4.0ZM12.0 14.0c-2.67 0.0 -8.0 1.34 -8.0 4.0v1.0c0.0 0.55 0.45 1.0 1.0 1.0h14.0c0.55 0.0 1.0 -0.45 1.0 -1.0v-1.0c0.0 -2.66 -5.33 -4.0 -8.0 -4.0Z","ne":"M9.0 6.0L9.0 6.0c0.0 0.56 0.45 1.0 1.0 1.0h5.59L4.7 17.89c-0.39 0.39 -0.39 1.02 0.0 1.41h0.0c0.39 0.39 1.02 0.39 1.41 0.0L17.0 8.41V14.0c0.0 0.55 0.45 1.0 1.0 1.0H18.0c0.55 0.0 1.0 -0.45 1.0 -1.0V6.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0H10.0C9.45 5.0 9.0 5.45 9.0 6.0Z","sw":"M15.0 18.0L15.0 18.0c0.0 -0.56 -0.45 -1.0 -1.0 -1.0H8.41L19.3 6.11c0.39 -0.39 0.39 -1.02 0.0 -1.41l0.0 0.0c-0.39 -0.39 -1.02 -0.39 -1.41 0.0L7.0 15.59V10.0c0.0 -0.55 -0.45 -1.0 -1.0 -1.0H6.0c-0.55 0.0 -1.0 0.45 -1.0 1.0V18.0c0.0 0.55 0.45 1.0 1.0 1.0H14.0C14.55 19.0 15.0 18.55 15.0 18.0Z","swap":"M6.14 11.86l-2.78 2.79c-0.19 0.2 -0.19 0.51 0.0 0.71l2.78 2.79c0.31 0.32 0.85 0.09 0.85 -0.35L6.99 16.0L13.0 16.0c0.55 0.0 1.0 -0.45 1.0 -1.0s-0.45 -1.0 -1.0 -1.0L6.99 14.0v-1.79c0.0 -0.45 -0.54 -0.67 -0.85 -0.35ZM20.65 8.65l-2.78 -2.79c-0.31 -0.32 -0.85 -0.09 -0.85 0.35L17.02 8.0L11.0 8.0c-0.55 0.0 -1.0 0.45 -1.0 1.0s0.45 1.0 1.0 1.0h6.01v1.79c0.0 0.45 0.54 0.67 0.85 0.35l2.78 -2.79c0.2 -0.19 0.2 -0.51 0.01 -0.7Z","chart":"M6.0 20.0L6.0 20.0c1.1 0.0 2.0 -0.9 2.0 -2.0v-7.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0c-1.1 0.0 -2.0 0.9 -2.0 2.0v7.0C4.0 19.1 4.9 20.0 6.0 20.0ZM16.0 15.0v3.0c0.0 1.1 0.9 2.0 2.0 2.0h0.0c1.1 0.0 2.0 -0.9 2.0 -2.0v-3.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0C16.9 13.0 16.0 13.9 16.0 15.0ZM12.0 20.0L12.0 20.0c1.1 0.0 2.0 -0.9 2.0 -2.0V6.0c0.0 -1.1 -0.9 -2.0 -2.0 -2.0h0.0c-1.1 0.0 -2.0 0.9 -2.0 2.0v12.0C10.0 19.1 10.9 20.0 12.0 20.0Z","trend":"M16.85 6.85l1.44 1.44l-4.88 4.88l-3.29 -3.29c-0.39 -0.39 -1.02 -0.39 -1.41 0.0l-6.0 6.01c-0.39 0.39 -0.39 1.02 0.0 1.41c0.39 0.39 1.02 0.39 1.41 0.0L9.41 12.0l3.29 3.29c0.39 0.39 1.02 0.39 1.41 0.0l5.59 -5.58l1.44 1.44c0.31 0.31 0.85 0.09 0.85 -0.35V6.5c0.01 -0.28 -0.21 -0.5 -0.49 -0.5h-4.29c-0.45 0.0 -0.67 0.54 -0.36 0.85Z","trenddown":"M16.85 17.15l1.44 -1.44l-4.88 -4.88l-3.29 3.29c-0.39 0.39 -1.02 0.39 -1.41 0.0l-6.0 -6.01c-0.39 -0.39 -0.39 -1.02 0.0 -1.41c0.39 -0.39 1.02 -0.39 1.41 0.0L9.41 12.0l3.29 -3.29c0.39 -0.39 1.02 -0.39 1.41 0.0l5.59 5.58l1.44 -1.44c0.31 -0.31 0.85 -0.09 0.85 0.35v4.29c0.0 0.28 -0.22 0.5 -0.5 0.5H17.2c-0.44 0.01 -0.66 -0.53 -0.35 -0.84Z","bank":"M4.0 11.5v4.0c0.0 0.83 0.67 1.5 1.5 1.5S7.0 16.33 7.0 15.5v-4.0c0.0 -0.83 -0.67 -1.5 -1.5 -1.5S4.0 10.67 4.0 11.5ZM10.0 11.5v4.0c0.0 0.83 0.67 1.5 1.5 1.5s1.5 -0.67 1.5 -1.5v-4.0c0.0 -0.83 -0.67 -1.5 -1.5 -1.5s-1.5 0.67 -1.5 1.5ZM3.5 22.0h16.0c0.83 0.0 1.5 -0.67 1.5 -1.5s-0.67 -1.5 -1.5 -1.5h-16.0c-0.83 0.0 -1.5 0.67 -1.5 1.5S2.67 22.0 3.5 22.0ZM16.0 11.5v4.0c0.0 0.83 0.67 1.5 1.5 1.5s1.5 -0.67 1.5 -1.5v-4.0c0.0 -0.83 -0.67 -1.5 -1.5 -1.5s-1.5 0.67 -1.5 1.5ZM10.57 1.49l-7.9 4.16c-0.41 0.21 -0.67 0.64 -0.67 1.1C2.0 7.44 2.56 8.0 3.25 8.0h16.51C20.44 8.0 21.0 7.44 21.0 6.75c0.0 -0.46 -0.26 -0.89 -0.67 -1.1l-7.9 -4.16c-0.58 -0.31 -1.28 -0.31 -1.86 0.0Z","edit":"M3.0 17.46v3.04c0.0 0.28 0.22 0.5 0.5 0.5h3.04c0.13 0.0 0.26 -0.05 0.35 -0.15L17.81 9.94l-3.75 -3.75L3.15 17.1c-0.1 0.1 -0.15 0.22 -0.15 0.36ZM20.71 7.04c0.39 -0.39 0.39 -1.02 0.0 -1.41l-2.34 -2.34c-0.39 -0.39 -1.02 -0.39 -1.41 0.0l-1.83 1.83l3.75 3.75l1.83 -1.83Z","savings":"M19.83 7.5l-2.27 -2.27c0.07 -0.42 0.18 -0.81 0.32 -1.15c0.11 -0.26 0.15 -0.56 0.09 -0.87C17.84 2.49 17.14 1.99 16.4 2.0c-1.59 0.03 -3.0 0.81 -3.9 2.0l-5.0 0.0C4.46 4.0 2.0 6.46 2.0 9.5c0.0 2.25 1.37 7.48 2.08 10.04C4.32 20.4 5.11 21.0 6.01 21.0L8.0 21.0c1.1 0.0 2.0 -0.9 2.0 -2.0v0.0h2.0v0.0c0.0 1.1 0.9 2.0 2.0 2.0l2.01 0.0c0.88 0.0 1.66 -0.58 1.92 -1.43l1.25 -4.16l2.14 -0.72c0.41 -0.14 0.68 -0.52 0.68 -0.95V8.5c0.0 -0.55 -0.45 -1.0 -1.0 -1.0H19.83ZM12.0 9.0H9.0C8.45 9.0 8.0 8.55 8.0 8.0v0.0c0.0 -0.55 0.45 -1.0 1.0 -1.0h3.0c0.55 0.0 1.0 0.45 1.0 1.0v0.0C13.0 8.55 12.55 9.0 12.0 9.0ZM16.0 11.0c-0.55 0.0 -1.0 -0.45 -1.0 -1.0c0.0 -0.55 0.45 -1.0 1.0 -1.0s1.0 0.45 1.0 1.0C17.0 10.55 16.55 11.0 16.0 11.0Z"};
+const svg = (n, c='currentColor', s=20) => `<svg class="ic24" width="${s}" height="${s}" viewBox="0 0 24 24"><path fill="${c}" d="${ICONS[n]}"/></svg>`;
+document.querySelectorAll('[data-ic]').forEach(e=>{ e.innerHTML = svg(e.dataset.ic, e.dataset.c||'currentColor', +(e.dataset.s||20)); });
 
 // ---------- theme ----------
 let isDark = true;
@@ -379,13 +418,13 @@ const reminder = () => goosey({title:'Pengingat Pembayaran', msg:'Listrik & Inte
 $('#cRem').onclick = reminder; $('#remindBtn').onclick = reminder;
 
 // ---------- Liquid Delete ----------
-const txs = [ {id:1,ic:'🍜',c:'#FB923C',n:'Makan siang',k:'Makanan',a:'- Rp 45.000',out:1}, {id:2,ic:'🚕',c:'#60A5FA',n:'Grab ke kantor',k:'Transportasi',a:'- Rp 32.000',out:1},
-  {id:3,ic:'💼',c:'#5BE6A8',n:'Gaji November',k:'Gaji',a:'+ Rp 8.500.000',out:0}, {id:4,ic:'☕',c:'#A78BFA',n:'Kopi susu',k:'Makanan',a:'- Rp 28.000',out:1} ];
+const txs = [ {id:1,ic:'fastfood',c:'#F87171',n:'Makan siang',k:'Makan',a:'- Rp 45.000',out:1}, {id:2,ic:'car',c:'#5AA9F0',n:'Grab ke kantor',k:'Transport',a:'- Rp 32.000',out:1},
+  {id:3,ic:'savings',c:'#34D399',n:'Gaji November',k:'Gaji',a:'+ Rp 8.500.000',out:0}, {id:4,ic:'bag',c:'#A78BFA',n:'Sepatu lari',k:'Belanja',a:'- Rp 450.000',out:1} ];
 let shown = txs.slice();
 function renderTx(){ const box=$('#txlist'); box.innerHTML='';
   shown.forEach(t=>{ const r=document.createElement('div'); r.className='txrow';
-    r.innerHTML=`<div class="catic" style="background:${t.c}38">${t.ic}</div><div style="flex:1;margin-left:12px;min-width:0"><div>${t.n}</div><div class="muted">${t.k} · 6 Nov 2026</div></div>
-      <div style="font-weight:600;color:${t.out?'var(--coral)':'var(--mint)'}">${t.a}</div><div class="del">💧</div><canvas></canvas>`;
+    r.innerHTML=`<div class="catic" style="background:${t.c}29">${svg(t.ic,t.c,20)}</div><div style="flex:1;margin-left:12px;min-width:0"><div>${t.n}</div><div class="muted">${t.k} · 6 Nov 2026</div></div>
+      <div style="font-weight:600;color:${t.out?'var(--coral)':'var(--mint)'}">${t.a}</div><div class="del">${svg('drop','var(--coral)',16)}</div><canvas></canvas>`;
     r.querySelector('.del').onclick = () => liquidDelete(r, t); box.appendChild(r); }); }
 function liquidDelete(row, tx){
   if(row.dataset.del) return; row.dataset.del=1; const cv=row.querySelector('canvas'); const W=row.offsetWidth, H=row.offsetHeight; cv.width=W*2; cv.height=H*2; const ctx=cv.getContext('2d'); ctx.scale(2,2);
@@ -408,6 +447,86 @@ function liquidDelete(row, tx){
   animators.add(anim);
 }
 renderTx();
+// ---------- Proporsi Pengeluaran (port LiquidDonut + bar + rows) ----------
+const cats=[{id:'food',n:'Makan',ic:'fastfood',c:'#F87171',a:820000},{id:'shop',n:'Belanja',ic:'bag',c:'#A78BFA',a:540000},{id:'trans',n:'Transport',ic:'car',c:'#5AA9F0',a:360000},{id:'bill',n:'Tagihan',ic:'bolt',c:'#FBBF24',a:280000},{id:'fun',n:'Hiburan',ic:'games',c:'#2DD4BF',a:140000}];
+const totalExp=cats.reduce((x,c)=>x+c.a,0); cats.forEach(c=>c.f=c.a/totalExp);
+let selCat=null; const pops=cats.map(()=>Spring(0,.55,200)), dimS=Spring(0,1,300), lvl=Spring(0,.7,120); let reveal=0, grow=0, coreCol='#8AB4F8';
+const rp=v=>'Rp '+v.toLocaleString('id-ID');
+function setSel(id){ selCat = (id===null||id===selCat)?null:id; renderProp(); }
+function renderProp(){ const sel=cats.find(c=>c.id===selCat);
+  $('#dcenter').innerHTML = sel ? `<div style="font-size:18px;font-weight:800">${Math.round(sel.f*100)}%</div><div style="font-size:10px;font-weight:700;color:${sel.c}">${sel.n}</div>` : `<div style="font-size:18px;font-weight:800">${cats.length}</div><div class="muted" style="font-size:10px">kategori</div>`;
+  $('#legend').innerHTML = cats.slice(0,4).map(c=>`<div class="leg" data-id="${c.id}" style="opacity:${!selCat||selCat===c.id?1:.45}"><i style="width:8px;height:8px;border-radius:50%;background:${c.c}"></i><span style="flex:1">${c.n}</span><b class="muted">${Math.round(c.f*100)}%</b></div>`).join('');
+  document.querySelectorAll('.leg').forEach(l=>l.onclick=()=>setSel(l.dataset.id));
+  document.querySelectorAll('.prow').forEach(r=>{ const on=r.dataset.id===selCat, c=cats.find(x=>x.id===r.dataset.id); r.style.background=on?c.c+'1f':'transparent'; r.parentNode.style.opacity=(!selCat||on)?1:.5; });
+  pops.forEach((p,i)=>p.target=cats[i].id===selCat?1:0); dimS.target=selCat?1:0; lvl.target=sel?sel.f:0; coreCol=sel?sel.c:'#8AB4F8'; }
+$('#prows').innerHTML = cats.map((c,i)=>`<div style="transition:opacity .2s"><div class="prow" data-id="${c.id}" style="transition-delay:${i*60}ms"><div class="catic" style="width:32px;height:32px;background:${c.c}26">${svg(c.ic,c.c,17)}</div>
+  <div style="flex:1;font-size:13px;font-weight:600">${c.n}</div><b style="font-size:12px">${rp(c.a)}</b><span style="padding:2px 7px;border-radius:10px;background:${c.c}2e;color:${c.c};font-size:11px;font-weight:800">${Math.round(c.f*100)}%</span></div>
+  <div class="pbar"><i style="background:linear-gradient(90deg,${c.c}b3,${c.c})" data-w="${c.f*100}"></i></div></div>`).join('');
+document.querySelectorAll('.prow').forEach(r=>r.onclick=()=>setSel(r.dataset.id));
+const io=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ const st=performance.now(); document.querySelectorAll('.prow').forEach(r=>r.classList.add('in')); document.querySelectorAll('.pbar i').forEach(b=>b.style.width=b.dataset.w+'%');
+  animators.add(function rv(dt){ reveal=Math.min(1,reveal+dt/0.95); grow=Math.min(1,grow+dt/0.9); if(reveal>=1&&grow>=1) animators.delete(rv); }); io.disconnect(); } }),{root:$('#home'),threshold:.3});
+io.observe($('#propCard'));
+renderProp();
+const dc=$('#donut'), dctx=dc.getContext('2d');
+dc.onclick=e=>{ const b=dc.getBoundingClientRect(), x=(e.clientX-b.left)*2, y=(e.clientY-b.top)*2, cx=140, cy=140, ring=32, outer=140-20, r=Math.hypot(x-cx,y-cy);
+  if(r<outer-ring-12||r>outer+24){ setSel(null); return; } let deg=Math.atan2(y-cy,x-cx)*180/Math.PI+90; if(deg<0) deg+=360; let acc=0; for(const c of cats){ const sw=c.f*360; if(deg>=acc&&deg<acc+sw){ setSel(c.id); return; } acc+=sw; } };
+animators.add((dt,now)=>{ pops.forEach(p=>p.step(dt)); dimS.step(dt); lvl.step(dt);
+  const ctx=dctx, W=280, cx=140, cy=140, ring=32, outer=W/2-20, rad=outer-ring/2; ctx.clearRect(0,0,W,W);
+  ctx.lineWidth=ring; ctx.strokeStyle=isDark?'rgba(255,255,255,.06)':'rgba(15,23,42,.06)'; ctx.beginPath(); ctx.arc(cx,cy,rad,0,7); ctx.stroke();
+  let st=0; const vis=360*easeOut(reveal), gap=2.6;
+  cats.forEach((c,i)=>{ const sw=c.f*360, to=Math.min(st+sw,vis); if(to>st){ const p=pops[i].v, mid=((st+st+sw)/2-90)*Math.PI/180, push=12*p, ox=cx+Math.cos(mid)*push, oy=cy+Math.sin(mid)*push, w=ring*(1+.28*p), a=1-.65*dimS.v*(1-p);
+      const a0=(st-90+gap/2)*Math.PI/180, a1=a0+Math.max(.5,to-st-gap)*Math.PI/180;
+      if(p>.01){ ctx.strokeStyle=c.c; ctx.globalAlpha=.28*p; ctx.lineWidth=w+24*p; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(ox,oy,rad,a0,a1); ctx.stroke(); }
+      ctx.globalAlpha=a; ctx.strokeStyle=c.c; ctx.lineWidth=w; ctx.lineCap='butt'; ctx.beginPath(); ctx.arc(ox,oy,rad,a0,a1); ctx.stroke(); ctx.globalAlpha=1; }
+    st+=sw; });
+  const cr=outer-ring-16; ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,cr,0,7); ctx.clip(); ctx.fillStyle=coreCol+'10'; ctx.fillRect(0,0,W,W);
+  if(lvl.v>.005){ const top=cy+cr-2*cr*lvl.v; [0,1].forEach(L=>{ const amp=8*(L?.7:1), ph=now/2600*2*Math.PI+L*1.7; ctx.beginPath(); ctx.moveTo(cx-cr,cy+cr); for(let x=cx-cr;x<=cx+cr;x+=4) ctx.lineTo(x, top+Math.sin((x-cx)/cr*Math.PI+ph)*amp); ctx.lineTo(cx+cr,cy+cr); ctx.closePath(); ctx.fillStyle=coreCol+(L?'24':'38'); ctx.fill(); }); }
+  ctx.restore();
+  // bar segmen
+  const sb=$('#segbar'), bw=sb.offsetWidth*2; if(sb.width!==bw) sb.width=bw; const bctx=sb.getContext('2d'), h=44; bctx.clearRect(0,0,bw,h); let sx=0;
+  cats.forEach((c,i)=>{ const full=bw*c.f, local=clamp(grow*(1+.15*cats.length)-.15*i,0,1), segW=Math.max(0,full*local-(i<cats.length-1?4:0));
+    if(segW>1){ const on=c.id===selCat, a=1-.6*dimS.v*(on?0:1); bctx.globalAlpha=a; bctx.fillStyle=c.c; bctx.beginPath(); bctx.moveTo(sx,h); for(let x=sx;x<=sx+segW;x+=3) bctx.lineTo(x, h*.18+Math.sin(x/bw*4*Math.PI+now/3200*2*Math.PI)*3.2); bctx.lineTo(sx+segW,h); bctx.closePath(); bctx.fill(); bctx.globalAlpha=1; }
+    sx+=full; });
+});
+$('#segbar').onclick=e=>{ const b=e.target.getBoundingClientRect(), x=(e.clientX-b.left)/b.width; let acc=0; for(const c of cats){ if(x>=acc&&x<acc+c.f){ setSel(c.id); return; } acc+=c.f; } };
+
+// ---------- Tren Pengeluaran (port ExpenseTrendLineChart) ----------
+let seed=7; const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647);
+const days=[...Array(30)].map((_,i)=>{ const d=new Date(2026,9,8+i); const z=rnd()<.18; return {amount: z?0:Math.round((60000+rnd()*240000+(i%7===5?220000:0))/1000)*1000, day:d.getDate()+' '+['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][d.getMonth()], full:['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()]+', '+d.getDate()+' '+['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][d.getMonth()]}; });
+const short=v=>{ const f=x=>x.toFixed(1).replace(/\.0$/,'').replace('.',','); return v>=1e6?'Rp'+f(v/1e6)+'jt':v>=1e3?'Rp'+Math.round(v/1e3)+'rb':'Rp'+v; };
+let trange=30, tsel=null, treveal=0;
+function setRange(r){ trange=r; tsel=null; treveal=0; document.querySelectorAll('#tchips b').forEach(b=>b.classList.toggle('on',+b.dataset.r===r)); const w=days.slice(-r), prev=days.length>=2*r?days.slice(-2*r,-r):[];
+  const tot=w.reduce((x,d)=>x+d.amount,0), pt=prev.reduce((x,d)=>x+d.amount,0), avg=Math.round(tot/w.length), pk=w.reduce((m,d)=>d.amount>m.amount?d:m,w[0]);
+  $('#tsub').textContent=r+' hari terakhir'; $('#ttotal').textContent=rp(tot); $('#tavg').textContent=short(avg); $('#tpeak').textContent=short(pk.amount); $('#tpeakl').textContent='Puncak · '+pk.day; $('#tzero').textContent=w.filter(d=>!d.amount).length+' hari';
+  $('#tx0').textContent=w[0].day; $('#tx1').textContent=w[Math.floor(w.length/2)].day;
+  if(prev.length&&pt>0){ const dp=(tot-pt)*100/pt, up=dp>.5, dn=dp<-.5, c=up?'var(--coral)':dn?'var(--mint)':'var(--dim)'; $('#tdelta').innerHTML=`<span style="display:inline-flex;align-items:center;gap:3px;margin-bottom:4px;padding:2px 6px;border-radius:8px;background:${up?'rgba(255,155,155,.14)':dn?'rgba(91,230,168,.14)':'rgba(128,128,128,.14)'};color:${c};font-size:10px;font-weight:700">${svg(up?'trend':'trenddown',c,12)} ${up?'+':''}${dp.toFixed(0)}% vs ${r} hari sebelumnya</span>`; } else $('#tdelta').innerHTML='';
+}
+document.querySelectorAll('#tchips b').forEach(b=>b.onclick=()=>setRange(+b.dataset.r)); setRange(30);
+const tc=$('#trend'), tctx=tc.getContext('2d');
+function pickT(e){ const b=tc.getBoundingClientRect(), w=days.slice(-trange), plotW=b.width-44, i=clamp(Math.round((e.clientX-b.left)/plotW*(w.length-1)),0,w.length-1); return i; }
+tc.onclick=e=>{ const i=pickT(e); tsel = tsel===i?null:i; $('#thint').textContent = tsel===null?'Sentuh atau geser grafik untuk melihat detail per hari':'Ketuk titik yang sama untuk menutup detail'; };
+tc.onpointermove=e=>{ if(e.buttons) tsel=pickT(e); };
+animators.add((dt,now)=>{ treveal=Math.min(1,treveal+dt/0.9); const W=tc.offsetWidth*2, H=400; if(tc.width!==W) tc.width=W; const c=tctx; c.clearRect(0,0,W,H);
+  const w=days.slice(-trange), n=w.length, axis=88, top=60, pw=W-axis, ph=H-top, mx=Math.max(Math.max(...w.map(d=>d.amount)),100000)*1.12, y=v=>top+ph-clamp(v/mx,0,1)*ph, step=pw/(n-1);
+  const sky=isDark?'#8AB4F8':'#0284C7', dim=isDark?'#9AA3B2':'#64748B', hair=isDark?'255,255,255':'15,23,42', surf=isDark?'#161B24':'#fff';
+  c.font='18px system-ui'; c.textBaseline='middle';
+  [0,.5,1].forEach(f=>{ const v=mx/1.12*f, yy=y(v); c.strokeStyle=`rgba(${hair},${f?.07:.14})`; c.lineWidth=2; c.setLineDash(f?[6,8]:[]); c.beginPath(); c.moveTo(0,yy); c.lineTo(pw,yy); c.stroke(); c.setLineDash([]); c.fillStyle=dim; c.fillText(short(Math.round(v)), pw+12, yy); });
+  const pts=w.map((d,i)=>[i*step,y(d.amount)]), base=top+ph; const path=new Path2D(); path.moveTo(...pts[0]);
+  for(let i=0;i<n-1;i++){ const p0=pts[Math.max(i-1,0)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(i+2,n-1)]; path.bezierCurveTo(p1[0]+(p2[0]-p0[0])/6, Math.min(base,p1[1]+(p2[1]-p0[1])/6), p2[0]-(p3[0]-p1[0])/6, Math.min(base,p2[1]-(p3[1]-p1[1])/6), p2[0], p2[1]); }
+  const area=new Path2D(path); area.lineTo(pts[n-1][0],base); area.lineTo(0,base); area.closePath();
+  const rv=easeOut(treveal); c.save(); c.beginPath(); c.rect(0,0,pw*rv+2,H); c.clip();
+  const g=c.createLinearGradient(0,top,0,H); g.addColorStop(0,sky+'4d'); g.addColorStop(.5,'#A78BFA1a'); g.addColorStop(1,'transparent'); c.fillStyle=g; c.fill(area);
+  c.lineJoin='round'; c.lineCap='round'; c.strokeStyle=sky+'2e'; c.lineWidth=18; c.stroke(path); const lg=c.createLinearGradient(0,0,pw,0); lg.addColorStop(0,sky); lg.addColorStop(1,'#A78BFA'); c.strokeStyle=lg; c.lineWidth=5.2; c.stroke(path); c.restore();
+  const avg=w.reduce((x,d)=>x+d.amount,0)/n, ay=y(avg); c.strokeStyle='rgba(255,209,102,.55)'; c.lineWidth=2.4; c.setLineDash([10,8]); c.beginPath(); c.moveTo(0,ay); c.lineTo(pw*rv,ay); c.stroke(); c.setLineDash([]);
+  if(rv>.95){ c.fillStyle='#FFD166'; c.font='bold 18px system-ui'; c.fillText('rata-rata',8,ay-16); }
+  const pk=w.reduce((m,d,i)=>d.amount>w[m].amount?i:m,0); if(pts[pk][0]<=pw*rv){ c.fillStyle='rgba(255,209,102,.25)'; c.beginPath(); c.arc(...pts[pk],14,0,7); c.fill(); c.fillStyle='#FFD166'; c.beginPath(); c.arc(...pts[pk],7,0,7); c.fill(); }
+  if(rv>=1){ const pu=(now%1600)/1600, p=pts[n-1]; c.fillStyle=sky; c.globalAlpha=.35*(1-pu); c.beginPath(); c.arc(...p,10+20*pu,0,7); c.fill(); c.globalAlpha=1; c.fillStyle=surf; c.beginPath(); c.arc(...p,10,0,7); c.fill(); c.fillStyle=sky; c.beginPath(); c.arc(...p,7,0,7); c.fill(); }
+  if(tsel!==null){ const d=w[tsel], p=pts[tsel], col=d.amount?'#FF9B9B':'#5BE6A8'; c.strokeStyle=sky+'99'; c.lineWidth=2; c.setLineDash([5,5]); c.beginPath(); c.moveTo(p[0],top-8); c.lineTo(p[0],base); c.stroke(); c.setLineDash([]);
+    c.fillStyle=sky+'40'; c.beginPath(); c.arc(...p,20,0,7); c.fill(); c.fillStyle=surf; c.beginPath(); c.arc(...p,12,0,7); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(...p,8,0,7); c.fill();
+    c.font='18px system-ui'; const l1=d.full; const w1=c.measureText(l1).width; c.font='bold 24px system-ui'; const l2=rp(d.amount), w2=c.measureText(l2).width; const bw=Math.max(w1,w2)+32, bh=70, bx=clamp(p[0]-bw/2,0,W-bw), by=Math.max(0,p[1]-bh-28);
+    c.fillStyle='rgba(0,0,0,.18)'; c.beginPath(); c.roundRect(bx,by+4,bw,bh,20); c.fill(); c.fillStyle=surf; c.beginPath(); c.roundRect(bx,by,bw,bh,20); c.fill(); c.strokeStyle=sky+'66'; c.lineWidth=2; c.stroke();
+    c.textBaseline='top'; c.font='18px system-ui'; c.fillStyle=dim; c.fillText(l1,bx+16,by+10); c.font='bold 24px system-ui'; c.fillStyle=col; c.fillText(l2,bx+16,by+34); c.textBaseline='middle'; }
+});
 
 // ---------- Liquid Bulge bar ----------
 const tabsDef = [

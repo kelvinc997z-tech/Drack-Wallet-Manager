@@ -418,7 +418,7 @@ fun GoogleDriveBackupSection(
                         .border(1.dp, Color(0xFF4285F4).copy(alpha = 0.6f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("☁️", fontSize = 18.sp)
+                    AppIcon("☁️", size = 21.dp)
                 }
 
                 Column {

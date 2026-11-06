@@ -51,7 +51,7 @@ private fun ManageRow(
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
             if (typeIcon != null) {
-                Text(typeIcon, fontSize = 18.sp)
+                AppIcon(typeIcon, tint = Sky, size = 20.dp)
             } else {
                 Text(initial, color = color, fontWeight = FontWeight.Bold)
             }
@@ -194,7 +194,7 @@ private fun AccountDialog(
                                 .padding(horizontal = 10.dp, vertical = 6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(at.icon, fontSize = 12.sp)
+                                AppIcon(at.icon, tint = if (isSelected) Sky else Dim, size = 14.dp)
                                 Text(at.title, color = if (isSelected) Sky else Ink, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
                             }
                         }
@@ -299,7 +299,7 @@ fun CategoryFoldDownRow(
                 contentAlignment = Alignment.Center
             ) {
                 if (category.icon.isNotBlank()) {
-                    Text(category.icon, fontSize = 20.sp)
+                    AppIcon(category.icon, tint = category.color, size = 22.dp)
                 } else {
                     Text(category.name.take(1), color = category.color, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                 }
@@ -565,7 +565,7 @@ private fun CategoryDialog(
                                 .background(selectedColor.copy(alpha = 0.25f)),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(icon.ifBlank { name.take(1) }, fontSize = 22.sp)
+                            if (icon.isNotBlank()) AppIcon(icon, tint = selectedColor, size = 24.dp) else Text(name.take(1), fontSize = 22.sp, color = selectedColor, fontWeight = FontWeight.Bold)
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
@@ -609,7 +609,7 @@ private fun CategoryDialog(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Text(icon, fontSize = 16.sp)
+                        AppIcon(icon, tint = Sky, size = 18.dp)
                         Spacer(Modifier.width(6.dp))
                         Text("Pilih Ikon", fontSize = 12.sp, color = Sky)
                     }

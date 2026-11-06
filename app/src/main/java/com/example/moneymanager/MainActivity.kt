@@ -246,7 +246,7 @@ fun AppRoot(
                             .clickable { triggerBiometricPrompt() },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("🔒", fontSize = 36.sp)
+                        AppIcon("🔒", size = 41.dp)
                     }
 
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

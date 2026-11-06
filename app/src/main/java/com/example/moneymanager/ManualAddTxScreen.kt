@@ -502,8 +502,9 @@ fun ManualAddTxScreen(
                         selected = isSelected,
                         onClick = { selectedFromAccountId = acc.id },
                         label = {
-                            Text("${accType.icon} ${acc.name} (${bal.rp()})")
+                            Text("${acc.name} (${bal.rp()})")
                         },
+                        leadingIcon = { AppIcon(accType.icon, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim, size = 16.dp) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = if (txTypeIndex == 1) Mint.copy(alpha = 0.25f) else Sky.copy(alpha = 0.25f),
                             selectedLabelColor = if (txTypeIndex == 1) Mint else Sky,
@@ -539,8 +540,9 @@ fun ManualAddTxScreen(
                             selected = isSelected,
                             onClick = { selectedToAccountId = acc.id },
                             label = {
-                                Text("${accType.icon} ${acc.name} (${bal.rp()})")
+                                Text("${acc.name} (${bal.rp()})")
                             },
+                            leadingIcon = { AppIcon(accType.icon, tint = if (isSelected) Mint else Dim, size = 16.dp) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Mint.copy(alpha = 0.25f),
                                 selectedLabelColor = Mint,
@@ -611,10 +613,7 @@ fun ManualAddTxScreen(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             if (cat.icon.isNotBlank()) {
-                                                Text(
-                                                    text = cat.icon,
-                                                    fontSize = 15.sp
-                                                )
+                                                AppIcon(cat.icon, tint = cat.color, size = 16.dp)
                                             } else {
                                                 Text(
                                                     text = cat.name.take(1),
@@ -964,7 +963,7 @@ fun ManualAddTxScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("♾️", fontSize = 16.sp)
+                            AppIcon("♾️", size = 18.dp)
                             Column {
                                 Text("Berulang Selamanya (Unlimited)", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Text("Otomatis ditambahkan setiap periode tanpa batas", color = Dim, fontSize = 10.sp)
@@ -1207,7 +1206,7 @@ fun ManualAddTxScreen(
                                     .padding(horizontal = 8.dp, vertical = 5.dp)
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(at.icon, fontSize = 12.sp)
+                                    AppIcon(at.icon, tint = if (isSel) Sky else Dim, size = 14.dp)
                                     Text(at.title, color = if (isSel) Sky else Ink, fontSize = 11.sp, fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
