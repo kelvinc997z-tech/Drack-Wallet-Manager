@@ -462,14 +462,30 @@ fun BillsScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(10.dp))
-                        Text("Belum Ada Tagihan Terdaftar", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Buku Obligasi Bersih (Tanpa Tagihan)",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            "Tambahkan tagihan bulanan seperti Listrik PLN, WiFi, Air, atau BPJS untuk mendapatkan notifikasi otomatis.",
+                            text = "Tambahkan tagihan bulanan seperti Listrik PLN, WiFi, Air, Sewa, atau BPJS untuk pengingat otomatis.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
                         )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Button(
+                            onClick = { showAddBillDialog = true },
+                            colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Daftarkan Tagihan Pertama", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
                     }
                 }
             }

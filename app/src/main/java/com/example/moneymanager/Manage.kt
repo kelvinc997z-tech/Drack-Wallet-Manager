@@ -1,0 +1,676 @@
+package com.example.moneymanager
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val CategoryPalette: List<Long> = listOf(
+    0xFFF87171, 0xFFFB923C, 0xFFFBBF24, 0xFFA3E635, 0xFF34D399, 0xFF2DD4BF,
+    0xFF5AA9F0, 0xFF818CF8, 0xFFA78BFA, 0xFFE879F9, 0xFFF472B6, 0xFF94A3B8
+)
+
+val AccountTypePresets = listOf(
+    "Tunai / Kas", "Bank BCA", "Bank Mandiri", "Bank BRI", "Bank BNI",
+    "Bank Jago", "GoPay", "OVO", "DANA", "ShopeePay", "Tabungan Khusus"
+)
+
+@Composable
+private fun ManageRow(
+    initial: String,
+    color: Color,
+    title: String,
+    subtitle: String,
+    typeIcon: String? = null,
+    typeTitle: String? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = .06f)).pressScale(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
+            if (typeIcon != null) {
+                Text(typeIcon, fontSize = 18.sp)
+            } else {
+                Text(initial, color = color, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
+                if (typeTitle != null) {
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(color.copy(alpha = 0.2f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    ) {
+                        Text(typeTitle, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Text(subtitle, color = Dim, fontSize = 12.sp)
+        }
+        Text("Ubah", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ---------------------------------------------------------------- Rekening
+
+@Composable
+fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
+    var editing by remember { mutableStateOf<AccountEntity?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    val allNames = (s.accounts + s.archivedAccounts).map { it.first.name }
+
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Kelola Rekening", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
+        }
+        Text("Atur jenis rekening: Bank, E-Wallet, Tunai/Kas, Tabungan, atau Investasi:", color = Dim, fontSize = 12.sp)
+
+        s.accounts.forEach { (a, bal) ->
+            val accType = AccountType.from(a.type)
+            val typeCol = when (accType) {
+                AccountType.TUNAI -> Mint
+                AccountType.BANK -> Sky
+                AccountType.EWALLET -> Color(0xFFA78BFA)
+                AccountType.TABUNGAN -> Color(0xFFFBBF24)
+                AccountType.INVESTASI -> Color(0xFF34D399)
+                AccountType.KARTU_KREDIT -> Coral
+                else -> Color(0xFF94A3B8)
+            }
+            ManageRow(
+                initial = a.name.take(1),
+                color = typeCol,
+                title = a.name,
+                subtitle = "Saldo: ${bal.rp()} · Saldo awal: ${a.initialBalance.rp()}",
+                typeIcon = accType.icon,
+                typeTitle = accType.title
+            ) { editing = a }
+        }
+        if (s.archivedAccounts.isNotEmpty()) {
+            Text("Diarsipkan", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            s.archivedAccounts.forEach { (a, bal) ->
+                val accType = AccountType.from(a.type)
+                ManageRow(
+                    initial = a.name.take(1),
+                    color = Dim,
+                    title = a.name,
+                    subtitle = bal.rp(),
+                    typeIcon = accType.icon,
+                    typeTitle = accType.title
+                ) { editing = a }
+            }
+        }
+        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Rekening Baru") }
+    }
+
+    if (adding) AccountDialog(
+        existing = null, otherNames = allNames,
+        onDismiss = { adding = false },
+        onSave = { name, init, type -> vm.addAccount(name, init, type); adding = false },
+        onArchiveToggle = {}, onDelete = {}
+    )
+    editing?.let { acc ->
+        AccountDialog(
+            existing = acc, otherNames = allNames.filter { !it.equals(acc.name, true) },
+            onDismiss = { editing = null },
+            onSave = { name, init, type -> vm.updateAccount(acc.id, name, init, type); editing = null },
+            onArchiveToggle = { vm.setAccountArchived(acc.id, !acc.isArchived); editing = null },
+            onDelete = { vm.deleteAccount(acc.id); editing = null }
+        )
+    }
+}
+
+@Composable
+private fun AccountDialog(
+    existing: AccountEntity?, otherNames: List<String>, onDismiss: () -> Unit,
+    onSave: (String, Long, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit
+) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
+    var selectedType by remember { mutableStateOf(existing?.type ?: "BANK") }
+    val init = initial.toLongOrNull() ?: 0L
+    val nameCheck = Ledger.checkName("Nama rekening", name, otherNames)
+    val balCheck = Ledger.checkInitialBalance(init)
+    val err = (nameCheck as? Check.Error)?.message ?: (balCheck as? Check.Error)?.message
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF16213A),
+        title = { Text(if (existing == null) "Rekening Baru" else "Ubah Rekening", color = Color.White) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                // Account Type Selector
+                Text("Pilih Jenis Rekening:", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    AccountType.entries.forEach { at ->
+                        val isSelected = selectedType == at.name || selectedType == at.id
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (isSelected) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, if (isSelected) Sky else Color.White.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
+                                .clickable {
+                                    selectedType = at.name
+                                    if (name.isBlank() || AccountType.entries.any { name.contains(it.title, true) }) {
+                                        name = at.title
+                                    }
+                                }
+                                .padding(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(at.icon, fontSize = 12.sp)
+                                Text(at.title, color = if (isSelected) Sky else Color.White, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                }
+
+                // Preset chips
+                Text("Preset Nama Cepat:", color = Dim, fontSize = 11.sp)
+                val relevantPresets = when (selectedType) {
+                    "TUNAI" -> listOf("Tunai / Dompet", "Kas Harian", "Uang Saku", "Brankas Tunai")
+                    "EWALLET" -> listOf("GoPay", "OVO", "DANA", "ShopeePay", "LinkAja")
+                    "TABUNGAN" -> listOf("Tabungan Utama", "Celengan Impian", "Dana Darurat", "Deposito")
+                    "INVESTASI" -> listOf("Bibit (Reksadana)", "Stockbit (Saham)", "Kripto / Pintu", "Logam Mulia")
+                    "KARTU_KREDIT" -> listOf("Kartu Kredit BCA", "Kartu Kredit Mandiri", "PayLater")
+                    else -> listOf("Bank BCA", "Bank Mandiri", "Bank BRI", "Bank BNI", "Bank Jago", "Bank Syariah")
+                }
+
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    relevantPresets.forEach { preset ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(if (name.equals(preset, true)) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
+                                .border(1.dp, if (name.equals(preset, true)) Sky else Color.Transparent, RoundedCornerShape(8.dp))
+                                .clickable { name = preset }
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(preset, color = Color.White, fontSize = 11.sp)
+                        }
+                    }
+                }
+
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama rekening") },
+                    placeholder = { Text("Contoh: BCA, Mandiri, GoPay, Tunai") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = initial,
+                    onValueChange = { initial = it.filter(Char::isDigit).take(12) },
+                    label = { Text("Saldo awal (Rp)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    supportingText = { Text(init.rp()) }
+                )
+                if (err != null && name.isNotEmpty()) Text(err, color = Coral, fontSize = 12.sp)
+                if (existing != null) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onArchiveToggle, Modifier.weight(1f)) { Text(if (existing.isArchived) "Aktifkan" else "Arsipkan") }
+                        OutlinedButton(onDelete, Modifier.weight(1f)) { Text("Hapus", color = Coral) }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton({ onSave(name, init, selectedType) }, enabled = err == null) { Text("Simpan") } },
+        dismissButton = { TextButton(onDismiss) { Text("Batal") } }
+    )
+}
+
+// ---------------------------------------------------------------- Kategori
+
+@Composable
+fun CategoryFoldDownRow(
+    category: Category,
+    subcategories: List<SubcategoryEntity>,
+    onEditCategory: () -> Unit,
+    onAddSubcategory: (String) -> Unit,
+    onDeleteSubcategory: (String) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var newSubName by remember { mutableStateOf("") }
+    val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, tween(260), label = "arrowRot")
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(
+                1.dp,
+                if (expanded) category.color.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                RoundedCornerShape(16.dp)
+            )
+            .padding(12.dp)
+    ) {
+        // Header Row (Clickable to fold down)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(category.color.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center
+            ) {
+                if (category.icon.isNotBlank()) {
+                    Text(category.icon, fontSize = 20.sp)
+                } else {
+                    Text(category.name.take(1), color = category.color, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                }
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(category.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    if (category.archived) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Color.White.copy(alpha = 0.1f))
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        ) {
+                            Text("Arsip", color = Dim, fontSize = 9.sp)
+                        }
+                    }
+                }
+                Text(
+                    text = "${subcategories.size} subkategori • Ketuk untuk ${if (expanded) "menutup" else "membuka"}",
+                    color = Dim,
+                    fontSize = 11.sp
+                )
+            }
+
+            IconButton(
+                onClick = onEditCategory,
+                modifier = Modifier.size(32.dp)
+            ) {
+                Icon(Icons.Default.Edit, contentDescription = "Ubah Kategori", tint = Sky, modifier = Modifier.size(16.dp))
+            }
+
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowDown,
+                contentDescription = if (expanded) "Tutup" else "Buka",
+                tint = if (expanded) category.color else Dim,
+                modifier = Modifier
+                    .size(24.dp)
+                    .rotate(arrowRotation)
+            )
+        }
+
+        // Fold Down Body (Effect Fold Down)
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically(animationSpec = tween(280)) + fadeIn(animationSpec = tween(200)),
+            exit = shrinkVertically(animationSpec = tween(220)) + fadeOut(animationSpec = tween(150))
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Divider(color = Color.White.copy(alpha = 0.1f))
+
+                Text(
+                    text = "Subkategori di dalam ${category.name}:",
+                    color = Dim,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
+                )
+
+                if (subcategories.isEmpty()) {
+                    Text(
+                        text = "Belum ada subkategori kustom. Buat subkategori di bawah.",
+                        color = Dim.copy(alpha = 0.7f),
+                        fontSize = 11.sp
+                    )
+                } else {
+                    subcategories.chunked(2).forEach { rowSubs ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowSubs.forEach { sub ->
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = category.color.copy(alpha = 0.14f),
+                                    border = BorderStroke(1.dp, category.color.copy(alpha = 0.35f)),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = sub.name,
+                                            color = Color.White,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Medium,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Hapus",
+                                            tint = Coral.copy(alpha = 0.8f),
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .clickable { onDeleteSubcategory(sub.id) }
+                                                .padding(2.dp)
+                                        )
+                                    }
+                                }
+                            }
+                            if (rowSubs.size == 1) {
+                                Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+
+                // Inline Add Subcategory
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = newSubName,
+                        onValueChange = { newSubName = it },
+                        placeholder = { Text("Nama subkategori baru...", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    Button(
+                        onClick = {
+                            if (newSubName.isNotBlank()) {
+                                onAddSubcategory(newSubName.trim())
+                                newSubName = ""
+                            }
+                        },
+                        enabled = newSubName.isNotBlank(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = category.color)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Tambah", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
+    var income by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<Category?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    val all = CategoryRegistry.all
+    val list = all.filter { it.income == income }
+    val sameTypeNames = list.map { it.name }
+
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Kelola Kategori", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!income, { income = false }, label = { Text("Pengeluaran") })
+            FilterChip(income, { income = true }, label = { Text("Pemasukan") })
+        }
+        Text("Ketuk kategori untuk melihat atau menambah subkategori kustom (efek fold-down):", color = Dim, fontSize = 12.sp)
+
+        val allSubs by vm.subcategories.collectAsState()
+
+        list.forEach { c ->
+            val subs = allSubs.filter { it.parentCategoryId == c.id }
+            CategoryFoldDownRow(
+                category = c,
+                subcategories = subs,
+                onEditCategory = { editing = c },
+                onAddSubcategory = { subName -> vm.addSubcategory(c.id, subName) },
+                onDeleteSubcategory = { subId -> vm.deleteSubcategory(subId) }
+            )
+        }
+        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Kategori Baru") }
+    }
+
+    if (adding) CategoryDialog(
+        existing = null, otherNames = sameTypeNames,
+        onDismiss = { adding = false },
+        onSave = { name, color, icon -> vm.addCategory(name, income, color, icon); adding = false },
+        onArchiveToggle = {}, onDelete = {}
+    )
+    editing?.let { c ->
+        CategoryDialog(
+            existing = c, otherNames = sameTypeNames.filter { !it.equals(c.name, true) },
+            onDismiss = { editing = null },
+            onSave = { name, color, icon -> vm.updateCategory(c.id, name, color, icon); editing = null },
+            onArchiveToggle = { vm.setCategoryArchived(c.id, !c.archived); editing = null },
+            onDelete = { vm.deleteCategory(c.id); editing = null }
+        )
+    }
+}
+
+@Composable
+private fun CategoryDialog(
+    existing: Category?,
+    otherNames: List<String>,
+    onDismiss: () -> Unit,
+    onSave: (String, Long, String) -> Unit,
+    onArchiveToggle: () -> Unit,
+    onDelete: () -> Unit
+) {
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var icon by remember { mutableStateOf(existing?.icon ?: "🏷️") }
+    val palette = EXTENDED_CATEGORY_PALETTE
+    var picked by remember {
+        mutableStateOf(
+            palette.indexOfFirst { Color(it) == existing?.color }.takeIf { it >= 0 } ?: 0
+        )
+    }
+    var showIconPicker by remember { mutableStateOf(false) }
+
+    val nameCheck = Ledger.checkName("Nama kategori", name, otherNames)
+    val err = (nameCheck as? Check.Error)?.message
+    val selectedColor = Color(palette[picked])
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = Color(0xFF16213A),
+        title = {
+            Text(if (existing == null) "Kategori Baru" else "Ubah Kategori", color = Color.White, fontWeight = FontWeight.Bold)
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Live Preview Card
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = selectedColor.copy(alpha = 0.15f),
+                    border = BorderStroke(1.5.dp, selectedColor.copy(alpha = 0.6f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(selectedColor.copy(alpha = 0.25f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(icon.ifBlank { name.take(1) }, fontSize = 22.sp)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = name.ifBlank { "Nama Kategori" },
+                                color = Color.White,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp
+                            )
+                            Text(
+                                text = "Pratinjau Tampilan Kategori",
+                                color = Dim,
+                                fontSize = 11.sp
+                            )
+                        }
+                    }
+                }
+
+                // Name Input
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nama kategori") },
+                    placeholder = { Text("Contoh: Kopi & Cafe, Asuransi, dll") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                if (err != null && name.isNotEmpty()) {
+                    Text(err, color = Coral, fontSize = 12.sp)
+                }
+
+                // Icon / Logo Selection Section
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Logo & Ikon Kategori", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedButton(
+                        onClick = { showIconPicker = true },
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Text(icon, fontSize = 16.sp)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Pilih Ikon", fontSize = 12.sp, color = Sky)
+                    }
+                }
+
+                // Color Palette Picker
+                Text("Pilihan Warna Kategori", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Row(
+                    Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    palette.forEachIndexed { i, c ->
+                        Box(
+                            Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(c))
+                                .border(
+                                    if (picked == i) 3.dp else 0.dp,
+                                    Color.White,
+                                    CircleShape
+                                )
+                                .pressScale { picked = i }
+                        )
+                    }
+                }
+
+                if (existing != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onArchiveToggle, Modifier.weight(1f)) {
+                            Text(if (existing.archived) "Aktifkan" else "Arsipkan")
+                        }
+                        OutlinedButton(onDelete, Modifier.weight(1f)) {
+                            Text("Hapus", color = Coral)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onSave(name, palette[picked], icon) },
+                enabled = err == null && name.isNotBlank()
+            ) {
+                Text("Simpan", fontWeight = FontWeight.Bold, color = Sky)
+            }
+        },
+        dismissButton = {
+            TextButton(onDismiss) { Text("Batal", color = Dim) }
+        }
+    )
+
+    if (showIconPicker) {
+        CategoryIconPickerSheet(
+            selectedIcon = icon,
+            onSelectIcon = { selected ->
+                icon = selected
+                showIconPicker = false
+            },
+            onDismiss = { showIconPicker = false }
+        )
+    }
+}

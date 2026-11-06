@@ -16,7 +16,7 @@ class ExampleRobolectricTest {
   fun `read string from context`() {
     val context = ApplicationProvider.getApplicationContext<Context>()
     val appName = context.getString(R.string.app_name)
-    assertEquals("KasPintar", appName)
+    assertEquals("DRACK Wallet Manager", appName)
   }
 
   @Test
@@ -44,5 +44,13 @@ class ExampleRobolectricTest {
     // Status check runs safely
     val status = com.example.security.BiometricAuthManager.checkBiometricStatus(context)
     org.junit.Assert.assertNotNull(status)
+  }
+
+  @Test
+  fun `auth state models handle states correctly`() {
+    val unauth = com.example.ui.viewmodel.AuthState.Unauthenticated
+    val loading = com.example.ui.viewmodel.AuthState.Loading
+    assert(unauth is com.example.ui.viewmodel.AuthState)
+    assert(loading is com.example.ui.viewmodel.AuthState)
   }
 }

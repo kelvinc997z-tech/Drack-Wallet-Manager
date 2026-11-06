@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
+import com.example.data.local.BudgetSettingsEntity
 import com.example.data.local.CategoryEntity
 import com.example.data.model.BudgetItem
 import com.example.data.model.FinanceConstants
@@ -136,8 +137,45 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
             initialValue = emptyList()
         )
 
+    // Monthly Budget Settings (Thresholds, Alerts, Global Limit)
+    val monthlyBudgetSettings: StateFlow<BudgetSettingsEntity?> = _currentFilter
+        .flatMapLatest { filter ->
+            repository.getBudgetSettingsForMonth(filter.monthYearKey)
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = null
+        )
+
     // Recurring Bills
     val recurringBills: StateFlow<List<RecurringBillItem>> = repository.allRecurringBills
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
+    // Accounts and Balances from Room
+    val accounts: StateFlow<List<com.example.data.local.AccountEntity>> = repository.allAccounts
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
+    val accountBalances: StateFlow<List<com.example.data.local.AccountBalance>> = repository.accountBalances
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
+    // Category expenses directly calculated from transactions per month
+    val categoryExpensesForCurrentMonth: StateFlow<List<com.example.data.local.CategoryExpense>> = _currentFilter
+        .flatMapLatest { filter ->
+            repository.getExpensesByCategoryBetween(filter.startMillis, filter.endMillis)
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000L),
@@ -274,6 +312,12 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun updateTransaction(item: TransactionItem) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateTransaction(item)
+        }
+    }
+
     fun deleteTransaction(item: TransactionItem) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteTransaction(item)
@@ -296,6 +340,29 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
     fun deleteBudget(item: BudgetItem) {
         viewModelScope.launch(Dispatchers.IO) {
             repository.deleteBudget(item)
+        }
+    }
+
+    fun saveBudgetSettings(
+        overallMonthlyBudget: Double,
+        alertThresholdPercent: Int = 80,
+        isAlertEnabled: Boolean = true,
+        carryOverRemaining: Boolean = false
+    ) {
+        val filter = _currentFilter.value
+        viewModelScope.launch(Dispatchers.IO) {
+            val existing = repository.getBudgetSettingsForMonthSync(filter.monthYearKey)
+            repository.saveBudgetSettings(
+                BudgetSettingsEntity(
+                    id = existing?.id ?: 0,
+                    monthYear = filter.monthYearKey,
+                    overallMonthlyBudget = overallMonthlyBudget,
+                    alertThresholdPercent = alertThresholdPercent,
+                    isAlertEnabled = isAlertEnabled,
+                    carryOverRemaining = carryOverRemaining,
+                    updatedAtMillis = System.currentTimeMillis()
+                )
+            )
         }
     }
 
@@ -395,6 +462,108 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
         _lastGeneratedPdf.value = null
     }
 
+    private var lastInsertedTransactionId: Long? = null
+
+    fun addTransactionWithAccount(
+        title: String,
+        amount: Double,
+        type: TransactionType,
+        accountId: Long,
+        category: String,
+        paymentMethod: String = "Kas Utama",
+        dateMillis: Long = System.currentTimeMillis(),
+        notes: String = "",
+        onSaved: ((Long) -> Unit)? = null
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = TransactionItem(
+                title = title.ifBlank { category },
+                amount = amount,
+                type = type,
+                category = category,
+                paymentMethod = paymentMethod,
+                dateMillis = dateMillis,
+                notes = notes
+            )
+            val id = repository.insertTransaction(item, accountId = accountId)
+            lastInsertedTransactionId = id
+            viewModelScope.launch(Dispatchers.Main) {
+                onSaved?.invoke(id)
+            }
+        }
+    }
+
+    fun undoLastTransaction(onSuccess: (() -> Unit)? = null) {
+        val id = lastInsertedTransactionId ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.deleteTransaction(TransactionItem(id = id, title = "", amount = 0.0, type = TransactionType.EXPENSE, category = ""))
+            lastInsertedTransactionId = null
+            viewModelScope.launch(Dispatchers.Main) {
+                onSuccess?.invoke()
+            }
+        }
+    }
+
+    // 6-month historical cashflow for ReportsScreen bar chart
+    val sixMonthCashflow: StateFlow<List<MonthCashflowData>> = recentTransactions.map { _ ->
+        calculateSixMonthHistory()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000L),
+        initialValue = emptyList()
+    )
+
+    suspend fun calculateSixMonthHistory(): List<MonthCashflowData> {
+        val list = mutableListOf<MonthCashflowData>()
+        val cal = Calendar.getInstance()
+        val currentYear = cal.get(Calendar.YEAR)
+        val currentMonth = cal.get(Calendar.MONTH)
+
+        for (i in 5 downTo 0) {
+            val mCal = Calendar.getInstance().apply {
+                add(Calendar.MONTH, -i)
+            }
+            val y = mCal.get(Calendar.YEAR)
+            val m = mCal.get(Calendar.MONTH)
+            val label = SimpleDateFormat("MMM", Locale("id", "ID")).format(mCal.time)
+
+            val startCal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, y)
+                set(Calendar.MONTH, m)
+                set(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            val endCal = Calendar.getInstance().apply {
+                set(Calendar.YEAR, y)
+                set(Calendar.MONTH, m)
+                set(Calendar.DAY_OF_MONTH, getActualMaximum(Calendar.DAY_OF_MONTH))
+                set(Calendar.HOUR_OF_DAY, 23)
+                set(Calendar.MINUTE, 59)
+                set(Calendar.SECOND, 59)
+                set(Calendar.MILLISECOND, 999)
+            }
+
+            val txs = repository.getTransactionsBetweenSync(startCal.timeInMillis, endCal.timeInMillis)
+            val inc = txs.filter { it.type == TransactionType.INCOME }.sumOf { it.amount }
+            val exp = txs.filter { it.type == TransactionType.EXPENSE }.sumOf { it.amount }
+
+            list.add(
+                MonthCashflowData(
+                    year = y,
+                    month = m,
+                    label = label,
+                    income = inc,
+                    expense = exp,
+                    isCurrent = (y == currentYear && m == currentMonth)
+                )
+            )
+        }
+        return list
+    }
+
     fun addCustomCategory(
         name: String,
         type: String, // "EXPENSE" or "INCOME"
@@ -419,7 +588,17 @@ class FinanceViewModel(application: Application) : AndroidViewModel(application)
 
     fun deleteCustomCategory(id: Long) {
         viewModelScope.launch(Dispatchers.IO) {
-            repository.deleteCategory(id)
+            repository.deleteCategoryById(id)
         }
     }
 }
+
+data class MonthCashflowData(
+    val year: Int,
+    val month: Int,
+    val label: String,
+    val income: Double,
+    val expense: Double,
+    val isCurrent: Boolean
+)
+

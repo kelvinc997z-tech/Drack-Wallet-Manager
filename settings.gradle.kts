@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Drack Wallet"
+rootProject.name = "DRACK Wallet Manager"
 
 include(":app")

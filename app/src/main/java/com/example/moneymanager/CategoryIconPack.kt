@@ -1,0 +1,205 @@
+package com.example.moneymanager
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+data class IconPackGroup(
+    val title: String,
+    val icon: String,
+    val icons: List<String>
+)
+
+val CATEGORY_ICON_PACK = listOf(
+    IconPackGroup(
+        title = "Makanan & Minuman",
+        icon = "🍔",
+        icons = listOf("🍔", "🍕", "🍜", "☕", "🍣", "🥗", "🍰", "🥩", "🍩", "🍹", "🥪", "🍎", "🍗", "🍿", "🥑", "🍺", "🍦", "🍇")
+    ),
+    IconPackGroup(
+        title = "Transportasi & Jalan",
+        icon = "🚗",
+        icons = listOf("🚗", "🛵", "⛽", "🚌", "🚆", "✈️", "🚕", "🚲", "🚢", "🅿️", "🎫", "🛠️", "🛴", "🚁", "⛵", "🛞", "🏎️", "🚠")
+    ),
+    IconPackGroup(
+        title = "Belanja & Kebutuhan",
+        icon = "🛍️",
+        icons = listOf("🛍️", "🛒", "👗", "👟", "💄", "💍", "📱", "💻", "⌚", "📦", "🎁", "🧴", "🕶️", "🎒", "🧼", "🛒", "🧢", "👠")
+    ),
+    IconPackGroup(
+        title = "Tagihan & Rumah",
+        icon = "⚡",
+        icons = listOf("⚡", "💧", "🏠", "🌐", "📶", "📺", "📑", "💳", "🛡️", "🔑", "🗑️", "🧹", "🔌", "🛋️", "🪴", "🚿", "💡", "🚪")
+    ),
+    IconPackGroup(
+        title = "Hiburan & Hobi",
+        icon = "🎮",
+        icons = listOf("🎮", "🎬", "🎵", "🏖️", "⚽", "📚", "🎨", "🎤", "🎟️", "⛺", "🎯", "📷", "🎧", "🧩", "🎸", "🎳", "🎣", "🍿")
+    ),
+    IconPackGroup(
+        title = "Kesehatan & Olahraga",
+        icon = "💊",
+        icons = listOf("💊", "🩺", "🏋️", "🧘", "🚴", "🏃", "🩹", "🦷", "🏥", "💉", "🏊", "🍏", "🥊", "🏸", "🚑", "💆", "🥋", "🧴")
+    ),
+    IconPackGroup(
+        title = "Gaji, Bisnis & Investasi",
+        icon = "💰",
+        icons = listOf("💰", "💵", "📈", "🏦", "💎", "🪙", "📊", "💼", "🤑", "💸", "🏆", "🌟", "🏧", "🧾", "🪙", "💳", "💹", "🪙")
+    ),
+    IconPackGroup(
+        title = "Keluarga, Anak & Edukasi",
+        icon = "👶",
+        icons = listOf("👶", "🐶", "🐱", "🍼", "🎓", "🎒", "🧸", "🐾", "💐", "👨‍👩‍👧", "📖", "✏️", "🏫", "🎂", "🎈", "🩺", "🛝", "🍼")
+    )
+)
+
+val EXTENDED_CATEGORY_PALETTE: List<Long> = listOf(
+    0xFFF87171, // Coral / Merah
+    0xFFFB923C, // Oranye Cerah
+    0xFFFBBF24, // Emas / Kuning
+    0xFFA3E635, // Limau
+    0xFF34D399, // Mint / Hijau Emerald
+    0xFF10B981, // Hijau Tua
+    0xFF2DD4BF, // Teal
+    0xFF06B6D4, // Cyan
+    0xFF38BDF8, // Sky Blue
+    0xFF5AA9F0, // Biru Klasik
+    0xFF6366F1, // Indigo
+    0xFF818CF8, // Ungu Muda
+    0xFFA78BFA, // Lavender
+    0xFFC084FC, // Violet
+    0xFFE879F9, // Fuchsia
+    0xFFF472B6, // Pink
+    0xFFFB7185, // Rose
+    0xFF94A3B8  // Slate / Abu netral
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun CategoryIconPickerSheet(
+    selectedIcon: String,
+    onSelectIcon: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedGroupIndex by remember { mutableIntStateOf(0) }
+    val currentGroup = CATEGORY_ICON_PACK.getOrElse(selectedGroupIndex) { CATEGORY_ICON_PACK.first() }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = if (LocalIsDark.current) BankSurface else Color.White
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Column {
+                    Text(
+                        text = "Pilih Logo & Ikon Kategori",
+                        color = appTextPrimary(),
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Koleksi ikon tematik lengkap untuk kategori Anda",
+                        color = appTextDim(),
+                        fontSize = 12.sp
+                    )
+                }
+
+                TextButton(onClick = onDismiss) {
+                    Text("Selesai", color = Sky, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            // Group Tabs Scroll
+            ScrollableTabRow(
+                selectedTabIndex = selectedGroupIndex,
+                edgePadding = 0.dp,
+                containerColor = Color.Transparent,
+                divider = {}
+            ) {
+                CATEGORY_ICON_PACK.forEachIndexed { index, group ->
+                    Tab(
+                        selected = selectedGroupIndex == index,
+                        onClick = { selectedGroupIndex = index },
+                        text = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Text(group.icon, fontSize = 14.sp)
+                                Text(
+                                    text = group.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = if (selectedGroupIndex == index) FontWeight.Bold else FontWeight.Normal,
+                                    color = if (selectedGroupIndex == index) Sky else appTextDim()
+                                )
+                            }
+                        }
+                    )
+                }
+            }
+
+            // Grid of Icons in Selected Group
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(6),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 240.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                items(currentGroup.icons) { iconStr ->
+                    val isPicked = iconStr == selectedIcon
+                    Box(
+                        modifier = Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (isPicked) Sky.copy(alpha = 0.25f)
+                                else if (LocalIsDark.current) Color.White.copy(alpha = 0.08f)
+                                else Color(0xFFF1F5F9)
+                            )
+                            .border(
+                                width = if (isPicked) 2.dp else 1.dp,
+                                color = if (isPicked) Sky else Color.Transparent,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            .clickable {
+                                onSelectIcon(iconStr)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = iconStr,
+                            fontSize = 22.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

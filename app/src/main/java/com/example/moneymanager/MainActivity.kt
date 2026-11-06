@@ -1,0 +1,434 @@
+package com.example.moneymanager
+
+import android.os.Bundle
+import android.view.WindowManager
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.collectLatest
+
+class MainActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
+            window.attributes.preferredRefreshRate = 60f
+        }
+        window.setFlags(
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
+        )
+
+        // Secure screen if biometric lock is active (prevents leaking balances in recent apps)
+        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this)) {
+            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
+        }
+        ThemeState.init(this)
+        setContent {
+            DrackWalletApp()
+        }
+    }
+}
+
+@Composable
+fun DrackWalletApp(vm: MainViewModel = viewModel()) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val isDark = ThemeState.isDark
+
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? android.app.Activity)?.window
+            if (window != null) {
+                val insetsController = androidx.core.view.WindowCompat.getInsetsController(window, view)
+                insetsController.isAppearanceLightStatusBars = !isDark
+                insetsController.isAppearanceLightNavigationBars = !isDark
+            }
+        }
+    }
+
+    val colorScheme = if (isDark) {
+        darkColorScheme(
+            primary = BankBlue, onPrimary = BankOnPrimary,
+            secondary = Sky, secondaryContainer = Color(0xFF14456F), onSecondaryContainer = Color.White,
+            tertiary = Mint, background = BankBg, onBackground = Color.White,
+            surface = BankSurface, onSurface = Color.White,
+            surfaceVariant = Color(0xFF12365F), onSurfaceVariant = Dim, outline = Color(0xFF4A78A6)
+        )
+    } else {
+        lightColorScheme(
+            primary = BankBlue, onPrimary = BankOnPrimary,
+            secondary = Color(0xFF0284C7), secondaryContainer = Color(0xFFE0F2FE), onSecondaryContainer = Color(0xFF0369A1),
+            tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
+            surface = Color.White, onSurface = Color(0xFF0F172A),
+            surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)
+        )
+    }
+
+    CompositionLocalProvider(LocalIsDark provides isDark) {
+        MaterialTheme(colorScheme = colorScheme) {
+            AppRoot(
+                vm = vm,
+                isDark = isDark,
+                onToggleTheme = { newDark ->
+                    ThemeState.toggle(context, newDark)
+                }
+            )
+        }
+    }
+}
+
+sealed interface Sheet {
+    object AddTx : Sheet
+    object NewPocket : Sheet
+    data class Move(val pocket: PocketUi, val deposit: Boolean) : Sheet
+    object ManageAccounts : Sheet
+    object ManageCategories : Sheet
+    data class AccountDetail(val account: AccountEntity, val balance: Long) : Sheet
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(
+    vm: MainViewModel = viewModel(),
+    isDark: Boolean = true,
+    onToggleTheme: (Boolean) -> Unit = {}
+) {
+    val s by vm.state.collectAsState()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val activity = context as? FragmentActivity
+    val snack = remember { SnackbarHostState() }
+    val reduceMotion = rememberReduceMotion()
+    var gooseyNotification by remember { mutableStateOf<GooseyNotification?>(null) }
+
+    val handleToggleTheme: (Boolean) -> Unit = { newDark ->
+        onToggleTheme(newDark)
+        gooseyNotification = GooseyNotification(
+            title = "Tampilan Berubah",
+            message = if (newDark) "Mode Malam Aktif 🌙" else "Mode Siang Aktif ☀️",
+            iconEmoji = if (newDark) "🌙" else "☀️",
+            accentColor = if (newDark) Sky else Color(0xFFF59E0B)
+        )
+    }
+
+    LaunchedEffect(Unit) {
+        vm.events.collectLatest { e ->
+            when (e) {
+                is UiEvent.Message -> {
+                    gooseyNotification = GooseyNotification(
+                        title = "DRACK Wallet",
+                        message = e.text,
+                        iconEmoji = if (e.text.contains("Pengingat") || e.text.contains("⏰")) "⏰" else "✨",
+                        accentColor = if (e.text.contains("Pengingat")) Amber else Sky
+                    )
+                    snack.showSnackbar(e.text, duration = SnackbarDuration.Short)
+                }
+                is UiEvent.Deleted -> {
+                    val msg = if (e.txs.size > 1) "Transfer dihapus (kedua sisi)" else "Transaksi dihapus"
+                    gooseyNotification = GooseyNotification(
+                        title = "Liquid Delete Selesai",
+                        message = msg,
+                        iconEmoji = "💧",
+                        accentColor = Coral,
+                        actionLabel = "Urungkan",
+                        onAction = { vm.restore(e.txs) }
+                    )
+                    val r = snack.showSnackbar(
+                        message = msg,
+                        actionLabel = "Urungkan", duration = SnackbarDuration.Long
+                    )
+                    if (r == SnackbarResult.ActionPerformed) vm.restore(e.txs)
+                }
+            }
+        }
+    }
+
+    var isBiometricEnabled by remember {
+        mutableStateOf(com.example.security.BiometricAuthManager.isBiometricLockEnabled(context))
+    }
+    var isAppLocked by remember {
+        mutableStateOf(isBiometricEnabled)
+    }
+    var authError by remember { mutableStateOf<String?>(null) }
+
+    fun triggerBiometricPrompt() {
+        if (activity != null) {
+            com.example.security.BiometricAuthManager.promptBiometricAuth(
+                activity = activity,
+                title = "Buka DRACK Wallet",
+                subtitle = "Gunakan sidik jari atau pemindai wajah untuk membuka",
+                negativeButtonText = "Batal",
+                onResult = { res ->
+                    when (res) {
+                        is com.example.security.BiometricAuthResult.Success -> {
+                            isAppLocked = false
+                            authError = null
+                        }
+                        is com.example.security.BiometricAuthResult.Error -> {
+                            authError = res.message
+                        }
+                        is com.example.security.BiometricAuthResult.Failed -> {
+                            authError = "Sidik jari / biometrik tidak cocok, coba lagi."
+                        }
+                    }
+                }
+            )
+        }
+    }
+
+    LaunchedEffect(isAppLocked) {
+        if (isAppLocked && activity != null) {
+            triggerBiometricPrompt()
+        }
+    }
+
+    // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var sheet by remember { mutableStateOf<Sheet?>(null) }
+
+    // Intercept back button to return to Home tab
+    BackHandler(enabled = tab != 0 && !isAppLocked) {
+        tab = 0
+    }
+
+    GlassBackground {
+        if (isAppLocked) {
+            // Full Screen Biometric Lock Overlay
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(80.dp)
+                            .clip(CircleShape)
+                            .background(BankBlue.copy(alpha = 0.20f))
+                            .border(2.dp, BankBlue, CircleShape)
+                            .clickable { triggerBiometricPrompt() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🔒", fontSize = 36.sp)
+                    }
+
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = "DRACK Wallet Terkunci",
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Autentikasi sidik jari atau biometrik diperlukan untuk mengakses aplikasi",
+                            color = Dim,
+                            fontSize = 13.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(top = 6.dp)
+                        )
+                    }
+
+                    if (authError != null) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(Coral.copy(alpha = 0.15f))
+                                .border(1.dp, Coral.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text(
+                                text = authError.orEmpty(),
+                                color = Coral,
+                                fontSize = 12.sp,
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(8.dp))
+
+                    Button(
+                        onClick = { triggerBiometricPrompt() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = BankBlue,
+                            contentColor = BankOnPrimary
+                        )
+                    ) {
+                        Text("Buka dengan Biometrik / PIN", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+
+                    TextButton(
+                        onClick = {
+                            isAppLocked = false
+                        }
+                    ) {
+                        Text("Masuk Sebagai Tamu", color = Dim, fontSize = 12.sp)
+                    }
+                }
+            }
+        } else {
+            Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                AnimatedContent(
+                    targetState = tab,
+                    transitionSpec = {
+                        if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
+                        else (fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 24 }) togetherWith fadeOut(tween(120))
+                    },
+                    label = "tabTransition"
+                ) { currentTab ->
+                    when (currentTab) {
+                        0 -> HomeScreen(
+                            s = s,
+                            vm = vm,
+                            onNavigateToAuth = { tab = 5 },
+                            onNavigateToAddTx = { tab = 4 },
+                            onNavigateToAnalytics = { tab = 2 },
+                            onNavigateToReminders = { tab = 6 },
+                            onNavigateToCoupleSpace = { tab = 7 },
+                            onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
+                            onOpenManageCategories = { sheet = Sheet.ManageCategories },
+                            onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
+                            onLockApp = { isAppLocked = true },
+                            isDarkMode = isDark,
+                            onToggleTheme = handleToggleTheme
+                        )
+                        1 -> MutasiScreen(s, vm)
+                        2 -> ExpenseAnalyticsScreen(
+                            s = s,
+                            vm = vm,
+                            onNavigateToAddTx = { tab = 4 }
+                        )
+                        3 -> PocketScreen(
+                            s = s,
+                            vm = vm,
+                            onMove = { p, dep -> sheet = Sheet.Move(p, dep) },
+                            onNew = { sheet = Sheet.NewPocket }
+                        )
+                        4 -> ManualAddTxScreen(
+                            s = s,
+                            vm = vm,
+                            onBack = { tab = 0 },
+                            onSuccessSaved = { tab = 0 },
+                            onManageCategories = { sheet = Sheet.ManageCategories }
+                        )
+                        5 -> EmailAuthScreen(
+                            vm = vm,
+                            onBack = { tab = 0 },
+                            onSuccessLogin = { tab = 0 },
+                            isDark = isDark,
+                            onToggleTheme = handleToggleTheme,
+                            onNavigateToSignUp = { tab = 8 },
+                            onGooseyNotify = { gooseyNotification = it }
+                        )
+                        6 -> ReminderSchedulerScreen(
+                            s = s,
+                            vm = vm,
+                            onBack = { tab = 0 }
+                        )
+                        7 -> CoupleSpaceRootScreen(
+                            onBack = { tab = 0 }
+                        )
+                        8 -> SignUpFlowScreen(
+                            vm = vm,
+                            onBack = { tab = 5 },
+                            onSuccessSignUp = { tab = 0 },
+                            onGooseyNotify = { gooseyNotification = it },
+                            isDark = isDark,
+                            onToggleTheme = handleToggleTheme
+                        )
+                    }
+                }
+
+                // Organic Goosey Drop Floating Notification
+                if (gooseyNotification != null) {
+                    GooseyDropNotification(
+                        notification = gooseyNotification,
+                        onDismiss = { gooseyNotification = null },
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = 4.dp)
+                    )
+                }
+
+                SnackbarHost(
+                    snack,
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 96.dp)
+                )
+
+                // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7)
+                if (tab in listOf(0, 1, 2, 3, 7)) {
+                    LiquidBulgeBottomBar(
+                        currentTab = tab,
+                        onTabSelected = { tab = it },
+                        onFabClick = { tab = 4 },
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding()
+                    )
+                }
+            }
+        }
+    }
+
+    sheet?.let { sh ->
+        ModalBottomSheet(
+            onDismissRequest = { sheet = null },
+            containerColor = if (isDark) BankSurface else Color.White
+        ) {
+            when (sh) {
+                Sheet.AddTx -> AddTxSheet(s, vm) { sheet = null }
+                Sheet.NewPocket -> PocketSheet(s, vm, "new", null) { sheet = null }
+                is Sheet.Move -> PocketSheet(s, vm, if (sh.deposit) "in" else "out", sh.pocket) { sheet = null }
+                Sheet.ManageAccounts -> ManageAccountsSheet(s, vm) { sheet = null }
+                Sheet.ManageCategories -> ManageCategoriesSheet(vm) { sheet = null }
+                is Sheet.AccountDetail -> AccountDetailSheet(
+                    account = sh.account,
+                    balance = sh.balance,
+                    s = s,
+                    vm = vm,
+                    onEditAccount = { sheet = Sheet.ManageAccounts },
+                    onDone = { sheet = null }
+                )
+            }
+        }
+    }
+}

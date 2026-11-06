@@ -1,0 +1,326 @@
+package com.example.moneymanager
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
+
+enum class TxType {
+    OUT, IN
+}
+
+enum class AccountType(val id: String, val title: String, val icon: String) {
+    TUNAI("TUNAI", "Tunai / Kas", "💵"),
+    BANK("BANK", "Bank", "🏦"),
+    EWALLET("EWALLET", "E-Wallet", "📱"),
+    TABUNGAN("TABUNGAN", "Tabungan", "🐖"),
+    INVESTASI("INVESTASI", "Investasi", "📈"),
+    KARTU_KREDIT("KARTU_KREDIT", "Kartu Kredit", "💳"),
+    LAINNYA("LAINNYA", "Lainnya", "👛");
+
+    companion object {
+        fun from(type: String?): AccountType =
+            entries.firstOrNull { it.name.equals(type, ignoreCase = true) || it.id.equals(type, ignoreCase = true) } ?: BANK
+    }
+}
+
+class Converters {
+    @TypeConverter
+    fun fromTxType(value: TxType): String = value.name
+
+    @TypeConverter
+    fun toTxType(value: String?): TxType {
+        if (value.isNullOrBlank()) return TxType.OUT
+        val normalized = value.trim().uppercase()
+        return when {
+            normalized == "IN" || normalized == "INCOME" || normalized == "MASUK" ||
+                normalized == "PEMASUKAN" || normalized == "1" -> TxType.IN
+            else -> TxType.OUT
+        }
+    }
+}
+
+@Entity(tableName = "accounts")
+data class AccountEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val initialBalance: Long,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
+    @ColumnInfo(defaultValue = "'BANK'") val type: String = "BANK"
+)
+
+@Entity(tableName = "categories")
+data class CategoryEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val color: Long,                       // ARGB
+    val isIncome: Boolean,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
+    @ColumnInfo(defaultValue = "''") val icon: String = ""
+)
+
+@Entity(tableName = "subcategories")
+data class SubcategoryEntity(
+    @PrimaryKey val id: String,
+    val parentCategoryId: String,
+    val name: String,
+    @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0
+)
+
+@Entity(tableName = "pockets")
+data class PocketEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val goal: Long,          // 0 = tanpa target
+    val color: Long          // ARGB
+)
+
+// Setor ke kantong  = OUT dari rekening, pocketId terisi, isTransfer = true
+// Tarik dari kantong = IN ke rekening,  pocketId terisi, isTransfer = true
+// Saldo kantong = SUM(OUT dengan pocketId) - SUM(IN dengan pocketId)
+@Entity(tableName = "transactions", indices = [Index("accountId"), Index("pocketId")])
+data class TxEntity(
+    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
+    override val accountId: Long,
+    override val categoryId: String,
+    override val amount: Long,        // rupiah, Long
+    override val type: TxType,
+    override val note: String = "",
+    override val date: Long,
+    override val pocketId: Long? = null,
+    override val isTransfer: Boolean = false,
+    // Mengikat dua sisi transfer antar rekening. null untuk transaksi biasa / gerakan kantong.
+    override val transferId: String? = null,
+    @ColumnInfo(defaultValue = "0") override val isRecurring: Boolean = false,
+    @ColumnInfo(defaultValue = "NULL") override val recurringFrequency: String? = null, // "DAILY", "WEEKLY", "MONTHLY"
+    @ColumnInfo(defaultValue = "NULL") override val nextRecurringDate: Long? = null,
+    @ColumnInfo(defaultValue = "1") override val isUnlimitedRecurring: Boolean = true
+) : LedgerTx
+
+@Entity(tableName = "payment_reminders")
+data class PaymentReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val amount: Long,
+    val categoryId: String = "bill",
+    val frequency: String = "DAILY", // "DAILY", "WEEKLY", "MONTHLY"
+    val dayOfWeek: Int = 1,          // 1: Senin, 2: Selasa, ... 7: Minggu (for WEEKLY)
+    val dayOfMonth: Int = 1,         // 1..31 (for MONTHLY)
+    val timeHour: Int = 9,           // 09:00
+    val timeMinute: Int = 0,
+    val isEnabled: Boolean = true,
+    val linkedTxId: Long? = null,
+    val notes: String = ""
+)
+
+@Entity(tableName = "spend_limits")
+data class SpendLimitEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val categoryId: String? = null, // null = Global batas bulanan keseluruhan
+    val monthlyLimit: Long,
+    val periodMonth: String = ""    // e.g. "2026-11" atau kosong untuk limit bulanan terus-menerus
+)
+
+@Dao
+interface AppDao {
+    @Query("SELECT * FROM accounts") fun accounts(): Flow<List<AccountEntity>>
+    @Query("SELECT * FROM pockets") fun pockets(): Flow<List<PocketEntity>>
+    @Query("SELECT * FROM transactions ORDER BY date DESC") fun txs(): Flow<List<TxEntity>>
+    @Query("SELECT COUNT(*) FROM accounts") suspend fun accountCount(): Int
+    @Insert suspend fun insertAccount(a: AccountEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAccounts(a: List<AccountEntity>)
+    @Insert suspend fun insertPocket(p: PocketEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPockets(p: List<PocketEntity>)
+    @Query("SELECT * FROM pockets") suspend fun pocketsOnce(): List<PocketEntity>
+    @Insert suspend fun insertTx(t: TxEntity): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTxs(t: List<TxEntity>)
+    @Delete suspend fun deleteTx(t: TxEntity)
+    @Update suspend fun updateAccount(a: AccountEntity)
+    @Query("DELETE FROM accounts WHERE id = :id") suspend fun deleteAccountById(id: Long)
+    @Query("SELECT COUNT(*) FROM transactions WHERE accountId = :id") suspend fun txCountForAccount(id: Long): Int
+    @Query("SELECT * FROM categories ORDER BY sortOrder, name") fun categories(): Flow<List<CategoryEntity>>
+    @Query("SELECT * FROM categories") suspend fun categoriesOnce(): List<CategoryEntity>
+    @Query("SELECT COUNT(*) FROM categories") suspend fun categoryCount(): Int
+    @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insertCategories(c: List<CategoryEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertCategory(c: CategoryEntity)
+    @Query("DELETE FROM categories WHERE id = :id") suspend fun deleteCategoryById(id: String)
+    @Query("SELECT COUNT(*) FROM transactions WHERE categoryId = :id") suspend fun txCountForCategory(id: String): Int
+    @Query("SELECT COUNT(*) FROM payment_reminders WHERE categoryId = :id") suspend fun reminderCountForCategory(id: String): Int
+    @Query("SELECT * FROM transactions ORDER BY date DESC") suspend fun txsOnce(): List<TxEntity>
+    @Query("SELECT * FROM accounts") suspend fun accountsOnce(): List<AccountEntity>
+    @Query("DELETE FROM transactions WHERE id IN (:ids)") suspend fun deleteByIds(ids: List<Long>)
+    @Update suspend fun updateTx(t: TxEntity)
+    @Query("SELECT * FROM transactions WHERE isRecurring = 1 ORDER BY date DESC") fun recurringTxs(): Flow<List<TxEntity>>
+    @Query("SELECT * FROM transactions WHERE isRecurring = 1") suspend fun recurringTxsOnce(): List<TxEntity>
+
+    // Reminders
+    @Query("SELECT * FROM payment_reminders ORDER BY id DESC") fun reminders(): Flow<List<PaymentReminderEntity>>
+    @Insert suspend fun insertReminder(r: PaymentReminderEntity): Long
+    @Update suspend fun updateReminder(r: PaymentReminderEntity)
+    @Delete suspend fun deleteReminder(r: PaymentReminderEntity)
+    @Query("UPDATE payment_reminders SET isEnabled = :enabled WHERE id = :id") suspend fun setReminderEnabled(id: Long, enabled: Boolean)
+
+    // Spend Limits
+    @Query("SELECT * FROM spend_limits") fun spendLimits(): Flow<List<SpendLimitEntity>>
+    @Query("SELECT * FROM spend_limits") suspend fun spendLimitsOnce(): List<SpendLimitEntity>
+    @Query("SELECT * FROM spend_limits WHERE categoryId IS NULL LIMIT 1") fun globalSpendLimit(): Flow<SpendLimitEntity?>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSpendLimit(limit: SpendLimitEntity): Long
+    @Query("DELETE FROM spend_limits WHERE id = :id") suspend fun deleteSpendLimitById(id: Long)
+    @Query("DELETE FROM spend_limits WHERE categoryId IS NULL") suspend fun deleteGlobalSpendLimit()
+    @Query("DELETE FROM spend_limits WHERE categoryId = :catId") suspend fun deleteCategorySpendLimit(catId: String)
+    @Query("SELECT * FROM spend_limits WHERE categoryId = :catId LIMIT 1") suspend fun getCategorySpendLimit(catId: String): SpendLimitEntity?
+
+    // Subcategories
+    @Query("SELECT * FROM subcategories WHERE isArchived = 0 ORDER BY sortOrder, name") fun subcategories(): Flow<List<SubcategoryEntity>>
+    @Query("SELECT * FROM subcategories") suspend fun subcategoriesOnce(): List<SubcategoryEntity>
+    @Query("SELECT COUNT(*) FROM subcategories") suspend fun subcategoryCount(): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSubcategories(list: List<SubcategoryEntity>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSubcategory(s: SubcategoryEntity)
+    @Query("DELETE FROM subcategories WHERE id = :id") suspend fun deleteSubcategoryById(id: String)
+    @Query("SELECT * FROM subcategories WHERE parentCategoryId = :parentId AND isArchived = 0 ORDER BY sortOrder, name") fun subcategoriesForCategory(parentId: String): Flow<List<SubcategoryEntity>>
+}
+
+@Database(
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class],
+    version = 8,
+    exportSchema = false
+)
+@TypeConverters(Converters::class)
+abstract class AppDb : RoomDatabase() {
+    abstract fun dao(): AppDao
+    abstract fun transactionBudgetDao(): TransactionBudgetDao
+    companion object {
+        // Migrasi nyata menggantikan fallbackToDestructiveMigration(), yang menghapus SEMUA data
+        // keuangan pengguna setiap kali versi skema naik.
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `payment_reminders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `title` TEXT NOT NULL, `amount` INTEGER NOT NULL, `categoryId` TEXT NOT NULL, `frequency` TEXT NOT NULL, `dayOfWeek` INTEGER NOT NULL, `dayOfMonth` INTEGER NOT NULL, `timeHour` INTEGER NOT NULL, `timeMinute` INTEGER NOT NULL, `isEnabled` INTEGER NOT NULL, `linkedTxId` INTEGER, `notes` TEXT NOT NULL)")
+            }
+        }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN transferId TEXT")
+            }
+        }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN isArchived INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `isIncome` INTEGER NOT NULL, `isArchived` INTEGER NOT NULL DEFAULT 0, `sortOrder` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))")
+                // Kategori bawaan di-seed oleh ViewModel saat tabel kosong (id sama dengan yang dipakai transaksi lama).
+            }
+        }
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE transactions ADD COLUMN isRecurring INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN recurringFrequency TEXT")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN nextRecurringDate INTEGER")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `spend_limits` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `categoryId` TEXT, `monthlyLimit` INTEGER NOT NULL, `periodMonth` TEXT NOT NULL)")
+            }
+        }
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN type TEXT NOT NULL DEFAULT 'BANK'")
+            }
+        }
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `subcategories` (`id` TEXT NOT NULL, `parentCategoryId` TEXT NOT NULL, `name` TEXT NOT NULL, `isArchived` INTEGER NOT NULL DEFAULT 0, `sortOrder` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))")
+            }
+        }
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE categories ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE transactions ADD COLUMN isUnlimitedRecurring INTEGER NOT NULL DEFAULT 1")
+            }
+        }
+
+        fun build(c: Context) = Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
+            .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .build()
+    }
+}
+
+val DEFAULT_SUBCATEGORIES = listOf(
+    SubcategoryEntity("sub_food_1", "food", "Restoran & Cafe", false, 0),
+    SubcategoryEntity("sub_food_2", "food", "Bahan Makanan / Pasar", false, 1),
+    SubcategoryEntity("sub_food_3", "food", "Jajanan & Kopi", false, 2),
+    SubcategoryEntity("sub_food_4", "food", "Delivery Online", false, 3),
+
+    SubcategoryEntity("sub_trans_1", "trans", "Bensin / BBM", false, 0),
+    SubcategoryEntity("sub_trans_2", "trans", "Ojek & Taksi Online", false, 1),
+    SubcategoryEntity("sub_trans_3", "trans", "Parkir & Tol", false, 2),
+    SubcategoryEntity("sub_trans_4", "trans", "Servis Kendaraan", false, 3),
+
+    SubcategoryEntity("sub_shop_1", "shop", "Pakaian & Fashion", false, 0),
+    SubcategoryEntity("sub_shop_2", "shop", "Elektronik & Gadget", false, 1),
+    SubcategoryEntity("sub_shop_3", "shop", "Kebutuhan Rumah", false, 2),
+    SubcategoryEntity("sub_shop_4", "shop", "Skincare & Perawatan", false, 3),
+
+    SubcategoryEntity("sub_bill_1", "bill", "Listrik & Air (PLN/PDAM)", false, 0),
+    SubcategoryEntity("sub_bill_2", "bill", "Internet & Pulsa", false, 1),
+    SubcategoryEntity("sub_bill_3", "bill", "Sewa Rumah / Kos", false, 2),
+    SubcategoryEntity("sub_bill_4", "bill", "Pajak & Asuransi", false, 3),
+
+    SubcategoryEntity("sub_fun_1", "fun", "Bioskop & Nonton", false, 0),
+    SubcategoryEntity("sub_fun_2", "fun", "Game & Hobi", false, 1),
+    SubcategoryEntity("sub_fun_3", "fun", "Liburan & Wisata", false, 2),
+    SubcategoryEntity("sub_fun_4", "fun", "Langganan Streaming", false, 3),
+
+    SubcategoryEntity("sub_health_1", "health", "Obat & Apotek", false, 0),
+    SubcategoryEntity("sub_health_2", "health", "Dokter & Klinik", false, 1),
+    SubcategoryEntity("sub_health_3", "health", "Gym & Olahraga", false, 2),
+
+    SubcategoryEntity("sub_sal_1", "sal", "Gaji Pokok", false, 0),
+    SubcategoryEntity("sub_sal_2", "sal", "Tunjangan", false, 1),
+    SubcategoryEntity("sub_sal_3", "sal", "Bonus / THR", false, 2),
+    SubcategoryEntity("sub_sal_4", "sal", "Freelance / Sampingan", false, 3),
+
+    SubcategoryEntity("sub_bonus_1", "bonus", "Bonus Prestasi", false, 0),
+    SubcategoryEntity("sub_bonus_2", "bonus", "Dividen & Hadiah", false, 1)
+)
+
+data class Category(
+    val id: String,
+    val name: String,
+    val color: Color,
+    val income: Boolean,
+    val icon: String = "",
+    val archived: Boolean = false
+)
+
+/** Kategori bawaan: di-seed ke database sekali, lalu bisa diubah/diarsipkan pengguna. */
+val DEFAULT_CATEGORIES = listOf(
+    Category("food", "Makan", Color(0xFFF87171), false, icon = "🍔"),
+    Category("trans", "Transport", Color(0xFF5AA9F0), false, icon = "🚗"),
+    Category("shop", "Belanja", Color(0xFFA78BFA), false, icon = "🛍️"),
+    Category("bill", "Tagihan", Color(0xFFFBBF24), false, icon = "⚡"),
+    Category("fun", "Hiburan", Color(0xFF2DD4BF), false, icon = "🎮"),
+    Category("health", "Kesehatan", Color(0xFF94A3B8), false, icon = "💊"),
+    Category("sal", "Gaji", Color(0xFF34D399), true, icon = "💰"),
+    Category("bonus", "Bonus", Color(0xFF2DD4BF), true, icon = "🎁"),
+    Category("other", "Lainnya", Color(0xFF94A3B8), true, icon = "📦")
+)
+
+/**
+ * Sumber kategori global. Berbasis Compose state sehingga layar yang membaca CATEGORIES / categoryOf()
+ * otomatis recompose saat kategori berubah. Diisi oleh MainViewModel dari tabel Room.
+ */
+object CategoryRegistry {
+    var all: List<Category> by mutableStateOf(DEFAULT_CATEGORIES)
+    val active: List<Category> get() = all.filter { !it.archived }
+}
+
+/** Hanya kategori aktif (untuk pemilih). Kategori diarsipkan tetap terbaca lewat categoryOf(). */
+val CATEGORIES: List<Category> get() = CategoryRegistry.active
+
+fun categoryOf(id: String): Category =
+    CategoryRegistry.all.firstOrNull { it.id == id }
+        ?: DEFAULT_CATEGORIES.firstOrNull { it.id == id }
+        ?: Category("tf", "Transfer", Color(0xFF5AA9F0), false, icon = "🔄")

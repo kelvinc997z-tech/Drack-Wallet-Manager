@@ -1,0 +1,996 @@
+package com.example.moneymanager
+
+import android.app.Application
+import android.content.Context
+import android.util.Log
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.notification.ReminderScheduler
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.coroutines.cancellation.CancellationException
+
+data class CategoryExpenseItem(
+    val category: Category,
+    val totalAmount: Long,
+    val percentage: Float,
+    val count: Int
+)
+
+sealed interface AiAnalysisState {
+    data object Idle : AiAnalysisState
+    data object Loading : AiAnalysisState
+    data class Success(
+        val healthStatus: String,
+        val savingsRate: String,
+        val summary: String,
+        val topCategoryObservations: List<String>,
+        val recommendations: List<String>,
+        val generatedAt: Long = System.currentTimeMillis()
+    ) : AiAnalysisState
+    data class Error(val message: String) : AiAnalysisState
+}
+
+sealed interface UiEvent {
+    data class Message(val text: String) : UiEvent
+    data class Deleted(val txs: List<TxEntity>) : UiEvent
+}
+
+data class PocketUi(
+    val p: PocketEntity,
+    val balance: Long,      // sesuai mode: sampai akhir bulan terpilih ATAU total keseluruhan
+    val monthMove: Long,    // gerakan di bulan terpilih
+    val available: Long     // saldo saat ini (semua waktu), dipakai untuk validasi tarik
+)
+
+data class UiState(
+    val month: YearMonth = YearMonth.now(),
+    val offset: Int = 0,
+    val allTime: Boolean = false,
+    val accounts: List<Pair<AccountEntity, Long>> = emptyList(),          // hanya yang aktif
+    val archivedAccounts: List<Pair<AccountEntity, Long>> = emptyList(),
+    val accountTotal: Long = 0,
+    val pockets: List<PocketUi> = emptyList(),
+    val pocketTotal: Long = 0,
+    val pocketMonthMove: Long = 0,
+    val pocketAllTime: Long = 0,
+    val wealth: Long = 0,
+    val income: Long = 0,
+    val expense: Long = 0,
+    val monthTx: List<TxEntity> = emptyList(),
+    val recent: List<TxEntity> = emptyList()
+)
+
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+    private val dao = AppDb.build(app).dao()
+    private val offset = MutableStateFlow(0)
+    private val allTime = MutableStateFlow(false)
+    private val zone = ZoneId.systemDefault()
+    private val writeLock = Mutex() // cegah dobel-tap / balapan saat validasi saldo lalu menulis
+
+    private val prefs = app.getSharedPreferences("finease_prefs", Context.MODE_PRIVATE)
+    private val _hide = MutableStateFlow(prefs.getBoolean("hide_balance", false))
+    val hideBalance: StateFlow<Boolean> = _hide.asStateFlow()
+    fun toggleHide() {
+        val v = !_hide.value
+        _hide.value = v
+        prefs.edit().putBoolean("hide_balance", v).apply()
+    }
+
+    private val _events = MutableSharedFlow<UiEvent>(extraBufferCapacity = 8)
+    val events: SharedFlow<UiEvent> = _events.asSharedFlow()
+    private fun reject(c: Check): Boolean {
+        if (c is Check.Error) { _events.tryEmit(UiEvent.Message(c.message)); return true }
+        return false
+    }
+
+    init {
+        viewModelScope.launch {
+            if (dao.accountCount() == 0) {
+                dao.insertAccount(AccountEntity(name = "Tunai", initialBalance = 0, type = "TUNAI"))
+                dao.insertAccount(AccountEntity(name = "Bank Utama", initialBalance = 0, type = "BANK"))
+            }
+            if (dao.categoryCount() == 0) {
+                dao.insertCategories(DEFAULT_CATEGORIES.mapIndexed { i, c ->
+                    CategoryEntity(c.id, c.name, c.color.toArgb().toLong() and 0xFFFFFFFFL, c.income, false, i, c.icon)
+                })
+            }
+        }
+        viewModelScope.launch {
+            dao.categories().collect { list ->
+                CategoryRegistry.all = if (list.isEmpty()) DEFAULT_CATEGORIES
+                else list.map { Category(it.id, it.name, Color(it.color), it.isIncome, it.icon, it.isArchived) }
+            }
+        }
+        viewModelScope.launch {
+            processDueRecurringTransactions()
+        }
+        viewModelScope.launch {
+            if (dao.subcategoryCount() == 0) {
+                dao.insertSubcategories(DEFAULT_SUBCATEGORIES)
+            }
+        }
+    }
+
+    val state: StateFlow<UiState> = combine(
+        dao.accounts(), dao.pockets(), dao.txs(), offset, allTime
+    ) { accs, pks, txs, off, all ->
+        val ym = YearMonth.now().plusMonths(off.toLong())
+        val start = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val end = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+
+        val accBalAll = accs.map { a -> a to Ledger.accountBalance(a.initialBalance, a.id, txs) }
+        val accBal = accBalAll.filter { !it.first.isArchived }
+        val pockets = pks.map { p ->
+            PocketUi(
+                p = p,
+                balance = Ledger.pocketBalance(p.id, txs, if (all) Long.MAX_VALUE else end),
+                monthMove = txs.filter { it.pocketId == p.id && it.date in start until end }.sumOf { Ledger.pocketDelta(it) },
+                available = Ledger.pocketBalance(p.id, txs)
+            )
+        }
+        val monthTx = txs.filter { it.date in start until end }
+        val accTotal = accBalAll.sumOf { it.second }
+        val pkAll = pockets.sumOf { it.available }
+        UiState(
+            month = ym, offset = off, allTime = all,
+            accounts = accBal, archivedAccounts = accBalAll.filter { it.first.isArchived }, accountTotal = accTotal,
+            pockets = pockets,
+            pocketTotal = pockets.sumOf { it.balance },
+            pocketMonthMove = pockets.sumOf { it.monthMove },
+            pocketAllTime = pkAll,
+            wealth = accTotal + pkAll,
+            income = Ledger.monthIncome(monthTx),
+            expense = Ledger.monthExpense(monthTx),
+            monthTx = monthTx,
+            recent = txs.take(5)
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
+
+    // Firebase Auth Integration
+    private val auth: FirebaseAuth? = try {
+        FirebaseAuth.getInstance()
+    } catch (_: Exception) {
+        null
+    }
+
+    private val _user = MutableStateFlow<FirebaseUser?>(auth?.currentUser)
+    val user: StateFlow<FirebaseUser?> = _user.asStateFlow()
+
+    private val _authLoading = MutableStateFlow(false)
+    val authLoading: StateFlow<Boolean> = _authLoading.asStateFlow()
+
+    private val _authError = MutableStateFlow<String?>(null)
+    val authError: StateFlow<String?> = _authError.asStateFlow()
+
+    init {
+        auth?.addAuthStateListener { firebaseAuth ->
+            _user.value = firebaseAuth.currentUser
+        }
+    }
+
+    fun clearAuthError() {
+        _authError.value = null
+    }
+
+    fun signInWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
+        val a = auth ?: run {
+            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
+            return
+        }
+        _authLoading.value = true
+        _authError.value = null
+
+        a.signInWithEmailAndPassword(email, password)
+            .addOnSuccessListener { result ->
+                _authLoading.value = false
+                _user.value = result.user
+                _authError.value = null
+                onSuccess()
+            }
+            .addOnFailureListener { exc ->
+                _authLoading.value = false
+                _authError.value = when (exc) {
+                    is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "Akun tidak ditemukan. Silakan daftar terlebih dahulu."
+                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Email atau kata sandi tidak sesuai."
+                    else -> exc.localizedMessage ?: "Gagal masuk. Periksa koneksi internet Anda."
+                }
+            }
+    }
+
+    fun signUpWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
+        val a = auth ?: run {
+            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
+            return
+        }
+        _authLoading.value = true
+        _authError.value = null
+
+        a.createUserWithEmailAndPassword(email, password)
+            .addOnSuccessListener { result ->
+                _authLoading.value = false
+                _user.value = result.user
+                _authError.value = null
+                onSuccess()
+            }
+            .addOnFailureListener { exc ->
+                _authLoading.value = false
+                _authError.value = when (exc) {
+                    is com.google.firebase.auth.FirebaseAuthUserCollisionException -> "Email ini sudah terdaftar. Silakan masuk."
+                    is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
+                    is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException -> "Format email tidak valid."
+                    else -> exc.localizedMessage ?: "Gagal mendaftar. Periksa koneksi internet Anda."
+                }
+            }
+    }
+
+    fun sendPasswordReset(email: String, onSuccess: () -> Unit = {}) {
+        val a = auth ?: run {
+            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
+            return
+        }
+        _authLoading.value = true
+        _authError.value = null
+
+        a.sendPasswordResetEmail(email)
+            .addOnSuccessListener {
+                _authLoading.value = false
+                onSuccess()
+            }
+            .addOnFailureListener { exc ->
+                _authLoading.value = false
+                _authError.value = exc.localizedMessage ?: "Gagal mengirim tautan reset kata sandi."
+            }
+    }
+
+    fun signOut() {
+        auth?.signOut()
+        _user.value = null
+        _authError.value = null
+    }
+
+    fun shift(d: Int) { offset.value = offset.value + d }
+    fun resetToCurrentMonth() { offset.value = 0 }
+    fun setAllTime(b: Boolean) { allTime.value = b }
+
+    val allTransactions: StateFlow<List<TxEntity>> = dao.txs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Semua penulisan divalidasi di sini (sumber kebenaran) dan diserialkan dengan writeLock.
+    fun addTx(
+        acc: Long,
+        cat: String,
+        amount: Long,
+        type: TxType,
+        note: String,
+        date: Long = System.currentTimeMillis(),
+        isRecurring: Boolean = false,
+        recurringFrequency: String? = null,
+        nextRecurringDate: Long? = null,
+        isUnlimitedRecurring: Boolean = true
+    ) = viewModelScope.launch {
+        writeLock.withLock {
+            val exists = dao.accountsOnce().any { it.id == acc && !it.isArchived }
+            if (reject(Ledger.checkTransaction(amount, exists))) return@withLock
+            // Jika kategori adalah pemasukan (misal Gaji, Bonus), pastikan bertipe IN agar saldo rekening tidak minus
+            val resolvedType = if (categoryOf(cat).income) TxType.IN else type
+            dao.insertTx(
+                TxEntity(
+                    accountId = acc,
+                    categoryId = cat,
+                    amount = amount,
+                    type = resolvedType,
+                    note = note.trim(),
+                    date = date,
+                    isRecurring = isRecurring,
+                    recurringFrequency = recurringFrequency,
+                    nextRecurringDate = nextRecurringDate,
+                    isUnlimitedRecurring = if (isRecurring) isUnlimitedRecurring else true
+                )
+            )
+        }
+    }
+
+    // Spend Limit Management (Batas Pengeluaran Bulanan)
+    val spendLimit: StateFlow<SpendLimitEntity?> = dao.globalSpendLimit()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun setSpendLimit(limitAmount: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            if (limitAmount <= 0) {
+                dao.deleteGlobalSpendLimit()
+                _events.tryEmit(UiEvent.Message("Batas pengeluaran dinonaktifkan"))
+            } else {
+                val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == null }
+                if (existing != null) {
+                    dao.upsertSpendLimit(existing.copy(monthlyLimit = limitAmount))
+                } else {
+                    dao.upsertSpendLimit(SpendLimitEntity(categoryId = null, monthlyLimit = limitAmount))
+                }
+                _events.tryEmit(UiEvent.Message("Batas pengeluaran diatur ke ${limitAmount.rp()}/bulan"))
+            }
+        }
+    }
+
+    fun removeSpendLimit() = viewModelScope.launch {
+        writeLock.withLock {
+            dao.deleteGlobalSpendLimit()
+            _events.tryEmit(UiEvent.Message("Batas pengeluaran dihapus"))
+        }
+    }
+
+    val allSpendLimits: StateFlow<List<SpendLimitEntity>> = dao.spendLimits()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun setCategorySpendLimit(catId: String, limitAmount: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            if (limitAmount <= 0) {
+                dao.deleteCategorySpendLimit(catId)
+                val catName = categoryOf(catId).name
+                _events.tryEmit(UiEvent.Message("Batas kategori $catName dinonaktifkan"))
+            } else {
+                val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == catId }
+                if (existing != null) {
+                    dao.upsertSpendLimit(existing.copy(monthlyLimit = limitAmount))
+                } else {
+                    dao.upsertSpendLimit(SpendLimitEntity(categoryId = catId, monthlyLimit = limitAmount))
+                }
+                val catName = categoryOf(catId).name
+                _events.tryEmit(UiEvent.Message("Batas $catName diatur ke ${limitAmount.rp()}/bulan"))
+            }
+        }
+    }
+
+    fun removeCategorySpendLimit(catId: String) = viewModelScope.launch {
+        writeLock.withLock {
+            dao.deleteCategorySpendLimit(catId)
+            val catName = categoryOf(catId).name
+            _events.tryEmit(UiEvent.Message("Batas kategori $catName dihapus"))
+        }
+    }
+
+    data class CategoryBudgetProgressItem(
+        val category: Category,
+        val spent: Long,
+        val customLimit: Long?,
+        val progress: Float,
+        val percentFormatted: String,
+        val isOverLimit: Boolean,
+        val isNearLimit: Boolean,
+        val remaining: Long?,
+        val txCount: Int
+    )
+
+    fun getCategoryBudgetBreakdown(
+        monthTx: List<TxEntity>,
+        globalLimit: Long?,
+        limits: List<SpendLimitEntity>
+    ): List<CategoryBudgetProgressItem> {
+        val expenses = monthTx.filter { it.type == TxType.OUT && !it.isTransfer }
+        val categoryExpensesMap = expenses.groupBy { it.categoryId }
+        val customLimitsMap = limits.filter { it.categoryId != null && it.monthlyLimit > 0 }
+            .associate { it.categoryId!! to it.monthlyLimit }
+
+        val relevantCategoryIds = (categoryExpensesMap.keys + customLimitsMap.keys).toSet()
+        if (relevantCategoryIds.isEmpty()) return emptyList()
+
+        val gLimit = globalLimit ?: 0L
+
+        return relevantCategoryIds.mapNotNull { catId ->
+            val cat = categoryOf(catId)
+            val txList = categoryExpensesMap[catId] ?: emptyList()
+            val spent = txList.sumOf { it.amount }
+            val custom = customLimitsMap[catId]
+
+            val progress: Float
+            val percentFormatted: String
+            val isOver: Boolean
+            val isNear: Boolean
+            val remaining: Long?
+
+            when {
+                custom != null && custom > 0 -> {
+                    val ratio = spent.toFloat() / custom
+                    isOver = spent > custom
+                    isNear = !isOver && ratio >= 0.85f
+                    remaining = (custom - spent).coerceAtLeast(0L)
+                    progress = ratio.coerceIn(0f, 1f)
+                    percentFormatted = "${(ratio * 100).toInt()}%"
+                }
+                gLimit > 0 -> {
+                    val ratio = spent.toFloat() / gLimit
+                    isOver = spent > gLimit
+                    isNear = !isOver && ratio >= 0.85f
+                    remaining = null
+                    progress = ratio.coerceIn(0f, 1f)
+                    percentFormatted = String.format(Locale.US, "%.1f%%", (spent.toFloat() / gLimit) * 100)
+                }
+                else -> {
+                    val totalExp = expenses.sumOf { it.amount }
+                    val ratio = if (totalExp > 0) spent.toFloat() / totalExp else 0f
+                    isOver = false
+                    isNear = false
+                    remaining = null
+                    progress = ratio.coerceIn(0f, 1f)
+                    percentFormatted = String.format(Locale.US, "%.1f%%", ratio * 100)
+                }
+            }
+
+            CategoryBudgetProgressItem(
+                category = cat,
+                spent = spent,
+                customLimit = custom,
+                progress = progress,
+                percentFormatted = percentFormatted,
+                isOverLimit = isOver,
+                isNearLimit = isNear,
+                remaining = remaining,
+                txCount = txList.size
+            )
+        }.sortedWith(
+            compareByDescending<CategoryBudgetProgressItem> { it.isOverLimit }
+                .thenByDescending { it.customLimit != null }
+                .thenByDescending { it.spent }
+        )
+    }
+
+    fun transfer(
+        from: Long,
+        to: Long,
+        amount: Long,
+        date: Long = System.currentTimeMillis(),
+        note: String = ""
+    ) = viewModelScope.launch {
+        writeLock.withLock {
+            val accs = dao.accountsOnce()
+            val src = accs.firstOrNull { it.id == from && !it.isArchived }
+            if (src == null || accs.none { it.id == to && !it.isArchived }) {
+                _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock
+            }
+            val balance = Ledger.accountBalance(src.initialBalance, from, dao.txsOnce())
+            if (reject(Ledger.checkTransfer(from, to, amount, balance))) return@withLock
+            val tid = Ledger.newTransferId() // mengikat kedua sisi agar dihapus bersama
+            val n = note.trim()
+            dao.insertTxs(listOf(
+                TxEntity(accountId = from, categoryId = "tf", amount = amount, type = TxType.OUT, note = n.ifBlank { "Transfer keluar" }, date = date, isTransfer = true, transferId = tid),
+                TxEntity(accountId = to, categoryId = "tf", amount = amount, type = TxType.IN, note = n.ifBlank { "Transfer masuk" }, date = date, isTransfer = true, transferId = tid)
+            )) // satu insert batch Room = satu transaksi database
+        }
+    }
+
+    fun addPocket(name: String, goal: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            val n = name.trim()
+            val existing = state.value.pockets
+            when {
+                n.isEmpty() -> { _events.tryEmit(UiEvent.Message("Nama kantong wajib diisi")); return@withLock }
+                existing.any { it.p.name.equals(n, ignoreCase = true) } -> { _events.tryEmit(UiEvent.Message("Nama kantong sudah dipakai")); return@withLock }
+                goal < 0 || goal > Ledger.MAX_AMOUNT -> { _events.tryEmit(UiEvent.Message("Target tidak valid")); return@withLock }
+            }
+            val palette = listOf(0xFF2DD4BFL, 0xFFFBBF24L, 0xFFA78BFAL, 0xFF5AA9F0L, 0xFFF87171L)
+            dao.insertPocket(PocketEntity(name = n, goal = goal, color = palette[existing.size % palette.size]))
+        }
+    }
+
+    fun movePocket(pocket: PocketEntity, acc: Long, amount: Long, deposit: Boolean) = viewModelScope.launch {
+        writeLock.withLock {
+            val a = dao.accountsOnce().firstOrNull { it.id == acc && !it.isArchived }
+            if (a == null) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock }
+            val txs = dao.txsOnce()
+            val check = Ledger.checkPocketMove(
+                deposit, amount,
+                accountBalance = Ledger.accountBalance(a.initialBalance, acc, txs),
+                pocketAvailable = Ledger.pocketBalance(pocket.id, txs)
+            )
+            if (reject(check)) return@withLock
+            dao.insertTx(TxEntity(
+                accountId = acc, categoryId = "tf", amount = amount,
+                type = if (deposit) TxType.OUT else TxType.IN,
+                note = (if (deposit) "Setor ke " else "Tarik dari ") + pocket.name,
+                date = System.currentTimeMillis(), pocketId = pocket.id, isTransfer = true
+            ))
+        }
+    }
+
+    /** Menghapus transaksi beserta pasangannya (transfer) lalu memberi kesempatan Urungkan lewat events. */
+    fun deleteTx(t: TxEntity) = viewModelScope.launch {
+        writeLock.withLock {
+            val victims = Ledger.deletionGroup(dao.txsOnce(), t).filterIsInstance<TxEntity>()
+            dao.deleteByIds(victims.map { it.id })
+            _events.tryEmit(UiEvent.Deleted(victims))
+        }
+    }
+
+    // ---------------- Rekening: tambah / ubah / arsip / hapus ----------------
+    fun addAccount(name: String, initial: Long, type: String = "BANK") = viewModelScope.launch {
+        writeLock.withLock {
+            val n = Ledger.cleanName(name)
+            val accs = dao.accountsOnce()
+            if (reject(Ledger.checkName("Nama rekening", n, accs.map { it.name }))) return@withLock
+            if (reject(Ledger.checkInitialBalance(initial))) return@withLock
+            dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type))
+            _events.tryEmit(UiEvent.Message("Rekening \"$n\" ditambahkan"))
+        }
+    }
+
+    fun updateAccount(id: Long, name: String, initial: Long, type: String = "BANK") = viewModelScope.launch {
+        writeLock.withLock {
+            val n = Ledger.cleanName(name)
+            val accs = dao.accountsOnce()
+            val old = accs.firstOrNull { it.id == id } ?: return@withLock
+            if (reject(Ledger.checkName("Nama rekening", n, accs.filter { it.id != id }.map { it.name }))) return@withLock
+            if (reject(Ledger.checkInitialBalance(initial))) return@withLock
+            dao.updateAccount(old.copy(name = n, initialBalance = initial, type = type))
+        }
+    }
+
+    fun setAccountArchived(id: Long, archived: Boolean) = viewModelScope.launch {
+        writeLock.withLock {
+            val accs = dao.accountsOnce()
+            val a = accs.firstOrNull { it.id == id } ?: return@withLock
+            if (archived) {
+                val bal = Ledger.accountBalance(a.initialBalance, id, dao.txsOnce())
+                if (reject(Ledger.checkArchiveAccount(bal, accs.count { !it.isArchived }))) return@withLock
+            }
+            dao.updateAccount(a.copy(isArchived = archived))
+        }
+    }
+
+    fun deleteAccount(id: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            val accs = dao.accountsOnce()
+            val a = accs.firstOrNull { it.id == id } ?: return@withLock
+            val check = Ledger.checkDeleteAccount(dao.txCountForAccount(id), accs.count { !it.isArchived }, !a.isArchived)
+            if (reject(check)) return@withLock
+            dao.deleteAccountById(id)
+        }
+    }
+
+    // ---------------- Kategori custom ----------------
+    fun addCategory(name: String, income: Boolean, color: Long, icon: String = "") = viewModelScope.launch {
+        writeLock.withLock {
+            val n = Ledger.cleanName(name)
+            val cats = dao.categoriesOnce()
+            if (reject(Ledger.checkName("Nama kategori", n, cats.filter { it.isIncome == income }.map { it.name }))) return@withLock
+            dao.upsertCategory(CategoryEntity("c_" + Ledger.shortId(), n, color, income, false, (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1, icon = icon))
+        }
+    }
+
+    fun updateCategory(id: String, name: String, color: Long, icon: String = "") = viewModelScope.launch {
+        writeLock.withLock {
+            val n = Ledger.cleanName(name)
+            val cats = dao.categoriesOnce()
+            val old = cats.firstOrNull { it.id == id } ?: return@withLock
+            val others = cats.filter { it.id != id && it.isIncome == old.isIncome }.map { it.name }
+            if (reject(Ledger.checkName("Nama kategori", n, others))) return@withLock
+            dao.upsertCategory(old.copy(name = n, color = color, icon = icon))
+        }
+    }
+
+    fun setCategoryArchived(id: String, archived: Boolean) = viewModelScope.launch {
+        writeLock.withLock {
+            val cats = dao.categoriesOnce()
+            val c = cats.firstOrNull { it.id == id } ?: return@withLock
+            if (archived && reject(Ledger.checkArchiveCategory(cats.count { it.isIncome == c.isIncome && !it.isArchived }))) return@withLock
+            dao.upsertCategory(c.copy(isArchived = archived))
+        }
+    }
+
+    fun deleteCategory(id: String) = viewModelScope.launch {
+        writeLock.withLock {
+            if (reject(Ledger.checkDeleteCategory(dao.txCountForCategory(id), dao.reminderCountForCategory(id)))) return@withLock
+            dao.deleteCategoryById(id)
+        }
+    }
+
+    // ---------------- Subkategori Custom ----------------
+    val subcategories: StateFlow<List<SubcategoryEntity>> = dao.subcategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun addSubcategory(parentId: String, name: String) = viewModelScope.launch {
+        writeLock.withLock {
+            val clean = Ledger.cleanName(name)
+            if (clean.isBlank()) {
+                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                return@withLock
+            }
+            val existing = dao.subcategoriesOnce().filter { it.parentCategoryId == parentId }
+            if (existing.any { it.name.equals(clean, ignoreCase = true) }) {
+                _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
+                return@withLock
+            }
+            val id = "sub_${parentId}_${System.currentTimeMillis() % 100000}"
+            dao.upsertSubcategory(SubcategoryEntity(id, parentId, clean, false, existing.size))
+            _events.tryEmit(UiEvent.Message("Subkategori '$clean' berhasil ditambahkan"))
+        }
+    }
+
+    fun deleteSubcategory(id: String) = viewModelScope.launch {
+        writeLock.withLock {
+            dao.deleteSubcategoryById(id)
+            _events.tryEmit(UiEvent.Message("Subkategori dihapus"))
+        }
+    }
+
+    fun restore(txs: List<TxEntity>) = viewModelScope.launch { writeLock.withLock { dao.insertTxs(txs) } }
+
+    // --- Firebase AI Logic (Gemini 3.8 Flash) Financial Analysis ---
+    private val _aiState = MutableStateFlow<AiAnalysisState>(AiAnalysisState.Idle)
+    val aiState: StateFlow<AiAnalysisState> = _aiState.asStateFlow()
+
+    // Fast, low-latency Gemini 3.5 Flash Lite
+    private val geminiModel by lazy {
+        Firebase.ai.generativeModel("gemini-3.5-flash-lite")
+    }
+
+    fun resetAiState() {
+        _aiState.value = AiAnalysisState.Idle
+    }
+
+    fun getCategoryExpenses(monthTx: List<TxEntity>): List<CategoryExpenseItem> {
+        val expenses = monthTx.filter { it.type == TxType.OUT && !it.isTransfer }
+        val totalExpense = expenses.sumOf { it.amount }
+        if (totalExpense <= 0) return emptyList()
+
+        return expenses.groupBy { it.categoryId }
+            .map { (catId, txList) ->
+                val cat = categoryOf(catId)
+                val sum = txList.sumOf { it.amount }
+                val pct = (sum.toFloat() / totalExpense) * 100f
+                CategoryExpenseItem(
+                    category = cat,
+                    totalAmount = sum,
+                    percentage = pct,
+                    count = txList.size
+                )
+            }
+            .sortedByDescending { it.totalAmount }
+    }
+
+    /**
+     * Local heuristic financial health engine based on Certified Financial Planner (CFP) standards.
+     * Guarantees zero-timeout instant report if network or Gemini cloud inference is delayed.
+     */
+    private fun generateLocalFinancialHealthReport(
+        monthName: String,
+        income: Long,
+        expense: Long,
+        breakdown: List<CategoryExpenseItem>
+    ): AiAnalysisState.Success {
+        val net = income - expense
+        val savingsRateStr = if (income > 0) {
+            val pct = ((net.toDouble() / income) * 100).toInt()
+            if (pct >= 0) "$pct% surplus" else "${kotlin.math.abs(pct)}% defisit"
+        } else {
+            if (expense > 0) "Defisit 100%" else "0%"
+        }
+
+        val status = when {
+            net > 0 && expense <= income * 0.70 -> "Sangat Sehat"
+            net > 0 -> "Sehat"
+            net == 0L || expense <= income * 1.10 -> "Perlu Perhatian"
+            else -> "Waspada"
+        }
+
+        val topCat = breakdown.firstOrNull()
+        val observations = mutableListOf<String>()
+        if (topCat != null) {
+            observations.add("Pos pengeluaran terbesar adalah ${topCat.category.name} (${String.format(Locale.US, "%.1f", topCat.percentage)}% total pengeluaran).")
+        }
+        if (net >= 0) {
+            observations.add("Arus kas bulan $monthName positif, Anda berhasil menyisihkan surplus keuangan.")
+        } else {
+            observations.add("Pengeluaran melebihi pemasukan bulan ini sebesar ${kotlin.math.abs(net).rp()}.")
+        }
+        if (breakdown.size >= 2) {
+            val second = breakdown[1]
+            observations.add("Kategori kedua tertinggi adalah ${second.category.name} (${second.totalAmount.rp()}).")
+        }
+
+        val recs = mutableListOf<String>()
+        if (topCat != null) {
+            recs.add("Evaluasi pos '${topCat.category.name}' dan buat batas pengeluaran kategori bulanan.")
+        }
+        if (net < 0) {
+            recs.add("Terapkan prinsip alokasi 50/30/20 untuk memprioritaskan kebutuhan pokok dan merem belanja sekunder.")
+        } else {
+            recs.add("Alokasikan minimal 20% dari surplus kas bulan ini ke dana darurat atau tabungan kantong.")
+        }
+        recs.add("Pertahankan pencatatan transaksi secara rutin di DRACK Wallet agar arus kas tetap terukur.")
+
+        val summary = if (net >= 0) {
+            "Kondisi finansial bulan $monthName tergolong $status dengan rasio tabungan $savingsRateStr. Arus kas positif menunjukkan disiplin anggaran yang sangat baik."
+        } else {
+            "Kondisi finansial bulan $monthName $status karena total pengeluaran melampaui pemasukan ($savingsRateStr). Diperlukan penyesuaian belanja pada kategori prioritas."
+        }
+
+        return AiAnalysisState.Success(
+            healthStatus = status,
+            savingsRate = savingsRateStr,
+            summary = summary,
+            topCategoryObservations = observations,
+            recommendations = recs
+        )
+    }
+
+    fun analyzeFinancialHealth(
+        monthName: String,
+        income: Long,
+        expense: Long,
+        breakdown: List<CategoryExpenseItem>
+    ) {
+        viewModelScope.launch {
+            _aiState.value = AiAnalysisState.Loading
+            val netCashflow = income - expense
+
+            try {
+                val breakdownText = if (breakdown.isEmpty()) {
+                    "Tidak ada data pengeluaran tercatat."
+                } else {
+                    breakdown.take(5).joinToString("\n") {
+                        "- ${it.category.name}: Rp ${it.totalAmount} (${String.format(Locale.US, "%.1f", it.percentage)}%)"
+                    }
+                }
+
+                val prompt = """
+Analisis keuangan $monthName:
+Pemasukan: Rp $income
+Pengeluaran: Rp $expense
+Arus Kas: Rp $netCashflow
+Kategori:
+$breakdownText
+
+Hasilkan JSON:
+{
+  "healthStatus": "Sangat Sehat | Sehat | Perlu Perhatian | Waspada",
+  "savingsRate": "contoh: 30% surplus",
+  "summary": "2 kalimat ringkasan eksekutif keuangan",
+  "topCategoryObservations": ["observasi kategori pengeluaran terbesar"],
+  "recommendations": ["saran konkret 1", "saran konkret 2"]
+}
+""".trimIndent()
+
+                // Fast response window: 25s timeout
+                val response = withTimeout(25_000L) {
+                    geminiModel.generateContent(prompt)
+                }
+
+                val responseText = response.text
+                if (!responseText.isNullOrBlank()) {
+                    val cleanJson = responseText.trim()
+                        .removePrefix("```json")
+                        .removePrefix("```")
+                        .removeSuffix("```")
+                        .trim()
+
+                    val json = JSONObject(cleanJson)
+                    val status = json.optString("healthStatus", if (netCashflow >= 0) "Sehat" else "Perlu Perhatian")
+                    val savings = json.optString("savingsRate", if (income > 0) "${((netCashflow.toDouble() / income) * 100).toInt()}%" else "0%")
+                    val summary = json.optString("summary", "Analisis pengeluaran bulan ini telah selesai.")
+
+                    val obsArray = json.optJSONArray("topCategoryObservations")
+                    val observations = mutableListOf<String>()
+                    if (obsArray != null) {
+                        for (i in 0 until obsArray.length()) {
+                            observations.add(obsArray.getString(i))
+                        }
+                    }
+
+                    val recArray = json.optJSONArray("recommendations")
+                    val recs = mutableListOf<String>()
+                    if (recArray != null) {
+                        for (i in 0 until recArray.length()) {
+                            recs.add(recArray.getString(i))
+                        }
+                    }
+
+                    _aiState.value = AiAnalysisState.Success(
+                        healthStatus = status,
+                        savingsRate = savings,
+                        summary = summary,
+                        topCategoryObservations = observations.ifEmpty { listOf("Pengeluaran terkonsentrasi pada beberapa pos utama.") },
+                        recommendations = recs.ifEmpty { listOf("Pertahankan pencatatan transaksi secara rutin.", "Tetapkan batas anggaran untuk pos pengeluaran terbesar.") }
+                    )
+                    return@launch
+                } else {
+                    // Fallback to local heuristic
+                    _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
+                }
+            } catch (e: TimeoutCancellationException) {
+                Log.w("MainViewModel", "AI inference timeout, serving instant local CFP analysis")
+                _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w("MainViewModel", "AI inference error, serving instant local CFP analysis", e)
+                _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
+            }
+        }
+    }
+
+    // --- Payment Reminders & Recurring Expense Detection ---
+    val reminders: StateFlow<List<PaymentReminderEntity>> = dao.reminders()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Analyzes historical stored transactions to automatically identify recurring payments
+    val suggestedRecurring: StateFlow<List<SuggestedRecurringExpense>> = dao.txs()
+        .map { Ledger.detectRecurring(it, zone) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    data class DailyExpenseTrend(
+        val date: LocalDate,
+        val dateMillis: Long,
+        val amount: Long,
+        val dayLabel: String,
+        val fullDateLabel: String,
+        val isToday: Boolean
+    )
+
+    // Expense trend over the last 30 days for D3/Recharts-style visualization
+    val expenseTrend30Days: StateFlow<List<DailyExpenseTrend>> = dao.txs()
+        .map { allTxs ->
+            val today = LocalDate.now(zone)
+            val expenses = allTxs.filter { it.type == TxType.OUT && !it.isTransfer }
+            val dtfShort = DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID"))
+            val dtfFull = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID"))
+            (29 downTo 0).map { daysAgo ->
+                val targetDate = today.minusDays(daysAgo.toLong())
+                val startOfDay = targetDate.atStartOfDay(zone).toInstant().toEpochMilli()
+                val endOfDay = targetDate.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+                val dayTotal = expenses.filter { it.date in startOfDay until endOfDay }.sumOf { it.amount }
+                DailyExpenseTrend(
+                    date = targetDate,
+                    dateMillis = startOfDay,
+                    amount = dayTotal,
+                    dayLabel = targetDate.format(dtfShort),
+                    fullDateLabel = targetDate.format(dtfFull),
+                    isToday = daysAgo == 0
+                )
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun addReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
+        val id = dao.insertReminder(reminder)
+        val created = reminder.copy(id = id)
+        ReminderScheduler.scheduleReminder(context, created)
+    }
+
+    fun updateReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
+        dao.updateReminder(reminder)
+        if (reminder.isEnabled) {
+            ReminderScheduler.scheduleReminder(context, reminder)
+        } else {
+            ReminderScheduler.cancelReminder(context, reminder.id)
+        }
+    }
+
+    fun toggleReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
+        val newEnabled = !reminder.isEnabled
+        dao.setReminderEnabled(reminder.id, newEnabled)
+        val updated = reminder.copy(isEnabled = newEnabled)
+        if (newEnabled) {
+            ReminderScheduler.scheduleReminder(context, updated)
+        } else {
+            ReminderScheduler.cancelReminder(context, reminder.id)
+        }
+    }
+
+    fun deleteReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
+        dao.deleteReminder(reminder)
+        ReminderScheduler.cancelReminder(context, reminder.id)
+    }
+
+    fun testReminderNotification(context: Context, reminder: PaymentReminderEntity? = null) {
+        val title = reminder?.title ?: "Listrik & Internet Rutin"
+        val amount = reminder?.amount ?: 475000L
+        ReminderScheduler.sendImmediateReminderNotification(
+            context = context,
+            title = title,
+            amount = amount,
+            frequency = reminder?.frequency ?: "MONTHLY",
+            reminderId = reminder?.id ?: 888L
+        )
+        _events.tryEmit(UiEvent.Message("⏰ Pengingat: $title (${amount.rp()})"))
+    }
+
+    // --- Recurring Room DB Transactions (Tagihan & Langganan Berulang Otomatis) ---
+    val recurringTransactions: StateFlow<List<TxEntity>> = dao.recurringTxs()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun advanceRecurringDate(currentMillis: Long, frequency: String?): Long {
+        val zdt = java.time.Instant.ofEpochMilli(currentMillis).atZone(zone)
+        val nextZdt = when (frequency?.uppercase()) {
+            "DAILY" -> zdt.plusDays(1)
+            "WEEKLY" -> zdt.plusWeeks(1)
+            "MONTHLY" -> zdt.plusMonths(1)
+            else -> zdt.plusMonths(1)
+        }
+        return nextZdt.toInstant().toEpochMilli()
+    }
+
+    suspend fun processDueRecurringTransactions(): Int {
+        return writeLock.withLock {
+            val rules = dao.recurringTxsOnce()
+            val now = System.currentTimeMillis()
+            var totalProcessed = 0
+
+            for (rule in rules) {
+                if (!rule.isRecurring || rule.nextRecurringDate == null) continue
+                var nextDue = rule.nextRecurringDate
+                val newInstances = mutableListOf<TxEntity>()
+                var cycleCount = 0
+
+                // Loop up to 36 cycles to catch up on missed occurrences without runaway loops
+                while (nextDue != null && nextDue <= now && cycleCount < 36) {
+                    val instanceDate = nextDue
+                    val freqLabel = when (rule.recurringFrequency?.uppercase()) {
+                        "DAILY" -> "Harian"
+                        "WEEKLY" -> "Mingguan"
+                        "MONTHLY" -> "Bulanan"
+                        else -> "Rutin"
+                    }
+                    val baseNote = rule.note.replace("\\[Tagihan[^\\]]*\\]".toRegex(), "").trim()
+                    val autoNote = if (baseNote.isNotBlank()) "$baseNote [Tagihan $freqLabel]" else "Tagihan $freqLabel [Otomatis]"
+
+                    newInstances.add(
+                        TxEntity(
+                            accountId = rule.accountId,
+                            categoryId = rule.categoryId,
+                            amount = rule.amount,
+                            type = rule.type,
+                            note = autoNote,
+                            date = instanceDate,
+                            isRecurring = false,
+                            recurringFrequency = null,
+                            nextRecurringDate = null,
+                            isUnlimitedRecurring = rule.isUnlimitedRecurring
+                        )
+                    )
+                    nextDue = advanceRecurringDate(instanceDate, rule.recurringFrequency)
+                    cycleCount++
+                }
+
+                if (newInstances.isNotEmpty()) {
+                    dao.insertTxs(newInstances)
+                    dao.updateTx(rule.copy(nextRecurringDate = nextDue))
+                    totalProcessed += newInstances.size
+                }
+            }
+
+            if (totalProcessed > 0) {
+                _events.tryEmit(UiEvent.Message("$totalProcessed tagihan rutin berhasil diproses otomatis"))
+            }
+            totalProcessed
+        }
+    }
+
+    fun triggerRecurringCheck() = viewModelScope.launch {
+        val processed = processDueRecurringTransactions()
+        if (processed == 0) {
+            _events.tryEmit(UiEvent.Message("Semua transaksi rutin mutakhir, belum ada tagihan jatuh tempo."))
+        }
+    }
+
+    fun stopRecurring(tx: TxEntity) = viewModelScope.launch {
+        writeLock.withLock {
+            dao.updateTx(tx.copy(isRecurring = false, recurringFrequency = null, nextRecurringDate = null))
+            _events.tryEmit(UiEvent.Message("Pengulangan transaksi '${tx.note}' dihentikan"))
+        }
+    }
+}

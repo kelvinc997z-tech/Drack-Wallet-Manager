@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -23,43 +22,43 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Glassmorphic Design Helpers for Jetpack Compose
+ * Glassmorphic Design Helpers for Jetpack Compose.
+ * Uses Mobile Banking Color System.
  */
 object GlassmorphismDefaults {
     val DefaultCornerRadius: Dp = 20.dp
     val DefaultBorderWidth: Dp = 1.dp
 
-    // Recharts styling color palette
-    val RechartsSpending = Color(0xFFF43F5E) // Vibrant Coral/Rose for actual spending
-    val RechartsLimit = Color(0xFF06B6D4)    // Electric Cyan for budget limits
-    val RechartsOverLimit = Color(0xFFEF4444)// Crimson Red for over-budget alerts
-    val RechartsSafe = Color(0xFF10B981)     // Mint Emerald for safe budget
-    val RechartsReferenceLine = Color(0xFFA855F7) // Purple dashed reference benchmark
-    val RechartsGoal = Color(0xFF8B5CF6)     // Royal Violet for financial goals
+    // Recharts styling color palette redirected to Mobile Banking Tokens
+    val RechartsSpending = ExpenseLight
+    val RechartsLimit = Primary600
+    val RechartsOverLimit = ExpenseLight
+    val RechartsSafe = IncomeLight
+    val RechartsReferenceLine = ChartPurple
+    val RechartsGoal = ChartTeal
 }
 
 /**
- * Renders glowing ambient color orbs behind content to create the authentic
- * translucent Glassmorphism / Frosted Acrylic aesthetic.
+ * Renders glowing ambient color orbs behind content using mobile banking palette.
  */
 @Composable
 fun GlassmorphicBackgroundOrbs(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isDark = isSystemInDarkTheme() || ThemeState.currentMode == ThemeMode.DARK
+    val colors = AppTheme.colors
+    val isDark = colors.isDark
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Ambient background glowing orbs canvas
         Canvas(modifier = Modifier.matchParentSize()) {
             val w = size.width
             val h = size.height
 
-            // Orb 1: Emerald glow top right
+            // Orb 1: Primary brand glow top right
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        (if (isDark) EmeraldPrimary else EmeraldLight).copy(alpha = if (isDark) 0.18f else 0.22f),
+                        (if (isDark) colors.primary900 else colors.primary100).copy(alpha = if (isDark) 0.30f else 0.40f),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.85f, h * 0.12f),
@@ -67,11 +66,11 @@ fun GlassmorphicBackgroundOrbs(
                 )
             )
 
-            // Orb 2: Cyan/Indigo glow center left
+            // Orb 2: Primary blue glow center left
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF06B6D4).copy(alpha = if (isDark) 0.15f else 0.18f),
+                        colors.primary500.copy(alpha = if (isDark) 0.15f else 0.20f),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.1f, h * 0.42f),
@@ -79,11 +78,11 @@ fun GlassmorphicBackgroundOrbs(
                 )
             )
 
-            // Orb 3: Violet/Rose glow bottom right
+            // Orb 3: Chart Teal glow bottom right
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFF8B5CF6).copy(alpha = if (isDark) 0.16f else 0.15f),
+                        ChartTeal.copy(alpha = if (isDark) 0.12f else 0.15f),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.9f, h * 0.78f),
@@ -91,11 +90,11 @@ fun GlassmorphicBackgroundOrbs(
                 )
             )
 
-            // Orb 4: Warm Gold glow top left
+            // Orb 4: Subtle warm accent glow top left
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0xFFF59E0B).copy(alpha = if (isDark) 0.10f else 0.14f),
+                        colors.warning.copy(alpha = if (isDark) 0.08f else 0.10f),
                         Color.Transparent
                     ),
                     center = Offset(w * 0.15f, h * 0.05f),
@@ -109,7 +108,7 @@ fun GlassmorphicBackgroundOrbs(
 }
 
 /**
- * Standard Glassmorphic frosted card container with specular border gradient.
+ * Standard Glassmorphic frosted card container using banking surface and outline tokens.
  */
 @Composable
 fun GlassmorphicCard(
@@ -119,13 +118,14 @@ fun GlassmorphicCard(
     glowColor: Color? = null,
     content: @Composable () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme() || ThemeState.currentMode == ThemeMode.DARK
+    val colors = AppTheme.colors
+    val isDark = colors.isDark
 
     val surfaceGradient = if (isDark) {
         Brush.linearGradient(
             colors = listOf(
-                Color(0xFF1E293B).copy(alpha = 0.70f),
-                Color(0xFF0F172A).copy(alpha = 0.85f)
+                colors.surface.copy(alpha = 0.90f),
+                colors.surfaceVariant.copy(alpha = 0.85f)
             ),
             start = Offset.Zero,
             end = Offset.Infinite
@@ -133,8 +133,8 @@ fun GlassmorphicCard(
     } else {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.82f),
-                Color(0xFFF8FAFC).copy(alpha = 0.68f)
+                colors.surface.copy(alpha = 0.95f),
+                colors.surfaceVariant.copy(alpha = 0.90f)
             ),
             start = Offset.Zero,
             end = Offset.Infinite
@@ -144,17 +144,15 @@ fun GlassmorphicCard(
     val borderGradient = if (isDark) {
         Brush.linearGradient(
             colors = listOf(
-                (glowColor ?: Color.White).copy(alpha = 0.35f),
-                Color.White.copy(alpha = 0.08f),
-                (glowColor ?: Color(0xFF38BDF8)).copy(alpha = 0.20f)
+                colors.outline,
+                colors.outline.copy(alpha = 0.50f)
             )
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.90f),
-                Color.White.copy(alpha = 0.45f),
-                (glowColor ?: EmeraldPrimary).copy(alpha = 0.30f)
+                colors.outline,
+                colors.outline.copy(alpha = 0.60f)
             )
         )
     }
@@ -162,10 +160,10 @@ fun GlassmorphicCard(
     Box(
         modifier = modifier
             .shadow(
-                elevation = if (isDark) 4.dp else 6.dp,
+                elevation = if (isDark) 2.dp else 4.dp,
                 shape = shape,
-                ambientColor = if (isDark) Color.Black.copy(alpha = 0.4f) else Color(0xFF64748B).copy(alpha = 0.15f),
-                spotColor = glowColor?.copy(alpha = 0.25f) ?: Color.Transparent
+                ambientColor = colors.outline.copy(alpha = 0.20f),
+                spotColor = glowColor?.copy(alpha = 0.15f) ?: Color.Transparent
             )
             .clip(shape)
             .background(surfaceGradient)
@@ -181,21 +179,21 @@ fun GlassmorphicCard(
 @Composable
 fun GlassmorphicBadge(
     modifier: Modifier = Modifier,
-    accentColor: Color = EmeraldPrimary,
+    accentColor: Color = MaterialTheme.colorScheme.primary,
     shape: Shape = RoundedCornerShape(12.dp),
     content: @Composable () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme() || ThemeState.currentMode == ThemeMode.DARK
+    val isDark = AppTheme.colors.isDark
 
     val bgBrush = Brush.linearGradient(
         colors = listOf(
-            accentColor.copy(alpha = if (isDark) 0.20f else 0.15f),
+            accentColor.copy(alpha = if (isDark) 0.16f else 0.12f),
             accentColor.copy(alpha = if (isDark) 0.08f else 0.05f)
         )
     )
     val borderBrush = Brush.linearGradient(
         colors = listOf(
-            accentColor.copy(alpha = if (isDark) 0.6f else 0.5f),
+            accentColor.copy(alpha = if (isDark) 0.5f else 0.4f),
             accentColor.copy(alpha = 0.2f)
         )
     )

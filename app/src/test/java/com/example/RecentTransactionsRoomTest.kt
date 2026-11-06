@@ -18,17 +18,36 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [36])
 class RecentTransactionsRoomTest {
 
     private lateinit var db: AppDatabase
 
     @Before
     fun createDb() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
-            .allowMainThreadQueries()
-            .build()
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+
+            db.accountDao().insert(
+                com.example.data.local.AccountEntity(
+                    id = 1,
+                    name = "Kas Utama",
+                    initialBalance = 10000000.0,
+                    colorHex = "#10B981"
+                )
+            )
+            db.categoryDao().insert(
+                com.example.data.local.CategoryEntity(
+                    id = 1,
+                    name = "Umum",
+                    type = "EXPENSE",
+                    colorHex = "#3B82F6"
+                )
+            )
+        }
     }
 
     @After

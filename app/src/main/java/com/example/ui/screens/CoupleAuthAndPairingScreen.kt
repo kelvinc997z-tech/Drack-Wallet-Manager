@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.HourglassTop
@@ -39,8 +38,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sync
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -53,13 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -82,6 +73,7 @@ import androidx.credentials.GetCredentialRequest
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.example.R
 import com.example.data.model.CoupleSpace
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.LuxuryCardGradient
 import com.example.ui.theme.SerumaRose
@@ -94,15 +86,19 @@ import com.google.firebase.auth.auth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
+import android.util.Log
+import androidx.credentials.exceptions.NoCredentialException
+
 @Composable
 fun CoupleAuthAndPairingScreen(
     coupleSpace: CoupleSpace?,
     onSignedIn: () -> Unit,
     onCreateSpace: (partnerName: String, partnerRole: String, coupleName: String) -> Unit,
     onJoinSpace: (inviteInput: String, partnerName: String, partnerRole: String) -> Unit,
-    onSignOut: (() -> Unit)? = null
+    activity: Activity? = null
 ) {
     val context = LocalContext.current
+    val hostActivity = activity ?: (context as? Activity)
     val coroutineScope = rememberCoroutineScope()
     val credentialManager = remember { CredentialManager.create(context) }
     var isSigningIn by remember { mutableStateOf(false) }
@@ -138,7 +134,7 @@ fun CoupleAuthAndPairingScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "Seruma: Ruang Berdua",
+                text = "DrackWallet: Ruang Berdua",
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -179,30 +175,53 @@ fun CoupleAuthAndPairingScreen(
             // Google Sign-In Button
             Button(
                 onClick = {
+                    if (isSigningIn) return@Button
                     isSigningIn = true
                     coroutineScope.launch {
                         try {
+                            val targetActivity = hostActivity
+                            if (targetActivity == null) {
+                                Toast.makeText(context, "Sistem Activity tidak tersedia untuk login", Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
                             val clientId = context.getString(R.string.default_web_client_id)
                             val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
                             val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
 
-                            val result = credentialManager.getCredential(context as Activity, request)
+                            val result = credentialManager.getCredential(targetActivity, request)
                             val credential = result.credential
                             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                                 val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
                                 val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
                                 Firebase.auth.signInWithCredential(authCredential).await()
-                                isSigningIn = false
                                 onSignedIn()
                             } else {
-                                isSigningIn = false
                                 Toast.makeText(context, "Tipe kredensial tidak valid", Toast.LENGTH_SHORT).show()
                             }
                         } catch (e: GetCredentialCancellationException) {
-                            isSigningIn = false
+                            // User cancelled account chooser dialog
+                            Log.d("CoupleAuth", "User cancelled Google sign in dialog")
+                        } catch (e: NoCredentialException) {
+                            Log.e("CoupleAuth", "No credential available", e)
+                            Toast.makeText(
+                                context,
+                                "Tidak ada akun Google yang tersambung di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android / Google Play Store.",
+                                Toast.LENGTH_LONG
+                            ).show()
                         } catch (e: Exception) {
+                            Log.e("CoupleAuth", "Login error", e)
+                            val message = e.localizedMessage ?: "Terjadi kesalahan saat masuk"
+                            if (message.contains("No credentials", ignoreCase = true) || message.contains("16", ignoreCase = true)) {
+                                Toast.makeText(
+                                    context,
+                                    "Akun Google belum terpasang di perangkat. Tambahkan akun Google di pengaturan Android untuk melanjutkan.",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            } else {
+                                Toast.makeText(context, "Login gagal: $message", Toast.LENGTH_LONG).show()
+                            }
+                        } finally {
                             isSigningIn = false
-                            Toast.makeText(context, "Login gagal: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
                         }
                     }
                 },
@@ -221,11 +240,11 @@ fun CoupleAuthAndPairingScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFF4285F4),
+                            color = AppTheme.colors.primary,
                             modifier = Modifier.size(26.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Text("G", color = Color.White, fontWeight = FontWeight.Black, fontSize = 15.sp)
+                                Text("G", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Black, fontSize = 15.sp)
                             }
                         }
                         Spacer(modifier = Modifier.width(12.dp))
@@ -264,11 +283,11 @@ fun CoupleAuthAndPairingScreen(
         ) {
             Surface(
                 shape = CircleShape,
-                color = Color(0xFFF59E0B).copy(alpha = 0.15f),
+                color = AppTheme.colors.warningContainer,
                 modifier = Modifier.size(76.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(imageVector = Icons.Default.HourglassTop, contentDescription = null, tint = Color(0xFFF59E0B), modifier = Modifier.size(38.dp))
+                    Icon(imageVector = Icons.Default.HourglassTop, contentDescription = null, tint = AppTheme.colors.warning, modifier = Modifier.size(38.dp))
                 }
             }
 
@@ -364,7 +383,7 @@ fun CoupleAuthAndPairingScreen(
                                 action = Intent.ACTION_SEND
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di KasPintar Seruma! Klik tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau masukkan kode kita: ${coupleSpace.inviteCode}"
+                                    "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Klik tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau masukkan kode kita: ${coupleSpace.inviteCode}"
                                 )
                                 type = "text/plain"
                             }
@@ -383,7 +402,7 @@ fun CoupleAuthAndPairingScreen(
                     OutlinedButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Tautan Seruma", coupleSpace.inviteLink)
+                            val clip = ClipData.newPlainText("Tautan DrackWallet", coupleSpace.inviteLink)
                             clipboard.setPrimaryClip(clip)
                             Toast.makeText(context, "Tautan undangan berhasil disalin!", Toast.LENGTH_SHORT).show()
                         },
@@ -415,21 +434,6 @@ fun CoupleAuthAndPairingScreen(
                         fontWeight = FontWeight.Medium
                     )
                 }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            OutlinedButton(
-                onClick = {
-                    onSignOut?.invoke()
-                },
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth().height(46.dp)
-            ) {
-                Icon(imageVector = Icons.Default.ExitToApp, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Keluar / Ganti Akun Pasangan", fontWeight = FontWeight.Bold)
             }
         }
         return
@@ -641,8 +645,8 @@ fun CoupleAuthAndPairingScreen(
                     OutlinedTextField(
                         value = inputInviteInput,
                         onValueChange = { inputInviteInput = it },
-                        label = { Text("Tautan Undangan atau Kode (cth: SRM-8291)") },
-                        placeholder = { Text("https://seruma.app/join?code=SRM-XXXX") },
+                        label = { Text("Tautan Undangan atau Kode (cth: DW-8291)") },
+                        placeholder = { Text("https://drackwallet.app/join?code=DW-XXXX") },
                         trailingIcon = {
                             IconButton(
                                 onClick = {
@@ -771,7 +775,7 @@ fun CoupleStatusBar(
                             "Menunggu Pasangan Bergabung..."
                         },
                         style = MaterialTheme.typography.labelSmall,
-                        color = if (coupleSpace.isPaired) EmeraldPrimary else Color(0xFFF59E0B),
+                        color = if (coupleSpace.isPaired) AppTheme.colors.income else AppTheme.colors.warning,
                         fontWeight = FontWeight.SemiBold
                     )
                 }

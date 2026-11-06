@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.TransactionItem
 import com.example.data.model.TransactionType
 import com.example.report.PdfReportGenerator
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.CategoryColors
 import com.example.ui.theme.ColorExpense
 import com.example.ui.theme.ColorIncome
@@ -81,34 +82,35 @@ fun LuxuryWalletCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(LuxuryCardGradient)
+                .background(AppTheme.colors.headerGradient)
         ) {
             // Background Decorative Canvas Art (Fintech subtle watermarks)
+            val colors = AppTheme.colors
             Canvas(modifier = Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height
 
                 // Radial ambient shine
                 drawCircle(
-                    color = Color(0xFF10B981).copy(alpha = 0.15f),
+                    color = colors.primary500.copy(alpha = 0.20f),
                     radius = w * 0.45f,
                     center = Offset(w * 0.9f, h * 0.2f)
                 )
                 drawCircle(
-                    color = Color(0xFF06B6D4).copy(alpha = 0.12f),
+                    color = colors.primary100.copy(alpha = 0.15f),
                     radius = w * 0.35f,
                     center = Offset(w * 0.1f, h * 0.9f)
                 )
 
                 // Concentric geometric lines
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.05f),
+                    color = colors.onPrimary.copy(alpha = 0.08f),
                     radius = 120.dp.toPx(),
                     center = Offset(w * 0.85f, h * 0.3f),
                     style = Stroke(width = 1.5.dp.toPx())
                 )
                 drawCircle(
-                    color = Color.White.copy(alpha = 0.03f),
+                    color = colors.onPrimary.copy(alpha = 0.04f),
                     radius = 160.dp.toPx(),
                     center = Offset(w * 0.85f, h * 0.3f),
                     style = Stroke(width = 1.5.dp.toPx())
@@ -129,21 +131,21 @@ fun LuxuryWalletCard(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Surface(
                             shape = RoundedCornerShape(6.dp),
-                            color = Color(0xFFFBBF24), // Gold Chip
+                            color = colors.warning, // Gold Chip
                             modifier = Modifier
                                 .size(width = 34.dp, height = 24.dp)
-                                .border(0.5.dp, Color(0xFFB45309), RoundedCornerShape(6.dp))
+                                .border(0.5.dp, colors.warningText, RoundedCornerShape(6.dp))
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Canvas(modifier = Modifier.size(20.dp, 14.dp)) {
                                     drawLine(
-                                        color = Color(0xFF78350F),
+                                        color = colors.warningText,
                                         start = Offset(0f, size.height / 2),
                                         end = Offset(size.width, size.height / 2),
                                         strokeWidth = 1.dp.toPx()
                                     )
                                     drawLine(
-                                        color = Color(0xFF78350F),
+                                        color = colors.warningText,
                                         start = Offset(size.width / 2, 0f),
                                         end = Offset(size.width / 2, size.height),
                                         strokeWidth = 1.dp.toPx()
@@ -157,7 +159,7 @@ fun LuxuryWalletCard(
                         Icon(
                             imageVector = Icons.Default.Wifi,
                             contentDescription = "Contactless",
-                            tint = Color.White.copy(alpha = 0.7f),
+                            tint = colors.onPrimary.copy(alpha = 0.7f),
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -168,9 +170,9 @@ fun LuxuryWalletCard(
                         border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))
                     ) {
                         Text(
-                            text = "KasPintar Black",
+                            text = "DRACK ENTERPRISE",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color(0xFFE2E8F0),
+                            color = AppTheme.colors.onPrimary,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = 1.5.sp,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -234,14 +236,14 @@ fun LuxuryWalletCard(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFF10B981).copy(alpha = 0.25f),
+                                color = AppTheme.colors.incomeContainer,
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.ArrowDownward,
                                         contentDescription = null,
-                                        tint = Color(0xFF6EE7B7),
+                                        tint = AppTheme.colors.income,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -277,14 +279,14 @@ fun LuxuryWalletCard(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = Color(0xFFEF4444).copy(alpha = 0.25f),
+                                color = AppTheme.colors.expenseContainer,
                                 modifier = Modifier.size(28.dp)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
                                         imageVector = Icons.Default.ArrowUpward,
                                         contentDescription = null,
-                                        tint = Color(0xFFFCA5A5),
+                                        tint = AppTheme.colors.expense,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
@@ -305,6 +307,36 @@ fun LuxuryWalletCard(
                                 )
                             }
                         }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Enterprise Audit Series Footer
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "CORPORATE AUDIT ID: #DK-9842",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.5f),
+                        letterSpacing = 1.sp,
+                        fontSize = 9.sp
+                    )
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = AppTheme.colors.incomeContainer,
+                        border = androidx.compose.foundation.BorderStroke(0.5.dp, AppTheme.colors.income.copy(alpha = 0.4f))
+                    ) {
+                        Text(
+                            text = "RETENSI DANA: ${(savingsRate * 100).toInt()}%",
+                            color = AppTheme.colors.income,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
                     }
                 }
             }
@@ -506,12 +538,12 @@ fun MonthlyCashflowBarChart(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(ColorIncome))
+                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(AppTheme.colors.income))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Masuk", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp)
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(ColorExpense))
+                        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(AppTheme.colors.expense))
                         Spacer(modifier = Modifier.width(4.dp))
                         Text("Keluar", style = MaterialTheme.typography.labelSmall, fontSize = 10.sp)
                     }
@@ -552,7 +584,7 @@ fun MonthlyCashflowBarChart(
                                     .width(6.dp)
                                     .height((80 * incHeightRatio).coerceAtLeast(if (inc > 0) 6f else 2f).dp)
                                     .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                    .background(if (inc > 0) ColorIncome else Color.Transparent)
+                                    .background(if (inc > 0) AppTheme.colors.income else Color.Transparent)
                             )
                             // Expense bar
                             Box(
@@ -560,7 +592,7 @@ fun MonthlyCashflowBarChart(
                                     .width(6.dp)
                                     .height((80 * expHeightRatio).coerceAtLeast(if (exp > 0) 6f else 2f).dp)
                                     .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                                    .background(if (exp > 0) ColorExpense else Color.Transparent)
+                                    .background(if (exp > 0) AppTheme.colors.expense else Color.Transparent)
                             )
                         }
 

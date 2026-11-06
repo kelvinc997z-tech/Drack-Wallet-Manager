@@ -39,10 +39,10 @@ data class CoupleSpace(
         get() = !partner2Uid.isNullOrBlank()
 
     val inviteLink: String
-        get() = "https://seruma.app/join?code=$inviteCode"
+        get() = "https://drackwallet.app/join?code=$inviteCode"
 
     val deepLink: String
-        get() = "kaspintar://seruma/join?code=$inviteCode"
+        get() = "drackwallet://couple/join?code=$inviteCode"
 
     fun getPartnerName(myUid: String): String {
         return if (myUid == partner1Uid) {

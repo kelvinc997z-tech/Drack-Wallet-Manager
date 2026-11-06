@@ -447,7 +447,7 @@ fun CoupleCollaborationScreen(
                             action = Intent.ACTION_SEND
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di KasPintar Seruma! Buka tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau gunakan kode kita: ${coupleSpace.inviteCode}"
+                                "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau gunakan kode kita: ${coupleSpace.inviteCode}"
                             )
                             type = "text/plain"
                         }

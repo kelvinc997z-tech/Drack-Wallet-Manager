@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -159,7 +160,7 @@ fun RecentTransactionsList(
                 }
 
                 Text(
-                    text = "Room Database",
+                    text = "Tersimpan Lokal",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                     fontSize = 10.sp
@@ -232,6 +233,7 @@ fun RecentTransactionCard(
     item: TransactionItem,
     onClick: () -> Unit,
     onDelete: () -> Unit,
+    onEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val isIncome = item.type == TransactionType.INCOME
@@ -240,14 +242,12 @@ fun RecentTransactionCard(
     val categoryColor = CategoryColors.getCategoryColor(item.category)
     val categoryBg = CategoryColors.getCategoryContainerColor(item.category)
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    com.example.ui.theme.NeumorphicCard(
+        shape = RoundedCornerShape(18.dp),
+        elevation = 3.dp,
+        onClick = { onEdit?.invoke() ?: onClick() },
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .clickable { onClick() }
             .testTag("transaction_item_${item.id}")
     ) {
         Row(
@@ -338,7 +338,7 @@ fun RecentTransactionCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            // 3. Amount Column
+            // 3. Amount and Action Buttons
             Column(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
@@ -352,16 +352,30 @@ fun RecentTransactionCard(
                     modifier = Modifier.testTag("transaction_amount_${item.id}")
                 )
 
-                IconButton(
-                    onClick = onDelete,
-                    modifier = Modifier.size(28.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Delete,
-                        contentDescription = "Hapus Transaksi",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(16.dp)
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(
+                        onClick = { onEdit?.invoke() ?: onClick() },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Sesuaikan / Edit Transaksi",
+                            tint = EmeraldPrimary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+
+                    IconButton(
+                        onClick = onDelete,
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Delete,
+                            contentDescription = "Hapus Transaksi",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
         }

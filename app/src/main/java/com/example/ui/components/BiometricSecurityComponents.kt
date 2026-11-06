@@ -68,6 +68,7 @@ import androidx.fragment.app.FragmentActivity
 import com.example.security.BiometricAuthManager
 import com.example.security.BiometricAuthResult
 import com.example.security.BiometricStatus
+import com.example.ui.theme.AppTheme
 import com.example.ui.theme.EmeraldPrimary
 import com.example.ui.theme.SerumaRose
 
@@ -504,7 +505,7 @@ fun BiometricSettingsDialog(
                     )
                     is BiometricStatus.NotEnrolled -> Triple(
                         "Belum ada sidik jari/wajah terdaftar di pengaturan HP.",
-                        Color(0xFFE65100),
+                        AppTheme.colors.warningText,
                         Icons.Default.Warning
                     )
                     is BiometricStatus.NoHardware -> Triple(
