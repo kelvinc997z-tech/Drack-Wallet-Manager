@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DRACK Wallet — Preview Efek UI</title>
 <style>
-  :root { --bg:#0B0E14; --surface:#161B24; --ink:#fff; --dim:#9AA3B2; --sky:#8AB4F8; --hair:255,255,255;
+  :root { --bg:#000000; --surface:#161B24; --ink:#fff; --dim:#9AA3B2; --sky:#8AB4F8; --hair:255,255,255;
           --mint:#5BE6A8; --coral:#FF9B9B; --blue:#2E9BEA; --amber:#FFD166; --field:rgba(255,255,255,.05); }
   .light { --bg:#F1F5F9; --surface:#FFFFFF; --ink:#0F172A; --dim:#64748B; --sky:#0284C7; --hair:15,23,42; --field:#F8FAFC; }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -15,9 +15,7 @@
   .phone { position:relative; width:390px; height:820px; border-radius:42px; overflow:hidden; background:var(--bg);
            box-shadow:0 0 0 10px #1f2937, 0 30px 80px rgba(0,0,0,.6); transition:background .28s; color:var(--ink); }
   .blobs { position:absolute; inset:0; pointer-events:none; transition:opacity .3s;
-    background: radial-gradient(circle at 20% 10%, rgba(59,91,219,.30), transparent 60%),
-                radial-gradient(circle at 85% 38%, rgba(20,184,166,.14), transparent 55%),
-                radial-gradient(circle at 30% 92%, rgba(124,58,237,.22), transparent 60%); }
+    background: none; }
   .light .blobs { background: radial-gradient(circle at 20% 10%, rgba(186,230,253,.65), transparent 60%),
                 radial-gradient(circle at 85% 38%, rgba(224,242,254,.85), transparent 55%),
                 radial-gradient(circle at 30% 92%, rgba(207,250,254,.5), transparent 60%); }

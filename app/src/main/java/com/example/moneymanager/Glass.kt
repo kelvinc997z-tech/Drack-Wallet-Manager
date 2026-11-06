@@ -33,7 +33,7 @@ import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
-val BankBg = Color(0xFF0B0E14)          // latar dasar malam: hitam pekat bernuansa dingin (Midnight)
+val BankBg = Color(0xFF000000)          // latar dasar malam: hitam polos
 val BankBlueDeep = Color(0xFF0066AE)    // biru brand perbankan: blob latar
 val BankBlueMid = Color(0xFF1A86D6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF0A3F7A)    // blob gelap
@@ -121,17 +121,18 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
-    // Cahaya warna di latar: cukup terlihat agar kartu kaca (glassmorphism) "membiaskan" warna,
-    // tetap tenang di mode Midnight.
-    val blob1 = if (isDark) Color(0xFF3B5BDB).copy(alpha = 0.30f) else Color(0xFFBAE6FD).copy(alpha = 0.75f)
-    val blob2 = if (isDark) Color(0xFF14B8A6).copy(alpha = 0.14f) else Color(0xFFE0F2FE).copy(alpha = 0.90f)
-    val blob3 = if (isDark) Color(0xFF7C3AED).copy(alpha = 0.22f) else Color(0xFFE9D5FF).copy(alpha = 0.55f)
+    // Mode malam: latar hitam polos tanpa cahaya warna.
+    // Mode siang: cahaya warna lembut agar kartu kaca tetap terasa.
+    val blob1 = Color(0xFFBAE6FD).copy(alpha = 0.75f)
+    val blob2 = Color(0xFFE0F2FE).copy(alpha = 0.90f)
+    val blob3 = Color(0xFFE9D5FF).copy(alpha = 0.55f)
 
     Box(
         Modifier
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
+                if (isDark) return@drawBehind
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
                     size.width * 0.85f,
