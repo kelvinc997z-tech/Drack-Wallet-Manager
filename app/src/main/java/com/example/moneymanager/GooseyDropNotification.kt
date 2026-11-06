@@ -245,7 +245,7 @@ fun GooseyDropNotification(
         absorb()
     }
 
-    val bg = if (isDark) Color(0xFF0E1A2E) else Color.White
+    val bg = if (isDark) Color(0xFF161B24) else Color.White
     val textPrimary = if (isDark) Color.White else Color(0xFF0F172A)
     val accent = notification.accentColor
 

@@ -32,14 +32,14 @@ import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
-val BankBg = Color(0xFF041B36)          // latar dasar (navy sangat tua)
+val BankBg = Color(0xFF0B0E14)          // latar dasar malam: hitam pekat bernuansa dingin (Midnight)
 val BankBlueDeep = Color(0xFF0066AE)    // biru brand perbankan: blob latar
 val BankBlueMid = Color(0xFF1A86D6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF0A3F7A)    // blob gelap
 val BankBlue = Color(0xFF2E9BEA)        // warna aksi: tombol utama, FAB, indikator aktif
 val BankOnPrimary = Color(0xFF041B36)   // teks di atas BankBlue (kontras 5.75)
-val BankSurface = Color(0xFF0A2A4E)     // sheet, dialog, navigasi (teks putih 14.4, Dim 9.5)
-val BankGlassTint = Color(0xFF052647)   // tinta kartu kaca; menjaga kontras di atas blob terang
+val BankSurface = Color(0xFF161B24)     // sheet, dialog, navigasi (arang)
+val BankGlassTint = Color(0xFF131821)   // dasar kartu malam
 val Amber = Color(0xFFFFD166)           // peringatan
 
 val Mint = Color(0xFF5BE6A8)   // pemasukan (kontras >= 5.8 di kartu)
@@ -51,9 +51,9 @@ val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
  * otomatis recompose saat pengguna menggeser toggle Night & Day — tanpa perlu
  * meneruskan parameter isDark ke setiap layar.
  */
-private val SkyNight = Color(0xFF7CC4FF)
+private val SkyNight = Color(0xFF8AB4F8)
 private val SkyDay = Color(0xFF0284C7)
-private val DimNight = Color(0xFFC3D3E6)
+private val DimNight = Color(0xFF9AA3B2)
 private val DimDay = Color(0xFF64748B)
 private val InkDay = Color(0xFF0F172A)
 
@@ -76,7 +76,7 @@ val Hairline: Color get() = if (ThemeState.isDark) Color.White else InkDay
 val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF04213B) else Color.White
 
 /** Permukaan dialog/sheet. */
-val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF131D33) else Color.White
+val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
 fun Long.rp(): String =
     (if (this < 0) "-" else "") + "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(abs(this))
@@ -114,9 +114,10 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
-    val blob1 = if (isDark) BankBlueDeep.copy(alpha = 0.45f) else Color(0xFFBAE6FD).copy(alpha = 0.65f)
-    val blob2 = if (isDark) BankBlueMid.copy(alpha = 0.35f) else Color(0xFFE0F2FE).copy(alpha = 0.85f)
-    val blob3 = if (isDark) BankBlueNavy.copy(alpha = 0.55f) else Color(0xFFCFFAFE).copy(alpha = 0.50f)
+    // Malam: cahaya latar sangat tipis (indigo & biru dingin) agar terasa tenang dan elegan
+    val blob1 = if (isDark) Color(0xFF3B5BDB).copy(alpha = 0.16f) else Color(0xFFBAE6FD).copy(alpha = 0.65f)
+    val blob2 = if (isDark) Color(0xFF2E9BEA).copy(alpha = 0.07f) else Color(0xFFE0F2FE).copy(alpha = 0.85f)
+    val blob3 = if (isDark) Color(0xFF4C3D8F).copy(alpha = 0.12f) else Color(0xFFCFFAFE).copy(alpha = 0.50f)
 
     Box(
         Modifier
@@ -151,17 +152,17 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
 
     val cardBg by animateColorAsState(
-        targetValue = if (isDark) BankGlassTint.copy(alpha = 0.75f) else Color.White,
+        targetValue = if (isDark) BankGlassTint.copy(alpha = 0.92f) else Color.White,
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
     val cardBorder by animateColorAsState(
-        targetValue = if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFFCBD5E1),
+        targetValue = if (isDark) Color.White.copy(alpha = 0.07f) else Color(0xFFCBD5E1),
         animationSpec = tween(260),
         label = "cardBorderAnim"
     )
     val cardSheen = if (isDark) {
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.02f)))
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.035f), Color.Transparent))
     } else {
         Brush.linearGradient(listOf(Color.White, Color(0xFFFAFCFF)))
     }

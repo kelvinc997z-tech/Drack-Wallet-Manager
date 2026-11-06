@@ -79,10 +79,10 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     val colorScheme = if (isDark) {
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF14456F), onSecondaryContainer = Color.White,
+            secondary = Sky, secondaryContainer = Color(0xFF1F2733), onSecondaryContainer = Color.White,
             tertiary = Mint, background = BankBg, onBackground = Color.White,
             surface = BankSurface, onSurface = Color.White,
-            surfaceVariant = Color(0xFF12365F), onSurfaceVariant = Dim, outline = Color(0xFF4A78A6)
+            surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
         )
     } else {
         lightColorScheme(
@@ -136,7 +136,7 @@ fun AppRoot(
             title = "Tampilan Berubah",
             message = if (newDark) "Mode Malam Aktif 🌙" else "Mode Siang Aktif ☀️",
             iconEmoji = if (newDark) "🌙" else "☀️",
-            accentColor = if (newDark) Color(0xFF7CC4FF) else Color(0xFFF59E0B)
+            accentColor = if (newDark) Color(0xFF8AB4F8) else Color(0xFFF59E0B)
         ))
     }
 
@@ -214,6 +214,8 @@ fun AppRoot(
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
+    var addTxType by rememberSaveable { mutableIntStateOf(0) }
 
     // Intercept back button to return to Home tab
     BackHandler(enabled = tab != 0 && !isAppLocked) {
@@ -320,7 +322,8 @@ fun AppRoot(
                             s = s,
                             vm = vm,
                             onNavigateToAuth = { tab = 5 },
-                            onNavigateToAddTx = { tab = 4 },
+                            onNavigateToAddTx = { addTxType = 0; tab = 4 },
+                            onNavigateToAddTxType = { type -> addTxType = type; tab = 4 },
                             onNavigateToAnalytics = { tab = 2 },
                             onNavigateToReminders = { tab = 6 },
                             onNavigateToCoupleSpace = { tab = 7 },
@@ -335,7 +338,7 @@ fun AppRoot(
                         2 -> ExpenseAnalyticsScreen(
                             s = s,
                             vm = vm,
-                            onNavigateToAddTx = { tab = 4 }
+                            onNavigateToAddTx = { addTxType = 0; tab = 4 }
                         )
                         3 -> PocketScreen(
                             s = s,
@@ -348,7 +351,8 @@ fun AppRoot(
                             vm = vm,
                             onBack = { tab = 0 },
                             onSuccessSaved = { tab = 0 },
-                            onManageCategories = { sheet = Sheet.ManageCategories }
+                            onManageCategories = { sheet = Sheet.ManageCategories },
+                            initialType = addTxType
                         )
                         5 -> EmailAuthScreen(
                             vm = vm,
@@ -383,7 +387,7 @@ fun AppRoot(
                     LiquidBulgeBottomBar(
                         currentTab = tab,
                         onTabSelected = { tab = it },
-                        onFabClick = { tab = 4 },
+                        onFabClick = { addTxType = 0; tab = 4 },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()

@@ -149,7 +149,7 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (isDark) Color(0xFF0E1A2E) else Color.White
+    val barBg = if (isDark) Color(0xFF161B24) else Color.White
     val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
     val liquid = if (isDark) BankBlue else Color(0xFF2563EB)
     val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)

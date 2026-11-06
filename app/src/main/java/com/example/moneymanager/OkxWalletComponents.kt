@@ -61,7 +61,7 @@ fun OkxActionButton(
                         Brush.radialGradient(
                             listOf(
                                 badgeColor.copy(alpha = 0.22f),
-                                Color(0xFF091C36)
+                                Color(0xFF161B24)
                             )
                         )
                     } else {
@@ -115,7 +115,7 @@ fun OkxSegmentedTabs(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(if (isDark) Color(0xFF071930).copy(alpha = 0.8f) else Color(0xFFE2E8F0))
+            .background(if (isDark) Color(0xFF0E1218).copy(alpha = 0.8f) else Color(0xFFE2E8F0))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -209,7 +209,7 @@ fun OkxTokenAssetRow(
                         Brush.radialGradient(
                             listOf(
                                 Sky.copy(alpha = if (isDark) 0.25f else 0.15f),
-                                if (isDark) Color(0xFF091E38) else Color(0xFFF1F5F9)
+                                if (isDark) Color(0xFF161B24) else Color(0xFFF1F5F9)
                             )
                         )
                     )

@@ -159,6 +159,8 @@ fun HomeScreen(
     vm: MainViewModel,
     onNavigateToAuth: () -> Unit = {},
     onNavigateToAddTx: () -> Unit = {},
+    /** Buka Catat Transaksi dengan tipe tertentu (0 = Pengeluaran, 1 = Pemasukan). */
+    onNavigateToAddTxType: (Int) -> Unit = { onNavigateToAddTx() },
     onNavigateToAnalytics: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
     onNavigateToCoupleSpace: () -> Unit = {},
@@ -197,7 +199,7 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(20.dp))
-                        .background(if (isDarkMode) Color(0xFF0F243E) else Color(0xFFE2E8F0))
+                        .background(if (isDarkMode) Color(0xFF1B212C) else Color(0xFFE2E8F0))
                         .border(1.dp, if (isDarkMode) Sky.copy(alpha = 0.4f) else Color(0xFFCBD5E1), RoundedCornerShape(20.dp))
                         .clickable { onOpenManageAccounts() }
                         .padding(horizontal = 12.dp, vertical = 7.dp)
@@ -327,16 +329,16 @@ fun HomeScreen(
                     ) {
                         OkxActionButton(
                             icon = "↗",
-                            label = "Kirim",
+                            label = "Pengeluaran",
                             badgeColor = Coral,
-                            onClick = { onNavigateToAddTx() },
+                            onClick = { onNavigateToAddTxType(0) },
                             testTag = "okx_btn_send"
                         )
                         OkxActionButton(
                             icon = "↙",
-                            label = "Terima",
+                            label = "Pemasukan",
                             badgeColor = Mint,
-                            onClick = { onNavigateToAddTx() },
+                            onClick = { onNavigateToAddTxType(1) },
                             testTag = "okx_btn_receive"
                         )
                         OkxActionButton(
@@ -719,7 +721,7 @@ fun HomeScreen(
         }
         item {
             // Visualisasi & AI Analytics Banner Card
-            val analyticsBg = if (isDarkMode) Color(0xFF131F38).copy(alpha = 0.85f) else Color.White
+            val analyticsBg = if (isDarkMode) Color(0xFF1B212C).copy(alpha = 0.85f) else Color.White
             val analyticsBorder = if (isDarkMode) {
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(Sky.copy(alpha = 0.6f), Color(0xFF8B5CF6).copy(alpha = 0.35f))
@@ -776,7 +778,7 @@ fun HomeScreen(
             // Payment Reminders Banner
             val remindersList by vm.reminders.collectAsState()
             val activeRemindersCount = remindersList.count { it.isEnabled }
-            val reminderBg = if (isDarkMode) Color(0xFF14223A).copy(alpha = 0.85f) else Color.White
+            val reminderBg = if (isDarkMode) Color(0xFF1B212C).copy(alpha = 0.85f) else Color.White
             val reminderBorder = if (isDarkMode) {
                 androidx.compose.ui.graphics.Brush.linearGradient(
                     listOf(Color(0xFF38BDF8).copy(alpha = 0.45f), Color(0xFF818CF8).copy(alpha = 0.25f))
@@ -1075,7 +1077,7 @@ fun HomeScreen(
 
         AlertDialog(
             onDismissRequest = { showSetLimitDialog = false },
-            containerColor = if (isDarkMode) Color(0xFF131D31) else Color.White,
+            containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("🛡️", fontSize = 18.sp)
@@ -1190,7 +1192,7 @@ fun HomeScreen(
                 showCategoryLimitDialog = false
                 selectedCategoryForEdit = null
             },
-            containerColor = if (isDarkMode) Color(0xFF131D31) else Color.White,
+            containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("📊", fontSize = 18.sp)
