@@ -22,14 +22,48 @@ function corsHeaders(req, env) {
   return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400' }
 }
 
-function serviceAccount(env) {
-  try {
-    const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT
-    if (!sa?.client_email || !sa?.private_key) throw new Error('incomplete')
-    return sa
-  } catch {
-    throw new HttpError(500, 'internal', 'Server belum dikonfigurasi (FIREBASE_SERVICE_ACCOUNT).')
+/** Perbaiki JSON yang rusak saat ditempel: baris baru sungguhan di dalam string (mis. private_key) → \\n. */
+function escapeNewlinesInStrings(t) {
+  let out = '', inStr = false, esc = false
+  for (const ch of t) {
+    if (inStr) {
+      if (esc) { esc = false; out += ch; continue }
+      if (ch === '\\') { esc = true; out += ch; continue }
+      if (ch === '"') { inStr = false; out += ch; continue }
+      if (ch === '\n') { out += '\\n'; continue }
+      if (ch === '\r') continue
+      out += ch
+    } else {
+      if (ch === '"') inStr = true
+      out += ch
+    }
   }
+  return out
+}
+
+/** Baca kredensial service account dari Secret; toleran terhadap format tempelan yang umum. */
+export function parseServiceAccount(env) {
+  if (env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
+    return { client_email: env.FIREBASE_CLIENT_EMAIL, private_key: String(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n'), token_uri: 'https://oauth2.googleapis.com/token' }
+  }
+  const raw = env.FIREBASE_SERVICE_ACCOUNT
+  if (raw == null || raw === '') throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: Secret FIREBASE_SERVICE_ACCOUNT tidak ditemukan.')
+  let sa = typeof raw === 'object' ? raw : null
+  if (!sa) {
+    let t = String(raw).trim().replace(/^\uFEFF/, '')
+    if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('`') && t.endsWith('`'))) t = t.slice(1, -1).trim()
+    if (!t.startsWith('{') && !t.startsWith('"')) { try { t = atob(t).trim() } catch { /* bukan base64 */ } }
+    for (const cand of [t, escapeNewlinesInStrings(t)]) {
+      try { let v = JSON.parse(cand); if (typeof v === 'string') v = JSON.parse(v); sa = v; break } catch { /* coba perbaikan berikutnya */ }
+    }
+  }
+  if (!sa) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: isi FIREBASE_SERVICE_ACCOUNT bukan JSON yang valid. Tempel ulang seluruh isi file JSON service account.')
+  if (!sa.client_email || !sa.private_key) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: FIREBASE_SERVICE_ACCOUNT tidak memuat client_email/private_key.')
+  return { ...sa, private_key: String(sa.private_key).replace(/\\n/g, '\n') }
+}
+
+function serviceAccount(env) {
+  return parseServiceAccount(env)
 }
 
 async function context(req, env, fetchImpl) {
