@@ -262,3 +262,44 @@ select.fchip option { background:var(--side); color:var(--ink); }
 .light .otp-row input { background:#fff; border-color:rgba(15,23,42,.16); }
 .otp-row input:focus { border-color:#2F6BFF; box-shadow:0 0 0 3px rgba(47,107,255,.2); }
 .defi-hero { min-height:0 !important; }
+
+/* ---------- ekspor: pilihan rentang tanggal ---------- */
+.range-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.range-chips button { padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:var(--field); color:var(--dim); font:600 12px inherit; font-family:inherit; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+.range-chips button:hover { color:var(--ink); border-color:var(--line2); }
+.range-chips button.on { background:rgba(47,107,255,.16); border-color:rgba(47,107,255,.55); color:var(--ink); }
+.row2.dimmed { opacity:.5; }
+
+/* ---------- Klepon 1.0 ---------- */
+.klepon { background:radial-gradient(120% 140% at 100% 0%, rgba(47,107,255,.14), transparent 55%), var(--card) !important; }
+.klepon-ic { background:linear-gradient(135deg,#2F6BFF,#7AA2FF); color:#fff; }
+.klepon-empty { color:var(--dim); font-size:13px; line-height:1.6; max-width:720px; }
+.klepon-thinking { display:flex; align-items:center; gap:6px; padding:8px 0; color:var(--dim); font-size:13px; }
+.klepon-thinking b { margin-left:6px; font-weight:600; }
+.klepon-thinking span, .kbub.typing span { width:8px; height:8px; border-radius:50%; background:var(--sky); animation:kbounce 1s infinite ease-in-out; }
+.klepon-thinking span:nth-child(2), .kbub.typing span:nth-child(2) { animation-delay:.15s; } .klepon-thinking span:nth-child(3), .kbub.typing span:nth-child(3) { animation-delay:.3s; }
+@keyframes kbounce { 0%,80%,100% { transform:translateY(0); opacity:.5; } 40% { transform:translateY(-6px); opacity:1; } }
+.klepon-top { display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; }
+.klepon-status { padding:10px 14px; border-radius:14px; background:var(--card2); border:1px solid var(--line); min-width:130px; }
+.klepon-status small { display:block; font-size:11px; color:var(--dim); } .klepon-status b { font-size:16px; color:var(--tone, var(--ink)); }
+.klepon-summary { flex:1; min-width:240px; margin:0; font-size:14px; line-height:1.6; align-self:center; }
+.klepon-cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+.klepon-cols h4 { margin:0 0 8px; font-size:13px; color:var(--dim); text-transform:uppercase; letter-spacing:.06em; }
+.klepon-cols ul, .klepon-cols ol { margin:0; padding-left:18px; display:grid; gap:6px; font-size:13.5px; line-height:1.55; }
+.klepon-reco { margin-top:12px; font-size:13px; line-height:1.55; } .klepon-reco b { color:var(--sky); }
+.klepon-src { margin-top:12px; font-size:11px; color:var(--dim); }
+.klepon-chat { margin-top:18px; padding-top:16px; border-top:1px solid var(--line); }
+.klepon-msgs { display:flex; flex-direction:column; gap:8px; max-height:320px; overflow:auto; padding:4px 2px 10px; }
+.kbub { max-width:78%; padding:10px 13px; border-radius:16px; font-size:13.5px; line-height:1.55; white-space:pre-wrap; animation:kin .3s cubic-bezier(.2,.9,.3,1.2); }
+.kbub.me { align-self:flex-end; background:#2F6BFF; color:#fff; border-bottom-right-radius:5px; }
+.kbub.ai { align-self:flex-start; background:var(--card2); border:1px solid var(--line); border-bottom-left-radius:5px; }
+.kbub.typing { display:flex; gap:5px; padding:13px 14px; }
+@keyframes kin { from { opacity:0; transform:translateY(8px) scale(.97); } to { opacity:1; transform:none; } }
+.klepon-chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.klepon-chips button { padding:8px 12px; border-radius:999px; border:1px solid var(--line); background:var(--field); color:var(--ink); font:500 12.5px inherit; font-family:inherit; cursor:pointer; }
+.klepon-chips button:hover { border-color:rgba(47,107,255,.55); }
+.klepon-input { display:flex; gap:8px; }
+.klepon-input input { flex:1; min-width:0; padding:11px 14px; border-radius:12px; border:1px solid var(--line); background:var(--field); color:var(--ink); font:500 14px inherit; font-family:inherit; outline:none; }
+.klepon-input input:focus { border-color:var(--sky); }
+@media (max-width:900px) { .klepon-cols { grid-template-columns:1fr; } }
+@media (prefers-reduced-motion: reduce) { .klepon-thinking span, .kbub.typing span, .kbub { animation:none; } }

@@ -7,7 +7,7 @@ import { dateLabel, fromDateInput, monthLabel, toDateInput } from '../format'
 import { monthRange } from '../ledger'
 import { runExport, type ExportFormat } from '../export'
 
-type Range = 'month' | 'last' | 'year' | 'all' | 'custom'
+type Range = 'month' | 'last' | 'd7' | 'd30' | 'm3' | 'year' | 'all' | 'custom'
 type Kind = 'all' | 'out' | 'in' | 'tf'
 
 export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?: string }; onClose: () => void }) {
@@ -18,15 +18,36 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
   const now = new Date()
   const [from, setFrom] = useState(toDateInput(new Date(now.getFullYear(), now.getMonth(), 1).getTime()))
   const [to, setTo] = useState(toDateInput(now.getTime()))
+  const today = toDateInput(now.getTime())
+  const earliest = data.txs.length ? toDateInput(Math.min(...data.txs.map((t) => t.date))) : today
+  const day = (offset: number) => toDateInput(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset).getTime())
+  /** Preset mengisi kolom tanggal; mengubah tanggal manual beralih ke rentang kustom. */
+  const presets: { v: Range; label: string; from: string; to: string }[] = [
+    { v: 'month', label: 'Bulan ini', from: toDateInput(new Date(now.getFullYear(), now.getMonth(), 1).getTime()), to: today },
+    { v: 'last', label: 'Bulan lalu', from: toDateInput(new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime()), to: toDateInput(new Date(now.getFullYear(), now.getMonth(), 0).getTime()) },
+    { v: 'd7', label: '7 hari', from: day(-6), to: today },
+    { v: 'd30', label: '30 hari', from: day(-29), to: today },
+    { v: 'm3', label: '3 bulan', from: toDateInput(new Date(now.getFullYear(), now.getMonth() - 2, 1).getTime()), to: today },
+    { v: 'year', label: 'Tahun ini', from: toDateInput(new Date(now.getFullYear(), 0, 1).getTime()), to: today },
+    { v: 'all', label: 'Semua', from: earliest, to: today },
+  ]
+  const choose = (v: Range) => { const pr = presets.find((x) => x.v === v); if (pr) { setFrom(pr.from); setTo(pr.to) } setRange(v) }
+  const rangeError = range !== 'preset' && from && to && from > to ? 'Tanggal "Dari" tidak boleh setelah tanggal "Sampai".' : ''
   const [busy, setBusy] = useState(false)
 
   const pick = (): { txs: Tx[]; label: string } => {
     if (range === 'preset' && preset?.txs) return { txs: preset.txs, label: preset.label ?? 'Pilihan' }
     let a = 0, b = Infinity, label = 'Semua waktu'
     if (range === 'month') { [a, b] = monthRange(now.getFullYear(), now.getMonth()); label = monthLabel(now.getFullYear(), now.getMonth()) }
-    if (range === 'last') { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); [a, b] = monthRange(d.getFullYear(), d.getMonth()); label = monthLabel(d.getFullYear(), d.getMonth()) }
-    if (range === 'year') { a = new Date(now.getFullYear(), 0, 1).getTime(); b = new Date(now.getFullYear() + 1, 0, 1).getTime(); label = `Tahun ${now.getFullYear()}` }
-    if (range === 'custom') { a = fromDateInput(from, new Date(2000, 0, 1).getTime()); const e = new Date(fromDateInput(to)); b = new Date(e.getFullYear(), e.getMonth(), e.getDate() + 1).getTime(); label = `${dateLabel(a)} - ${dateLabel(b - 1)}` }
+    else if (range === 'last') { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); [a, b] = monthRange(d.getFullYear(), d.getMonth()); label = monthLabel(d.getFullYear(), d.getMonth()) }
+    else if (range === 'year') { a = new Date(now.getFullYear(), 0, 1).getTime(); b = new Date(now.getFullYear() + 1, 0, 1).getTime(); label = `Tahun ${now.getFullYear()}` }
+    else if (range !== 'all' && from && to) {
+      // Rentang tanggal (7/30 hari, 3 bulan, atau kustom): dari 00.00 tanggal awal s.d. 23.59 tanggal akhir
+      const s0 = new Date(fromDateInput(from)), e0 = new Date(fromDateInput(to))
+      a = new Date(s0.getFullYear(), s0.getMonth(), s0.getDate()).getTime()
+      b = new Date(e0.getFullYear(), e0.getMonth(), e0.getDate() + 1).getTime()
+      label = a === b - 86400000 ? dateLabel(a) : `${dateLabel(a)} - ${dateLabel(b - 1)}`
+    }
     const txs = data.txs.filter((t) => t.date >= a && t.date < b)
     return { txs, label }
   }
@@ -36,7 +57,8 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
     .sort((x, y) => y.date - x.date)
 
   const go = async () => {
-    if (!txs.length) { notify('Tidak ada transaksi pada pilihan ini', 'err'); return }
+    if (rangeError) { notify(rangeError, 'err'); return }
+    if (!txs.length) { notify('Tidak ada transaksi pada rentang ini', 'err'); return }
     setBusy(true)
     try {
       await runExport(format, { txs, accounts: data.accounts, pockets: data.pockets, categoryOf, walletName: data.walletName, periodLabel: label, email: user.email })
@@ -64,29 +86,25 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
           ))}
         </div>
       </div>
-      <div className="field"><label htmlFor="exr">Periode</label>
-        <select id="exr" value={range} onChange={(e) => setRange(e.target.value as Range)}>
-          {preset?.txs && <option value="preset">{preset.label ?? 'Sesuai filter saat ini'}</option>}
-          <option value="month">Bulan ini</option>
-          <option value="last">Bulan lalu</option>
-          <option value="year">Tahun ini</option>
-          <option value="all">Semua waktu</option>
-          <option value="custom">Pilih tanggal…</option>
-        </select>
-      </div>
-      {range === 'custom' && (
-        <div className="row2">
-          <div className="field"><label htmlFor="exf">Dari</label><input id="exf" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div className="field"><label htmlFor="ext">Sampai</label><input id="ext" type="date" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+      <div className="field"><label>Rentang tanggal</label>
+        <div className="range-chips" role="group" aria-label="Pilihan cepat rentang tanggal">
+          {preset?.txs && <button type="button" className={range === 'preset' ? 'on' : ''} onClick={() => setRange('preset')}>{preset.label ?? 'Sesuai filter'}</button>}
+          {presets.map((pr) => <button type="button" key={pr.v} className={range === pr.v ? 'on' : ''} onClick={() => choose(pr.v)}>{pr.label}</button>)}
+          <button type="button" className={range === 'custom' ? 'on' : ''} onClick={() => setRange('custom')}>Kustom</button>
         </div>
-      )}
+      </div>
+      <div className={'row2' + (range === 'preset' ? ' dimmed' : '')}>
+        <div className="field" style={{ marginTop: 10 }}><label htmlFor="exf">Dari</label><input id="exf" type="date" value={from} max={to || today} min="2000-01-01" onChange={(e) => { setFrom(e.target.value); setRange('custom') }} /></div>
+        <div className="field" style={{ marginTop: 10 }}><label htmlFor="ext">Sampai</label><input id="ext" type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setRange('custom') }} /></div>
+      </div>
+      {rangeError && <div className="err" role="alert">{rangeError}</div>}
       <div className="field"><label>Jenis</label>
         <Seg value={kind} onChange={setKind} options={[{ v: 'all', label: 'Semua' }, { v: 'out', label: 'Pengeluaran' }, { v: 'in', label: 'Pemasukan' }, { v: 'tf', label: 'Transfer' }]} />
       </div>
       <div className="muted" style={{ marginTop: -4 }}>{txs.length} transaksi · {label}</div>
       <div className="mfoot">
         <button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button>
-        <button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={go} disabled={busy} id="do-export">
+        <button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={go} disabled={busy || !!rangeError} id="do-export">
           {busy ? <span className="spinner" /> : <Icon name="download" color="#fff" />}Unduh {format.toUpperCase()}
         </button>
       </div>

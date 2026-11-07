@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './landing.css'
 import { TxIcon } from './icons'
 import { initLandingMotion } from './landingMotion'
@@ -21,6 +21,7 @@ const I = {
   key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l8-8M16 7l2 2M14 9l1.5 1.5" /></>,
   shield: <><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></>,
   sync: <><path d="M20 8a8 8 0 0 0-14.5-2.5L4 7" /><path d="M4 3v4h4" /><path d="M4 16a8 8 0 0 0 14.5 2.5L20 17" /><path d="M20 21v-4h-4" /></>,
+  moon: <><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></>,
   spark: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></>,
 }
 
@@ -113,8 +114,8 @@ const CHAT: ['me' | 'ai', string][] = [
   ['ai', 'Belanja naik 28% dari Oktober — Rp 457.000. Makan dan transport masih sesuai anggaran.'],
   ['me', 'Berapa yang aman dipakai per hari?'],
   ['ai', 'Sisa anggaran Rp 2,4 jt untuk 23 hari: sekitar Rp 104.000 per hari. 👍'],
-  ['me', 'Ingatkan tagihan listrik ya'],
-  ['ai', 'Siap. Pengingat dipasang tanggal 5, pukul 09.00.'],
+  ['me', 'Bagaimana supaya bisa menabung 20%?'],
+  ['ai', 'Batasi belanja ke Rp 300.000 dan sisihkan Rp 1,7 jt di awal bulan ke kantong Dana Darurat.'],
 ]
 
 const FEATURES: [ReactNode, string, string][] = [
@@ -138,22 +139,32 @@ const SECURITY: [ReactNode, string, string][] = [
 
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null)
+  // Tema: pilihan tersimpan (sama dengan dasbor), atau ikuti setelan perangkat
+  const [dark, setDark] = useState(() => {
+    const saved = localStorage.getItem('drack_theme')
+    return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+  })
   useEffect(() => (root.current ? initLandingMotion(root.current) : undefined), [])
   useEffect(() => {
-    document.body.classList.remove('light')
     document.title = 'DRACK Wallet — Keuangan pribadi & dompet kripto dalam satu aplikasi'
-    const meta = document.querySelector('meta[name=theme-color]')
-    const prev = meta?.getAttribute('content')
-    meta?.setAttribute('content', '#ffffff')
-    return () => { if (prev) meta?.setAttribute('content', prev) }
   }, [])
+  useEffect(() => {
+    document.body.classList.toggle('light', !dark)
+    document.body.style.background = dark ? '#070A12' : '#ffffff'
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#070A12' : '#ffffff')
+    return () => { document.body.style.background = '' }
+  }, [dark])
+  const toggleTheme = () => { const d = !dark; setDark(d); localStorage.setItem('drack_theme', d ? 'dark' : 'light') }
 
   return (
-    <div className="mm" ref={root}>
+    <div className={'mm' + (dark ? ' dark' : '')} ref={root}>
       <nav className="mm-nav">
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a>
           <div className="mm-links"><a href="#fitur">Fitur</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Asisten AI</a><a href="#keamanan">Keamanan</a></div>
+          <button type="button" className="mm-theme" onClick={toggleTheme} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
+            <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
+          </button>
           <a className="mm-btn-pill" href="/app">Masuk</a>
         </div>
       </nav>
@@ -163,7 +174,6 @@ export default function Landing() {
         <Facets className="fx-hero" />
         <div className="mm-wrap mm-hero-in">
           <div className="mm-hero-copy">
-            <span className="mm-badge" data-anim="up">ANDROID · DASBOR WEB</span>
             <h1 data-anim="title">Keuangan pribadi &amp; <span className="mm-blue">dompet kripto</span> dalam satu aplikasi</h1>
             <p className="mm-lead" data-anim="up">DRACK Wallet mencatat pemasukan, pengeluaran, dan tabungan Anda — lengkap dengan dompet aset digital non-kustodian di 8 jaringan blockchain.</p>
             <div className="mm-ctas" data-anim="up"><a className="mm-btn-pill lg" href="/app">Masuk ke dasbor</a><a className="mm-link" href="#fitur">Lihat fitur →</a></div>
@@ -244,8 +254,8 @@ export default function Landing() {
             <div className="mm-quad" data-anim="stagger">
               <div><h3>Analisis otomatis</h3><p>Kategori yang paling boros dan perubahannya dari bulan lalu.</p></div>
               <div><h3>Jatah harian</h3><p>Berapa yang aman dipakai hari ini agar anggaran tidak jebol.</p></div>
-              <div><h3>Pengingat pintar</h3><p>Pasang pengingat tagihan langsung dari percakapan.</p></div>
-              <div><h3>Ringkasan bulanan</h3><p>Rangkuman pemasukan, pengeluaran, dan tabungan dalam satu pesan.</p></div>
+              <div><h3>Tanya jawab</h3><p>Ajukan pertanyaan lanjutan tentang data keuangan Anda langsung di dasbor web.</p></div>
+              <div><h3>Status kesehatan</h3><p>Penilaian Sangat Sehat hingga Waspada beserta rasio tabungan bulan ini.</p></div>
             </div>
           </div>
         </div>

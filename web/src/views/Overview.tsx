@@ -5,6 +5,7 @@ import { Trend } from '../components/Trend'
 import { TxTable } from '../components/TxTable'
 import { Empty } from '../components/ui'
 import { AssetsPanel } from './AssetsPanel'
+import { KleponCard } from '../components/Klepon'
 import { greeting, monthLabel, MONTHS, rp, rpShort } from '../format'
 import { expense, expenseByCategory, globalLimit, inRange, income, monthRange } from '../ledger'
 
@@ -74,6 +75,7 @@ export function Overview() {
           </div>
         </div>
 
+        <KleponCard compact stats={{ monthName: monthLabel(now.getFullYear(), now.getMonth()), income: inc, expense: exp, slices, budget: limit?.monthlyLimit ?? null, prevExpense: expense(prev) }} />
         <Trend txs={data.txs} dark={dark} />
         <div className="card c4">
           <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="pie" color="var(--sky)" /></div><div><h3>Proporsi Pengeluaran</h3><div className="muted">{monthLabel(now.getFullYear(), now.getMonth())}</div></div></div>

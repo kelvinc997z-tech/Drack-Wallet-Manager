@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { useApp } from '../ctx'
 import { EmojiIcon, Icon } from '../icons'
 import { Donut } from '../components/Donut'
+import { KleponCard } from '../components/Klepon'
 import { Empty, MonthNav } from '../components/ui'
-import { argbToHex, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
+import { argbToHex, MONTHS, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
 import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, monthRange } from '../ledger'
 
 export function Analysis() {
@@ -23,6 +24,8 @@ export function Analysis() {
     return { l: MONTHS_SHORT[d.getMonth()], inc: income(t), exp: expense(t) }
   })
   const mx = Math.max(1, ...six.map((s) => Math.max(s.inc, s.exp)))
+  const prevExp = six[4]?.exp ?? 0
+  const kStats = { monthName: `${MONTHS[ym[1]]} ${ym[0]}`, income: inc, expense: exp, slices, budget: gl?.monthlyLimit ?? null, prevExpense: prevExp }
 
   return (
     <>
@@ -34,6 +37,7 @@ export function Analysis() {
         </div>
       </div>
       <div className="grid">
+        <KleponCard stats={kStats} />
         <div className="card c5">
           <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="pie" color="var(--sky)" /></div><div><h3>Proporsi Pengeluaran</h3><div className="muted">Persentase tertulis di dalam diagram</div></div></div>
           {slices.length ? <Donut slices={slices} size={260} /> : <Empty icon="pie" title="Belum ada pengeluaran" text="Tidak ada pengeluaran di bulan ini." />}
