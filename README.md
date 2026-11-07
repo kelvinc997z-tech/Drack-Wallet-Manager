@@ -91,8 +91,14 @@ Resend juga bisa dipakai: SMTP URI `smtps://resend@smtp.resend.com:465`, passwor
 FROM harus memakai domain yang sudah diverifikasi di Resend.
 
 ### Widget layar utama
-Tahan layar utama HP → **Widget** → **DRACK Wallet**. Menampilkan total saldo, pemasukan & pengeluaran bulan ini,
-dan tombol cepat Pemasukan/Pengeluaran. Nominal disembunyikan bila kunci aplikasi atau "Sembunyikan saldo" aktif.
+Tahan layar utama HP → **Widget** → **DRACK Wallet**. Pilihan widget:
+- **Saldo**: total saldo, pemasukan & pengeluaran bulan ini, tombol cepat.
+- **Catat Cepat**: tombol Pengeluaran / Pemasukan / Transfer.
+- **Batas Pengeluaran**: terpakai vs batas bulan ini, sisa & jatah per hari.
+- **Transaksi Terakhir**: 3 transaksi terbaru.
+- **Pengingat Berikutnya**: tagihan terdekat.
+
+Nominal disembunyikan bila kunci aplikasi atau "Sembunyikan saldo" aktif.
 
 ## 5. Website
 
