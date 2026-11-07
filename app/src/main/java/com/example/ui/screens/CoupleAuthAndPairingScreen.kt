@@ -556,7 +556,7 @@ fun CoupleAuthAndPairingScreen(
                         value = householdName,
                         onValueChange = { householdName = it },
                         label = { Text("Nama Ruang Bersama") },
-                        placeholder = { Text("cth: Rumah Tangga Kevin & Dinda") },
+                        placeholder = { Text("cth: Rumah Tangga Kita") },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true
@@ -714,7 +714,7 @@ fun CoupleAuthAndPairingScreen(
 }
 
 /**
- * Top Status Bar showing live couple pairing status (e.g. "Kevin (kevin@gmail.com) ❤️ Dinda (dinda@gmail.com)")
+ * Top Status Bar showing live couple pairing status (e.g. "Andi (andi@contoh.com) ❤️ Sari (sari@contoh.com)")
  */
 @Composable
 fun CoupleStatusBar(
