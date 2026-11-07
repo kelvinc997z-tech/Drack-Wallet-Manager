@@ -638,7 +638,7 @@ fun CoupleAuthAndPairingScreen(
                         value = inputInviteInput,
                         onValueChange = { inputInviteInput = it },
                         label = { Text("Tautan Undangan atau Kode (cth: DW-8291)") },
-                        placeholder = { Text("https://drackwallet.app/join?code=DW-XXXX") },
+                        placeholder = { Text("https://drack.site/join?code=DW-XXXXXXXX") },
                         trailingIcon = {
                             IconButton(
                                 onClick = {

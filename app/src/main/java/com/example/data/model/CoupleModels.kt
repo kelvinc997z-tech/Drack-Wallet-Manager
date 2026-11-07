@@ -39,7 +39,7 @@ data class CoupleSpace(
         get() = !partner2Uid.isNullOrBlank()
 
     val inviteLink: String
-        get() = "https://drackwallet.app/join?code=$inviteCode"
+        get() = "https://drack.site/join?code=$inviteCode"
 
     val deepLink: String
         get() = "drackwallet://couple/join?code=$inviteCode"

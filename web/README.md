@@ -30,7 +30,7 @@ Tanpa `.env`, website berjalan dalam **mode demo** (data contoh di peramban saja
    `firebase deploy --only firestore:rules`
 3. **Authentication → Sign-in method**: aktifkan *Email/Password* dan *Google*.
 4. **Authentication → Settings → Authorized domains**: tambahkan domain website
-   (mis. `nama-project.web.app`). `localhost` sudah diizinkan secara bawaan.
+   (`drack.site`, `www.drack.site`, dan `nama-project.web.app`). `localhost` sudah diizinkan secara bawaan.
 5. Bila **App Check di-enforce**, buat kunci reCAPTCHA Enterprise bertipe *Website* lalu isi
    `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`.
 
