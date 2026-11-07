@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Ikon transaksi</title><style>
+body{margin:0;background:#000;display:flex;gap:56px;padding:26px 60px;font-family:Roboto,system-ui,sans-serif;color:#fff}
+.t{display:flex;flex-direction:column;align-items:center;gap:10px;font-size:15px;font-weight:700}
+.b{width:150px;height:150px;border-radius:48px;display:grid;place-items:center}
+</style></head><body>
+<script>
+const S='stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"';
+const head=(pts)=>`<polygon points="${pts}" fill="#fff" stroke="#fff" stroke-width="2.34" stroke-linejoin="round"/>`;
+const ic={
+ down:`<line x1="12" y1="4.5" x2="12" y2="13" ${S}/>`+head('7,12.5 17,12.5 12,18.8'),
+ up:`<line x1="12" y1="19.5" x2="12" y2="11" ${S}/>`+head('7,11.5 17,11.5 12,5.2'),
+ swap:`<line x1="5" y1="10" x2="18.5" y2="10" ${S}/>`+head('13.2,5.6 18.8,10 13.2,10')+`<line x1="19" y1="14" x2="5.5" y2="14" ${S}/>`+head('10.8,18.4 5.2,14 10.8,14')};
+[['down','#1463FF','Pengeluaran'],['up','#1B1D1C','Pemasukan'],['swap','#1B1D1C','Transfer']].forEach(([k,c,l])=>{
+ document.body.insertAdjacentHTML('beforeend',`<div class="t"><div class="b" style="background:${c}"><svg width="69" height="69" viewBox="0 0 24 24">${ic[k]}</svg></div>${l}</div>`)});
+</script></body></html>

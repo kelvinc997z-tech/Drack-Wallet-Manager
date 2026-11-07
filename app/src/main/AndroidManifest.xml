@@ -69,6 +69,54 @@
                 android:resource="@xml/drack_widget_info" />
         </receiver>
 
+        <receiver
+            android:name="com.example.moneymanager.DrackQuickWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Catat Cepat">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_quick_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.moneymanager.DrackBudgetWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Batas Pengeluaran">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_budget_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.moneymanager.DrackRecentWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Transaksi Terakhir">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_recent_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.moneymanager.DrackReminderWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Pengingat Berikutnya">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_reminder_info" />
+        </receiver>
+
         <!-- SDK resmi Kaspa (WebView + WASM) di proses terpisah: kehabisan memori tidak menutup aplikasi -->
         <service
             android:name="com.example.moneymanager.defi.KaspaService"

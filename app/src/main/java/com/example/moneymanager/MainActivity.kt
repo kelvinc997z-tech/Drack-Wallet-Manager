@@ -244,6 +244,8 @@ fun AppRoot(
         when (widgetAction) {
             DrackWidget.ACTION_ADD_INCOME -> { addTxType = 1; tab = 4 }
             DrackWidget.ACTION_ADD_EXPENSE -> { addTxType = 0; tab = 4 }
+            DrackWidget.ACTION_ADD_TRANSFER -> { addTxType = 2; tab = 4 }
+            DrackWidget.ACTION_OPEN_REMINDERS -> tab = 6
         }
         if (widgetAction != null) DrackWidget.pendingAction = null
     }

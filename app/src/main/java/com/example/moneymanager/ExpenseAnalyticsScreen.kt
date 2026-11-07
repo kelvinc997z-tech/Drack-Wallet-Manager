@@ -499,7 +499,7 @@ fun ExpenseAnalyticsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Dokumen PDF pengeluaran $monthName berhasil digenerate dari database Room.",
+                        text = "Dokumen PDF pengeluaran $monthName berhasil dibuat.",
                         color = Ink.copy(alpha = 0.9f),
                         fontSize = 13.sp
                     )
@@ -770,7 +770,7 @@ fun AiFinancialAnalysisCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "AI Gemini",
+                            contentDescription = "AI Klepon",
                             tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
@@ -784,7 +784,7 @@ fun AiFinancialAnalysisCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Powered by Gemini 3.8 Flash",
+                            text = "Powered by Klepon 1.0",
                             color = Sky,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -856,7 +856,7 @@ fun AiFinancialAnalysisCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            title = "Gemini sedang berpikir...",
+                            title = "Klepon sedang berpikir...",
                             subtitle = "Menganalisis rasio pengeluaran per kategori, arus kas, dan menyusun rekomendasi hemat..."
                         )
                         AiAnalysisSkeletonCard(

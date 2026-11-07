@@ -6,7 +6,23 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Akun langsung tersimpan, verifikasi OTP ditunda · 7 Nov 2026
+## Berikutnya — Ikon transaksi baru, kategori bisa diketik, 4 widget baru · 7 Nov 2026
+- Ikon baru (kotak membulat) untuk **Pengeluaran** (↓, biru), **Pemasukan** (↑), dan **Transfer** (⇄) di tombol Beranda
+  dan pilihan tipe di Catat Transaksi. Pratinjau: `preview/tx-icons.png`.
+- **Kategori bisa diketik sendiri** saat mencatat pemasukan/pengeluaran: ketikan menyaring daftar kategori; bila belum ada,
+  ketuk "Pakai kategori baru" (atau Enter) → kategori dibuat, dipilih, dan ikut tersinkron ke akun.
+- **4 widget baru** (tahan layar utama → Widget → DRACK):
+  - **Catat Cepat** (4×1): tombol Pengeluaran / Pemasukan / Transfer dengan ikon baru;
+  - **Batas Pengeluaran** (3×2): terpakai vs batas bulan ini, progress bar, sisa & jatah per hari;
+  - **Transaksi Terakhir** (4×3): 3 transaksi terbaru + tombol catat;
+  - **Pengingat Berikutnya** (4×1): tagihan terdekat dan waktunya (ketuk → halaman Pengingat).
+  Semua diperbarui otomatis; nominal disembunyikan bila PIN/sidik jari atau "Sembunyikan saldo" aktif.
+  Pratinjau: `preview/update-ikon-kategori-widget.png`.
+- Tulisan teknis "Room DB" dihapus dari tampilan; label AI kini **"Powered by Klepon 1.0"** ("Klepon sedang berpikir...").
+
+---
+
+## PR #14 — Akun langsung tersimpan, verifikasi OTP ditunda · 7 Nov 2026
 - **Daftar tanpa menunggu kode OTP**: akun langsung dibuat dan dicatat di database (`users/{uid}`: nama, email,
   waktu dibuat); setiap masuk, data akun dimuat dari database. Verifikasi email OTP bisa diaktifkan lagi nanti
   (`EMAIL_VERIFICATION_ENABLED`).

@@ -4,4 +4,8 @@
     <string name="channel_bills_name">Pengingat Tagihan</string>
     <string name="channel_bills_desc">Notifikasi untuk pembayaran tagihan rutin</string>
     <string name="widget_description">Saldo, pemasukan &amp; pengeluaran bulan ini, dan tombol cepat catat transaksi</string>
+    <string name="widget_quick_description">Catat cepat: tombol Pengeluaran, Pemasukan, dan Transfer</string>
+    <string name="widget_budget_description">Batas pengeluaran bulan ini: terpakai, sisa, dan jatah per hari</string>
+    <string name="widget_recent_description">Tiga transaksi terakhir dan tombol catat</string>
+    <string name="widget_reminder_description">Pengingat tagihan berikutnya</string>
 </resources>

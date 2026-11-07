@@ -217,7 +217,7 @@ fun AccountDetailSheet(
                         .background(Sky.copy(alpha = 0.2f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("Jenis: ${accType.title} · Room DB", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text("Jenis: ${accType.title}", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(

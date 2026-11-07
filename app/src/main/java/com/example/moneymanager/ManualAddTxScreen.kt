@@ -9,6 +9,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
@@ -94,8 +97,18 @@ fun ManualAddTxScreen(
         else -> "Transfer Rekening"
     }
 
-    val availableCategories = remember(txTypeIndex) {
-        CATEGORIES.filter { it.income == (txTypeIndex == 1) }
+    // Dibaca langsung dari CategoryRegistry (state) agar kategori yang baru diketik langsung muncul
+    val availableCategories = CATEGORIES.filter { it.income == (txTypeIndex == 1) }
+    // Kategori yang diketik sendiri: menyaring daftar, atau membuat kategori baru bila belum ada
+    var categoryQuery by remember(txTypeIndex) { mutableStateOf("") }
+    val typedName = categoryQuery.trim()
+    val shownCategories = if (typedName.isEmpty()) availableCategories
+        else availableCategories.filter { it.name.contains(typedName, ignoreCase = true) }
+    val exactMatch = availableCategories.firstOrNull { it.name.equals(typedName, ignoreCase = true) }
+    fun useTypedCategory() {
+        if (typedName.isEmpty()) return
+        if (exactMatch != null) { selectedCategoryId = exactMatch.id; categoryQuery = ""; return }
+        vm.categoryFromTyped(typedName, income = txTypeIndex == 1) { id -> selectedCategoryId = id; categoryQuery = "" }
     }
 
     // Auto-select first category if current is not in list
@@ -150,37 +163,13 @@ fun ManualAddTxScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Simpan ke database Room lokal",
+                        text = "Tersimpan di HP & tersinkron ke akun Anda",
                         color = Dim,
                         fontSize = 12.sp
                     )
                 }
             }
 
-            // Room DB status chip
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Hairline.copy(alpha = 0.08f))
-                    .border(1.dp, Hairline.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Mint)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Room DB",
-                        color = Mint,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
         }
 
         // Success notice if recently saved
@@ -249,12 +238,21 @@ fun ManualAddTxScreen(
                             .testTag("type_toggle_$index"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            text = title,
-                            color = if (isSelected) color else Dim,
-                            fontSize = 13.sp,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            TxGlyph(
+                                kind = when (index) { 0 -> TxKind.EXPENSE; 1 -> TxKind.INCOME; else -> TxKind.TRANSFER },
+                                tint = if (isSelected) color else Dim,
+                                size = 15.dp
+                            )
+                            Text(
+                                text = title,
+                                color = if (isSelected) color else Dim,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }
@@ -579,8 +577,47 @@ fun ManualAddTxScreen(
                 )
                 Spacer(Modifier.height(8.dp))
 
+                // Ketik kategori sendiri
+                OutlinedTextField(
+                    value = categoryQuery,
+                    onValueChange = { categoryQuery = it.take(60) },
+                    singleLine = true,
+                    placeholder = {
+                        Text(if (txTypeIndex == 1) "Ketik kategori, mis. Gaji, Bonus, Jualan…" else "Ketik kategori, mis. Kopi, Bensin, Parkir…", color = Dim, fontSize = 13.sp)
+                    },
+                    leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { useTypedCategory() }),
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
+                )
+                if (typedName.isNotEmpty() && exactMatch == null) {
+                    Spacer(Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(typeColor.copy(alpha = 0.14f))
+                            .border(1.dp, typeColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+                            .clickable { useTypedCategory() }
+                            .padding(horizontal = 12.dp, vertical = 10.dp)
+                            .testTag("btn_create_typed_category"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("＋", color = typeColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(
+                            "Pakai kategori baru \"$typedName\"",
+                            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    availableCategories.chunked(3).forEach { rowCats ->
+                    shownCategories.chunked(3).forEach { rowCats ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -597,7 +634,7 @@ fun ManualAddTxScreen(
                                             color = if (isSelected) cat.color else Hairline.copy(alpha = 0.10f),
                                             shape = RoundedCornerShape(12.dp)
                                         )
-                                        .clickable { selectedCategoryId = cat.id }
+                                        .clickable { selectedCategoryId = cat.id; categoryQuery = "" }
                                         .padding(vertical = 10.dp, horizontal = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {

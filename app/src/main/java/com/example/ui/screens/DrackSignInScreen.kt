@@ -196,7 +196,7 @@ fun DrackSignInScreen(
                     }
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("Buku Kas Lokal (Room SQLite)", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Buku Kas Lokal", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         Text("Transaksi, kategori, dan pengaturan anggaran tersimpan aman di database lokal tanpa dependensi server pihak ketiga.", fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
