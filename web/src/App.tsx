@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
 import { auth, db, isFirebaseConfigured } from './firebase'
+import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
 import { demoBackend, firestoreBackend } from './data/backend'
 import { useWallet } from './data/useWallet'
@@ -53,10 +54,14 @@ export default function App() {
   const backend = useMemo(() => (!user ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
     sessionStorage.removeItem('drack_demo')
-    if (auth && user && !user.demo) fbSignOut(auth)
-    else setUser(null)
+    if (!auth || !user || user.demo) { setUser(null); return }
+    // Kirim perubahan tertunda dulu (maks. 8 dtk), lalu hapus cache data akun dari peramban ini
+    if (db) await Promise.race([waitForPendingWrites(db).catch(() => {}), new Promise((r) => setTimeout(r, 8000))])
+    await fbSignOut(auth)
+    if (db) { try { await terminate(db); await clearIndexedDbPersistence(db) } catch { /* cache tetap terlindungi aturan akses */ } }
+    location.reload()
   }, [user])
 
   if (!authReady) return <Splash text="Memeriksa sesi…" />

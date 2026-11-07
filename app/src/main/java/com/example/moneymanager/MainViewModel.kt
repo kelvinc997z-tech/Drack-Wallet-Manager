@@ -102,15 +102,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            if (dao.accountCount() == 0) {
-                dao.insertAccount(AccountEntity(name = "Tunai", initialBalance = 0, type = "TUNAI"))
-                dao.insertAccount(AccountEntity(name = "Bank Utama", initialBalance = 0, type = "BANK"))
-            }
-            if (dao.categoryCount() == 0) {
-                dao.insertCategories(DEFAULT_CATEGORIES.mapIndexed { i, c ->
-                    CategoryEntity(c.id, c.name, c.color.toArgb().toLong() and 0xFFFFFFFFL, c.income, false, i, c.icon)
-                })
-            }
+            // Data bawaan hanya untuk mode tamu. Bila sudah masuk akun, data datang dari cloud
+            // (CloudSync melengkapi data bawaan sendiri bila akun masih kosong).
+            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+            if (!signedIn) LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
         }
         viewModelScope.launch {
             dao.categories().collect { list ->
@@ -121,11 +116,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             processDueRecurringTransactions()
         }
-        viewModelScope.launch {
-            if (dao.subcategoryCount() == 0) {
-                dao.insertSubcategories(DEFAULT_SUBCATEGORIES)
-            }
-        }
+
     }
 
     val state: StateFlow<UiState> = combine(
@@ -279,10 +270,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
+    private val _signingOut = MutableStateFlow(false)
+    val signingOut: StateFlow<Boolean> = _signingOut.asStateFlow()
+
+    /**
+     * Keluar dari akun: kirim dulu perubahan yang tertunda, lalu hapus data akun dari HP ini
+     * (data tetap aman di cloud dan muncul lagi saat masuk dengan email yang sama).
+     */
     fun signOut() {
-        auth?.signOut()
-        _user.value = null
-        _authError.value = null
+        if (_signingOut.value) return
+        viewModelScope.launch {
+            _signingOut.value = true
+            try {
+                val flushed = cloudSync.flush()
+                auth?.signOut()
+                _user.value = null
+                _authError.value = null
+                cloudSync.clearAfterSignOut()
+                GooseyCenter.toast(
+                    if (flushed) "Anda sudah keluar. Data akun aman di cloud dan dihapus dari HP ini."
+                    else "Anda sudah keluar. Perubahan terakhir akan terkirim saat Anda masuk lagi di HP ini dengan internet."
+                )
+            } finally {
+                _signingOut.value = false
+            }
+        }
     }
 
     fun shift(d: Int) { offset.value = offset.value + d }

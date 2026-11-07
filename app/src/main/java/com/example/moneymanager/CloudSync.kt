@@ -21,9 +21,16 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeout
+import com.example.notification.ReminderScheduler
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * Sinkronisasi cloud dua arah: Room (lokal) ⇄ Firestore `users/{uid}/…`.
@@ -35,8 +42,10 @@ import kotlinx.coroutines.sync.withLock
  * - Perubahan dari perangkat lain / website datang lewat snapshot listener dan ditulis ke Room.
  * - Tiap dokumen dibandingkan lewat hash isinya, sehingga data yang baru diterima dari cloud
  *   tidak diunggah balik (tidak ada loop).
- * - Data di HP hanya disinkronkan ke akun pertama yang login di HP ini; bila akun lain login,
- *   sinkronisasi dijeda agar data pribadi tidak tercampur.
+ * - Data di HP = salinan data akun yang sedang masuk. Saat akun lain masuk, data lokal akun
+ *   sebelumnya dicadangkan ke file lokal lalu dibersihkan, dan data akun baru diunduh dari cloud.
+ *   Saat keluar, perubahan tertunda dikirim dulu lalu data akun dihapus dari HP.
+ * - HP baru (hanya berisi data bawaan) tidak mencampur rekening/kategori bawaan ke akun.
  *
  * Struktur dokumen sama persis dengan nama field entity Room, sehingga website memakai skema yang sama.
  */
@@ -73,18 +82,10 @@ class CloudSync(
     fun start(uid: String) {
         if (currentUid == uid && job?.isActive == true) return
         stop()
-        val owner = prefs.getString(KEY_OWNER, null)
-        if (owner != null && owner != uid) {
-            _status.value = Status.Paused(
-                "Data di HP ini sudah tersinkron dengan akun lain. Sinkronisasi dijeda agar data tidak tercampur."
-            )
-            return
-        }
         val firestore = db ?: run {
             _status.value = Status.Error("Layanan Firestore tidak tersedia di perangkat ini.")
             return
         }
-        if (owner == null) prefs.edit().putString(KEY_OWNER, uid).apply()
         currentUid = uid
         active = this
         _status.value = Status.Connecting
@@ -92,12 +93,77 @@ class CloudSync(
         val root = firestore.collection("users").document(uid)
         profileRef = root
         job = parentScope.launch(Dispatchers.Default + SupervisorJob()) {
+            val fresh = prepareLocalFor(uid)
+            val firsts = ArrayList<CompletableDeferred<Unit>>()
             launch { guarded("profil") { syncProfile(root) } }
             specs().forEach { spec ->
-                launch { guarded(spec.name) { runCollection(firestore, root.collection(spec.name), spec) } }
+                val first = CompletableDeferred<Unit>().also { firsts += it }
+                launch { guarded(spec.name) { runCollection(firestore, root.collection(spec.name), spec, first) } }
+            }
+            // Setelah data cloud pertama masuk: lengkapi data bawaan bila akun masih kosong
+            launch {
+                firsts.forEach { it.await() }
+                LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
+                if (fresh) GooseyCenter.toast("Data akun Anda sudah dimuat dari cloud", "Sinkronisasi")
             }
         }
     }
+
+    /**
+     * Menyiapkan data lokal untuk akun [uid]. Mengembalikan true bila akun ini baru pertama
+     * tersambung di HP ini.
+     */
+    private suspend fun prepareLocalFor(uid: String): Boolean = LocalDataLock.mutex.withLock {
+        val owner = prefs.getString(KEY_OWNER, null)
+        if (owner == uid) return@withLock false
+        when {
+            owner != null -> {
+                // Data milik akun lain: cadangkan ke file lokal, lalu bersihkan
+                runCatching { backupLocal(owner) }.onFailure { Log.w(TAG, "Cadangan lokal gagal", it) }
+                LocalData.wipe(app, dao)
+            }
+            LocalData.isPristine(dao) -> LocalData.wipe(app, dao) // HP baru: jangan campur data bawaan
+            else -> Unit // data mode tamu digabungkan ke akun ini
+        }
+        prefs.edit().putString(KEY_OWNER, uid).commit()
+        true
+    }
+
+    /** Mengirim perubahan yang masih tertunda ke cloud. true bila semuanya sudah terkirim. */
+    suspend fun flush(timeoutMs: Long = 8_000): Boolean {
+        val f = db ?: return true
+        return try {
+            withTimeout(timeoutMs) { f.waitForPendingWrites().await() }
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Perubahan tertunda belum terkirim", e)
+            false
+        }
+    }
+
+    /** Setelah keluar: hentikan sinkronisasi, hapus data akun dari HP, siapkan data bawaan mode tamu. */
+    suspend fun clearAfterSignOut() {
+        val running = job
+        stop()
+        running?.cancelAndJoin()
+        LocalDataLock.mutex.withLock {
+            LocalData.wipe(app, dao)
+            LocalData.seedDefaultsIfEmpty(dao)
+            prefs.edit().remove(KEY_OWNER).commit()
+        }
+    }
+
+    /** Cadangan JSON data lokal (di penyimpanan privat aplikasi) sebelum dibersihkan. */
+    private suspend fun backupLocal(owner: String) {
+        val out = JSONObject().put("owner", owner).put("createdAt", System.currentTimeMillis())
+        for (spec in specs()) out.put(spec.name, backupOf(spec))
+        val dir = java.io.File(app.filesDir, "account_backups").apply { mkdirs() }
+        java.io.File(dir, "backup_${System.currentTimeMillis()}.json").writeText(out.toString())
+        dir.listFiles()?.sortedByDescending { it.name }?.drop(3)?.forEach { it.delete() } // simpan 3 terakhir
+    }
+
+    private suspend fun <T : Any> backupOf(spec: Spec<T>): JSONArray =
+        JSONArray().apply { spec.local.first().forEach { put(JSONObject(spec.toMap(it).filterValues { v -> v != null })) } }
 
     fun stop() {
         job?.cancel()
@@ -144,7 +210,8 @@ class CloudSync(
     private suspend fun <T : Any> runCollection(
         firestore: FirebaseFirestore,
         ref: CollectionReference,
-        spec: Spec<T>
+        spec: Spec<T>,
+        firstDone: CompletableDeferred<Unit>
     ) = coroutineScope {
         val remoteKnown = HashMap<String, Int>()
         val mutex = Mutex()
@@ -173,6 +240,7 @@ class CloudSync(
                     if (deletes.isNotEmpty()) spec.delete(deletes)
                 }
                 firstRemote.complete(Unit)
+                firstDone.complete(Unit)
                 _status.value = Status.Active(System.currentTimeMillis())
             }
         }
@@ -310,6 +378,38 @@ class CloudSync(
             },
             upsert = { dao.insertTxs(it) },
             delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.chunked(500).forEach { dao.deleteByIds(it) } }
+        ),
+        Spec(
+            name = "payment_reminders",
+            local = dao.remindersAll(),
+            idOf = { it.id.toString() },
+            toMap = {
+                mapOf(
+                    "id" to it.id, "title" to it.title, "amount" to it.amount, "categoryId" to it.categoryId,
+                    "frequency" to it.frequency, "dayOfWeek" to it.dayOfWeek, "dayOfMonth" to it.dayOfMonth,
+                    "timeHour" to it.timeHour, "timeMinute" to it.timeMinute, "isEnabled" to it.isEnabled,
+                    "linkedTxId" to it.linkedTxId, "notes" to it.notes
+                )
+            },
+            fromDoc = { id, d ->
+                id.toLongOrNull()?.let { key -> PaymentReminderEntity(
+                    id = key, title = d.str("title", "Pengingat"), amount = d.long("amount"), categoryId = d.str("categoryId", "bill"),
+                    frequency = d.str("frequency", "MONTHLY"), dayOfWeek = d.long("dayOfWeek", 1).toInt(), dayOfMonth = d.long("dayOfMonth", 1).toInt(),
+                    timeHour = d.long("timeHour", 9).toInt(), timeMinute = d.long("timeMinute").toInt(), isEnabled = d.bool("isEnabled", true),
+                    linkedTxId = d.longOrNull("linkedTxId"), notes = d.str("notes", "")
+                ) }
+            },
+            upsert = { list ->
+                dao.insertReminders(list)
+                // Pasang/lepas alarm pengingat di HP ini sesuai data dari cloud
+                list.forEach { r -> runCatching { if (r.isEnabled) ReminderScheduler.scheduleReminder(app, r) else ReminderScheduler.cancelReminder(app, r.id) } }
+            },
+            delete = { ids ->
+                ids.mapNotNull { it.toLongOrNull() }.forEach { id ->
+                    runCatching { ReminderScheduler.cancelReminder(app, id) }
+                    dao.deleteReminderById(id)
+                }
+            }
         ),
         Spec(
             name = "spend_limits",

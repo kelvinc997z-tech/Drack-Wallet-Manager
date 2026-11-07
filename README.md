@@ -41,8 +41,13 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
   dengan nama field yang sama persis dengan entity Room (lihat `CloudSync.kt`).
 - Di HP: masuk dengan akun yang sama seperti di website. Cek **Profil → Data → Sinkronisasi Cloud**;
   statusnya harus "Tersinkron dengan website". Data lama di HP diunggah otomatis saat pertama tersambung.
-- Akun pertama yang tersinkron di sebuah HP menjadi pemilik data lokal HP itu. Bila akun lain masuk di
-  HP yang sama, sinkronisasi dijeda agar data tidak tercampur.
+- **Data per akun.** Masuk dengan email → semua data akun itu (rekening, kategori, kantong, transaksi,
+  batas pengeluaran, pengingat pembayaran, nama dompet) dimuat dari database. Ganti akun di HP yang sama →
+  data akun sebelumnya dicadangkan ke file lokal lalu dibersihkan, data akun baru diunduh.
+- **Keluar akun** mengirim dulu perubahan tertunda, lalu menghapus data akun dari HP (dan dari cache peramban
+  di website). Masuk lagi dengan email yang sama untuk memuat semuanya kembali.
+- HP baru yang hanya berisi data bawaan tidak mencampurkan rekening/kategori bawaan ke akun.
+- ID baris dibuat unik antar perangkat, jadi pencatatan offline di dua perangkat tidak saling menimpa.
 - Bekerja offline: perubahan diantrekan dan dikirim saat online kembali.
 
 ## 4. Website
@@ -67,12 +72,21 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 **Kaspa** (SDK resmi rusty-kaspa v2.1.0 di `app/src/main/assets/kaspa/`). Model keamanan dan batasan:
 `docs/defi-wallet.md`.
 
-## 6. Pemecahan masalah
+## 6. Keamanan aplikasi
+
+- **Profil → Keamanan**: kunci dengan **sidik jari** dan/atau **PIN aplikasi 6 digit**.
+- PIN disimpan sebagai hash PBKDF2-SHA256 + kunci rahasia Android Keystore (tidak pernah dikirim ke server);
+  PIN lemah (berurutan/sama semua) ditolak; setiap 5 kali salah ada jeda yang makin lama (30 dtk → 1 jam).
+- Aplikasi terkunci lagi bila lebih dari 30 detik di latar belakang; tampilan disembunyikan dari "aplikasi terbaru".
+- DeFi Wallet tetap memakai sidik jari / PIN perangkat (Android Keystore) untuk setiap transaksi.
+
+## 7. Pemecahan masalah
 
 | Gejala | Penyebab & solusi |
 |---|---|
 | "Akses Firestore ditolak" | `firestore.rules` terbaru belum di-deploy (langkah 2.1) |
-| Sinkronisasi "Dijeda" di HP | Akun berbeda dengan pemilik data di HP itu; masuk dengan akun semula |
+| Data akun belum muncul setelah login | Pastikan internet aktif; tunggu notifikasi "Data akun Anda sudah dimuat dari cloud" |
+| Lupa PIN aplikasi | Di layar kunci pilih **Lupa PIN?** → keluar & atur ulang, lalu masuk lagi dengan email (data kembali dari cloud) |
 | Login Google di web gagal: *unauthorized-domain* | Tambahkan domain ke Authorized domains (langkah 2.4) |
 | Website hanya menampilkan data contoh | `web/.env` belum diisi (mode demo) |
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |

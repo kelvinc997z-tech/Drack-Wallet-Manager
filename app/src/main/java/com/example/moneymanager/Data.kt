@@ -47,7 +47,7 @@ class Converters {
 
 @Entity(tableName = "accounts")
 data class AccountEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val name: String,
     val initialBalance: Long,
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
@@ -76,7 +76,7 @@ data class SubcategoryEntity(
 
 @Entity(tableName = "pockets")
 data class PocketEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val name: String,
     val goal: Long,          // 0 = tanpa target
     val color: Long          // ARGB
@@ -87,7 +87,7 @@ data class PocketEntity(
 // Saldo kantong = SUM(OUT dengan pocketId) - SUM(IN dengan pocketId)
 @Entity(tableName = "transactions", indices = [Index("accountId"), Index("pocketId")])
 data class TxEntity(
-    @PrimaryKey(autoGenerate = true) override val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) override val id: Long = LocalIds.next(),
     override val accountId: Long,
     override val categoryId: String,
     override val amount: Long,        // rupiah, Long
@@ -106,7 +106,7 @@ data class TxEntity(
 
 @Entity(tableName = "payment_reminders")
 data class PaymentReminderEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val title: String,
     val amount: Long,
     val categoryId: String = "bill",
@@ -122,11 +122,25 @@ data class PaymentReminderEntity(
 
 @Entity(tableName = "spend_limits")
 data class SpendLimitEntity(
-    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val categoryId: String? = null, // null = Global batas bulanan keseluruhan
     val monthlyLimit: Long,
     val periodMonth: String = ""    // e.g. "2026-11" atau kosong untuk limit bulanan terus-menerus
 )
+
+/**
+ * ID baris baru yang unik antar perangkat (HP lain & website memakai skema yang sama):
+ * waktu (ms) × 1000 + acak 0..999, dijamin naik di perangkat ini. Mencegah dua perangkat
+ * yang mencatat offline memakai ID yang sama lalu saling menimpa saat sinkronisasi.
+ */
+object LocalIds {
+    private val last = java.util.concurrent.atomic.AtomicLong(0)
+    private val rnd = java.security.SecureRandom()
+    fun next(): Long {
+        val candidate = System.currentTimeMillis() * 1000 + rnd.nextInt(1000)
+        return last.updateAndGet { prev -> if (candidate > prev) candidate else prev + 1 }
+    }
+}
 
 @Dao
 interface AppDao {
@@ -169,6 +183,24 @@ interface AppDao {
     @Update suspend fun updateReminder(r: PaymentReminderEntity)
     @Delete suspend fun deleteReminder(r: PaymentReminderEntity)
     @Query("UPDATE payment_reminders SET isEnabled = :enabled WHERE id = :id") suspend fun setReminderEnabled(id: Long, enabled: Boolean)
+
+    @Query("SELECT * FROM payment_reminders") suspend fun remindersOnce(): List<PaymentReminderEntity>
+    @Query("SELECT * FROM payment_reminders") fun remindersAll(): Flow<List<PaymentReminderEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertReminders(list: List<PaymentReminderEntity>)
+    @Query("DELETE FROM payment_reminders WHERE id = :id") suspend fun deleteReminderById(id: Long)
+
+    // Pembersihan data lokal saat ganti akun / keluar (data tetap aman di cloud)
+    @Query("SELECT COUNT(*) FROM transactions") suspend fun txCount(): Int
+    @Query("SELECT COUNT(*) FROM pockets") suspend fun pocketCount(): Int
+    @Query("SELECT COUNT(*) FROM spend_limits") suspend fun spendLimitCount(): Int
+    @Query("SELECT COUNT(*) FROM payment_reminders") suspend fun reminderCount(): Int
+    @Query("DELETE FROM transactions") suspend fun clearTxs()
+    @Query("DELETE FROM pockets") suspend fun clearPockets()
+    @Query("DELETE FROM accounts") suspend fun clearAccounts()
+    @Query("DELETE FROM categories") suspend fun clearCategories()
+    @Query("DELETE FROM subcategories") suspend fun clearSubcategories()
+    @Query("DELETE FROM spend_limits") suspend fun clearSpendLimits()
+    @Query("DELETE FROM payment_reminders") suspend fun clearReminders()
 
     // Spend Limits
     @Query("SELECT * FROM spend_limits") fun spendLimits(): Flow<List<SpendLimitEntity>>

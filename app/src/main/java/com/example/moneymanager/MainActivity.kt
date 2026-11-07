@@ -178,11 +178,26 @@ fun AppRoot(
         }
     }
 
-    var isBiometricEnabled by remember {
-        mutableStateOf(com.example.security.BiometricAuthManager.isBiometricLockEnabled(context))
-    }
-    var isAppLocked by remember {
-        mutableStateOf(isBiometricEnabled)
+    // Kunci aplikasi: sidik jari dan/atau PIN aplikasi (status diamati dari Profil juga)
+    remember { AppLockState.refresh(context); true }
+    var isAppLocked by remember { mutableStateOf(AppLockState.enabled) }
+    // Kunci lagi bila aplikasi lama di latar belakang
+    val lockLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(lockLifecycle) {
+        var stoppedAt = 0L
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> stoppedAt = android.os.SystemClock.elapsedRealtime()
+                androidx.lifecycle.Lifecycle.Event.ON_START -> {
+                    if (stoppedAt > 0 && AppLockState.enabled &&
+                        android.os.SystemClock.elapsedRealtime() - stoppedAt > APP_RELOCK_AFTER_MS) isAppLocked = true
+                    stoppedAt = 0L
+                }
+                else -> Unit
+            }
+        }
+        lockLifecycle.lifecycle.addObserver(observer)
+        onDispose { lockLifecycle.lifecycle.removeObserver(observer) }
     }
     var authError by remember { mutableStateOf<String?>(null) }
 
@@ -212,7 +227,7 @@ fun AppRoot(
     }
 
     LaunchedEffect(isAppLocked) {
-        if (isAppLocked && activity != null) {
+        if (isAppLocked && activity != null && AppLockState.biometric) {
             triggerBiometricPrompt()
         }
     }
@@ -232,89 +247,22 @@ fun AppRoot(
 
     GlassBackground {
         if (isAppLocked) {
-            // Full Screen Biometric Lock Overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .padding(24.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp)
-                            .clip(CircleShape)
-                            .background(BankBlue.copy(alpha = 0.20f))
-                            .border(2.dp, BankBlue, CircleShape)
-                            .clickable { triggerBiometricPrompt() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AppIcon("🔒", size = 41.dp)
-                    }
-
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
-                            text = "DRACK Wallet Terkunci",
-                            color = Ink,
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Autentikasi sidik jari atau biometrik diperlukan untuk mengakses aplikasi",
-                            color = Dim,
-                            fontSize = 13.sp,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            modifier = Modifier.padding(top = 6.dp)
-                        )
-                    }
-
-                    if (authError != null) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(Coral.copy(alpha = 0.15f))
-                                .border(1.dp, Coral.copy(alpha = 0.3f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = authError.orEmpty(),
-                                color = Coral,
-                                fontSize = 12.sp,
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    Button(
-                        onClick = { triggerBiometricPrompt() },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = BankBlue,
-                            contentColor = BankOnPrimary
-                        )
-                    ) {
-                        Text("Buka dengan Biometrik / PIN", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    }
-
-                    TextButton(
-                        onClick = {
-                            isAppLocked = false
-                        }
-                    ) {
-                        Text("Masuk Sebagai Tamu", color = Dim, fontSize = 12.sp)
-                    }
+            AppLockScreen(
+                pinEnabled = AppLockState.pin,
+                biometricEnabled = AppLockState.biometric,
+                biometricError = authError,
+                onBiometric = { triggerBiometricPrompt() },
+                onUnlocked = { isAppLocked = false; authError = null },
+                onForgot = {
+                    // Pemulihan aman: keluar akun + hapus data lokal; data akun kembali saat masuk lagi
+                    vm.signOut()
+                    com.example.security.AppPinManager.clear(context)
+                    com.example.security.BiometricAuthManager.setBiometricLockEnabled(context, false)
+                    AppLockState.refresh(context)
+                    isAppLocked = false
+                    tab = 5
                 }
-            }
+            )
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
@@ -342,7 +290,7 @@ fun AppRoot(
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
-                            onLockApp = { isAppLocked = true },
+                            onLockApp = { if (AppLockState.enabled) isAppLocked = true else GooseyCenter.toast("Aktifkan PIN atau sidik jari di Profil → Keamanan terlebih dulu") },
                             isDarkMode = isDark,
                             onToggleTheme = handleToggleTheme
                         )
