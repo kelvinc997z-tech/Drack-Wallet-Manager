@@ -53,6 +53,15 @@ class DefiStore(context: Context) {
         prefs.edit().putString("kaspa_owner", owner).putString("kaspa_receive", JSONArray(a.receive).toString()).putString("kaspa_change", JSONArray(a.change).toString()).apply()
     }
 
+    /** Seed phrase dompet [owner] sudah dicatat pengguna (dibuat & diverifikasi, diimpor, atau ditandai dari "Lihat seed phrase"). */
+    fun seedBackedUp(owner: String?): Boolean = owner != null && prefs.getString("seed_backup_owner", null) == owner
+    fun setSeedBackedUp(owner: String) { prefs.edit().putString("seed_backup_owner", owner).apply() }
+
+    /** Alamat Kaspa utama sudah diturunkan ulang dari seed phrase lewat SDK resmi dan cocok. */
+    fun kaspaVerified(owner: String?, primary: String?): Boolean =
+        owner != null && primary != null && prefs.getString("kaspa_verified", null) == "$owner|$primary"
+    fun setKaspaVerified(owner: String, primary: String) { prefs.edit().putString("kaspa_verified", "$owner|$primary").apply() }
+
     data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String) {
         val network get() = EvmNetworks.byChainId(chainId)
         val isKaspa get() = chainId == KASPA_CHAIN_ID

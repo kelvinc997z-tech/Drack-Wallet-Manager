@@ -199,6 +199,36 @@ fun DefiWalletScreen(onBack: () -> Unit) {
         }
     }
 
+    /** Menurunkan alamat Kaspa (penerima & kembalian) dari seed phrase lewat SDK resmi. Panggil setelah auth(). */
+    suspend fun deriveKaspa(eng: KaspaClient): DefiStore.KaspaAddresses {
+        val lists = c.vault.withPhraseSuspend { phrase ->
+            (0..1).map { chain ->
+                val r = eng.call("addresses", org.json.JSONObject().put("phrase", phrase).put("network", "mainnet").put("chain", chain).put("from", 0).put("count", KASPA_SCAN))
+                val arr = r.getJSONArray("addresses")
+                (0 until arr.length()).map { arr.getString(it) }
+            }
+        }
+        return DefiStore.KaspaAddresses(lists[0], lists[1])
+    }
+
+    /** Verifikasi: turunkan ulang alamat dari seed phrase dan cocokkan dengan alamat yang ditampilkan. */
+    fun verifyKaspa() = runBusy {
+        GooseyCenter.toast("Memuat SDK resmi Kaspa…", "Kaspa")
+        val eng = engine()
+        eng.version()
+        if (!auth("Verifikasi alamat Kaspa", "Menurunkan ulang alamat dari seed phrase")) return@runBusy
+        val fresh = deriveKaspa(eng)
+        val old = c.kaspa
+        if (old != null && old.receive == fresh.receive && old.change == fresh.change) {
+            c.markKaspaVerified()
+            GooseyCenter.toast("Alamat Kaspa cocok dengan seed phrase ✓", "Kaspa")
+        } else {
+            c.saveKaspa(fresh)
+            c.markKaspaVerified()
+            error = "Alamat yang tersimpan sebelumnya TIDAK cocok dengan seed phrase dan sudah diganti dengan alamat yang benar. Jangan pakai alamat lama."
+        }
+    }
+
     val walletHome = page == Page.Home && c.hasWallet && unlocked
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         if (!walletHome) DefiHeader(
@@ -261,14 +291,9 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                                 }
                                 val eng = engine()
                                 if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
-                                val lists = c.vault.withPhraseSuspend { phrase ->
-                                    (0..1).map { chain ->
-                                        val r = eng.call("addresses", org.json.JSONObject().put("phrase", phrase).put("network", "mainnet").put("chain", chain).put("from", 0).put("count", KASPA_SCAN))
-                                        val arr = r.getJSONArray("addresses")
-                                        (0 until arr.length()).map { arr.getString(it) }
-                                    }
-                                }
-                                c.saveKaspa(DefiStore.KaspaAddresses(lists[0], lists[1]))
+                                c.saveKaspa(deriveKaspa(eng))
+                                // Alamat baru saja diturunkan dari seed phrase oleh SDK resmi
+                                c.markKaspaVerified()
                                 GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa $sdkVersion)", "DeFi Wallet")
                             }
                         }
@@ -295,6 +320,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                             if (!auth("Simpan dompet", "Seed phrase akan dienkripsi di HP ini")) return@runBusy
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, index, p.addresses[index]) }
                             c.reloadWallet()
+                            c.markSeedBackedUp() // seed phrase diimpor = sudah dimiliki pengguna
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             unlocked = true
                             GooseyCenter.toast("DeFi Wallet berhasil diimpor dan dienkripsi", "DeFi Wallet")
@@ -313,6 +339,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                             val addr = withContext(Dispatchers.Default) { EvmWallet.addresses(p.phrase, 1).first() }
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, 0, addr) }
                             c.reloadWallet()
+                            c.markSeedBackedUp() // sudah dicatat & diverifikasi di langkah sebelumnya
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             unlocked = true
                             GooseyCenter.toast("Dompet baru siap dipakai", "DeFi Wallet")
@@ -320,12 +347,18 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                         }
                     }
 
-                    Page.Receive -> if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
-                        "Alamat ini hanya untuk SOL dan token SPL di jaringan ${c.chain.name}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.")
-                    else if (c.kaspaMode && c.kaspa != null) ReceivePage(c.kaspa!!.primary, context,
-                        "Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini.")
-                    else ReceivePage(c.address.orEmpty(), context,
-                        "Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan ${c.network.name} (${c.network.symbol}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.")
+                    Page.Receive -> {
+                        if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
+                        if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
+                            "Alamat ini hanya untuk SOL dan token SPL di jaringan ${c.chain.name}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.")
+                        else if (c.kaspaMode && c.kaspa != null) {
+                            KaspaVerifyCard(verified = c.kaspaVerified, busy = busy, onVerify = { verifyKaspa() })
+                            ReceivePage(c.kaspa!!.primary, context,
+                                "Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini.")
+                        }
+                        else ReceivePage(c.address.orEmpty(), context,
+                            "Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan ${c.network.name} (${c.network.symbol}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.")
+                    }
 
                     Page.Send -> if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
                         runBusy {
@@ -472,7 +505,10 @@ fun DefiWalletScreen(onBack: () -> Unit) {
 
                     is Page.Sent -> SentPage(p, onOpen = { openUrl(context, p.url) }, onDone = { go(Page.Home) })
 
-                    Page.Reveal -> RevealPage(busy) { onShow ->
+                    Page.Reveal -> RevealPage(busy, backedUp = c.seedBackedUp, onBackedUp = {
+                        c.markSeedBackedUp()
+                        GooseyCenter.toast("Seed phrase ditandai sudah dicatat", "DeFi Wallet")
+                    }) { onShow ->
                         runBusy {
                             if (!auth("Tampilkan seed phrase", "Pastikan tidak ada orang di sekitar Anda")) return@runBusy
                             val words = withContext(Dispatchers.Default) { c.vault.withPhrase { it.split(' ') } }
@@ -832,7 +868,7 @@ internal fun SentPage(p: Page.Sent, onOpen: () -> Unit, onDone: () -> Unit) {
 }
 
 @Composable
-internal fun RevealPage(busy: Boolean, onRequest: (onShow: (List<String>) -> Unit) -> Unit) {
+internal fun RevealPage(busy: Boolean, backedUp: Boolean = true, onBackedUp: () -> Unit = {}, onRequest: (onShow: (List<String>) -> Unit) -> Unit) {
     var words by remember { mutableStateOf<List<String>?>(null) }
     var left by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) { onDispose { words = null } }
@@ -850,7 +886,44 @@ internal fun RevealPage(busy: Boolean, onRequest: (onShow: (List<String>) -> Uni
     } else {
         WordGrid(w)
         Text("Disembunyikan otomatis dalam $left detik", color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (!backedUp) DefiButton("Saya sudah mencatatnya di kertas", onClick = { onBackedUp(); words = null })
         DefiButton("Sembunyikan sekarang", onClick = { words = null }, primary = false)
+    }
+}
+
+/** Pengingat: seed phrase belum dicatat. Tanpa catatan ini dana tidak bisa dipulihkan bila HP hilang. */
+@Composable
+internal fun SeedBackupNotice(onOpen: () -> Unit) {
+    WarnBox("Seed phrase belum ditandai sudah dicatat. Bila HP hilang atau aplikasi dihapus, HANYA seed phrase yang bisa memulihkan dana. Catat di kertas sebelum menerima dana.")
+    DefiButton("Lihat & catat seed phrase", onClick = onOpen, primary = false)
+}
+
+/**
+ * Status verifikasi alamat Kaspa. "Periksa dari seed phrase" menurunkan ulang alamat lewat SDK resmi lalu
+ * mencocokkannya; pengguna juga diminta mencocokkan di dompet resmi lain sebelum menerima dana besar.
+ */
+@Composable
+internal fun KaspaVerifyCard(verified: Boolean, busy: Boolean, onVerify: () -> Unit) {
+    val color = if (verified) Mint else Amber
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.10f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(14.dp)).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            if (verified) "✓ Alamat diverifikasi dari seed phrase (SDK resmi)" else "Verifikasi alamat sebelum menerima dana",
+            color = color, fontWeight = FontWeight.Bold, fontSize = 13.sp
+        )
+        Text("Jalur turunan: m/44'/111111'/0'/0/0 (standar Kaspa-NG, Kaspium, Tangem).", color = Dim, fontSize = 12.sp)
+        Text(
+            "Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium — alamat penerima pertama " +
+                "harus SAMA PERSIS dengan alamat di bawah. Uji dulu dengan nominal kecil.",
+            color = Dim, fontSize = 12.sp, lineHeight = 17.sp
+        )
+        DefiButton(
+            if (verified) "Periksa ulang dari seed phrase" else "Periksa dari seed phrase (sidik jari / PIN)",
+            onClick = onVerify, enabled = !busy, loading = busy, primary = !verified
+        )
     }
 }
 

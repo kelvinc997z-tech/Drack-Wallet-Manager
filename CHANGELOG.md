@@ -6,7 +6,17 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Perbaikan Kaspa "memuat SDK" tanpa akhir · 7 Nov 2026
+## Berikutnya — Siap untuk dana sungguhan: verifikasi alamat Kaspa & pengingat seed phrase · 7 Nov 2026
+- **Verifikasi alamat Kaspa** di halaman Terima: "Periksa dari seed phrase" menurunkan ulang alamat lewat SDK resmi
+  (dengan sidik jari/PIN) dan mencocokkannya; bila alamat tersimpan berbeda, diganti dengan yang benar + peringatan.
+  Menampilkan jalur turunan `m/44'/111111'/0'/0/0` dan panduan mencocokkan di Kaspa-NG / Kaspium.
+- **Pengingat seed phrase**: halaman Terima memperingatkan bila seed phrase belum ditandai dicatat; tombol
+  "Saya sudah mencatatnya di kertas" di Lihat seed phrase. Dompet baru (sudah diverifikasi) & impor otomatis ditandai.
+- `docs/defi-wallet.md`: daftar langkah sebelum memakai uang sungguhan.
+
+---
+
+## PR #18 — Perbaikan Kaspa "memuat SDK" tanpa akhir · 7 Nov 2026
 - WebView SDK Kaspa (di proses `:kaspa`) kini dipasang ke **jendela di layar virtual pribadi** aplikasi, bukan berjalan
   tanpa jendela (yang di sebagian HP tidak dijalankan). Bila layar virtual tidak tersedia, kembali ke cara lama.
 - Prioritas renderer WebView dibuat "penting" agar tidak diturunkan sistem saat tidak terlihat.
