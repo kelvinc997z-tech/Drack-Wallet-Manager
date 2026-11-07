@@ -136,15 +136,8 @@ fun AppRoot(
     // Semua notifikasi in-app dialirkan ke GooseyCenter dan ditampilkan dengan efek Goosey Drop.
     val notify: (GooseyNotification) -> Unit = { GooseyCenter.show(it) }
 
-    val handleToggleTheme: (Boolean) -> Unit = { newDark ->
-        onToggleTheme(newDark)
-        notify(GooseyNotification(
-            title = "Tampilan Berubah",
-            message = if (newDark) "Mode Malam Aktif 🌙" else "Mode Siang Aktif ☀️",
-            iconEmoji = if (newDark) "🌙" else "☀️",
-            accentColor = if (newDark) Color(0xFF8AB4F8) else Color(0xFFF59E0B)
-        ))
-    }
+    // Ganti mode siang/malam tanpa notifikasi (perubahan tampilan sudah terlihat langsung)
+    val handleToggleTheme: (Boolean) -> Unit = { newDark -> onToggleTheme(newDark) }
 
     LaunchedEffect(Unit) {
         vm.events.collectLatest { e ->
@@ -189,8 +182,8 @@ fun AppRoot(
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
                     stoppedAt = android.os.SystemClock.elapsedRealtime()
-                    // Backup Google Drive otomatis (maks. sekali sehari, hanya bila sudah dihubungkan)
-                    DriveBackup.autoBackupIfDue(context)
+                    // Cadangan Cloud DRACK otomatis (maks. sekali sehari, hanya bila masuk akun email)
+                    CloudBackup.autoBackupIfDue(context)
                     DrackWidget.updateAll(context)
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {

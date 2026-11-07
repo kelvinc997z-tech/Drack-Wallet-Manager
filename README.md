@@ -10,7 +10,7 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 | Aturan Firestore | `firestore.rules` | Wajib di-deploy agar sinkronisasi berjalan |
 | DeFi Wallet | `app/.../moneymanager/defi/` | Dompet kripto non-kustodian, lihat `docs/defi-wallet.md` |
 | Pratinjau desain | `preview/` | HTML + PNG |
-| Tes aturan Firestore | `firestore-tests/` | 72 tes di Firestore Emulator (`npm test`) |
+| Tes aturan Firestore | `firestore-tests/` | 85 tes di Firestore Emulator (`npm test`) |
 | Dokumentasi keamanan | `docs/security.md` | Lapisan keamanan, langkah deploy, pengaturan Console |
 | Catatan pembaruan | `CHANGELOG.md` | Semua pembaruan per Pull Request |
 
@@ -54,27 +54,38 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
 - ID baris dibuat unik antar perangkat, jadi pencatatan offline di dua perangkat tidak saling menimpa.
 - Bekerja offline: perubahan diantrekan dan dikirim saat online kembali.
 
-## 4. Masuk dengan Google & Backup Google Drive (HP)
+## 4. Akun email + OTP & Cadangan Cloud DRACK
 
-- **Masuk dengan Google** ada di layar masuk utama aplikasi, memakai akun Firebase yang sama dengan
-  "Masuk dengan Google" di website, jadi datanya sama.
-- **Backup Google Drive** ada di **Profil → Data → Cadangan & Pulihkan**:
-  - *Hubungkan Google Drive* → pilih akun Google → izinkan.
-  - Cadangan disimpan di **folder aplikasi tersembunyi** (izin `drive.appdata`): aplikasi hanya bisa
-    mengakses folder itu, tidak bisa melihat file lain di Drive.
-  - *Backup sekarang*, *Pulihkan…* (pilih dari daftar cadangan), dan **backup otomatis harian**
-    (saat aplikasi ditutup, paling sering sekali sehari). 10 cadangan terbaru disimpan.
-  - Simpan/buka file `.json` manual tetap tersedia.
+- **Masuk/daftar hanya dengan email.** Saat daftar, aplikasi mengirim **kode OTP 6 digit** ke email itu; akun baru
+  aktif setelah kodenya benar. (Login Google di HP sudah dihapus.)
+- **Cadangan Cloud DRACK** (Profil → Data → Cadangan & Pulihkan):
+  - salinan data disimpan di database Firestore aplikasi, di `users/{uid}/backups`, hanya bisa dibaca pemilik akun;
+  - *Backup sekarang*, *backup otomatis harian* (saat aplikasi ditutup), 10 cadangan terbaru disimpan;
+  - *Pulihkan…* → pilih cadangan → **kode OTP dikirim ke email akun** → masukkan kode → data dipulihkan.
+  - File `.json` manual tetap tersedia.
 
-Langkah sekali saja (project Firebase / Google Cloud yang sama):
-1. **Firebase Console → Project settings → aplikasi Android** (`com.aistudio.kaspintar.vfruqk`):
-   tambahkan sidik jari **SHA-1 dan SHA-256** dari kunci penandatanganan yang dipakai build
-   (debug dan rilis). Tanpa ini, masuk dengan Google gagal.
-2. **Authentication → Sign-in method → Google**: aktif (sama dengan website).
-3. **Google Cloud Console → APIs & Services → Library → Google Drive API → Enable**.
-4. **Google Cloud Console → Google Auth Platform / OAuth consent screen → Data access**: tambahkan cakupan
-   `https://www.googleapis.com/auth/drive.appdata`. Bila status aplikasi masih *Testing*, tambahkan
-   akun Google penguji di *Audience*, atau publikasikan aplikasinya.
+### Mengaktifkan pengiriman email OTP (sekali saja)
+Aplikasi menulis email OTP ke koleksi Firestore `mail`; ekstensi resmi **Trigger Email from Firestore**
+yang mengirimkannya lewat SMTP.
+
+1. **Siapkan SMTP.** Contoh paling mudah: Gmail + *App Password*
+   (myaccount.google.com → Keamanan → Verifikasi 2 langkah → **Sandi aplikasi**), lalu pakai
+   `smtps://alamat@gmail.com@smtp.gmail.com:465` dan sandi aplikasinya. Untuk banyak pengguna, sebaiknya
+   pakai layanan email (Brevo, SendGrid, Mailgun, dll.) dengan domain sendiri (SPF/DKIM).
+2. **Firebase Console → Extensions → Trigger Email from Firestore → Install** (perlu paket Blaze; kuota gratisnya besar).
+   - *Email documents collection*: `mail`
+   - *Firestore database / instance ID* (bila ditanyakan): `ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537`
+   - *SMTP connection URI* & *SMTP password*: dari langkah 1
+   - *Default FROM address*: mis. `DRACK Wallet <alamat@gmail.com>`
+3. **Deploy aturan Firestore terbaru** (koleksi `mail` dan `backups` sudah diatur & teruji):
+   ```bash
+   firebase deploy --only firestore:rules
+   ```
+4. Coba daftar akun baru di HP: email berisi kode harus masuk dalam beberapa detik (cek juga folder Spam).
+   Status pengiriman terlihat di dokumen `mail/{id}` → field `delivery.state` (`SUCCESS` / `ERROR` + pesan).
+
+Bila ekstensi belum terpasang, pendaftaran memakai **tautan verifikasi** bawaan Firebase sebagai cadangan, tetapi
+pemulihan Cadangan Cloud membutuhkan kode OTP, jadi ekstensi wajib dipasang.
 
 ### Widget layar utama
 Tahan layar utama HP → **Widget** → **DRACK Wallet**. Menampilkan total saldo, pemasukan & pengeluaran bulan ini,
@@ -121,8 +132,6 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 | Login Google di web gagal: *unauthorized-domain* | Tambahkan domain ke Authorized domains (langkah 2.4) |
 | Website hanya menampilkan data contoh | `web/.env` belum diisi (mode demo) |
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |
-| Masuk dengan Google di HP gagal / tidak ada akun | Tambahkan SHA-1 & SHA-256 di Firebase (langkah 4.1); pastikan ada akun Google di HP |
-| "Google Drive API belum diaktifkan" | Aktifkan Google Drive API di Google Cloud Console (langkah 4.3) |
-| Google: "Akses diblokir … belum menyelesaikan proses verifikasi Google" (Error 403: access_denied) | Aplikasi OAuth masih *Testing*: tambahkan email pengguna di *Audience → Test users*, atau *Publish app* (izin `drive.appdata` tidak sensitif, tidak perlu verifikasi penuh) |
-| Izin Google Drive ditolak / layar izin error | Tambahkan cakupan `drive.appdata` dan akun penguji di OAuth consent screen (langkah 4.4) |
+| Email kode OTP tidak masuk | Pasang ekstensi Trigger Email + SMTP (bagian 4); cek folder Spam dan `delivery.state` di dokumen `mail` |
+| "Akses database ditolak" saat backup | Deploy aturan Firestore terbaru (`firebase deploy --only firestore:rules`) |
 | DeFi: "Aktifkan kunci layar" | Pasang PIN/pola/sidik jari di pengaturan HP; Keystore membutuhkannya |
