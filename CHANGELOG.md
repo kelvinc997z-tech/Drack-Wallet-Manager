@@ -6,6 +6,19 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## Berikutnya (di PR #11) — DeFi Wallet v2 + Solana, perbaikan Kaspa, edit subkategori · 7 Nov 2026
+- **DeFi Wallet v2** bergaya dompet Solana: header akun + identicon, pill jaringan, saldo besar + total semua
+  jaringan, tombol bulat, tab Token/Aktivitas, aset di jaringan lain (pindah sekali ketuk).
+- **Pemilih jaringan baru**: pencarian, saldo & nilai Rupiah tiap jaringan, label EVM/Solana/Kaspa, sakelar jaringan uji.
+- **Jaringan Solana**: alamat kompatibel Phantom/Solflare dari seed phrase yang sama (dibuat otomatis saat dompet
+  dibuka), terima, kirim SOL + Maks, aturan rent, token SPL tampil, Solana Devnet. Diverifikasi dengan SDK resmi
+  @solana/web3.js v3.
+- **Perbaikan force close Kaspa**: proses WebView yang mati (mis. kehabisan memori) kini ditangani, WebView dilepas
+  dengan aman, respons API tak terduga tidak lagi menutup aplikasi; semua pemuatan saldo dilindungi dari error.
+- **Kategori**: nama subkategori kini bisa diganti (ketuk nama atau ikon pensil); nama kategori tetap bisa diubah lewat ikon pensil.
+
+---
+
 ## PR #11 — PIN aplikasi, data per akun, dan keamanan backend · 7 Nov 2026
 
 ### Keamanan aplikasi

@@ -653,6 +653,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Mengganti nama subkategori (nama unik di dalam kategori induknya). */
+    fun updateSubcategory(id: String, name: String) = viewModelScope.launch {
+        writeLock.withLock {
+            val clean = Ledger.cleanName(name)
+            if (clean.isBlank()) {
+                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                return@withLock
+            }
+            val all = dao.subcategoriesOnce()
+            val old = all.firstOrNull { it.id == id } ?: return@withLock
+            if (all.any { it.id != id && it.parentCategoryId == old.parentCategoryId && it.name.equals(clean, ignoreCase = true) }) {
+                _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
+                return@withLock
+            }
+            dao.upsertSubcategory(old.copy(name = clean.take(60)))
+            _events.tryEmit(UiEvent.Message("Subkategori diganti menjadi '$clean'"))
+        }
+    }
+
     fun deleteSubcategory(id: String) = viewModelScope.launch {
         writeLock.withLock {
             dao.deleteSubcategoryById(id)

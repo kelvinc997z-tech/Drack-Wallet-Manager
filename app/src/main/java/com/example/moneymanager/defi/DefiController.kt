@@ -1,0 +1,188 @@
+package com.example.moneymanager.defi
+
+import android.content.Context
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.BigInteger
+import java.math.RoundingMode
+import java.text.NumberFormat
+import java.util.Locale
+
+/**
+ * Status DeFi Wallet: jaringan terpilih, alamat per ekosistem (EVM / Solana / Kaspa),
+ * saldo semua jaringan, harga Rupiah, dan riwayat kirim.
+ */
+@Stable
+internal class DefiController(context: Context, private val scope: CoroutineScope) {
+    val vault = SecureVault(context)
+    val store = DefiStore(context)
+    var hasWallet by mutableStateOf(vault.hasWallet)
+    /** Alamat EVM (sama untuk semua jaringan EVM). */
+    var address by mutableStateOf(vault.address)
+    var chain by mutableStateOf(Chains.byId(store.networkId))
+        private set
+    var kaspa by mutableStateOf(store.kaspaAddresses(vault.address))
+    var kaspaBalances by mutableStateOf<Map<String, Long>>(emptyMap())
+    var solAddress by mutableStateOf(store.solanaAddress(vault.address, vault.accountIndex))
+    val balances = mutableStateMapOf<String, BigInteger>()
+    val errors = mutableStateMapOf<String, String>()
+    var tokens by mutableStateOf<List<SplToken>>(emptyList())
+    var loading by mutableStateOf(false)
+    var prices by mutableStateOf<Map<String, Double>>(emptyMap())
+    var history by mutableStateOf(store.history())
+    var hideBalance by mutableStateOf(store.hideBalance)
+    var showTestnets by mutableStateOf(store.showTestnets)
+
+    // --- kompatibilitas halaman EVM/Kaspa yang sudah ada ---
+    val network: EvmNetwork get() = chain.evm ?: EvmNetworks.all.first()
+    val kaspaMode: Boolean get() = chain.kind == ChainKind.KASPA
+    val rpc get() = EvmRpc(network)
+    var balance: BigInteger?
+        get() = balances[chain.id]
+        set(v) { if (v == null) balances.remove(chain.id) else balances[chain.id] = v }
+    val kaspaBalance: Long? get() = balances[KASPA_ID]?.toLong()
+    val balanceError: String? get() = errors[chain.id]
+
+    fun addressOf(ch: Chain): String? = when (ch.kind) {
+        ChainKind.EVM -> address
+        ChainKind.SOLANA -> solAddress
+        ChainKind.KASPA -> kaspa?.primary
+    }
+
+    val visibleChains: List<Chain> get() = Chains.all.filter { showTestnets || !it.isTestnet || it.id == chain.id }
+
+    fun select(ch: Chain) {
+        val changed = ch.id != chain.id
+        chain = ch
+        store.networkId = ch.id
+        if (changed) tokens = emptyList()
+        refresh()
+    }
+
+    fun selectNetwork(n: EvmNetwork) = select(Chains.byId(n.id))
+    fun selectKaspa() = select(Chains.byId(KASPA_ID))
+
+    fun toggleHide() { hideBalance = !hideBalance; store.hideBalance = hideBalance }
+    fun toggleTestnets() { showTestnets = !showTestnets; store.showTestnets = showTestnets; if (showTestnets) refresh() }
+
+    fun reloadWallet() {
+        hasWallet = vault.hasWallet
+        address = vault.address
+        kaspa = store.kaspaAddresses(vault.address)
+        solAddress = store.solanaAddress(vault.address, vault.accountIndex)
+        balances.clear(); errors.clear(); tokens = emptyList()
+        kaspaBalances = emptyMap()
+        history = store.history()
+    }
+
+    fun saveKaspa(a: DefiStore.KaspaAddresses) {
+        val owner = address ?: return
+        store.saveKaspaAddresses(owner, a)
+        kaspa = a
+        refresh()
+    }
+
+    /** Membuat alamat Solana dari seed phrase (dipanggil tepat setelah autentikasi berhasil). */
+    fun ensureSolanaAddress() {
+        if (solAddress != null || !vault.hasWallet) return
+        val owner = vault.address ?: return
+        val idx = vault.accountIndex
+        val addr = vault.withPhrase { SolanaWallet.address(it, idx) }
+        store.saveSolanaAddress(owner, idx, addr)
+        solAddress = addr
+    }
+
+    suspend fun refreshKaspaBalances(): Map<String, Long> {
+        val k = kaspa ?: return emptyMap()
+        val b = KaspaApi.balances(k.all)
+        kaspaBalances = b
+        balances[KASPA_ID] = BigInteger.valueOf(b.values.sum())
+        return b
+    }
+
+    /** Saldo native (unit terkecil) satu jaringan; null bila alamatnya belum ada. */
+    private suspend fun fetchBalance(ch: Chain): BigInteger? = when (ch.kind) {
+        ChainKind.EVM -> address?.let { EvmRpc(ch.evm!!).balance(it) }
+        ChainKind.SOLANA -> solAddress?.let { BigInteger.valueOf(SolanaApi(ch.sol!!).balance(it)) }
+        ChainKind.KASPA -> if (kaspa == null) null else { refreshKaspaBalances(); balances[KASPA_ID] }
+    }
+
+    /** Memuat saldo jaringan terpilih dulu, lalu semua jaringan lain (untuk portofolio & pemilih jaringan). */
+    fun refresh() {
+        if (address == null) return
+        scope.launch {
+            loading = true
+            try {
+                val selected = chain
+                loadOne(selected)
+                if (selected.kind == ChainKind.SOLANA) {
+                    tokens = try { solAddress?.let { SolanaApi(selected.sol!!).tokens(it) } ?: emptyList() } catch (_: Exception) { emptyList() }
+                }
+            } finally { loading = false }
+            coroutineScope {
+                visibleChains.filter { it.id != chain.id }.map { ch -> async { loadOne(ch) } }.awaitAll()
+            }
+            val ids = Chains.all.mapNotNull { it.coingeckoId }.toSet()
+            EvmRpc.idrPrices(ids).takeIf { it.isNotEmpty() }?.let { prices = it }
+            pollPending()
+        }
+    }
+
+    private suspend fun loadOne(ch: Chain) {
+        try {
+            val b = fetchBalance(ch)
+            if (b != null) balances[ch.id] = b
+            errors.remove(ch.id)
+        } catch (e: Exception) {
+            // Gangguan jaringan apa pun tidak boleh menutup paksa aplikasi
+            errors[ch.id] = e.message ?: "Gagal memuat saldo"
+        }
+    }
+
+    private suspend fun pollPending() {
+        for (tx in history.filter { it.status == "pending" }) {
+            try {
+                val ch = tx.chain ?: continue
+                val st: Boolean? = when (ch.kind) {
+                    ChainKind.KASPA -> KaspaApi.accepted(tx.hash)
+                    ChainKind.SOLANA -> SolanaApi(ch.sol!!).status(tx.hash)
+                    ChainKind.EVM -> EvmRpc(ch.evm!!).receiptStatus(tx.hash)
+                }
+                if (st != null) store.setStatus(tx.hash, if (st) "success" else "failed")
+            } catch (_: Exception) { }
+        }
+        history = store.history()
+    }
+
+    // --- harga & format ---
+    fun fiatOf(ch: Chain, amount: BigInteger): Double? {
+        val p = ch.coingeckoId?.let { prices[it] } ?: return null
+        return BigDecimal(amount).movePointLeft(ch.decimals).multiply(BigDecimal.valueOf(p)).toDouble()
+    }
+
+    fun formatIdr(v: Double): String = "Rp " + NumberFormat.getIntegerInstance(Locale("id", "ID")).format(BigDecimal.valueOf(v).setScale(0, RoundingMode.HALF_UP))
+
+    fun idrOf(ch: Chain, amount: BigInteger): String? = fiatOf(ch, amount)?.let { "≈ " + formatIdr(it) }
+
+    fun idrValue(wei: BigInteger, net: EvmNetwork = network): String? = idrOf(Chains.byId(net.id), wei)
+
+    fun idrKas(sompi: Long): String? = idrOf(Chains.byId(KASPA_ID), BigInteger.valueOf(sompi))
+
+    fun formatAmount(ch: Chain, amount: BigInteger, maxFraction: Int = 6): String = EvmWallet.format(amount, ch.decimals, maxFraction)
+
+    /** Total nilai Rupiah semua jaringan utama yang saldonya sudah termuat. */
+    val portfolioIdr: Double?
+        get() {
+            val parts = Chains.all.filter { !it.isTestnet }.mapNotNull { ch -> balances[ch.id]?.let { fiatOf(ch, it) } }
+            return if (parts.isEmpty()) null else parts.sum()
+        }
+}

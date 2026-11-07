@@ -266,9 +266,11 @@ fun CategoryFoldDownRow(
     subcategories: List<SubcategoryEntity>,
     onEditCategory: () -> Unit,
     onAddSubcategory: (String) -> Unit,
-    onDeleteSubcategory: (String) -> Unit
+    onDeleteSubcategory: (String) -> Unit,
+    onRenameSubcategory: (String, String) -> Unit = { _, _ -> }
 ) {
     var expanded by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<SubcategoryEntity?>(null) }
     var newSubName by remember { mutableStateOf("") }
     val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, tween(260), label = "arrowRot")
 
@@ -393,8 +395,19 @@ fun CategoryFoldDownRow(
                                             color = Ink,
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.weight(1f)
+                                            maxLines = 1,
+                                            modifier = Modifier.weight(1f).clickable { renaming = sub }
                                         )
+                                        Icon(
+                                            imageVector = Icons.Default.Edit,
+                                            contentDescription = "Ganti nama ${sub.name}",
+                                            tint = Sky,
+                                            modifier = Modifier
+                                                .size(16.dp)
+                                                .clickable { renaming = sub }
+                                                .padding(2.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
                                         Icon(
                                             imageVector = Icons.Default.Close,
                                             contentDescription = "Hapus",
@@ -449,6 +462,29 @@ fun CategoryFoldDownRow(
             }
         }
     }
+    renaming?.let { sub ->
+        var name by remember(sub.id) { mutableStateOf(sub.name) }
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            containerColor = DialogSurface,
+            title = { Text("Ganti nama subkategori", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(60) },
+                    singleLine = true,
+                    label = { Text("Nama subkategori") },
+                    shape = RoundedCornerShape(12.dp)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onRenameSubcategory(sub.id, name.trim()); renaming = null }, enabled = name.isNotBlank()) {
+                    Text("Simpan", color = Sky, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Batal", color = Dim) } }
+        )
+    }
 }
 
 @Composable
@@ -487,7 +523,8 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
                 subcategories = subs,
                 onEditCategory = { editing = c },
                 onAddSubcategory = { subName -> vm.addSubcategory(c.id, subName) },
-                onDeleteSubcategory = { subId -> vm.deleteSubcategory(subId) }
+                onDeleteSubcategory = { subId -> vm.deleteSubcategory(subId) },
+                onRenameSubcategory = { subId, newName -> vm.updateSubcategory(subId, newName) }
             )
         }
         Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Kategori Baru") }

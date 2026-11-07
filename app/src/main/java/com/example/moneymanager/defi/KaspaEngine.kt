@@ -34,11 +34,14 @@ class KaspaException(message: String) : Exception(message)
  * - Seed phrase dikirim hanya saat menandatangani/membuat alamat, lalu dihapus dari argumen di sisi JS.
  */
 @SuppressLint("SetJavaScriptEnabled")
-class KaspaEngine(context: Context) {
+class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = null) {
     private val app = context.applicationContext
     private val pending = ConcurrentHashMap<String, CompletableDeferred<JSONObject>>()
     private val ready = CompletableDeferred<String>()
     @Volatile private var reply: JavaScriptReplyProxy? = null
+    @Volatile var failure: String? = null
+        private set
+    @Volatile private var destroyed = false
 
     val webView: WebView = WebView(context)
 
@@ -59,6 +62,15 @@ class KaspaEngine(context: Context) {
             webView.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = serve(request.url)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+
+                // Proses WebView (renderer) mati, mis. kehabisan memori saat memuat WASM.
+                // WAJIB ditangani: tanpa ini Android menutup paksa seluruh aplikasi.
+                @android.annotation.TargetApi(26)
+                override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
+                    fail("Memori HP tidak cukup untuk memuat SDK Kaspa. Tutup aplikasi lain lalu coba lagi.")
+                    destroy()
+                    return true
+                }
             }
             WebViewCompat.addWebMessageListener(webView, CHANNEL, setOf("https://$HOST")) { _, message, sourceOrigin, isMainFrame, replyProxy ->
                 onMessage(message.data, sourceOrigin, isMainFrame, replyProxy)
@@ -79,6 +91,13 @@ class KaspaEngine(context: Context) {
             else -> "text/html"
         }
         return WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", app.assets.open("kaspa/$name"))
+    }
+
+    private fun fail(message: String) {
+        failure = message
+        ready.completeExceptionally(KaspaException(message))
+        pending.values.forEach { it.completeExceptionally(KaspaException(message)) }
+        pending.clear()
     }
 
     private fun onMessage(data: String?, origin: Uri, isMainFrame: Boolean, proxy: JavaScriptReplyProxy) {
@@ -102,12 +121,14 @@ class KaspaEngine(context: Context) {
 
     /** Memanggil metode di bridge SDK; mengembalikan objek `data`. */
     suspend fun call(method: String, args: JSONObject, timeoutMs: Long = 60_000): JSONObject {
+        if (destroyed) throw KaspaException(failure ?: "SDK Kaspa sudah ditutup. Buka ulang DeFi Wallet.")
         awaitReady()
         val id = UUID.randomUUID().toString()
         val result = CompletableDeferred<JSONObject>()
         pending[id] = result
         val msg = JSONObject().put("id", id).put("method", method).put("args", args).toString()
         withContext(Dispatchers.Main) {
+            if (destroyed) throw KaspaException(failure ?: "SDK Kaspa sudah ditutup")
             (reply ?: throw KaspaException("SDK Kaspa belum siap")).postMessage(msg)
         }
         val res = try {
@@ -120,12 +141,22 @@ class KaspaEngine(context: Context) {
         return res.optJSONObject("data") ?: JSONObject()
     }
 
+    /** Aman dipanggil berkali-kali; melepas WebView dari tampilan sebelum dihancurkan. */
     fun destroy() {
-        pending.values.forEach { it.completeExceptionally(KaspaException("Dibatalkan")) }
+        if (destroyed) return
+        destroyed = true
+        pending.values.forEach { it.completeExceptionally(KaspaException(failure ?: "Dibatalkan")) }
         pending.clear()
-        webView.stopLoading()
-        webView.destroy()
+        if (!ready.isCompleted) ready.completeExceptionally(KaspaException(failure ?: "Dibatalkan"))
+        runCatching {
+            (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+            webView.stopLoading()
+            webView.destroy()
+        }
+        runCatching { onDestroyed?.invoke() }
     }
+
+    val isDestroyed: Boolean get() = destroyed
 
     companion object {
         private const val HOST = "appassets.androidplatform.net"

@@ -9,6 +9,16 @@ Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**.
 - **Buat dompet baru** (12 kata dari `SecureRandom`) dengan verifikasi 3 kata acak.
 - **Terima**: alamat + QR code. **Kirim**: koin native (ETH/POL/BNB) di Ethereum, Base,
   Arbitrum One, Optimism, Polygon, BNB Chain, dan Sepolia (testnet).
+- **Solana (SOL)** — kompatibel Phantom/Solflare: seed phrase yang sama, jalur `m/44'/501'/{akun}'/0'`
+  (SLIP-0010 Ed25519). Kirim SOL (termasuk Maks) dengan biaya dari node (`getFeeForMessage`), pengecekan
+  aturan *rent* (alamat baru minimal ±0,00089 SOL, sisa saldo 0 atau ≥ batas rent), token SPL ditampilkan
+  (USDC/USDT dikenali), status konfirmasi otomatis, Solana Devnet untuk uji coba. Diimplementasikan native
+  (BouncyCastle Ed25519 + web3j BIP39), tanpa WebView. Diverifikasi: vektor resmi SLIP-0010 cocok, alamat
+  sama dengan pustaka independen (micro-key-producer), transaksi didekode & tanda tangan valid menurut SDK
+  resmi **@solana/web3.js v3**.
+- **Tampilan v2** bergaya dompet Solana: akun + identicon, pill jaringan, saldo besar + total semua jaringan,
+  tombol bulat, tab Token/Aktivitas, aset di jaringan lain (pindah sekali ketuk), dan **pemilih jaringan**
+  dengan pencarian, saldo per jaringan, serta sakelar jaringan uji.
 - **Kaspa (KAS)** memakai **SDK resmi rusty-kaspa v2.1.0** (`wasm32-core`, kode yang sama dengan Kaspa-NG):
   alamat `kaspa:…` dari seed phrase yang sama (jalur resmi `m/44'/111111'/0'`, 25 alamat penerima +
   25 kembalian dipindai), terima (QR), kirim (termasuk Maks), biaya dihitung SDK (fee rate dari node),
@@ -38,7 +48,9 @@ Diuji: alamat turunan cocok dengan vektor uji resmi (`test … junk` → `0xf39F
 transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim, tujuan, nominal cocok).
 
 ## Batasan yang perlu diketahui
-- Hanya koin native (ETH/POL/BNB/KAS); token ERC-20, token KRC-20, NFT, swap, dan koneksi dApp belum ada.
+- Kirim: koin native (ETH/POL/BNB/SOL/KAS). Token SPL baru ditampilkan; kirim token SPL/ERC-20, NFT, swap,
+  dan koneksi dApp belum ada.
+- Kaspa: bila memori HP tidak cukup memuat SDK, aplikasi menampilkan pesan (tidak lagi tertutup paksa).
 - Kaspa: hanya mainnet; dompet Kaspa generasi lama (KDX / web wallet lama, jalur `m/44'/972/0'`) belum didukung.
   Ukuran APK bertambah ±4–5 MB (file WASM SDK). Butuh "Android System WebView" versi baru.
 - Passphrase BIP39 ("kata ke-25") belum didukung.

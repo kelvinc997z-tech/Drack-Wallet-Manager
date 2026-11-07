@@ -40,18 +40,26 @@ object KaspaApi {
         }
     }
 
+    /** Respons yang tidak sesuai format tidak boleh membuat aplikasi tertutup paksa. */
+    private inline fun <T> parse(block: () -> T): T = try { block() } catch (e: KaspaException) { throw e } catch (e: Exception) {
+        throw KaspaException("Respons server Kaspa tidak valid. Coba lagi nanti.")
+    }
+
     private fun addressesBody(addresses: List<String>) = JSONObject().put("addresses", JSONArray(addresses)).toString()
 
     /** Saldo (sompi) per alamat. */
     suspend fun balances(addresses: List<String>): Map<String, Long> {
         if (addresses.isEmpty()) return emptyMap()
-        val arr = JSONArray(request("/addresses/balances", addressesBody(addresses)))
-        return (0 until arr.length()).associate { i -> arr.getJSONObject(i).let { it.getString("address") to it.optLong("balance", 0) } }
+        val text = request("/addresses/balances", addressesBody(addresses))
+        return parse {
+            val arr = JSONArray(text)
+            (0 until arr.length()).associate { i -> arr.getJSONObject(i).let { it.getString("address") to it.optLong("balance", 0) } }
+        }
     }
 
     /** UTXO dalam format respons REST (diteruskan apa adanya ke SDK). */
     suspend fun utxos(addresses: List<String>): JSONArray =
-        if (addresses.isEmpty()) JSONArray() else JSONArray(request("/addresses/utxos", addressesBody(addresses)))
+        if (addresses.isEmpty()) JSONArray() else request("/addresses/utxos", addressesBody(addresses)).let { parse { JSONArray(it) } }
 
     /** Fee rate (sompi/gram) bucket normal dari node; minimal 1. */
     suspend fun feeRate(): Double = try {
@@ -68,7 +76,7 @@ object KaspaApi {
 
     /** Mengirim transaksi bertanda tangan; mengembalikan ID transaksi dari node. */
     suspend fun submit(restJson: String): String {
-        val o = JSONObject(request("/transactions", restJson))
+        val o = request("/transactions", restJson).let { parse { JSONObject(it) } }
         o.optString("error").takeIf { it.isNotBlank() && it != "null" }?.let { throw KaspaException(KaspaEngine.friendly(it)) }
         return o.optString("transactionId").takeIf { it.length == 64 } ?: throw KaspaException("Server tidak mengembalikan ID transaksi")
     }
