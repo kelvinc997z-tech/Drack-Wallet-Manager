@@ -1,91 +1,546 @@
 {
-  "version": "1.0",
+  "version": "2.0",
+  "database": "ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537",
+  "description": "Skema Firestore DRACK Wallet. Aturan akses & validasi: firestore.rules (diuji di firestore-tests/).",
   "collections": {
     "users": {
       "path": "users/{userId}",
-      "description": "User profile with paired couple space reference",
+      "access": "Hanya pemilik (uid). Tidak bisa didaftar.",
       "fields": {
-        "userId": { "type": "string", "description": "Auth UID" },
-        "name": { "type": "string", "description": "User name or nickname" },
-        "email": { "type": "string", "description": "Google email" },
-        "coupleId": { "type": "string", "optional": true, "description": "ID of paired couple space" },
-        "createdAt": { "type": "timestamp" },
-        "updatedAt": { "type": "timestamp" }
+        "userId": {
+          "type": "string",
+          "description": "UID Auth"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nama",
+          "optional": true
+        },
+        "email": {
+          "type": "string",
+          "description": "Email",
+          "optional": true
+        },
+        "coupleId": {
+          "type": "string|null",
+          "description": "Ruang pasangan aktif",
+          "optional": true
+        },
+        "role": {
+          "type": "string",
+          "description": "Peran di ruang pasangan",
+          "optional": true
+        },
+        "walletName": {
+          "type": "string",
+          "description": "Nama dompet (sinkron HP & web)",
+          "optional": true
+        },
+        "emailOtpVerified": {
+          "type": "bool",
+          "description": "OTP email terverifikasi (informasi UI, bukan bukti keamanan)",
+          "optional": true
+        },
+        "emailOtpVerifiedAt": {
+          "type": "number|timestamp",
+          "description": "",
+          "optional": true
+        },
+        "createdAt": {
+          "type": "number|timestamp",
+          "description": "",
+          "optional": true
+        },
+        "updatedAt": {
+          "type": "number|timestamp",
+          "description": "",
+          "optional": true
+        }
+      },
+      "subcollections": {
+        "accounts": {
+          "path": "users/{userId}/accounts/{id}",
+          "fields": {
+            "id": {
+              "type": "int",
+              "description": "= ID dokumen"
+            },
+            "name": {
+              "type": "string",
+              "description": "≤100"
+            },
+            "initialBalance": {
+              "type": "int",
+              "description": "±100 triliun"
+            },
+            "isArchived": {
+              "type": "bool",
+              "description": ""
+            },
+            "type": {
+              "type": "string",
+              "description": "TUNAI|BANK|EWALLET|TABUNGAN|INVESTASI|KARTU_KREDIT|LAINNYA"
+            }
+          }
+        },
+        "categories": {
+          "path": "users/{userId}/categories/{id}",
+          "fields": {
+            "id": {
+              "type": "string",
+              "description": "= ID dokumen"
+            },
+            "name": {
+              "type": "string",
+              "description": ""
+            },
+            "color": {
+              "type": "int",
+              "description": "ARGB"
+            },
+            "isIncome": {
+              "type": "bool",
+              "description": ""
+            },
+            "isArchived": {
+              "type": "bool",
+              "description": ""
+            },
+            "sortOrder": {
+              "type": "int",
+              "description": ""
+            },
+            "icon": {
+              "type": "string",
+              "description": "emoji"
+            }
+          }
+        },
+        "subcategories": {
+          "path": "users/{userId}/subcategories/{id}",
+          "fields": {
+            "id": {
+              "type": "string",
+              "description": ""
+            },
+            "parentCategoryId": {
+              "type": "string",
+              "description": ""
+            },
+            "name": {
+              "type": "string",
+              "description": ""
+            },
+            "isArchived": {
+              "type": "bool",
+              "description": ""
+            },
+            "sortOrder": {
+              "type": "int",
+              "description": ""
+            }
+          }
+        },
+        "pockets": {
+          "path": "users/{userId}/pockets/{id}",
+          "fields": {
+            "id": {
+              "type": "int",
+              "description": ""
+            },
+            "name": {
+              "type": "string",
+              "description": ""
+            },
+            "goal": {
+              "type": "int",
+              "description": "0 = tanpa target"
+            },
+            "color": {
+              "type": "int",
+              "description": "ARGB"
+            }
+          }
+        },
+        "transactions": {
+          "path": "users/{userId}/transactions/{id}",
+          "fields": {
+            "id": {
+              "type": "int",
+              "description": "waktu×1000+acak, unik antar perangkat"
+            },
+            "accountId": {
+              "type": "int",
+              "description": ""
+            },
+            "categoryId": {
+              "type": "string",
+              "description": "'tf' untuk transfer/kantong"
+            },
+            "amount": {
+              "type": "int",
+              "description": "0…100 triliun"
+            },
+            "type": {
+              "type": "string",
+              "description": "IN|OUT"
+            },
+            "note": {
+              "type": "string",
+              "description": "≤1000"
+            },
+            "date": {
+              "type": "int",
+              "description": "epoch ms"
+            },
+            "pocketId": {
+              "type": "int|null",
+              "description": "terisi untuk setor/tarik kantong"
+            },
+            "isTransfer": {
+              "type": "bool",
+              "description": ""
+            },
+            "transferId": {
+              "type": "string|null",
+              "description": "mengikat 2 sisi transfer"
+            },
+            "isRecurring": {
+              "type": "bool",
+              "description": ""
+            },
+            "recurringFrequency": {
+              "type": "string|null",
+              "description": "DAILY|WEEKLY|MONTHLY"
+            },
+            "nextRecurringDate": {
+              "type": "int|null",
+              "description": ""
+            },
+            "isUnlimitedRecurring": {
+              "type": "bool",
+              "description": ""
+            }
+          }
+        },
+        "spend_limits": {
+          "path": "users/{userId}/spend_limits/{id}",
+          "fields": {
+            "id": {
+              "type": "int",
+              "description": ""
+            },
+            "categoryId": {
+              "type": "string|null",
+              "description": "null = batas global"
+            },
+            "monthlyLimit": {
+              "type": "int",
+              "description": ""
+            },
+            "periodMonth": {
+              "type": "string",
+              "description": ""
+            }
+          }
+        },
+        "payment_reminders": {
+          "path": "users/{userId}/payment_reminders/{id}",
+          "fields": {
+            "id": {
+              "type": "int",
+              "description": ""
+            },
+            "title": {
+              "type": "string",
+              "description": ""
+            },
+            "amount": {
+              "type": "int",
+              "description": ""
+            },
+            "categoryId": {
+              "type": "string",
+              "description": ""
+            },
+            "frequency": {
+              "type": "string",
+              "description": ""
+            },
+            "dayOfWeek": {
+              "type": "int",
+              "description": "1–7"
+            },
+            "dayOfMonth": {
+              "type": "int",
+              "description": "1–31"
+            },
+            "timeHour": {
+              "type": "int",
+              "description": "0–23"
+            },
+            "timeMinute": {
+              "type": "int",
+              "description": "0–59"
+            },
+            "isEnabled": {
+              "type": "bool",
+              "description": ""
+            },
+            "linkedTxId": {
+              "type": "int|null",
+              "description": ""
+            },
+            "notes": {
+              "type": "string",
+              "description": ""
+            }
+          }
+        },
+        "private/emailOtp": {
+          "path": "users/{userId}/private/emailOtp",
+          "fields": {
+            "codeHash": {
+              "type": "string",
+              "description": "SHA-256(salt:kode)"
+            },
+            "salt": {
+              "type": "string",
+              "description": ""
+            },
+            "expiresAt": {
+              "type": "int",
+              "description": "epoch ms"
+            },
+            "attempts": {
+              "type": "int",
+              "description": "hanya naik 1"
+            },
+            "createdAt": {
+              "type": "timestamp",
+              "description": "waktu server; kode baru ≥60 dtk"
+            },
+            "used": {
+              "type": "bool",
+              "description": "tidak bisa dihapus"
+            }
+          }
+        }
+      }
+    },
+    "mail": {
+      "path": "mail/{uid_createdAtMillis}",
+      "access": "Hanya email OTP berformat tetap ke email akun sendiri; 1 email per kode. Dibaca ekstensi Trigger Email.",
+      "fields": {
+        "to": {
+          "type": "string",
+          "description": "= email akun"
+        },
+        "message": {
+          "type": "map",
+          "description": "{subject: 'Kode Verifikasi DRACK Wallet: NNNNNN', html: templat tetap}"
+        }
       }
     },
     "couples": {
       "path": "couples/{coupleId}",
       "description": "Private paired couple space strictly limited to 2 people",
       "fields": {
-        "id": { "type": "string" },
-        "inviteCode": { "type": "string", "description": "6-character unique code to pair" },
-        "coupleName": { "type": "string", "description": "Household / Couple name" },
-        "partner1Uid": { "type": "string" },
-        "partner1Name": { "type": "string" },
-        "partner1Role": { "type": "string" },
-        "partner2Uid": { "type": "string", "optional": true },
-        "partner2Name": { "type": "string", "optional": true },
-        "partner2Role": { "type": "string", "optional": true },
-        "memberUids": { "type": "array", "description": "List of member UIDs, maximum 2" },
-        "createdAt": { "type": "timestamp" },
-        "updatedAt": { "type": "timestamp" }
+        "id": {
+          "type": "string"
+        },
+        "inviteCode": {
+          "type": "string",
+          "description": "6-character unique code to pair"
+        },
+        "coupleName": {
+          "type": "string",
+          "description": "Household / Couple name"
+        },
+        "partner1Uid": {
+          "type": "string"
+        },
+        "partner1Name": {
+          "type": "string"
+        },
+        "partner1Role": {
+          "type": "string"
+        },
+        "partner2Uid": {
+          "type": "string",
+          "optional": true
+        },
+        "partner2Name": {
+          "type": "string",
+          "optional": true
+        },
+        "partner2Role": {
+          "type": "string",
+          "optional": true
+        },
+        "memberUids": {
+          "type": "array",
+          "description": "List of member UIDs, maximum 2"
+        },
+        "createdAt": {
+          "type": "timestamp"
+        },
+        "updatedAt": {
+          "type": "timestamp"
+        },
+        "joinedWithCode": {
+          "type": "string",
+          "description": "kode undangan yang dipakai pasangan kedua",
+          "optional": true
+        }
       },
       "subcollections": {
         "transactions": {
           "path": "couples/{coupleId}/transactions/{txId}",
           "fields": {
-            "title": { "type": "string" },
-            "amount": { "type": "number" },
-            "type": { "type": "string" },
-            "category": { "type": "string" },
-            "wallet": { "type": "string" },
-            "paidByUid": { "type": "string" },
-            "paidByName": { "type": "string" },
-            "splitType": { "type": "string" },
-            "dateMillis": { "type": "number" },
-            "notes": { "type": "string", "optional": true },
-            "createdAt": { "type": "timestamp" }
+            "title": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "type": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "wallet": {
+              "type": "string"
+            },
+            "paidByUid": {
+              "type": "string"
+            },
+            "paidByName": {
+              "type": "string"
+            },
+            "splitType": {
+              "type": "string"
+            },
+            "dateMillis": {
+              "type": "number"
+            },
+            "notes": {
+              "type": "string",
+              "optional": true
+            },
+            "createdAt": {
+              "type": "timestamp"
+            }
           }
         },
         "goals": {
           "path": "couples/{coupleId}/goals/{goalId}",
           "fields": {
-            "title": { "type": "string" },
-            "targetAmount": { "type": "number" },
-            "currentAmount": { "type": "number" },
-            "category": { "type": "string" },
-            "createdAt": { "type": "timestamp" }
+            "title": {
+              "type": "string"
+            },
+            "targetAmount": {
+              "type": "number"
+            },
+            "currentAmount": {
+              "type": "number"
+            },
+            "category": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "timestamp"
+            }
           }
         },
         "bills": {
           "path": "couples/{coupleId}/bills/{billId}",
           "fields": {
-            "title": { "type": "string" },
-            "amount": { "type": "number" },
-            "dueDay": { "type": "number" },
-            "category": { "type": "string" },
-            "isPaidThisMonth": { "type": "boolean" },
-            "paidBy": { "type": "string", "optional": true }
+            "title": {
+              "type": "string"
+            },
+            "amount": {
+              "type": "number"
+            },
+            "dueDay": {
+              "type": "number"
+            },
+            "category": {
+              "type": "string"
+            },
+            "isPaidThisMonth": {
+              "type": "boolean"
+            },
+            "paidBy": {
+              "type": "string",
+              "optional": true
+            }
           }
         },
         "groceries": {
           "path": "couples/{coupleId}/groceries/{itemId}",
           "fields": {
-            "item": { "type": "string" },
-            "isDone": { "type": "boolean" },
-            "addedByName": { "type": "string" },
-            "createdAt": { "type": "timestamp" }
+            "item": {
+              "type": "string"
+            },
+            "isDone": {
+              "type": "boolean"
+            },
+            "addedByName": {
+              "type": "string"
+            },
+            "createdAt": {
+              "type": "timestamp"
+            }
           }
         },
         "cards": {
           "path": "couples/{coupleId}/cards/{cardId}",
           "fields": {
-            "question": { "type": "string" },
-            "category": { "type": "string" },
-            "answeredBy": { "type": "array" }
+            "question": {
+              "type": "string"
+            },
+            "category": {
+              "type": "string"
+            },
+            "answeredBy": {
+              "type": "array"
+            }
           }
+        }
+      },
+      "access": "Hanya 2 anggota (memberUids). Bergabung wajib tahu kode undangan yang berlaku (joinedWithCode)."
+    },
+    "couple_invites": {
+      "path": "couple_invites/{DW-XXXXXXXX}",
+      "access": "Bisa dibaca bila tahu kodenya; tidak bisa didaftar; dibuat oleh pembuat ruang; dihapus setelah berpasangan.",
+      "fields": {
+        "coupleId": {
+          "type": "string",
+          "description": ""
+        },
+        "partner1Uid": {
+          "type": "string",
+          "description": ""
+        },
+        "coupleName": {
+          "type": "string",
+          "description": ""
+        },
+        "partner1Name": {
+          "type": "string",
+          "description": ""
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": ""
         }
       }
     }
+  },
+  "localOnly": {
+    "defiWallet": "Seed phrase DeFi Wallet & alamat kripto tidak pernah disimpan di Firestore (hanya Android Keystore di HP).",
+    "appPin": "Hash PIN aplikasi hanya di HP (PBKDF2 + Keystore)."
   }
 }

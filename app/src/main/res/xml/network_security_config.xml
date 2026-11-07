@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Keamanan jaringan DRACK Wallet:
+  - Semua koneksi wajib HTTPS (lalu lintas teks polos / HTTP diblokir).
+  - Hanya sertifikat CA bawaan sistem yang dipercaya (CA yang dipasang pengguna tidak dipercaya),
+    sehingga lalu lintas tidak mudah disadap lewat proxy/sertifikat palsu.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,77 +1,289 @@
 rules_version = '2';
+
+// =============================================================================================
+// DRACK Wallet — aturan keamanan Firestore
+// Prinsip: tolak secara default, pemilik saja untuk data pribadi, validasi bentuk setiap dokumen,
+// dan tidak ada jalur yang bisa dipakai untuk membaca data orang lain atau mengirim email bebas.
+// Diuji dengan Firestore Emulator (lihat firestore-tests/).
+// =============================================================================================
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAuthenticated() {
-      return request.auth != null;
+    // ------------------------------------------------------------------ fungsi umum
+    function signedIn() { return request.auth != null; }
+    function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
+    function incoming() { return request.resource.data; }
+    function str(v, max) { return v is string && v.size() <= max; }
+    function optStr(v, max) { return v == null || str(v, max); }
+    function intIn(v, lo, hi) { return v is int && v >= lo && v <= hi; }
+    function optInt(v) { return v == null || v is int; }
+    function money(v) { return intIn(v, 0, 100000000000000); }        // 0 … 100 triliun (sompi/rupiah)
+    function signedMoney(v) { return intIn(v, -100000000000000, 100000000000000); }
+    function argb(v) { return intIn(v, -2147483648, 4294967295); }
+    function timeLike(v) { return v is timestamp || v is int; }
+    function numericIdMatches(docId) { return incoming().id is int && string(incoming().id) == docId; }
+
+    // ------------------------------------------------------------------ data keuangan pengguna
+    function validAccount(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'name', 'initialBalance', 'isArchived', 'type'])
+        && d.keys().hasAll(['id', 'name', 'initialBalance'])
+        && numericIdMatches(docId)
+        && str(d.name, 100) && signedMoney(d.initialBalance)
+        && d.get('isArchived', false) is bool && str(d.get('type', 'BANK'), 32);
     }
 
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
+    function validCategory(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'name', 'color', 'isIncome', 'isArchived', 'sortOrder', 'icon'])
+        && d.keys().hasAll(['id', 'name', 'color', 'isIncome'])
+        && d.id == docId && str(d.id, 64) && str(d.name, 100) && argb(d.color) && d.isIncome is bool
+        && d.get('isArchived', false) is bool && d.get('sortOrder', 0) is int && str(d.get('icon', ''), 64);
     }
 
-    function isCoupleMember(coupleData) {
-      return isAuthenticated() && (
-        request.auth.uid in coupleData.memberUids ||
-        request.auth.uid == coupleData.partner1Uid ||
-        request.auth.uid == coupleData.partner2Uid
-      );
+    function validSubcategory(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'parentCategoryId', 'name', 'isArchived', 'sortOrder'])
+        && d.keys().hasAll(['id', 'parentCategoryId', 'name'])
+        && d.id == docId && str(d.id, 64) && str(d.parentCategoryId, 64) && str(d.name, 100)
+        && d.get('isArchived', false) is bool && d.get('sortOrder', 0) is int;
+    }
+
+    function validPocket(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'name', 'goal', 'color'])
+        && d.keys().hasAll(['id', 'name', 'goal', 'color'])
+        && numericIdMatches(docId) && str(d.name, 100) && money(d.goal) && argb(d.color);
+    }
+
+    function validTransaction(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'accountId', 'categoryId', 'amount', 'type', 'note', 'date', 'pocketId',
+                               'isTransfer', 'transferId', 'isRecurring', 'recurringFrequency',
+                               'nextRecurringDate', 'isUnlimitedRecurring'])
+        && d.keys().hasAll(['id', 'accountId', 'categoryId', 'amount', 'type', 'date'])
+        && numericIdMatches(docId)
+        && d.accountId is int && str(d.categoryId, 64) && money(d.amount) && d.type in ['IN', 'OUT']
+        && str(d.get('note', ''), 1000) && d.date is int
+        && optInt(d.get('pocketId', null)) && d.get('isTransfer', false) is bool
+        && optStr(d.get('transferId', null), 64) && d.get('isRecurring', false) is bool
+        && optStr(d.get('recurringFrequency', null), 16) && optInt(d.get('nextRecurringDate', null))
+        && d.get('isUnlimitedRecurring', true) is bool;
+    }
+
+    function validSpendLimit(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'categoryId', 'monthlyLimit', 'periodMonth'])
+        && d.keys().hasAll(['id', 'monthlyLimit'])
+        && numericIdMatches(docId) && optStr(d.get('categoryId', null), 64)
+        && money(d.monthlyLimit) && str(d.get('periodMonth', ''), 16);
+    }
+
+    function validReminder(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'title', 'amount', 'categoryId', 'frequency', 'dayOfWeek', 'dayOfMonth',
+                               'timeHour', 'timeMinute', 'isEnabled', 'linkedTxId', 'notes'])
+        && d.keys().hasAll(['id', 'title', 'amount'])
+        && numericIdMatches(docId) && str(d.title, 200) && money(d.amount)
+        && str(d.get('categoryId', 'bill'), 64) && str(d.get('frequency', 'MONTHLY'), 16)
+        && intIn(d.get('dayOfWeek', 1), 1, 7) && intIn(d.get('dayOfMonth', 1), 1, 31)
+        && intIn(d.get('timeHour', 9), 0, 23) && intIn(d.get('timeMinute', 0), 0, 59)
+        && d.get('isEnabled', true) is bool && optInt(d.get('linkedTxId', null)) && str(d.get('notes', ''), 1000);
+    }
+
+    // ------------------------------------------------------------------ profil pengguna
+    function validProfile() {
+      let d = incoming();
+      return d.keys().hasOnly(['userId', 'name', 'email', 'coupleId', 'role', 'walletName', 'createdAt',
+                               'updatedAt', 'emailOtpVerified', 'emailOtpVerifiedAt'])
+        && d.get('userId', request.auth.uid) == request.auth.uid
+        && optStr(d.get('name', null), 100) && optStr(d.get('email', null), 254)
+        && optStr(d.get('coupleId', null), 128) && optStr(d.get('role', null), 40)
+        && optStr(d.get('walletName', null), 60)
+        && d.get('emailOtpVerified', false) is bool
+        && (d.get('createdAt', null) == null || timeLike(d.createdAt))
+        && (d.get('updatedAt', null) == null || timeLike(d.updatedAt))
+        && (d.get('emailOtpVerifiedAt', null) == null || timeLike(d.emailOtpVerifiedAt));
+    }
+
+    // ------------------------------------------------------------------ OTP email
+    function validOtpDoc() {
+      let d = incoming();
+      return d.keys().hasOnly(['codeHash', 'salt', 'expiresAt', 'attempts', 'createdAt', 'used'])
+        && str(d.codeHash, 128) && str(d.salt, 128) && d.expiresAt is int
+        && d.attempts == 0 && d.get('used', false) == false
+        && d.createdAt == request.time;                                  // stempel waktu server
     }
 
     match /users/{userId} {
-      allow read: if isAuthenticated();
-      allow write: if isOwner(userId);
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create, update: if isOwner(userId) && validProfile();
+      allow delete: if false;
 
-      // Data privat milik pengguna (mis. hash OTP verifikasi email). Hanya pemilik.
-      match /private/{docId} {
-        allow read, write: if isOwner(userId);
+      match /accounts/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validAccount(docId);
+      }
+      match /categories/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validCategory(docId);
+      }
+      match /subcategories/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validSubcategory(docId);
+      }
+      match /pockets/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validPocket(docId);
+      }
+      match /transactions/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validTransaction(docId);
+      }
+      match /spend_limits/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validSpendLimit(docId);
+      }
+      match /payment_reminders/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validReminder(docId);
       }
 
-      // Data keuangan yang disinkronkan antara aplikasi HP dan website.
-      // Hanya pemilik akun, dan hanya koleksi yang dikenal.
-      match /{collection}/{docId} {
-        allow read, write: if isOwner(userId) && collection in
-          ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits', 'payment_reminders'];
+      // OTP verifikasi email: kode baru maks. 1x per 60 detik, tidak bisa dihapus untuk mengakali jeda.
+      match /private/emailOtp {
+        allow get: if isOwner(userId);
+        allow create: if isOwner(userId) && validOtpDoc();
+        allow update: if isOwner(userId) && (
+          // kode baru: setelah 60 detik dari kode sebelumnya (atau dokumen format lama)
+          (validOtpDoc() && (!(resource.data.createdAt is timestamp)
+                             || resource.data.createdAt < request.time - duration.value(60, 's')))
+          // percobaan salah: attempts hanya boleh naik 1
+          || (incoming().diff(resource.data).affectedKeys().hasOnly(['attempts'])
+              && incoming().attempts == resource.data.attempts + 1)
+          // kode berhasil dipakai
+          || (incoming().diff(resource.data).affectedKeys().hasOnly(['used']) && incoming().used == true)
+        );
+        allow delete: if false;
+      }
+      match /private/{docId} {
+        allow read, write: if isOwner(userId) && docId != 'emailOtp';
       }
     }
 
-    // Antrean email untuk ekstensi Firebase "Trigger Email from Firestore".
-    // Klien hanya boleh membuat email ke alamat emailnya sendiri (mencegah penyalahgunaan
-    // sebagai relay spam) dan tidak dapat membaca/mengubah antrean.
+    // ------------------------------------------------------------------ antrean email (ekstensi Trigger Email)
+    // Hanya email OTP dengan isi TETAP (hanya 6 digit kode yang berubah), ke email akun sendiri,
+    // satu email per kode (ID dokumen = uid_waktuKodeDibuat). Tidak bisa dipakai mengirim email bebas.
+    function validOtpMail(mailId) {
+      let d = incoming();
+      let otp = get(/databases/$(database)/documents/users/$(request.auth.uid)/private/emailOtp).data;
+      let subject = d.message.subject;
+      let code = subject.replace('^Kode Verifikasi DRACK Wallet: ', '');
+      return d.keys().hasOnly(['to', 'message'])
+        && d.to == request.auth.token.email
+        && d.message.keys().hasOnly(['subject', 'html'])
+        && otp.createdAt is timestamp
+        && otp.createdAt > request.time - duration.value(5, 'm')
+        && mailId == request.auth.uid + '_' + string(otp.createdAt.toMillis())
+        && code.matches('[0-9]{6}')
+        && subject == 'Kode Verifikasi DRACK Wallet: ' + code
+        && d.message.html == '<div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff"><h2 style="margin:0 0 8px">DRACK Wallet</h2><p style="color:#C3D3E6">Gunakan kode berikut untuk memverifikasi email Anda:</p><div style="font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8">'
+                             + code
+                             + '</div><p style="color:#C3D3E6;font-size:12px">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>';
+    }
+
     match /mail/{mailId} {
-      allow create: if isAuthenticated()
-        && request.auth.token.email != null
-        && request.resource.data.keys().hasOnly(['to', 'message'])
-        && request.resource.data.to == request.auth.token.email
-        && request.resource.data.message.keys().hasOnly(['subject', 'text', 'html']);
-      // Pengguna boleh membaca status pengiriman email miliknya sendiri (delivery.state dari ekstensi)
-      allow read: if isAuthenticated() && resource.data.to == request.auth.token.email;
-      allow update, delete: if false;
+      allow create: if signedIn() && request.auth.token.email != null && validOtpMail(mailId);
+      // Status pengiriman (delivery.state) untuk email milik sendiri
+      allow get: if signedIn() && resource.data.to == request.auth.token.email;
+      allow list, update, delete: if false;
+    }
+
+    // ------------------------------------------------------------------ ruang pasangan
+    function isCoupleMember(c) {
+      return signedIn() && (
+        request.auth.uid in c.get('memberUids', [])
+        || request.auth.uid == c.get('partner1Uid', null)
+        || request.auth.uid == c.get('partner2Uid', null)
+      );
+    }
+
+    function coupleKeys() {
+      return ['id', 'inviteCode', 'coupleName', 'partner1Uid', 'partner1Name', 'partner1Email', 'partner1Role',
+              'partner2Uid', 'partner2Name', 'partner2Email', 'partner2Role', 'memberUids',
+              'partner1Income', 'partner2Income', 'joinedWithCode', 'createdAt', 'updatedAt'];
+    }
+
+    function validNewCouple(coupleId) {
+      let d = incoming();
+      return d.keys().hasOnly(coupleKeys())
+        && d.id == coupleId && d.partner1Uid == request.auth.uid && d.memberUids == [request.auth.uid]
+        && d.get('partner2Uid', null) == null
+        && str(d.inviteCode, 32) && str(d.coupleName, 100) && str(d.get('partner1Name', ''), 60)
+        && str(d.get('partner1Role', ''), 40);
+    }
+
+    // Anggota mengubah data ruang (nama, pemasukan, …) tanpa menyentuh identitas & keanggotaan
+    function validMemberUpdate() {
+      let changed = incoming().diff(resource.data).affectedKeys();
+      return isCoupleMember(resource.data)
+        && incoming().keys().hasOnly(coupleKeys())
+        && !changed.hasAny(['id', 'partner1Uid', 'partner2Uid', 'memberUids', 'createdAt',
+                            'partner1Email', 'partner2Email', 'joinedWithCode'])
+        && (!changed.hasAny(['inviteCode']) || resource.data.partner1Uid == request.auth.uid)
+        && str(incoming().get('coupleName', ''), 100);
+    }
+
+    // Bergabung sebagai pasangan kedua: harus tahu kode undangan yang berlaku
+    function validJoin(coupleId) {
+      let changed = incoming().diff(resource.data).affectedKeys();
+      return signedIn()
+        && resource.data.get('partner2Uid', null) == null
+        && resource.data.partner1Uid != request.auth.uid
+        && changed.hasOnly(['partner2Uid', 'partner2Name', 'partner2Email', 'partner2Role', 'memberUids',
+                            'joinedWithCode', 'updatedAt'])
+        && incoming().partner2Uid == request.auth.uid
+        && incoming().memberUids == resource.data.memberUids.concat([request.auth.uid])
+        && incoming().joinedWithCode == resource.data.inviteCode
+        && exists(/databases/$(database)/documents/couple_invites/$(resource.data.inviteCode))
+        && get(/databases/$(database)/documents/couple_invites/$(resource.data.inviteCode)).data.coupleId == coupleId
+        && incoming().get('partner2Email', '') == request.auth.token.get('email', '')
+        && str(incoming().get('partner2Name', ''), 60) && str(incoming().get('partner2Role', ''), 40);
     }
 
     match /couples/{coupleId} {
-      // Allow reading couple space metadata if authenticated (needed for inviteCode queries & status)
-      allow read: if isAuthenticated();
-      
-      allow create: if isAuthenticated() &&
-        request.resource.data.partner1Uid == request.auth.uid &&
-        request.auth.uid in request.resource.data.memberUids;
-      
-      allow update: if isAuthenticated() && (
-        isCoupleMember(resource.data) ||
-        (resource.data.partner2Uid == null && request.resource.data.partner2Uid == request.auth.uid)
-      );
+      allow get, list: if isCoupleMember(resource.data);
+      allow create: if signedIn() && validNewCouple(coupleId);
+      allow update: if validMemberUpdate() || validJoin(coupleId);
+      allow delete: if signedIn() && resource.data.partner1Uid == request.auth.uid;
 
-      allow delete: if isAuthenticated() && resource.data.partner1Uid == request.auth.uid;
-
-      // Subcollections are strictly private to the 2 paired members
-      match /{allChildren=**} {
-        allow read, write: if isAuthenticated() && (
-          request.auth.uid in get(/databases/$(database)/documents/couples/$(coupleId)).data.memberUids ||
-          request.auth.uid == get(/databases/$(database)/documents/couples/$(coupleId)).data.partner1Uid ||
-          request.auth.uid == get(/databases/$(database)/documents/couples/$(coupleId)).data.partner2Uid
-        );
+      // Isi ruang (transaksi bersama, target, belanja, kartu) hanya untuk 2 anggota.
+      // Catatan: {sub}/{document=**} — minimal satu segmen, agar tidak ikut mencakup dokumen ruang itu sendiri.
+      match /{sub}/{document=**} {
+        allow read, write: if isCoupleMember(get(/databases/$(database)/documents/couples/$(coupleId)).data);
       }
+    }
+
+    // Kode undangan (DW- + 8 karakter acak). Bisa dibaca bila tahu kodenya, tidak bisa didaftar/ditebak massal.
+    match /couple_invites/{code} {
+      allow get: if signedIn();
+      allow list, update: if false;
+      allow create: if signedIn()
+        && code.matches('DW-[A-HJ-NP-Z2-9]{8}')
+        && incoming().keys().hasOnly(['coupleId', 'partner1Uid', 'coupleName', 'partner1Name', 'createdAt'])
+        && incoming().partner1Uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/couples/$(incoming().coupleId)).data.partner1Uid == request.auth.uid
+        && getAfter(/databases/$(database)/documents/couples/$(incoming().coupleId)).data.inviteCode == code
+        && str(incoming().get('coupleName', ''), 100) && str(incoming().get('partner1Name', ''), 60);
+      allow delete: if signedIn() && (
+        resource.data.partner1Uid == request.auth.uid
+        || isCoupleMember(get(/databases/$(database)/documents/couples/$(resource.data.coupleId)).data)
+      );
+    }
+
+    // Semua jalur lain ditolak (default Firestore), dicantumkan agar eksplisit.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

@@ -3,7 +3,10 @@ package com.example.moneymanager
 import android.content.Context
 import com.example.R
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
@@ -91,32 +94,43 @@ class EmailOtpService(private val context: Context) {
         // Pakai email dari akun Firebase (sudah dinormalisasi) agar cocok dengan aturan keamanan `mail`.
         val recipient = user.email ?: email
 
+        val otpRef = firestore.collection("users").document(user.uid).collection("private").document("emailOtp")
         try {
             val mailId = withTimeout(NETWORK_TIMEOUT_MS) {
-                firestore.collection("users").document(user.uid)
-                    .collection("private").document("emailOtp")
-                    .set(
-                        mapOf(
-                            "codeHash" to hash,
-                            "salt" to salt,
-                            "expiresAt" to expiresAt,
-                            "attempts" to 0,
-                            "createdAt" to System.currentTimeMillis()
-                        )
-                    ).await()
-
-                firestore.collection("mail").add(
+                // createdAt = waktu server: aturan Firestore membatasi 1 kode per 60 detik
+                otpRef.set(
+                    mapOf(
+                        "codeHash" to hash,
+                        "salt" to salt,
+                        "expiresAt" to expiresAt,
+                        "attempts" to 0,
+                        "createdAt" to FieldValue.serverTimestamp(),
+                        "used" to false
+                    )
+                ).await()
+                val createdAt = otpRef.get(Source.SERVER).await().getTimestamp("createdAt")
+                    ?: throw IllegalStateException("Waktu server tidak tersedia")
+                val millis = createdAt.seconds * 1000 + createdAt.nanoseconds / 1_000_000
+                // Satu email per kode; isi email tetap (hanya kode yang berubah) sesuai aturan keamanan
+                val id = "${user.uid}_$millis"
+                firestore.collection("mail").document(id).set(
                     mapOf(
                         "to" to recipient,
                         "message" to mapOf(
                             "subject" to "Kode Verifikasi DRACK Wallet: $code",
-                            "text" to buildText(displayName, code),
-                            "html" to buildHtml(displayName, code)
+                            "html" to OTP_HTML_PREFIX + code + OTP_HTML_SUFFIX
                         )
                     )
-                ).await().id
+                ).await()
+                id
             }
             Delivery.Sent(recipient, mailId)
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && recentlySent(otpRef)) {
+                throw IllegalStateException("Tunggu 1 menit sebelum meminta kode baru.")
+            }
+            withTimeout(NETWORK_TIMEOUT_MS) { user.sendEmailVerification().await() }
+            Delivery.LinkSent(recipient)
         } catch (e: Exception) {
             // Firestore menolak/gagal (aturan belum di-deploy, database salah, offline, dll.):
             // pakai email verifikasi bawaan Firebase supaya pengguna tetap bisa menyelesaikan pendaftaran.
@@ -124,6 +138,12 @@ class EmailOtpService(private val context: Context) {
             Delivery.LinkSent(recipient)
         }
     }
+
+    /** true bila kode sebelumnya dibuat kurang dari 60 detik lalu (dibatasi aturan Firestore). */
+    private suspend fun recentlySent(ref: com.google.firebase.firestore.DocumentReference): Boolean = try {
+        val ts = withTimeout(NETWORK_TIMEOUT_MS) { ref.get().await() }.getTimestamp("createdAt")
+        ts != null && System.currentTimeMillis() - ts.toDate().time < 60_000
+    } catch (_: Exception) { false }
 
     /**
      * Menunggu ekstensi "Trigger Email" memproses email OTP. Ekstensi menulis `delivery.state`
@@ -191,10 +211,12 @@ class EmailOtpService(private val context: Context) {
                 val attempts = (snap.getLong("attempts") ?: 0L).toInt()
 
                 when {
+                    snap.getBoolean("used") == true -> VerifyResult.Expired
                     attempts >= MAX_ATTEMPTS -> VerifyResult.TooManyAttempts
                     System.currentTimeMillis() > expiresAt -> VerifyResult.Expired
                     MessageDigest.isEqual(sha256("$salt:$input").toByteArray(), hash.toByteArray()) -> {
-                        ref.delete().await()
+                        // Tandai terpakai (dokumen tidak boleh dihapus agar jeda kirim ulang tidak bisa diakali)
+                        ref.update("used", true).await()
                         firestore.collection("users").document(user.uid)
                             .set(
                                 mapOf(
@@ -234,30 +256,6 @@ class EmailOtpService(private val context: Context) {
         }
     }
 
-    private fun buildText(name: String, code: String) = """
-        Halo ${name.ifBlank { "Pengguna DRACK" }},
-
-        Kode verifikasi akun DRACK Wallet Anda adalah: $code
-
-        Kode berlaku selama ${OTP_TTL_MS / 60_000} menit. Jangan bagikan kode ini kepada siapa pun,
-        termasuk pihak yang mengaku dari DRACK Wallet.
-
-        Jika Anda tidak merasa mendaftar, abaikan email ini.
-    """.trimIndent()
-
-    private fun buildHtml(name: String, code: String): String {
-        val safeName = name.ifBlank { "Pengguna DRACK" }
-            .replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-        return """
-            <div style="font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff">
-              <h2 style="margin:0 0 8px">DRACK Wallet</h2>
-              <p style="color:#C3D3E6">Halo $safeName, gunakan kode berikut untuk memverifikasi email Anda:</p>
-              <div style="font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8">$code</div>
-              <p style="color:#C3D3E6;font-size:12px">Berlaku ${OTP_TTL_MS / 60_000} menit. Jangan bagikan kode ini kepada siapa pun.</p>
-            </div>
-        """.trimIndent()
-    }
-
     private fun sha256(text: String): String =
         MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).toHex()
 
@@ -265,6 +263,11 @@ class EmailOtpService(private val context: Context) {
 
     companion object {
         const val OTP_LENGTH = 6
+
+        // Isi email OTP TETAP — harus sama persis dengan aturan `mail` di firestore.rules.
+        // Tanpa nama/teks dari pengguna, sehingga antrean email tidak bisa dipakai untuk phishing.
+        const val OTP_HTML_PREFIX = "<div style=\"font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff\"><h2 style=\"margin:0 0 8px\">DRACK Wallet</h2><p style=\"color:#C3D3E6\">Gunakan kode berikut untuk memverifikasi email Anda:</p><div style=\"font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8\">"
+        const val OTP_HTML_SUFFIX = "</div><p style=\"color:#C3D3E6;font-size:12px\">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>"
         const val OTP_TTL_MS = 10 * 60_000L
         const val MAX_ATTEMPTS = 5
         const val RESEND_COOLDOWN_S = 60

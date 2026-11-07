@@ -10,6 +10,8 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 | Aturan Firestore | `firestore.rules` | Wajib di-deploy agar sinkronisasi berjalan |
 | DeFi Wallet | `app/.../moneymanager/defi/` | Dompet kripto non-kustodian, lihat `docs/defi-wallet.md` |
 | Pratinjau desain | `preview/` | HTML + PNG |
+| Tes aturan Firestore | `firestore-tests/` | 72 tes di Firestore Emulator (`npm test`) |
+| Dokumentasi keamanan | `docs/security.md` | Lapisan keamanan, langkah deploy, pengaturan Console |
 
 ## 1. Alur kerja dengan Google AI Studio
 
@@ -21,8 +23,9 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 
 Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi Android.
 
-1. **Deploy aturan Firestore** (berisi izin koleksi data pribadi untuk sinkronisasi):
+1. **Uji lalu deploy aturan Firestore** (validasi data, akses pemilik saja, ruang pasangan, antrean email):
    ```bash
+   cd firestore-tests && npm install && npm test && cd ..
    firebase deploy --only firestore:rules
    ```
    Database yang dipakai: `ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537`
@@ -79,6 +82,7 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
   PIN lemah (berurutan/sama semua) ditolak; setiap 5 kali salah ada jeda yang makin lama (30 dtk → 1 jam).
 - Aplikasi terkunci lagi bila lebih dari 30 detik di latar belakang; tampilan disembunyikan dari "aplikasi terbaru".
 - DeFi Wallet tetap memakai sidik jari / PIN perangkat (Android Keystore) untuk setiap transaksi.
+- Backend & website: lihat `docs/security.md` (aturan Firestore teruji, header keamanan hosting, App Check).
 
 ## 7. Pemecahan masalah
 
