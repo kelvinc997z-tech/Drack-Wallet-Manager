@@ -117,6 +117,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             processDueRecurringTransactions()
         }
+        // Perbarui widget layar utama setiap data berubah (dijeda sebentar agar tidak berulang-ulang)
+        viewModelScope.launch {
+            combine(dao.accounts(), dao.pockets(), dao.txs(), _hide) { _, _, _, _ -> Unit }.collectLatest {
+                kotlinx.coroutines.delay(1_500)
+                DrackWidget.updateAll(getApplication())
+            }
+        }
 
     }
 

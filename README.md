@@ -76,6 +76,10 @@ Langkah sekali saja (project Firebase / Google Cloud yang sama):
    `https://www.googleapis.com/auth/drive.appdata`. Bila status aplikasi masih *Testing*, tambahkan
    akun Google penguji di *Audience*, atau publikasikan aplikasinya.
 
+### Widget layar utama
+Tahan layar utama HP → **Widget** → **DRACK Wallet**. Menampilkan total saldo, pemasukan & pengeluaran bulan ini,
+dan tombol cepat Pemasukan/Pengeluaran. Nominal disembunyikan bila kunci aplikasi atau "Sembunyikan saldo" aktif.
+
 ## 5. Website
 
 ```bash

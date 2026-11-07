@@ -191,6 +191,7 @@ fun AppRoot(
                     stoppedAt = android.os.SystemClock.elapsedRealtime()
                     // Backup Google Drive otomatis (maks. sekali sehari, hanya bila sudah dihubungkan)
                     DriveBackup.autoBackupIfDue(context)
+                    DrackWidget.updateAll(context)
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
                     if (stoppedAt > 0 && AppLockState.enabled &&
@@ -243,6 +244,16 @@ fun AppRoot(
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
     var quickBarOpen by remember { mutableStateOf(false) }
+
+    // Tombol cepat dari widget layar utama → layar Catat Transaksi (kunci aplikasi tetap berlaku)
+    val widgetAction = DrackWidget.pendingAction
+    LaunchedEffect(widgetAction) {
+        when (widgetAction) {
+            DrackWidget.ACTION_ADD_INCOME -> { addTxType = 1; tab = 4 }
+            DrackWidget.ACTION_ADD_EXPENSE -> { addTxType = 0; tab = 4 }
+        }
+        if (widgetAction != null) DrackWidget.pendingAction = null
+    }
 
     // Intercept back button to return to Home tab
     BackHandler(enabled = tab != 0 && !isAppLocked) {

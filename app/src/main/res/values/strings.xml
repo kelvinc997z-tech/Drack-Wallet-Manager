@@ -3,4 +3,5 @@
     <string name="channel_bills_id">channel_bills_reminder</string>
     <string name="channel_bills_name">Pengingat Tagihan</string>
     <string name="channel_bills_desc">Notifikasi untuk pembayaran tagihan rutin</string>
+    <string name="widget_description">Saldo, pemasukan &amp; pengeluaran bulan ini, dan tombol cepat catat transaksi</string>
 </resources>

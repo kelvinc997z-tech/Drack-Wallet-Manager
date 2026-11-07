@@ -6,7 +6,14 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Logo jaringan di DeFi Wallet · 7 Nov 2026
+## Berikutnya — Widget Android, perbaikan Kaspa, logo jaringan · 7 Nov 2026
+- **Widget layar utama**: total saldo (sama dengan Beranda), pemasukan & pengeluaran bulan ini, tombol cepat
+  **＋ Pemasukan** / **－ Pengeluaran** yang langsung membuka layar Catat Transaksi. Diperbarui otomatis setiap data
+  berubah. Nominal disembunyikan bila kunci aplikasi (PIN/sidik jari) atau "Sembunyikan saldo" aktif.
+- **Kaspa tidak lagi menutup aplikasi**: SDK resmi Kaspa kini berjalan di **proses Android terpisah** (`:kaspa`).
+  Bila memori HP tidak cukup, hanya proses Kaspa yang berhenti dan aplikasi menampilkan pesan. SDK dimuat dulu
+  sebelum meminta sidik jari; file SDK yang hilang dari build kini menampilkan pesan, bukan crash.
+- Pesan petunjuk bila izin Google Drive diblokir (Error 403: access_denied).
 - Setiap jaringan kini tampil dengan **logo resminya**: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Solana,
   Kaspa (di pill jaringan, pemilih jaringan, daftar token, aset di jaringan lain, dan halaman kirim).
 - Jaringan uji (Sepolia, Solana Devnet) memakai logo abu-abu agar tidak tertukar dengan jaringan utama.
