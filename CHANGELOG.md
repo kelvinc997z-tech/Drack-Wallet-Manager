@@ -13,6 +13,9 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 - Halaman SDK melaporkan tahap pemuatan (halaman → file SDK → WASM → siap) dan error apa pun; bila gagal, pesan
   menyebut tahap terakhir. Di kartu "Aktifkan Kaspa" tampil hitungan detik; waktu tunggu maksimal ±60 detik.
 - Diuji di Chromium: SDK resmi siap dalam ±0,4 detik; file yang hilang langsung dilaporkan sebagai error.
+- **Penyebab sebenarnya ditemukan** lewat pesan baru: `kaspa_bg.wasm` (12,5 MB, biner) tidak ikut ter-sync ke AI Studio.
+  File kini disimpan sebagai 7 potongan teks (gzip + base64) dan disatukan di aplikasi dengan verifikasi SHA-256 —
+  isi tetap identik byte-per-byte dengan SDK resmi rusty-kaspa v2.1.0.
 
 ---
 

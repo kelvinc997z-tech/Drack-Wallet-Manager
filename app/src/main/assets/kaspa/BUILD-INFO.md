@@ -10,6 +10,10 @@
 - SHA-256:
   - kaspa_bg.wasm: `d6045d94969fb5c7d90a77e185d89ed6b73896ea7e5f4ff078ddeb88bfc0fac9`
   - kaspa.js: `7a4c217f52f3508d2036a2a4a9a2df0d086d5f4e1e1aee2ff886c9e35a5b6fa2`
+- **Penyimpanan di APK**: `kaspa_bg.wasm` disimpan sebagai `kaspa_wasm_part00.txt … part06.txt`
+  (gzip + base64, < 1 MB per file) karena GitHub Sync di Google AI Studio tidak membawa file biner 12,5 MB.
+  Saat dijalankan, `KaspaEngine` menyatukan potongan, mendekompresi, dan **menolak** hasil yang SHA-256-nya
+  tidak sama dengan nilai di atas. Membuat ulang potongan: `python3 tools/pack_kaspa_wasm.py kaspa_bg.wasm`.
 - Diuji: vektor uji resmi `wallet/keys/src/derivation/gen1/hd.rs`
   (`hunt bitter … silk`, index 1 → `kaspatest:qrc2959g…ave6wyg`) cocok; estimate/sign/sweep berhasil;
   penandatanganan sebagian ditolak SDK.
