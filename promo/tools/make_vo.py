@@ -4,7 +4,7 @@ Membuat voice over bahasa Indonesia dari vo-script.json lalu menyalakannya di vi
 
 Penyedia (pilih lewat VO_PROVIDER):
   - elevenlabs (bawaan): suara natural multibahasa. Butuh ELEVENLABS_API_KEY (atau kredensial di proxy).
-      VO_VOICE = voice_id ElevenLabs (bawaan: "Laura" FGY2WhTYpPnrIDTdsKH5, ceria — ganti ke suara
+      Suara & pengaturan dibaca dari vo-script.json ("voice", "settings"); VO_VOICE menimpa voice_id. Ganti ke suara
       Indonesia dari Voice Library bila ada).
   - openai: model gpt-4o-mini-tts. Butuh OPENAI_API_KEY. VO_VOICE bawaan "nova".
 
@@ -15,6 +15,7 @@ import os
 import pathlib
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -37,10 +38,10 @@ def tts(text: str) -> bytes:
             "instructions": "Bicara dalam bahasa Indonesia yang natural, ceria, dan bersemangat seperti promosi aplikasi di TikTok.",
         })
     key = os.environ.get("ELEVENLABS_API_KEY", "proxy")
-    voice = os.environ.get("VO_VOICE", "FGY2WhTYpPnrIDTdsKH5")
+    voice = os.environ.get("VO_VOICE") or SCRIPT.get("voice", "onwK4e9ZLuTAKqWW03F9")
+    settings = SCRIPT.get("settings") or {"stability": 0.68, "similarity_boost": 0.85, "style": 0.05, "use_speaker_boost": True}
     return post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128", {"xi-api-key": key, "Accept": "audio/mpeg"}, {
-        "text": text, "model_id": "eleven_multilingual_v2", "language_code": "id",
-        "voice_settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": True},
+        "text": text, "model_id": "eleven_multilingual_v2", "language_code": "id", "voice_settings": settings,
     })
 
 
@@ -51,10 +52,23 @@ def duration(path: pathlib.Path) -> float:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    files = {}
+    files, durations = {}, {}
+    failed = []
+    force = os.environ.get("FORCE") == "1"
     for line in SCRIPT["lines"]:
         dest = OUT / f"{line['id']}.mp3"
-        dest.write_bytes(tts(line["text"]))
+        if dest.exists() and not force:
+            # Sudah ada: lewati agar tidak menghabiskan kuota (FORCE=1 untuk membuat ulang)
+            files[line["id"]] = f"vo/{line['id']}.mp3"
+            durations[line["id"]] = round(duration(dest), 3)
+            print(f"{line['id']}: sudah ada ({durations[line['id']]:.2f} dtk)")
+            continue
+        try:
+            dest.write_bytes(tts(line["text"]))
+        except urllib.error.HTTPError as e:
+            failed.append(line["id"])
+            print(f"{line['id']}: GAGAL — HTTP {e.code} {e.read()[:160]!r}")
+            continue
         d = duration(dest)
         if d > line["max"]:
             # Percepat sedikit (tanpa mengubah nada) agar tidak terpotong adegan berikutnya
@@ -64,8 +78,11 @@ def main() -> None:
             tmp.replace(dest)
             print(f"  {line['id']}: {d:.2f} dtk > {line['max']} dtk → dipercepat ×{tempo:.2f}")
         files[line["id"]] = f"vo/{line['id']}.mp3"
-        print(f"{line['id']}: {duration(dest):.2f} dtk")
-    (ROOT / "src" / "vo-manifest.json").write_text(json.dumps({"enabled": True, "files": files}, indent=2) + "\n", encoding="utf-8")
+        durations[line["id"]] = round(duration(dest), 3)
+        print(f"{line['id']}: {durations[line['id']]:.2f} dtk")
+    (ROOT / "src" / "vo-manifest.json").write_text(json.dumps({"enabled": True, "files": files, "durations": durations}, indent=2) + "\n", encoding="utf-8")
+    if failed:
+        print("Belum dibuat (kuota/izin):", ", ".join(failed), "— jalankan lagi setelah kuota tersedia.")
     print("Voice over aktif. Render ulang: npm run render")
 
 
