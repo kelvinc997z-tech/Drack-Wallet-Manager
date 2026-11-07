@@ -6,7 +6,19 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Siap untuk dana sungguhan: verifikasi alamat Kaspa & pengingat seed phrase · 7 Nov 2026
+## Berikutnya — Domain drack.site · 7 Nov 2026
+- Website disiapkan untuk **https://drack.site** (Firebase Hosting + domain kustom); panduan DNS di README.
+- **Deploy otomatis**: `.github/workflows/deploy-web.yml` menguji aturan Firestore lalu men-deploy website + aturan
+  setiap merge ke `main` (aktif setelah secrets diisi) — tidak perlu lagi menyalin aturan ke Console.
+- Tautan undangan ruang pasangan diperbaiki: sebelumnya memakai domain `drackwallet.app` (bukan milik kita) dan skema
+  yang tidak terdaftar. Kini `https://drack.site/join?code=…` dengan halaman undangan di website, dan Android
+  menawarkan membuka tautan `drack.site/join` / `drackwallet://couple` di aplikasi.
+- `firestore.rules` kini hanya karakter ASCII agar aman disalin ke Firebase Console.
+- Video promosi: versi institusional (narator profesional, musik latar) di `promo/`.
+
+---
+
+## PR #19 — Siap untuk dana sungguhan: verifikasi alamat Kaspa & pengingat seed phrase · 7 Nov 2026
 - **Verifikasi alamat Kaspa** di halaman Terima: "Periksa dari seed phrase" menurunkan ulang alamat lewat SDK resmi
   (dengan sidik jari/PIN) dan mencocokkannya; bila alamat tersimpan berbeda, diganti dengan yang benar + peringatan.
   Menampilkan jalur turunan `m/44'/111111'/0'/0/0` dan panduan mencocokkan di Kaspa-NG / Kaspium.

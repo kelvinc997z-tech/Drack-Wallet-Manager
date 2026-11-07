@@ -1,0 +1,20 @@
+{
+  "name": "drack-promo",
+  "private": true,
+  "description": "Video promosi TikTok DRACK Wallet (Remotion) — 1080x1920, 60 fps, 90 detik",
+  "scripts": {
+    "studio": "remotion studio",
+    "render": "remotion render DrackPromo out/drack-promo.mp4",
+    "still": "remotion still DrackPromo out/frame.png --frame=600"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.541",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.541"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.6.3"
+  }
+}

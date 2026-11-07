@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // =============================================================================================
-// DRACK Wallet — aturan keamanan Firestore
+// DRACK Wallet - aturan keamanan Firestore
 // Prinsip: tolak secara default, pemilik saja untuk data pribadi, validasi bentuk setiap dokumen,
 // dan tidak ada jalur yang bisa dipakai untuk membaca data orang lain atau mengirim email bebas.
 // Diuji dengan Firestore Emulator (lihat firestore-tests/).
@@ -17,7 +17,7 @@ service cloud.firestore {
     function optStr(v, max) { return v == null || str(v, max); }
     function intIn(v, lo, hi) { return v is int && v >= lo && v <= hi; }
     function optInt(v) { return v == null || v is int; }
-    function money(v) { return intIn(v, 0, 100000000000000); }        // 0 … 100 triliun (sompi/rupiah)
+    function money(v) { return intIn(v, 0, 100000000000000); }        // 0 ... 100 triliun (sompi/rupiah)
     function signedMoney(v) { return intIn(v, -100000000000000, 100000000000000); }
     function argb(v) { return intIn(v, -2147483648, 4294967295); }
     function timeLike(v) { return v is timestamp || v is int; }
@@ -257,7 +257,7 @@ service cloud.firestore {
         && str(d.get('partner1Role', ''), 40);
     }
 
-    // Anggota mengubah data ruang (nama, pemasukan, …) tanpa menyentuh identitas & keanggotaan
+    // Anggota mengubah data ruang (nama, pemasukan, ...) tanpa menyentuh identitas & keanggotaan
     function validMemberUpdate() {
       let changed = incoming().diff(resource.data).affectedKeys();
       return isCoupleMember(resource.data)
@@ -292,7 +292,7 @@ service cloud.firestore {
       allow delete: if signedIn() && resource.data.partner1Uid == request.auth.uid;
 
       // Isi ruang (transaksi bersama, target, belanja, kartu) hanya untuk 2 anggota.
-      // Catatan: {sub}/{document=**} — minimal satu segmen, agar tidak ikut mencakup dokumen ruang itu sendiri.
+      // Catatan: {sub}/{document=**} - minimal satu segmen, agar tidak ikut mencakup dokumen ruang itu sendiri.
       match /{sub}/{document=**} {
         allow read, write: if isCoupleMember(get(/databases/$(database)/documents/couples/$(coupleId)).data);
       }

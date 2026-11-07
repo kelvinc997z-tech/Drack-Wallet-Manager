@@ -35,7 +35,7 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
 3. **Project settings → Your apps → Add app → Web (</>)**: salin konfigurasinya ke `web/.env`
    (contoh di `web/.env.example`).
 4. **Authentication → Settings → Authorized domains**: tambahkan domain website
-   (mis. `<project-id>.web.app`).
+   **`drack.site`** dan **`www.drack.site`** (serta `<project-id>.web.app`).
 5. Opsional, bila App Check di-*enforce*: buat kunci reCAPTCHA Enterprise tipe *Website* dan isi
    `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`.
 
@@ -113,6 +113,32 @@ cd .. && firebase deploy --only hosting
 
 Tanpa `.env`, website berjalan dalam **mode demo** (data contoh, hanya di peramban).
 Detail fitur: `web/README.md`.
+
+### Domain drack.site
+Website dipublikasikan di **Firebase Hosting** dan diarahkan ke **https://drack.site**.
+
+1. **Publikasikan website sekali** (pilih salah satu):
+   - Otomatis: isi secrets GitHub (lihat langkah 6), lalu setiap merge ke `main` akan men-deploy website +
+     aturan Firestore lewat `.github/workflows/deploy-web.yml`.
+   - Manual: `cd web && npm run build && cd .. && firebase deploy --only hosting`.
+2. **Firebase Console → Hosting → Add custom domain** → ketik `drack.site`.
+   Ulangi untuk `www.drack.site` dan pilih **Redirect ke drack.site**.
+3. Firebase menampilkan record DNS (biasanya **TXT** untuk verifikasi dan **A** berisi alamat IP Firebase).
+   Masuk ke panel DNS tempat Anda membeli domain, **hapus record A/AAAA/CNAME bawaan (parkir)** untuk `@` dan
+   `www`, lalu tambahkan record **persis** seperti yang ditampilkan Firebase. Kembali ke Firebase → **Verify**.
+4. Tunggu propagasi DNS & sertifikat SSL otomatis (beberapa menit sampai ±24 jam). Status di Hosting berubah
+   menjadi **Connected**.
+5. **Authentication → Settings → Authorized domains**: tambahkan `drack.site` dan `www.drack.site`.
+   Bila App Check (reCAPTCHA Enterprise) dipakai, tambahkan kedua domain ke kunci reCAPTCHA website.
+6. **Secrets GitHub** untuk deploy otomatis (repo → Settings → Secrets and variables → Actions):
+   - `FIREBASE_SERVICE_ACCOUNT`: isi JSON kunci service account (Google Cloud Console → IAM → Service accounts →
+     buat akun, beri peran **Firebase Hosting Admin** + **Firebase Rules Admin**, lalu Keys → Add key → JSON).
+   - `FIREBASE_PROJECT_ID` dan `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_APP_ID`,
+     `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID` (opsional `VITE_RECAPTCHA_ENTERPRISE_SITE_KEY`)
+     — nilainya sama dengan `web/.env`.
+
+Tautan undangan ruang pasangan memakai `https://drack.site/join?code=DW-XXXXXXXX`: website menampilkan kode dan
+cara bergabung, dan HP Android yang memasang DRACK menawarkan membuka tautan di aplikasi.
 
 ## 6. DeFi Wallet
 

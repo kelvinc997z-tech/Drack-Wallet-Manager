@@ -1,0 +1,74 @@
+{
+  "_catatan": "Naskah voice over formal (bahasa Indonesia). 'max' = batas durasi (detik) per adegan. Ubah lalu jalankan: python3 tools/make_vo.py",
+  "voice": "onwK4e9ZLuTAKqWW03F9",
+  "voice_name": "Daniel (ElevenLabs) — narator berwibawa",
+  "settings": {
+    "stability": 0.68,
+    "similarity_boost": 0.85,
+    "style": 0.05,
+    "use_speaker_boost": true,
+    "speed": 0.96
+  },
+  "lines": [
+    {
+      "id": "s12",
+      "max": 5.5,
+      "text": "DRACK Wallet. Kendali penuh atas keuangan."
+    },
+    {
+      "id": "s01",
+      "max": 4.6,
+      "text": "Mengelola keuangan membutuhkan ketelitian."
+    },
+    {
+      "id": "s02",
+      "max": 4.6,
+      "text": "DRACK Wallet. Keuangan pribadi dan aset digital, dalam satu aplikasi."
+    },
+    {
+      "id": "s03",
+      "max": 10.4,
+      "text": "Catat pengeluaran, pemasukan, dan transfer antar-rekening dalam hitungan detik. Kategori dapat Anda sesuaikan sepenuhnya."
+    },
+    {
+      "id": "s04",
+      "max": 7.5,
+      "text": "Rekening bank, dompet elektronik, dan tabungan bertarget, tersaji dalam satu tampilan."
+    },
+    {
+      "id": "s05",
+      "max": 8.5,
+      "text": "Analisis pengeluaran yang jelas, dilengkapi rekomendasi dari Klepon, asisten AI kami."
+    },
+    {
+      "id": "s06",
+      "max": 7.5,
+      "text": "Tetapkan batas anggaran bulanan, dan terima pengingat sebelum tagihan jatuh tempo."
+    },
+    {
+      "id": "s07",
+      "max": 3.6,
+      "text": "Tersedia dalam mode terang dan gelap."
+    },
+    {
+      "id": "s08",
+      "max": 7.5,
+      "text": "Lima widget layar utama memberikan akses cepat, tanpa membuka aplikasi."
+    },
+    {
+      "id": "s09",
+      "max": 7.5,
+      "text": "Data tersinkron antara ponsel dan web, dapat diekspor, dan dicadangkan secara otomatis."
+    },
+    {
+      "id": "s10",
+      "max": 9.5,
+      "text": "Dompet aset digital non-kustodian untuk Ethereum, Solana, dan Kaspa. Kunci privat sepenuhnya berada di perangkat Anda."
+    },
+    {
+      "id": "s11",
+      "max": 7.5,
+      "text": "Dilindungi PIN, autentikasi biometrik, dan enkripsi Android Keystore."
+    }
+  ]
+}

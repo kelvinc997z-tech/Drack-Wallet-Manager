@@ -36,13 +36,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Seruma Couple Deep Link: kaspintar://seruma/join?code=... and https://seruma.app/join?code=... -->
+            <!-- Tautan undangan ruang pasangan: https://drack.site/join?code=… dan drackwallet://couple/join?code=… -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="kaspintar" android:host="seruma" />
-                <data android:scheme="https" android:host="seruma.app" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="drack.site" android:pathPrefix="/join" />
+                <data android:scheme="https" android:host="www.drack.site" android:pathPrefix="/join" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="drackwallet" android:host="couple" />
             </intent-filter>
         </activity>
 
