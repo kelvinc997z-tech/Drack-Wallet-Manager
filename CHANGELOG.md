@@ -6,7 +6,15 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Akun langsung tersimpan, verifikasi OTP ditunda · 7 Nov 2026
+## Berikutnya — Ikon transaksi baru & kategori bisa diketik · 7 Nov 2026
+- Ikon baru (kotak membulat) untuk **Pengeluaran** (↓, biru), **Pemasukan** (↑), dan **Transfer** (⇄) di tombol Beranda
+  dan pilihan tipe di Catat Transaksi. Pratinjau: `preview/tx-icons.png`.
+- **Kategori bisa diketik sendiri** saat mencatat pemasukan/pengeluaran: ketikan menyaring daftar kategori; bila belum ada,
+  ketuk "Pakai kategori baru" (atau Enter) → kategori dibuat, dipilih, dan ikut tersinkron ke akun.
+
+---
+
+## PR #14 — Akun langsung tersimpan, verifikasi OTP ditunda · 7 Nov 2026
 - **Daftar tanpa menunggu kode OTP**: akun langsung dibuat dan dicatat di database (`users/{uid}`: nama, email,
   waktu dibuat); setiap masuk, data akun dimuat dari database. Verifikasi email OTP bisa diaktifkan lagi nanti
   (`EMAIL_VERIFICATION_ENABLED`).

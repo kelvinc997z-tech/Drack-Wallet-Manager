@@ -634,6 +634,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Kategori yang diketik sendiri di layar Catat Transaksi: memakai kategori yang namanya sama (tanpa beda huruf
+     * besar/kecil, termasuk yang diarsipkan → diaktifkan lagi), atau membuat kategori baru. [onReady] menerima ID-nya.
+     */
+    fun categoryFromTyped(name: String, income: Boolean, onReady: (String) -> Unit) = viewModelScope.launch {
+        val n = Ledger.cleanName(name).take(60)
+        if (n.isEmpty()) return@launch
+        val id = writeLock.withLock {
+            val cats = dao.categoriesOnce()
+            val existing = cats.firstOrNull { it.isIncome == income && it.name.equals(n, ignoreCase = true) }
+            when {
+                existing == null -> {
+                    val palette = listOf(0xFFF59E0BL, 0xFF22C55EL, 0xFF3B82F6L, 0xFFEC4899L, 0xFF8B5CF6L, 0xFF14B8A6L, 0xFFF97316L, 0xFF06B6D4L)
+                    val newId = "c_" + Ledger.shortId()
+                    dao.upsertCategory(CategoryEntity(newId, n, palette[cats.size % palette.size], income, false,
+                        (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1, icon = ""))
+                    newId
+                }
+                existing.isArchived -> { dao.upsertCategory(existing.copy(isArchived = false)); existing.id }
+                else -> existing.id
+            }
+        }
+        onReady(id)
+    }
+
     fun updateCategory(id: String, name: String, color: Long, icon: String = "") = viewModelScope.launch {
         writeLock.withLock {
             val n = Ledger.cleanName(name)

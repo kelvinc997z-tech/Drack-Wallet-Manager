@@ -374,9 +374,9 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        GlassActionButton(icon = "↗", label = "Pengeluaran", onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send")
-                        GlassActionButton(icon = "↙", label = "Pemasukan", onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive")
-                        GlassActionButton(icon = "⇄", label = "Transfer", onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer")
+                        TxActionTile(TxKind.EXPENSE, "Pengeluaran", highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp)
+                        TxActionTile(TxKind.INCOME, "Pemasukan", highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp)
+                        TxActionTile(TxKind.TRANSFER, "Transfer", highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp)
                         GlassActionButton(icon = "📊", label = "Analisis", onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics")
                     }
                 }
