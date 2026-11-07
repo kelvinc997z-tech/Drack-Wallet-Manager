@@ -1,6 +1,10 @@
 import React from 'react';
 import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing } from 'remotion';
 import { C, FONT } from './theme';
+import vo from './vo-manifest.json';
+
+/** Efek suara dikecilkan saat voice over aktif agar narasi tetap jelas. */
+const SFX_GAIN = (vo as { enabled: boolean }).enabled ? 0.6 : 1;
 
 /** Nilai 0→1 berpegas, mulai pada frame lokal [delay]. */
 export const useIn = (delay = 0, damping = 14, stiffness = 120) => {
@@ -129,6 +133,6 @@ export const rp = (v: number) => 'Rp ' + Math.round(v).toLocaleString('id-ID');
 /** Efek suara pada frame lokal [at] (bebas hak cipta, dibuat oleh tools/make_sfx.py). */
 export const Sfx: React.FC<{ name: string; at: number; volume?: number }> = ({ name, at, volume = 0.6 }) => (
   <Sequence from={at} durationInFrames={120} layout="none">
-    <Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} />
+    <Audio src={staticFile(`sfx/${name}.wav`)} volume={volume * SFX_GAIN} />
   </Sequence>
 );

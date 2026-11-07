@@ -4,7 +4,7 @@ Membuat voice over bahasa Indonesia dari vo-script.json lalu menyalakannya di vi
 
 Penyedia (pilih lewat VO_PROVIDER):
   - elevenlabs (bawaan): suara natural multibahasa. Butuh ELEVENLABS_API_KEY (atau kredensial di proxy).
-      VO_VOICE = voice_id ElevenLabs (bawaan: suara multibahasa "Rachel" 21m00Tcm4TlvDq8ikWAM — ganti ke suara
+      VO_VOICE = voice_id ElevenLabs (bawaan: "Laura" FGY2WhTYpPnrIDTdsKH5, ceria — ganti ke suara
       Indonesia dari Voice Library bila ada).
   - openai: model gpt-4o-mini-tts. Butuh OPENAI_API_KEY. VO_VOICE bawaan "nova".
 
@@ -37,7 +37,7 @@ def tts(text: str) -> bytes:
             "instructions": "Bicara dalam bahasa Indonesia yang natural, ceria, dan bersemangat seperti promosi aplikasi di TikTok.",
         })
     key = os.environ.get("ELEVENLABS_API_KEY", "proxy")
-    voice = os.environ.get("VO_VOICE", "21m00Tcm4TlvDq8ikWAM")
+    voice = os.environ.get("VO_VOICE", "FGY2WhTYpPnrIDTdsKH5")
     return post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128", {"xi-api-key": key, "Accept": "audio/mpeg"}, {
         "text": text, "model_id": "eleven_multilingual_v2", "language_code": "id",
         "voice_settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": True},
