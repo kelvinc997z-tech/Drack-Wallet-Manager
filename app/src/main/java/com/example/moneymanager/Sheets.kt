@@ -26,7 +26,7 @@ private fun AccChips(s: UiState, selected: Long?, onPick: (Long) -> Unit) {
                 selected = selected == a.id,
                 onClick = { onPick(a.id) },
                 label = { Text(a.name) },
-                leadingIcon = { AppIcon(at.icon, tint = if (selected == a.id) Sky else Dim, size = 16.dp) }
+                leadingIcon = { AppIcon(a.displayIcon, tint = if (selected == a.id) Sky else Dim, size = 16.dp) }
             )
         }
     }
@@ -138,6 +138,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
 @Composable
 fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, onDone: () -> Unit) {
     var name by remember { mutableStateOf("") }
+    var icon by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
     var acc by remember { mutableStateOf(s.accounts.firstOrNull()?.first?.id) }
     val amt = amount.toLongOrNull() ?: 0L
@@ -151,6 +152,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (mode == "new") OutlinedTextField(name, { name = it }, label = { Text("Nama kantong") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        if (mode == "new") IconChoiceRow(icon = icon, fallbackIcon = "🐖", tint = Mint, onChange = { icon = it })
         AmountField(amount, if (mode == "new") "Target (Rp, opsional)" else "Nominal (Rp)") { amount = it }
         if (mode != "new") {
             Text(if (mode == "in") "Dari rekening" else "Ke rekening", color = Dim, fontSize = 12.sp)
@@ -160,7 +162,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(48.dp),
             onClick = {
-                if (mode == "new") vm.addPocket(name, amt) else vm.movePocket(pocket!!.p, acc!!, amt, mode == "in")
+                if (mode == "new") vm.addPocket(name, amt, icon) else vm.movePocket(pocket!!.p, acc!!, amt, mode == "in")
                 onDone()
             }
         ) { Text("Simpan") }
@@ -207,7 +209,7 @@ fun AccountDetailSheet(
         ) {
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AppIcon(accType.icon, tint = Sky, size = 22.dp)
+                    AppIcon(account.displayIcon, tint = Sky, size = 22.dp)
                     Text(account.name, color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 Box(

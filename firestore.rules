@@ -26,11 +26,12 @@ service cloud.firestore {
     // ------------------------------------------------------------------ data keuangan pengguna
     function validAccount(docId) {
       let d = incoming();
-      return d.keys().hasOnly(['id', 'name', 'initialBalance', 'isArchived', 'type'])
+      return d.keys().hasOnly(['id', 'name', 'initialBalance', 'isArchived', 'type', 'icon'])
         && d.keys().hasAll(['id', 'name', 'initialBalance'])
         && numericIdMatches(docId)
         && str(d.name, 100) && signedMoney(d.initialBalance)
-        && d.get('isArchived', false) is bool && str(d.get('type', 'BANK'), 32);
+        && d.get('isArchived', false) is bool && str(d.get('type', 'BANK'), 32)
+        && str(d.get('icon', ''), 16);
     }
 
     function validCategory(docId) {
@@ -51,9 +52,10 @@ service cloud.firestore {
 
     function validPocket(docId) {
       let d = incoming();
-      return d.keys().hasOnly(['id', 'name', 'goal', 'color'])
+      return d.keys().hasOnly(['id', 'name', 'goal', 'color', 'icon'])
         && d.keys().hasAll(['id', 'name', 'goal', 'color'])
-        && numericIdMatches(docId) && str(d.name, 100) && money(d.goal) && argb(d.color);
+        && numericIdMatches(docId) && str(d.name, 100) && money(d.goal) && argb(d.color)
+        && str(d.get('icon', ''), 16);
     }
 
     function validTransaction(docId) {

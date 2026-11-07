@@ -215,7 +215,7 @@ fun OkxTokenAssetRow(
                     .border(1.2.dp, Sky.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
-                AppIcon(accType.icon, tint = Sky, size = 22.dp)
+                AppIcon(account.displayIcon, tint = Sky, size = 22.dp)
             }
 
             Column {

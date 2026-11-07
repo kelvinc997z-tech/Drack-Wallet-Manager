@@ -10,6 +10,7 @@ export interface Account {
   initialBalance: number
   isArchived: boolean
   type: string
+  icon?: string
 }
 
 export interface Category {
@@ -35,6 +36,7 @@ export interface Pocket {
   name: string
   goal: number
   color: number
+  icon?: string
 }
 
 export interface Tx {

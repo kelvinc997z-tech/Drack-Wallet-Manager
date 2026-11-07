@@ -46,6 +46,15 @@ fun AssetsScreen(
     onOpenManageAccounts: () -> Unit
 ) {
     var segment by rememberSaveable { mutableIntStateOf(0) }
+    // Kantong yang ikonnya sedang diganti (ketuk ikon di kartu kantong)
+    var iconFor by remember { mutableStateOf<PocketUi?>(null) }
+    iconFor?.let { pk ->
+        CategoryIconPickerSheet(
+            selectedIcon = pk.p.displayIcon,
+            onSelectIcon = { vm.setPocketIcon(pk.p.id, it); iconFor = null },
+            onDismiss = { iconFor = null }
+        )
+    }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     val month = s.month.month.getDisplayName(TextStyle.FULL, Locale("id", "ID")).replaceFirstChar { it.uppercase() }
     fun sg(v: Long) = (if (v >= 0) "+ " else "- ") + kotlin.math.abs(v).rp()
@@ -149,7 +158,7 @@ fun AssetsScreen(
             if (s.pockets.isEmpty()) {
                 item { AssetEmptyState("🐖", "Belum ada kantong", "Buat kantong untuk menabung dengan target, mis. Dana Darurat atau Liburan.") }
             }
-            items(s.pockets, key = { "pk_${it.p.id}" }) { p -> PocketCard(p = p, month = month, sg = ::sg, onMove = onMove) }
+            items(s.pockets, key = { "pk_${it.p.id}" }) { p -> PocketCard(p = p, month = month, sg = ::sg, onMove = onMove, onIcon = { iconFor = it }) }
             item { AssetActionButton(text = "Kantong Baru", icon = "🐖", onClick = onNew, testTag = "btn_new_pocket") }
         }
     }
@@ -202,7 +211,7 @@ private fun AssetLegend(label: String, value: Long, color: Color, modifier: Modi
 
 /** Kartu satu kantong: saldo, progres target, gerakan bulan ini, tombol Setor/Tarik. */
 @Composable
-private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove: (PocketUi, Boolean) -> Unit) {
+private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove: (PocketUi, Boolean) -> Unit, onIcon: (PocketUi) -> Unit = {}) {
     val color = Color(p.p.color)
     val pct = if (p.p.goal > 0) (p.balance.toFloat() / p.p.goal).coerceIn(0f, 1f) else 0f
     val fill = remember { Animatable(0f) }
@@ -210,8 +219,12 @@ private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove:
 
     GlassCard(Modifier.fillMaxWidth().testTag("pocket_card_${p.p.id}")) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                AppIcon("🐖", tint = color, size = 20.dp)
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.16f))
+                    .clickable { onIcon(p) }.testTag("pocket_icon_${p.p.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                AppIcon(p.p.displayIcon, tint = color, size = 20.dp)
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
