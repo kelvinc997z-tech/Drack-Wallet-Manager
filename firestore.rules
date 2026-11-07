@@ -137,6 +137,18 @@ service cloud.firestore {
         && d.createdAt == request.time;                                  // stempel waktu server
     }
 
+    // ------------------------------------------------------------------ alamat publik DeFi Wallet
+    // Hanya alamat PUBLIK (watch-only untuk dasbor web). Seed phrase / kunci privat tidak pernah disimpan.
+    function validWalletPublic() {
+      let d = incoming();
+      return d.keys().hasOnly(['evm', 'sol', 'kaspa', 'updatedAt'])
+        && d.updatedAt == request.time
+        && (!('evm' in d) || (d.evm is string && d.evm.matches('0x[0-9a-fA-F]{40}')))
+        && (!('sol' in d) || (d.sol is string && d.sol.matches('[1-9A-HJ-NP-Za-km-z]{32,44}')))
+        && (!('kaspa' in d) || (d.kaspa is string && d.kaspa.size() <= 7000
+                                && d.kaspa.matches('kaspa:[a-z0-9]{61,63}(,kaspa:[a-z0-9]{61,63}){0,99}')));
+    }
+
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
@@ -182,6 +194,11 @@ service cloud.firestore {
           allow create: if isOwner(userId) && validBackupPart(partId);
           allow update: if false;
         }
+      }
+
+      match /wallet/{docId} {
+        allow read, delete: if isOwner(userId) && docId == 'public';
+        allow create, update: if isOwner(userId) && docId == 'public' && validWalletPublic();
       }
 
       // OTP verifikasi email: kode baru maks. 1x per 60 detik, tidak bisa dihapus untuk mengakali jeda.

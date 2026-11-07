@@ -31,7 +31,7 @@ export default function JoinLanding() {
         ) : (
           <p style={{ color: 'var(--dim)', fontSize: 14 }}>Tautan undangan tidak valid atau sudah tidak lengkap. Minta pasangan Anda mengirim ulang tautannya.</p>
         )}
-        <a href="/" style={{ display: 'inline-block', marginTop: 24, fontSize: 14 }}>Buka dasbor DRACK Wallet</a>
+        <a href="/app" style={{ display: 'inline-block', marginTop: 24, fontSize: 14 }}>Buka dasbor DRACK Wallet</a>
       </section>
     </main>
   )

@@ -151,6 +151,27 @@ await t('orang lain membuat undangan untuk ruang Alice ditolak', () => assertFai
 await t('bergabung memakai arrayUnion (seperti aplikasi)', () => assertSucceeds(updateDoc(doc(carol, 'couples/legacy'), { partner2Uid: 'carol', partner2Name: 'Carol', partner2Email: 'carol@contoh.com', partner2Role: 'Suami', memberUids: arrayUnion('carol'), joinedWithCode: NEW, updatedAt: serverTimestamp() })))
 await t('undangan dihapus pembuat setelah berpasangan', () => assertSucceeds(deleteDoc(doc(alice, 'couple_invites/' + NEW))))
 
+console.log('\nAlamat publik DeFi Wallet (users/{uid}/wallet/public)')
+const KAS = (c) => 'kaspa:q' + c.repeat(60)
+const wpub = (extra = {}) => ({ evm: '0x52908400098527886E0F7030069857D2E4169EE7', sol: '7EcDhSYGxXyscszYEp35KHN8vvw3svAuLKTzXwCFLtV',
+  kaspa: [KAS('p'), KAS('z')].join(','), updatedAt: serverTimestamp(), ...extra })
+await t('pemilik menyimpan alamat publik', () => assertSucceeds(setDoc(doc(alice, 'users/alice/wallet/public'), wpub())))
+await t('pemilik membaca alamat publik', () => assertSucceeds(getDoc(doc(alice, 'users/alice/wallet/public'))))
+await t('alamat EVM saja (tanpa Solana/Kaspa)', () => assertSucceeds(setDoc(doc(alice, 'users/alice/wallet/public'), { evm: '0x52908400098527886E0F7030069857D2E4169EE7', updatedAt: serverTimestamp() })))
+await t('orang lain tidak bisa membaca alamat', () => assertFails(getDoc(doc(bob, 'users/alice/wallet/public'))))
+await t('orang lain tidak bisa menulis alamat', () => assertFails(setDoc(doc(bob, 'users/alice/wallet/public'), wpub())))
+await t('menolak field seed / kunci privat', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/public'), wpub({ seed: 'abandon abandon abandon' }))))
+await t('menolak alamat EVM tidak valid', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/public'), wpub({ evm: '0x123' }))))
+await t('menolak alamat Solana tidak valid', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/public'), wpub({ sol: '0OIl' + 'x'.repeat(40) }))))
+await t('menolak daftar Kaspa tidak valid', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/public'), wpub({ kaspa: KAS('p') + ',bukan-alamat' }))))
+await t('menolak updatedAt bukan waktu server', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/public'), wpub({ updatedAt: 1 }))))
+await t('menolak dokumen dompet selain "public"', () => assertFails(setDoc(doc(alice, 'users/alice/wallet/keys'), wpub())))
+await t('pemilik menghapus alamat publik', () => assertSucceeds(deleteDoc(doc(alice, 'users/alice/wallet/public'))))
+
+console.log('\nOTP server (otp_codes/{uid}) - hanya Cloud Functions')
+await t('pemilik tidak bisa membaca hash OTP', () => assertFails(getDoc(doc(alice, 'otp_codes/alice'))))
+await t('pemilik tidak bisa menulis OTP sendiri', () => assertFails(setDoc(doc(alice, 'otp_codes/alice'), { codeHash: 'x', salt: 'y', expiresAt: 9e12, attempts: 0, used: false })))
+
 console.log('\nLain-lain')
 await t('koleksi lain di root ditolak', () => assertFails(setDoc(doc(alice, 'admin/config'), { open: true })))
 await t('tanpa login: profil ditolak', () => assertFails(getDoc(doc(anon, 'users/alice'))))

@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, type Auth } from 'firebase/auth'
+import { browserLocalPersistence, browserSessionPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from 'firebase/auth'
 import {
   initializeFirestore,
   memoryLocalCache,
@@ -41,7 +41,9 @@ if (isFirebaseConfigured) {
       console.warn('App Check gagal diinisialisasi', e)
     }
   }
-  auth = getAuth(app)
+  // Hanya email + kata sandi (tanpa popup/redirect Google): tidak memuat iframe/skrip pihak ketiga,
+  // sehingga Content-Security-Policy bisa lebih ketat.
+  auth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence] })
   try {
     // Cache offline + sinkron antar-tab: perubahan tetap tersimpan saat koneksi putus.
     db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }, FIRESTORE_DB_ID)
@@ -52,3 +54,6 @@ if (isFirebaseConfigured) {
 }
 
 export { app, auth, db }
+
+/** Wilayah Cloud Functions OTP (sama dengan functions/index.js dan aplikasi Android). */
+export const FUNCTIONS_REGION = 'asia-southeast1'
