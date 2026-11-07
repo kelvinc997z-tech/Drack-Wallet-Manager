@@ -6,6 +6,10 @@ import org.json.JSONObject
 import java.math.BigInteger
 
 /** Riwayat kirim & preferensi (hanya data publik, tanpa rahasia). Tidak disinkron ke cloud. */
+const val KASPA_ID = "kaspa"
+/** Penanda riwayat transaksi Kaspa (bukan chain EVM). */
+const val KASPA_CHAIN_ID = -111111L
+
 class DefiStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("drack_defi_prefs", Context.MODE_PRIVATE)
 
@@ -17,8 +21,29 @@ class DefiStore(context: Context) {
         get() = prefs.getBoolean("hide_balance", false)
         set(v) { prefs.edit().putBoolean("hide_balance", v).apply() }
 
+    /** Alamat Kaspa turunan (penerima & kembalian) milik dompet [owner]. Data publik. */
+    data class KaspaAddresses(val receive: List<String>, val change: List<String>) {
+        val all get() = receive + change
+        val primary get() = receive.first()
+        fun pathOf(address: String): Pair<Int, Int>? =
+            receive.indexOf(address).takeIf { it >= 0 }?.let { 0 to it } ?: change.indexOf(address).takeIf { it >= 0 }?.let { 1 to it }
+    }
+
+    fun kaspaAddresses(owner: String?): KaspaAddresses? {
+        if (owner == null || prefs.getString("kaspa_owner", null) != owner) return null
+        return try {
+            val r = JSONArray(prefs.getString("kaspa_receive", "[]")); val c = JSONArray(prefs.getString("kaspa_change", "[]"))
+            KaspaAddresses((0 until r.length()).map { r.getString(it) }, (0 until c.length()).map { c.getString(it) }).takeIf { it.receive.isNotEmpty() }
+        } catch (_: Exception) { null }
+    }
+
+    fun saveKaspaAddresses(owner: String, a: KaspaAddresses) {
+        prefs.edit().putString("kaspa_owner", owner).putString("kaspa_receive", JSONArray(a.receive).toString()).putString("kaspa_change", JSONArray(a.change).toString()).apply()
+    }
+
     data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String) {
         val network get() = EvmNetworks.byChainId(chainId)
+        val isKaspa get() = chainId == KASPA_CHAIN_ID
     }
 
     fun history(): List<SentTx> = try {

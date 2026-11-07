@@ -63,7 +63,9 @@ Detail fitur: `web/README.md`.
 
 Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**. Seed phrase dienkripsi di
 Android Keystore, setiap kirim wajib sidik jari/PIN, dan dompet **tidak pernah** disinkronkan ke
-cloud atau website. Model keamanan, jaringan yang didukung, dan batasan: `docs/defi-wallet.md`.
+cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Sepolia, dan
+**Kaspa** (SDK resmi rusty-kaspa v2.1.0 di `app/src/main/assets/kaspa/`). Model keamanan dan batasan:
+`docs/defi-wallet.md`.
 
 ## 6. Pemecahan masalah
 

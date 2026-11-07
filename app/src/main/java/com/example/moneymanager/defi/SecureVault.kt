@@ -111,7 +111,18 @@ class SecureVault(context: Context) {
      * Membuka seed phrase sebentar untuk [block] (menandatangani / menampilkan).
      * Buffer byte dihapus setelah selesai. Panggil SETELAH autentikasi berhasil.
      */
-    fun <T> withPhrase(block: (String) -> T): T = keystoreOp {
+    fun <T> withPhrase(block: (String) -> T): T {
+        val chars = decrypt()
+        try { return block(String(chars.array(), 0, chars.limit())) } finally { wipe(chars) }
+    }
+
+    /** Sama seperti [withPhrase], untuk operasi suspend (SDK Kaspa). */
+    suspend fun <T> withPhraseSuspend(block: suspend (String) -> T): T {
+        val chars = decrypt()
+        try { return block(String(chars.array(), 0, chars.limit())) } finally { wipe(chars) }
+    }
+
+    private fun decrypt(): CharBuffer = keystoreOp {
         val key = existingKey() ?: throw VaultException("Dompet tidak ditemukan di perangkat ini.", invalidated = true)
         val ct = Base64.decode(prefs.getString(KEY_CT, null) ?: throw VaultException("Dompet tidak ditemukan."), Base64.NO_WRAP)
         val iv = Base64.decode(prefs.getString(KEY_IV, null) ?: throw VaultException("Dompet rusak."), Base64.NO_WRAP)
@@ -121,13 +132,7 @@ class SecureVault(context: Context) {
         val plain = try { cipher.doFinal(ct) } catch (e: javax.crypto.AEADBadTagException) {
             throw VaultException("Data dompet tidak utuh (gagal verifikasi). Impor ulang seed phrase.", invalidated = true)
         }
-        val chars = Charsets.UTF_8.decode(ByteBuffer.wrap(plain))
-        plain.fill(0)
-        try {
-            block(String(chars.array(), 0, chars.limit()))
-        } finally {
-            wipe(chars)
-        }
+        try { Charsets.UTF_8.decode(ByteBuffer.wrap(plain)) } finally { plain.fill(0) }
     }
 
     private fun wipe(buf: CharBuffer) { if (buf.hasArray()) buf.array().fill('\u0000') }

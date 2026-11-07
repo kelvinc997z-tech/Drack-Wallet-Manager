@@ -112,6 +112,8 @@ dependencies {
   }
   implementation(libs.bouncycastle.prov)
   implementation(libs.zxing.core)
+  // Kaspa: SDK resmi rusty-kaspa (WASM di assets/kaspa) dijalankan di WebView terisolasi
+  implementation(libs.androidx.webkit)
   // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)
