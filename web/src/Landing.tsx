@@ -1,6 +1,7 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import './landing.css'
 import { TxIcon } from './icons'
+import { initLandingMotion } from './landingMotion'
 
 
 const Line = ({ d, size = 28 }: { d: React.ReactNode; size?: number }) => (
@@ -22,19 +23,6 @@ const I = {
 }
 
 const NETS: [string, string][] = [['eth', 'Ethereum'], ['base', 'Base'], ['arb', 'Arbitrum'], ['op', 'Optimism'], ['polygon', 'Polygon'], ['bsc', 'BNB Chain'], ['sol', 'Solana'], ['kas', 'Kaspa']]
-
-/** Animasi muncul saat bagian masuk layar (dimatikan bila pengguna memilih gerakan dikurangi). */
-function useReveal() {
-  useEffect(() => {
-    const els = Array.from(document.querySelectorAll<HTMLElement>('.lp [data-reveal]'))
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
-      els.forEach((e) => e.classList.add('in')); return
-    }
-    const io = new IntersectionObserver((entries) => entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target) } }), { threshold: 0.15, rootMargin: '0px 0px -40px 0px' })
-    els.forEach((e) => io.observe(e))
-    return () => io.disconnect()
-  }, [])
-}
 
 function Phone() {
   return (
@@ -61,14 +49,15 @@ function Phone() {
 }
 
 export default function Landing() {
-  useReveal()
+  const root = useRef<HTMLDivElement>(null)
+  useEffect(() => (root.current ? initLandingMotion(root.current) : undefined), [])
   useEffect(() => {
     document.body.classList.remove('light')
     document.title = 'DRACK Wallet — Keuangan pribadi & aset digital'
   }, [])
 
   return (
-    <div className="lp">
+    <div className="lp" ref={root}>
       <nav className="lp-nav">
         <div className="lp-wrap lp-nav-in">
           <a className="lp-brand" href="/"><img src="/logo.png" alt="" width={26} height={26} />DRACK Wallet</a>
@@ -82,13 +71,17 @@ export default function Landing() {
       <header className="lp-hero">
         <div className="lp-wrap">
           <p className="lp-eyebrow" data-reveal>DRACK Wallet</p>
-          <h1 data-reveal>Keuangan Anda.<br /><span className="lp-grad">Lebih jernih.</span></h1>
+          <h1 data-reveal><span className="lp-line"><span>Keuangan Anda.</span></span><span className="lp-line"><span className="lp-grad">Lebih jernih.</span></span></h1>
           <p className="lp-lead" data-reveal>Catat, pantau, dan rencanakan keuangan pribadi — lengkap dengan dompet aset digital — dalam satu aplikasi yang aman.</p>
           <div className="lp-ctas" data-reveal>
             <a className="lp-btn" href="/app">Masuk ke dasbor</a>
             <a className="lp-link" href="#fitur">Pelajari lebih lanjut <span>›</span></a>
           </div>
-          <div className="lp-hero-visual" data-reveal><Phone /></div>
+          <div className="lp-hero-visual" data-reveal>
+            <div className="lp-float a" data-reveal aria-hidden="true"><i><TxIcon kind="in" size={18} color="#4ADE9B" /></i><div><small>Pemasukan</small><b>+Rp 8.500.000</b></div></div>
+            <Phone />
+            <div className="lp-float b" data-reveal aria-hidden="true"><img src="/net/kas.png" alt="" width={34} height={34} /><div><small>Kaspa</small><b>1.500 KAS</b></div></div>
+          </div>
         </div>
       </header>
 

@@ -73,8 +73,8 @@
 
 /* bento */
 .lp-bento { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:20px; }
-.lp-tile { background:var(--lp-tile); border-radius:28px; padding:32px; border:1px solid var(--lp-line); display:flex; flex-direction:column; gap:10px; transition:transform .4s cubic-bezier(.2,.8,.2,1), border-color .3s; }
-.lp-tile:hover { transform:translateY(-4px); border-color:rgba(255,255,255,.16); }
+.lp-tile { background:var(--lp-tile); border-radius:28px; padding:32px; border:1px solid var(--lp-line); display:flex; flex-direction:column; gap:10px; transition:border-color .3s; }
+.lp-tile:hover { border-color:rgba(255,255,255,.2); }
 .lp-tile.big { grid-column:span 2; grid-row:span 2; background:linear-gradient(160deg,#111A33,#0E1426 55%,#121318); }
 .lp-tile.wide { grid-column:span 3; }
 .lp-tile h3 { font-size:24px; line-height:1.15; }
@@ -116,15 +116,29 @@
 .lp-foot-links a:hover { color:var(--lp-ink); }
 
 /* animasi muncul */
-.lp [data-reveal] { opacity:0; transform:translateY(28px); transition:opacity .9s cubic-bezier(.2,.8,.2,1), transform .9s cubic-bezier(.2,.8,.2,1); }
-.lp [data-reveal].in { opacity:1; transform:none; }
-.lp-hero [data-reveal]:nth-child(2) { transition-delay:.08s; } .lp-hero [data-reveal]:nth-child(3) { transition-delay:.16s; }
-.lp-hero [data-reveal]:nth-child(4) { transition-delay:.24s; } .lp-hero [data-reveal]:nth-child(5) { transition-delay:.32s; }
-.lp-bento [data-reveal]:nth-child(3n+2) { transition-delay:.08s; } .lp-bento [data-reveal]:nth-child(3n) { transition-delay:.16s; }
-@media (prefers-reduced-motion: reduce) { .lp [data-reveal] { opacity:1; transform:none; transition:none; } .lp-tile:hover { transform:none; } }
+.lp [data-reveal] { opacity:0; }
+.lp [data-reveal].in { opacity:1; }
+.lp:not(.lp-motion) [data-reveal] { opacity:1; } /* tanpa JS / gerakan dikurangi */
+@media (prefers-reduced-motion: reduce) { .lp [data-reveal] { opacity:1 !important; } }
+
+/* judul hero: baris naik dari balik masker */
+.lp-line { display:block; overflow:hidden; padding-bottom:.06em; }
+.lp-line > span { display:inline-block; }
+.lp-motion .lp-hero h1 .lp-line > span { transform:translateY(110%); }
+/* ponsel 3D & kartu melayang */
+.lp-hero-visual { perspective:1400px; perspective-origin:50% 20%; }
+.lp-phone { transform-style:preserve-3d; will-change:transform; transform-origin:50% 0; }
+.lp-float { position:absolute; top:150px; z-index:2; display:flex; align-items:center; gap:12px; padding:14px 18px 14px 14px; border-radius:20px; text-align:left;
+  background:rgba(22,26,38,.72); border:1px solid rgba(255,255,255,.12); backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%); box-shadow:0 30px 60px -30px rgba(0,0,0,.8); will-change:transform; }
+.lp-float.a { left:calc(50% - 360px); }
+.lp-float.b { right:calc(50% - 350px); top:330px; }
+.lp-float i { display:grid; place-items:center; width:38px; height:38px; border-radius:12px; background:rgba(74,222,155,.14); }
+.lp-float img { border-radius:50%; }
+.lp-float small { display:block; color:var(--lp-dim); font-size:11px; } .lp-float b { font-size:15px; letter-spacing:-.01em; }
 
 /* responsif */
 @media (max-width: 900px) {
+  .lp-float.a { left:12px; } .lp-float.b { right:12px; }
   .lp-bento { grid-template-columns:1fr 1fr; }
   .lp-tile.big { grid-column:span 2; grid-row:auto; }
   .lp-tile.wide { grid-column:span 2; }
@@ -135,7 +149,8 @@
   .lp-links { display:none; }
   .lp-btn.sm { margin-left:auto; }
   .lp-hero { padding-top:64px; }
-  .lp-phone { transform:scale(.86); transform-origin:top center; margin-bottom:-240px; }
+  .lp-phone { margin-bottom:-200px; }
+  .lp-float { display:none; }
   .lp-statement { padding:220px 0 100px; }
   .lp-section { padding:88px 0; }
   .lp-bento { grid-template-columns:1fr; }
