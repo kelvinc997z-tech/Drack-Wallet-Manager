@@ -1,82 +1,85 @@
 import { animate, createScope, onScroll, splitText, stagger } from 'animejs'
 
 /**
- * Animasi landing page dengan Anime.js: judul hero muncul per baris, ponsel 3D yang tegak mengikuti scroll,
- * kartu melayang (parallax), teks pernyataan yang menyala per kata, dan konten yang muncul berurutan.
- * Mengembalikan fungsi pembersih (dipanggil saat komponen dilepas). Menghormati "kurangi gerakan".
+ * Animasi landing page (Anime.js). Hanya properti transform & opacity yang dianimasikan
+ * sehingga dikerjakan GPU (komposit) dan tetap mulus 60 FPS. Menghormati "kurangi gerakan".
  */
 export function initLandingMotion(root: HTMLElement): () => void {
-  const reveals = Array.from(root.querySelectorAll<HTMLElement>('[data-reveal]'))
-  root.classList.add('lp-motion')
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    root.classList.remove('lp-motion')
-    reveals.forEach((e) => e.classList.add('in'))
-    return () => {}
-  }
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return () => {}
+  root.classList.add('mm-motion')
 
   const scope = createScope({ root }).add(() => {
-    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)
+    const $ = (s: string) => root.querySelector<HTMLElement>(s)
     const $$ = (s: string) => Array.from(root.querySelectorAll<HTMLElement>(s))
-    const handled = new Set<HTMLElement>()
-    const show = (els: HTMLElement[]) => els.forEach((e) => handled.add(e))
+    const once = (target: HTMLElement, offset = 80) => onScroll({ target, enter: `bottom-=${offset} top`, repeat: false })
 
-    // 1) Hero: baris judul naik dari balik masker, lalu teks & tombol
-    const hero = $('.lp-hero')!
-    const heroItems = $$('.lp-hero [data-reveal]').filter((e) => !e.classList.contains('lp-hero-visual'))
-    show(heroItems)
-    animate('.lp-hero h1 .lp-line > span', { y: ['110%', '0%'], duration: 1100, delay: stagger(140, { start: 150 }), ease: 'outExpo' })
-    animate('.lp-hero h1', { opacity: [0, 1], duration: 300, ease: 'linear' })
-    animate(heroItems.filter((e) => e.tagName !== 'H1'), { opacity: [0, 1], y: [24, 0], duration: 1000, delay: stagger(90, { start: 450 }), ease: 'outQuart' })
+    // ---------- HERO ----------
+    const title = $('.mm-hero h1')
+    if (title) {
+      title.style.opacity = '1'
+      const { words } = splitText(title, { words: { wrap: 'clip' } })
+      animate(words, { y: ['105%', '0%'], duration: 1000, delay: stagger(45, { start: 120 }), ease: 'outExpo' })
+    }
+    animate($$('.mm-hero [data-anim="up"]'), { opacity: [0, 1], y: [20, 0], duration: 900, delay: stagger(90, { start: 350 }), ease: 'outQuart' })
+    animate('.mm-hero-art .mm-phone.front', { opacity: [0, 1], y: [80, 0], rotate: [-4, 0], duration: 1300, delay: 300, ease: 'outExpo' })
+    animate('.mm-hero-art .mm-phone.back', { opacity: [0, 1], x: [60, 0], rotate: [16, 8], scale: [0.82, 0.88], duration: 1400, delay: 500, ease: 'outExpo' })
+    animate('.mm-toast', { opacity: [0, 1], scale: [0.7, 1], duration: 900, delay: stagger(180, { start: 1100 }), ease: 'outBack(1.6)' })
+    // Melayang terus-menerus (transform saja)
+    animate('.mm-toast.a', { y: [-6, 6], duration: 2600, alternate: true, loop: true, ease: 'inOutSine', delay: 2000 })
+    animate('.mm-toast.b', { y: [6, -6], duration: 3000, alternate: true, loop: true, ease: 'inOutSine', delay: 2200 })
+    // Parallax saat scroll: ponsel & segitiga bergerak dengan kecepatan berbeda (ilusi kedalaman 3D)
+    const hero = $('.mm-hero')!
+    const heroScroll = () => onScroll({ target: hero, enter: 'top top', leave: 'bottom top', sync: 0.3 })
+    animate('.mm-hero-art .mm-phone.front', { y: [0, -90], ease: 'linear', autoplay: heroScroll(), composition: 'blend' })
+    animate('.mm-hero-art .mm-phone.back', { y: [0, -30], ease: 'linear', autoplay: heroScroll(), composition: 'blend' })
+    animate('.mm-facets.fx-hero [data-facet="1"]', { y: [0, 60], rotate: [0, 4], ease: 'linear', autoplay: heroScroll() })
+    animate('.mm-facets.fx-hero [data-facet="2"]', { y: [0, -40], ease: 'linear', autoplay: heroScroll() })
+    animate('.mm-facets.fx-hero [data-facet="3"]', { y: [0, 90], x: [0, -30], ease: 'linear', autoplay: heroScroll() })
 
-    // 2) Ponsel 3D: miring ke belakang lalu tegak & mendekat seiring scroll
-    const visual = $('.lp-hero-visual')!
-    show([visual])
-    animate(visual, { opacity: [0, 1], duration: 1200, delay: 500, ease: 'outQuad' })
-    animate('.lp-phone', {
-      rotateX: [26, 0], rotateZ: [-4, 0], scale: [0.86, 1.04], y: [40, -30], ease: 'linear',
-      autoplay: onScroll({ target: visual, enter: 'bottom top', leave: 'center center', sync: 0.35 }),
+    // ---------- teks yang naik saat terlihat ----------
+    $$('.mm-sec [data-anim="up"], .mm-cta [data-anim="up"]').forEach((el) => {
+      animate(el, { opacity: [0, 1], y: [32, 0], duration: 1000, ease: 'outQuart', autoplay: once(el) })
     })
-    // Kartu melayang bergerak lebih cepat dari ponsel (parallax)
-    animate('.lp-float.a', { y: [90, -140], rotate: [-6, 3], ease: 'linear', autoplay: onScroll({ target: hero, enter: 'top top', leave: 'bottom top', sync: 0.4 }) })
-    animate('.lp-float.b', { y: [140, -80], rotate: [5, -3], ease: 'linear', autoplay: onScroll({ target: hero, enter: 'top top', leave: 'bottom top', sync: 0.4 }) })
-    show($$('.lp-float'))
-    animate('.lp-float', { opacity: [0, 1], scale: [0.8, 1], duration: 900, delay: stagger(150, { start: 1100 }), ease: 'outBack(1.4)' })
+    $$('[data-anim="stagger"]').forEach((box) => {
+      animate(Array.from(box.children) as HTMLElement[], { opacity: [0, 1], y: [24, 0], duration: 900, delay: stagger(110), ease: 'outQuart', autoplay: once(box) })
+    })
+    $$('[data-anim="grid"]').forEach((box) => {
+      animate(Array.from(box.children) as HTMLElement[], { opacity: [0, 1], y: [40, 0], scale: [0.97, 1], duration: 900, delay: stagger(70, { grid: [box.classList.contains('mm-grid') ? 3 : 4, 3], from: 'first' }), ease: 'outQuart', autoplay: once(box, 60) })
+    })
+    const nets = $('[data-anim="nets"]')
+    if (nets) animate(Array.from(nets.children) as HTMLElement[], { opacity: [0, 1], scale: [0.5, 1], y: [20, 0], duration: 800, delay: stagger(60), ease: 'outBack(1.8)', autoplay: once(nets) })
 
-    // 3) Pernyataan: kata demi kata menyala saat di-scroll
-    const statement = $('.lp-statement h2')
-    if (statement) {
-      show([statement])
-      statement.style.opacity = '1'
-      const { words } = splitText(statement, { words: true })
-      animate(words, {
-        opacity: [0.12, 1], duration: 400, delay: stagger(80), ease: 'linear',
-        autoplay: onScroll({ target: statement, enter: 'bottom-=10% top', leave: 'center+=10% bottom', sync: 0.25 }),
+    // ---------- ponsel di tiap bagian: masuk + parallax ----------
+    $$('.mm-split').forEach((sec) => {
+      const phone = sec.querySelector<HTMLElement>('.mm-phone.solo')
+      const tri = sec.querySelector<HTMLElement>('.mm-tri')
+      const sync = () => onScroll({ target: sec, enter: 'bottom top', leave: 'top bottom', sync: 0.3 })
+      if (phone) {
+        const tilted = phone.classList.contains('tilt')
+        animate(phone, { rotate: tilted ? [-14, -6] : [6, 0], y: [80, -50], ease: 'linear', autoplay: sync() })
+      }
+      if (tri) animate(tri, { rotate: [-8, 6], scale: [0.9, 1.05], y: [60, -40], ease: 'linear', autoplay: sync() })
+    })
+    animate('.mm-facets.fx-soft [data-facet="1"]', { y: [40, -40], ease: 'linear', autoplay: onScroll({ target: $('.mm-defi')!, enter: 'bottom top', leave: 'top bottom', sync: 0.3 }) })
+    animate('.mm-facets.fx-soft [data-facet="2"]', { y: [-30, 50], ease: 'linear', autoplay: onScroll({ target: $('.mm-defi')!, enter: 'bottom top', leave: 'top bottom', sync: 0.3 }) })
+
+    // ---------- obrolan AI: gelembung muncul bergantian ----------
+    const chat = $('.mm-chat')
+    if (chat) {
+      const bubbles = $$('[data-bubble]')
+      animate(bubbles, {
+        opacity: [0, 1], y: [18, 0], scale: [0.92, 1], duration: 600, ease: 'outBack(1.4)',
+        delay: stagger(650), autoplay: once(chat, 120),
       })
     }
 
-    // 4) Grup yang muncul berurutan
-    const group = (container: string, items: string, from: Record<string, unknown>, step = 80) => {
-      const box = $(container)
-      const els = $$(items)
-      if (!box || !els.length) return
-      show(els)
-      animate(els, { opacity: [0, 1], ...from, duration: 900, delay: stagger(step), ease: 'outQuart', autoplay: onScroll({ target: box, enter: 'bottom-=80 top', repeat: false }) })
-    }
-    group('.lp-bento', '.lp-bento .lp-tile', { y: [60, 0], scale: [0.96, 1] }, 90)
-    group('.lp-nets', '.lp-nets figure', { y: [30, 0], scale: [0.6, 1] }, 60)
-    group('.lp-sec', '.lp-sec .lp-sec-item', { x: [-30, 0] }, 80)
-
-    const logo = $('.lp-final-logo')
-    if (logo) {
-      show([logo])
-      animate(logo, { opacity: [0, 1], rotateY: [-120, 0], scale: [0.7, 1], duration: 1400, ease: 'outElastic(1, .7)', autoplay: onScroll({ target: logo, enter: 'bottom-=40 top', repeat: false }) })
-    }
-
-    // 5) Sisanya: naik perlahan saat terlihat
-    reveals.filter((e) => !handled.has(e)).forEach((el) => {
-      animate(el, { opacity: [0, 1], y: [36, 0], duration: 1000, ease: 'outQuart', autoplay: onScroll({ target: el, enter: 'bottom-=60 top', repeat: false }) })
+    // ---------- angka statistik berhitung ----------
+    $$('[data-count]').forEach((el) => {
+      const to = Number(el.dataset.count)
+      const o = { v: 0 }
+      animate(o, { v: to, duration: 1400, delay: 900, ease: 'outExpo', modifier: Math.round, onUpdate: () => { el.textContent = String(o.v) } })
     })
   })
 
-  return () => { scope.revert(); root.classList.remove('lp-motion') }
+  return () => { scope.revert(); root.classList.remove('mm-motion') }
 }
