@@ -119,5 +119,6 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |
 | Masuk dengan Google di HP gagal / tidak ada akun | Tambahkan SHA-1 & SHA-256 di Firebase (langkah 4.1); pastikan ada akun Google di HP |
 | "Google Drive API belum diaktifkan" | Aktifkan Google Drive API di Google Cloud Console (langkah 4.3) |
+| Google: "Akses diblokir … belum menyelesaikan proses verifikasi Google" (Error 403: access_denied) | Aplikasi OAuth masih *Testing*: tambahkan email pengguna di *Audience → Test users*, atau *Publish app* (izin `drive.appdata` tidak sensitif, tidak perlu verifikasi penuh) |
 | Izin Google Drive ditolak / layar izin error | Tambahkan cakupan `drive.appdata` dan akun penguji di OAuth consent screen (langkah 4.4) |
 | DeFi: "Aktifkan kunci layar" | Pasang PIN/pola/sidik jari di pengaturan HP; Keystore membutuhkannya |
