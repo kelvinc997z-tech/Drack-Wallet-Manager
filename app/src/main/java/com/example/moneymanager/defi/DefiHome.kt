@@ -3,6 +3,7 @@ package com.example.moneymanager.defi
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -29,6 +30,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -60,9 +66,37 @@ import java.util.Locale
 private val SolPurple = Color(0xFF9945FF)
 private val SolGreen = Color(0xFF14F195)
 
-/** Logo jaringan: lingkaran bergradien warna jaringan dengan simbolnya. */
+/** Logo resmi tiap jaringan (sumber: @web3icons/core, lisensi MIT); jaringan uji ditampilkan abu-abu. */
+internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
+    ChainKind.SOLANA -> R.drawable.ic_net_sol
+    ChainKind.KASPA -> R.drawable.ic_net_kas
+    ChainKind.EVM -> when (ch.id) {
+        "eth", "sepolia" -> R.drawable.ic_net_eth
+        "base" -> R.drawable.ic_net_base
+        "arb" -> R.drawable.ic_net_arb
+        "op" -> R.drawable.ic_net_op
+        "polygon" -> R.drawable.ic_net_polygon
+        "bsc" -> R.drawable.ic_net_bsc
+        else -> null
+    }
+}
+
+private val GrayscaleFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
+/** Logo jaringan berbentuk lingkaran; cadangan: lingkaran warna jaringan dengan simbolnya. */
 @Composable
 internal fun ChainLogo(ch: Chain, size: Dp = 40.dp) {
+    val res = chainLogoRes(ch)
+    if (res != null) {
+        Image(
+            painter = painterResource(res),
+            contentDescription = ch.name,
+            contentScale = ContentScale.Crop,
+            colorFilter = if (ch.isTestnet) GrayscaleFilter else null,
+            modifier = Modifier.size(size).clip(CircleShape)
+        )
+        return
+    }
     val col = Color(ch.color)
     val brush = if (ch.kind == ChainKind.SOLANA) Brush.linearGradient(listOf(SolPurple, SolGreen)) else Brush.linearGradient(listOf(col, col.copy(alpha = 0.65f)))
     Box(Modifier.size(size).clip(CircleShape).background(brush), contentAlignment = Alignment.Center) {

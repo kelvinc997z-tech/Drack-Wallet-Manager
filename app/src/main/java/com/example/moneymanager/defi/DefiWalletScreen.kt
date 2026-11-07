@@ -129,10 +129,10 @@ fun DefiWalletScreen(onBack: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
     // Dompet yang sudah ada harus dibuka dengan sidik jari/PIN setiap kali layar dibuka
     var unlocked by remember { mutableStateOf(false) }
-    // SDK resmi Kaspa berjalan di WebView tersembunyi (dibuat saat pertama dibutuhkan)
-    var kaspaEngine by remember { mutableStateOf<KaspaEngine?>(null) }
-    fun engine(): KaspaEngine = kaspaEngine?.takeIf { !it.isDestroyed }
-        ?: KaspaEngine(activity ?: context, onDestroyed = { kaspaEngine = null }).also { kaspaEngine = it }
+    // SDK resmi Kaspa berjalan di proses terpisah (:kaspa) agar kehabisan memori tidak menutup aplikasi
+    var kaspaEngine by remember { mutableStateOf<KaspaClient?>(null) }
+    fun engine(): KaspaClient = kaspaEngine?.takeIf { !it.isDestroyed }
+        ?: KaspaClient(context, onDestroyed = { kaspaEngine = null }).also { kaspaEngine = it }
     DisposableEffect(Unit) { onDispose { kaspaEngine?.destroy() } }
 
     // Lindungi layar: tidak bisa di-screenshot/direkam, tidak tampil di "Recent apps",
@@ -241,8 +241,11 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                         onDelete = { confirmDelete = true },
                         onActivateKaspa = {
                             runBusy {
-                                if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
+                                // Muat SDK dulu (langkah terberat) sebelum meminta sidik jari, agar jendela autentikasi tidak habis
+                                GooseyCenter.toast("Memuat SDK resmi Kaspa…", "DeFi Wallet")
                                 val eng = engine()
+                                val sdkVersion = eng.version()
+                                if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
                                 val lists = c.vault.withPhraseSuspend { phrase ->
                                     (0..1).map { chain ->
                                         val r = eng.call("addresses", org.json.JSONObject().put("phrase", phrase).put("network", "mainnet").put("chain", chain).put("from", 0).put("count", KASPA_SCAN))
@@ -251,7 +254,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                                     }
                                 }
                                 c.saveKaspa(DefiStore.KaspaAddresses(lists[0], lists[1]))
-                                GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa ${eng.version()})", "DeFi Wallet")
+                                GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa $sdkVersion)", "DeFi Wallet")
                             }
                         }
                     )
@@ -464,12 +467,6 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                 }
                 error?.let { ErrorBox(it) }
             }
-        }
-    }
-
-    kaspaEngine?.takeIf { !it.isDestroyed }?.let { eng ->
-        androidx.compose.runtime.key(eng) {
-            AndroidView(factory = { (eng.webView.parent as? android.view.ViewGroup)?.removeView(eng.webView); eng.webView }, modifier = Modifier.size(1.dp).alpha(0f))
         }
     }
 

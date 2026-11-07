@@ -59,3 +59,19 @@ transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim
 - RPC memakai node publik (publicnode.com). Belum diaudit pihak ketiga — **uji dulu di Sepolia**
   dengan nominal kecil sebelum memakai dana besar.
 - Bila kunci layar HP diganti/dihapus, kunci Keystore ikut hilang → impor ulang dengan seed phrase.
+
+## Isolasi proses Kaspa
+
+SDK resmi Kaspa (WASM ~12,5 MB) berjalan di WebView di dalam **proses Android terpisah** `:kaspa`
+(`KaspaService`, tidak diekspor). Aplikasi utama berkomunikasi lewat `Messenger` (`KaspaClient`).
+Bila proses itu mati (mis. kehabisan memori saat mengompilasi WASM), aplikasi utama tetap berjalan dan
+menampilkan pesan. Proses `:kaspa` dihentikan saat DeFi Wallet ditutup agar memorinya dibebaskan.
+Seed phrase hanya dikirim antar-proses di dalam aplikasi yang sama (UID sama), tidak pernah ke luar.
+
+## Logo jaringan
+
+Logo Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Solana, dan Kaspa ada di
+`app/src/main/res/drawable-nodpi/ic_net_*.png`. Gambar ini dibuat dari SVG paket
+[`@web3icons/core`](https://github.com/0xa3k5/web3icons) v4.0.58 (lisensi MIT, © 0xa3k5)
+dan dipakai hanya untuk menandai jaringan. Merek dan logo tetap milik pemilik masing-masing.
+Jaringan uji (Sepolia, Solana Devnet) memakai logo jaringan utamanya dalam warna abu-abu.

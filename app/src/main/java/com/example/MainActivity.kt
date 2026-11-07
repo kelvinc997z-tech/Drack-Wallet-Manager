@@ -33,6 +33,8 @@ class MainActivity : FragmentActivity() {
 
         // Wire App Check with launch intent before any UI or Firebase operations
         configureAppCheck(this, intent)
+        // Tombol cepat dari widget layar utama (Pemasukan / Pengeluaran)
+        if (savedInstanceState == null) com.example.moneymanager.DrackWidget.handleIntent(intent)
         enableEdgeToEdge()
 
         // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik / PIN aktif
@@ -59,5 +61,11 @@ class MainActivity : FragmentActivity() {
                 DrackWalletApp()
             }
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        com.example.moneymanager.DrackWidget.handleIntent(intent)
     }
 }

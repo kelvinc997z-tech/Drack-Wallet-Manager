@@ -25,6 +25,7 @@ class KaspaException(message: String) : Exception(message)
 
 /**
  * Menjalankan SDK resmi Kaspa (rusty-kaspa v2.1.0, wasm32-core) di WebView tersembunyi.
+ * Dipakai di dalam proses terpisah `:kaspa` ([KaspaService]); aplikasi utama memakai [KaspaClient].
  *
  * Keamanan:
  * - Hanya aset lokal `assets/kaspa/` yang boleh dimuat; SEMUA permintaan lain diblokir (tanpa internet).
@@ -46,7 +47,10 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     val webView: WebView = WebView(context)
 
     init {
-        if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+        val missing = FILES.firstOrNull { name -> runCatching { app.assets.open("kaspa/$name").close() }.isFailure }
+        if (missing != null) {
+            fail("File SDK Kaspa ($missing) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
+        } else if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             ready.completeExceptionally(KaspaException("Perbarui \"Android System WebView\" di Play Store untuk memakai Kaspa."))
         } else {
             webView.settings.apply {
@@ -90,10 +94,17 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
             name.endsWith(".js") -> "text/javascript"
             else -> "text/html"
         }
-        return WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", app.assets.open("kaspa/$name"))
+        // Dipanggil di thread IO WebView: pengecualian di sini menutup paksa proses, jadi wajib ditangkap.
+        return try {
+            WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", app.assets.open("kaspa/$name"))
+        } catch (e: Exception) {
+            fail("File SDK Kaspa ($name) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
+            WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+        }
     }
 
     private fun fail(message: String) {
+        if (failure != null) return
         failure = message
         ready.completeExceptionally(KaspaException(message))
         pending.values.forEach { it.completeExceptionally(KaspaException(message)) }

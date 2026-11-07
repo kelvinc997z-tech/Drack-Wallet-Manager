@@ -56,6 +56,25 @@
                 android:resource="@xml/file_paths" />
         </provider>
 
+        <!-- Widget layar utama: saldo + tombol cepat catat transaksi -->
+        <receiver
+            android:name="com.example.moneymanager.DrackWidgetProvider"
+            android:exported="false"
+            android:label="DRACK Wallet">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_info" />
+        </receiver>
+
+        <!-- SDK resmi Kaspa (WebView + WASM) di proses terpisah: kehabisan memori tidak menutup aplikasi -->
+        <service
+            android:name="com.example.moneymanager.defi.KaspaService"
+            android:process=":kaspa"
+            android:exported="false" />
+
         <receiver
             android:name="com.example.notification.PaymentReminderReceiver"
             android:enabled="true"

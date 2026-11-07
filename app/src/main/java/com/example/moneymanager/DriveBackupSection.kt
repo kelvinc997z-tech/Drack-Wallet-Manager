@@ -79,7 +79,16 @@ fun GoogleDriveBackupSection(
     val consentLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
         val action = pendingAction
         pendingAction = null
-        if (res.resultCode != Activity.RESULT_OK || action == null) { busy = null; return@rememberLauncherForActivityResult }
+        if (res.resultCode != Activity.RESULT_OK || action == null) {
+            busy = null
+            if (action != null) onNotify(GooseyNotification(
+                title = "Izin Google Drive tidak diberikan",
+                message = "Bila muncul \"Akses diblokir… belum menyelesaikan proses verifikasi Google\" (403), developer perlu " +
+                    "menambahkan email Anda sebagai penguji atau memublikasikan aplikasi di Google Cloud Console.",
+                iconEmoji = "🔒", accentColor = Amber
+            ))
+            return@rememberLauncherForActivityResult
+        }
         scope.launch {
             try {
                 val token = DriveBackup.tokenFromConsent(context, res.data)
