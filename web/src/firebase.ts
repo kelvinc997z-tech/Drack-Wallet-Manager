@@ -7,7 +7,7 @@ import {
   persistentMultipleTabManager,
   type Firestore,
 } from 'firebase/firestore'
-import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, ReCaptchaV3Provider } from 'firebase/app-check'
 
 const env = import.meta.env
 
@@ -33,10 +33,15 @@ let db: Firestore | null = null
 
 if (isFirebaseConfigured) {
   app = initializeApp(firebaseConfig)
-  const siteKey = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY as string | undefined
-  if (siteKey) {
+  // App Check (wajib untuk Klepon/Gemini di project ini). reCAPTCHA v3 gratis; Enterprise opsional.
+  const enterpriseKey = env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY as string | undefined
+  const v3Key = env.VITE_RECAPTCHA_V3_SITE_KEY as string | undefined
+  if (enterpriseKey || v3Key) {
     try {
-      initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(siteKey), isTokenAutoRefreshEnabled: true })
+      initializeAppCheck(app, {
+        provider: enterpriseKey ? new ReCaptchaEnterpriseProvider(enterpriseKey) : new ReCaptchaV3Provider(v3Key!),
+        isTokenAutoRefreshEnabled: true,
+      })
     } catch (e) {
       console.warn('App Check gagal diinisialisasi', e)
     }
@@ -52,6 +57,9 @@ if (isFirebaseConfigured) {
     db = initializeFirestore(app, { localCache: memoryLocalCache() }, FIRESTORE_DB_ID)
   }
 }
+
+/** true bila App Check aktif di web (diperlukan untuk Klepon AI). */
+export const hasAppCheck = Boolean(env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY || env.VITE_RECAPTCHA_V3_SITE_KEY)
 
 export { app, auth, db }
 
