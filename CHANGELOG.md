@@ -1,0 +1,111 @@
+# Catatan Pembaruan — DRACK Wallet Manager
+
+Semua pembaruan yang dikerjakan, diurutkan dari yang terbaru. Setiap bagian merujuk ke
+Pull Request (PR) di GitHub. Cara memasukkan ke aplikasi: merge PR ke `main`, lalu di
+Google AI Studio buka **GitHub Sync → Pull → Build**.
+
+---
+
+## PR #11 — PIN aplikasi, data per akun, dan keamanan backend · 7 Nov 2026
+
+### Keamanan aplikasi
+- **PIN aplikasi 6 digit** (selain sidik jari) di Profil → Keamanan: atur, ubah, hapus.
+  - Disimpan sebagai hash PBKDF2-SHA256 + kunci rahasia Android Keystore, tidak pernah dikirim ke server.
+  - PIN lemah (berurutan/sama semua) ditolak; setiap 5 kali salah ada jeda bertahap (30 detik → 1 jam).
+- Layar kunci baru: papan PIN + tombol sidik jari; aplikasi terkunci lagi setelah 30 detik di latar belakang.
+- Tombol "Masuk Sebagai Tamu" yang bisa melewati kunci **dihapus**, diganti **"Lupa PIN?"**
+  (keluar akun & hapus data lokal; data kembali setelah login email).
+
+### Data per akun
+- Login dengan email memuat **semua data akun** dari database: rekening, kategori, kantong, transaksi,
+  batas pengeluaran, nama dompet, dan **pengingat pembayaran** (baru ikut disinkron, alarm dipasang otomatis).
+- Ganti akun di HP yang sama: data akun lama dicadangkan ke file lokal, lalu dibersihkan.
+- Keluar akun: perubahan tertunda dikirim dulu, lalu data akun dihapus dari HP (dan dari cache peramban di website).
+- ID data dibuat unik antar perangkat, jadi pencatatan offline di dua HP tidak saling menimpa.
+
+### Keamanan backend (Firestore)
+- Aturan Firestore ditulis ulang dan **diuji 72 skenario** di Firestore Emulator resmi (`firestore-tests/`).
+- Semua data keuangan divalidasi (field, tipe data, batas nominal, panjang teks).
+- Profil pengguna hanya bisa dibaca pemiliknya.
+- **Ruang pasangan diperbaiki** (sebelumnya semua pengguna bisa membaca semua ruang, kode undangan hanya 4 digit):
+  hanya 2 anggota yang bisa mengakses; kode undangan baru `DW-XXXXXXXX` acak dan tidak bisa ditebak massal;
+  kode lama diganti otomatis.
+- Email OTP hanya bisa berformat tetap (tidak bisa dipakai untuk phishing), satu email per kode,
+  maksimal satu kode per menit.
+
+### Android & website
+- Android: wajib HTTPS, hanya sertifikat sistem yang dipercaya; berbagi file dibatasi ke folder laporan/ekspor;
+  PIN & cadangan akun tidak ikut backup.
+- Website: header keamanan (CSP ketat, HSTS, Permissions-Policy, dll.); 0 kerentanan dependensi.
+- Perapian: `firebase-blueprint.json` sesuai skema nyata; dokumentasi baru `docs/security.md`.
+
+> Setelah merge: jalankan `firebase deploy --only firestore:rules` dan pakai build aplikasi terbaru.
+
+---
+
+## PR #10 — Kaspa di DeFi Wallet · 7 Nov 2026
+- Jaringan **Kaspa (KAS)** di DeFi Wallet memakai **SDK resmi rusty-kaspa v2.1.0** (kode yang sama dengan Kaspa-NG),
+  di-build dari kode sumber resmi.
+- Alamat `kaspa:…` dari seed phrase yang sama (jalur resmi `m/44'/111111'/0'`), terima (QR), kirim, Maks,
+  saldo KAS + perkiraan Rupiah, riwayat, tautan explorer.
+- SDK berjalan di dalam aplikasi tanpa akses internet; data jaringan lewat API resmi `api.kaspa.org`.
+- README utama berisi panduan setup lengkap.
+
+## PR #9 — Website, sinkronisasi HP ⇄ web, dan DeFi Wallet · 7 Nov 2026
+- **Website dashboard** (folder `web/`): login email/Google, ringkasan, transaksi (catat/ubah/hapus + urungkan,
+  transfer, filter, cari), analisis, rekening & kantong, batas pengeluaran, mode siang/malam.
+- **Ekspor dari website**: Excel (.xlsx), PDF, dan CSV.
+- **Sinkronisasi dua arah**: HP dan website memakai satu akun dan satu database (Firestore).
+- **Persentase di dalam diagram donut** proporsi pengeluaran, di aplikasi dan website.
+- **DeFi Wallet** (tombol + di Beranda → accent bar):
+  - impor seed phrase (MetaMask/dompet yang dipakai lewat WAGMI) atau buat dompet baru;
+  - terima & kirim ETH/POL/BNB di Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Sepolia;
+  - seed phrase dienkripsi di Android Keystore, setiap transaksi wajib sidik jari/PIN, layar anti-screenshot.
+
+## PR #8 — Rekening & Kantong + Profil baru · 6 Nov 2026
+- Menu **Rekening & Kantong** digabung jadi satu (menu "Aset"), tetap terpisah di dalamnya.
+- Halaman **Profil** didesain ulang: kartu identitas, pengaturan dikelompokkan, ganti kata sandi, konfirmasi keluar.
+
+## PR #7 — Perbaikan force close · 6 Nov 2026
+- Pencatat crash di dalam aplikasi: laporan bisa dilihat & dikirim saat aplikasi dibuka lagi.
+- Mode aman otomatis setelah crash (efek berat dimatikan).
+- Efek blur latar dimatikan sementara demi stabilitas.
+
+## PR #6 — Tampilan 3D, swipe to delete, Transfer · 6 Nov 2026
+- Kartu saldo **Tilt & Parallax** (bergerak mengikuti kemiringan HP) dan efek **glassmorphism**.
+- Mode malam berlatar **hitam polos**.
+- **Geser untuk hapus** transaksi.
+- Menu "Pindah" menjadi **"Transfer"**.
+
+## PR #5 — Perbaikan OTP & restore · 6 Nov 2026
+- Bila email OTP tidak diterima, otomatis dikirim **tautan verifikasi Firebase** sebagai cadangan.
+- Data hasil **restore file .json** langsung tampil tanpa perlu membuka ulang aplikasi.
+
+## PR #4 — Beranda lebih ringkas · 6 Nov 2026
+- Bagian yang dobel dengan menu Analisis (seperti proporsi pengeluaran) dihapus dari Beranda.
+
+## PR #3 — Ikon & grafik baru · 6 Nov 2026
+- Semua ikon diganti set **Material Rounded** yang seragam.
+- Grafik **Proporsi Pengeluaran** baru (Liquid Donut beranimasi).
+- Grafik **Tren Pengeluaran 30 hari** didesain ulang tanpa mengurangi fungsi yang ada.
+
+## PR #2 — Mode malam elegan, notifikasi, nama dompet, logo · 6 Nov 2026
+- "Kirim" menjadi **Pengeluaran**, "Terima" menjadi **Pemasukan**.
+- Palet mode malam **Midnight** yang lebih elegan.
+- Notifikasi gaya **Island Morph**.
+- **Nama dompet bisa diubah** sendiri oleh pengguna.
+- **Logo aplikasi** baru.
+
+## PR #1 — UI bergaya OKX Wallet · 6 Nov 2026
+- Pendaftaran dengan **OTP email** dan animasi (floating label, progress, centang).
+- Efek **Liquid Delete**, notifikasi **Goosey Drop** (termasuk pengingat).
+- Tab bar **Liquid Bulge** dan sakelar **Slide Night & Day**.
+- Perbaikan stabilitas UI menyeluruh.
+
+---
+
+### Dokumentasi terkait
+- `README.md` — setup lengkap (AI Studio, Firebase, website, sinkronisasi).
+- `docs/defi-wallet.md` — DeFi Wallet & Kaspa (model keamanan, batasan).
+- `docs/security.md` — lapisan keamanan, langkah deploy, pengaturan Firebase Console.
+- `web/README.md` — website dashboard.

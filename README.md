@@ -12,6 +12,7 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 | Pratinjau desain | `preview/` | HTML + PNG |
 | Tes aturan Firestore | `firestore-tests/` | 72 tes di Firestore Emulator (`npm test`) |
 | Dokumentasi keamanan | `docs/security.md` | Lapisan keamanan, langkah deploy, pengaturan Console |
+| Catatan pembaruan | `CHANGELOG.md` | Semua pembaruan per Pull Request |
 
 ## 1. Alur kerja dengan Google AI Studio
 
