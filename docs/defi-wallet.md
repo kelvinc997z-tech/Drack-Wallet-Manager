@@ -9,6 +9,10 @@ Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**.
 - **Buat dompet baru** (12 kata dari `SecureRandom`) dengan verifikasi 3 kata acak.
 - **Terima**: alamat + QR code. **Kirim**: koin native (ETH/POL/BNB) di Ethereum, Base,
   Arbitrum One, Optimism, Polygon, BNB Chain, dan Sepolia (testnet).
+- **Kaspa (KAS)** memakai **SDK resmi rusty-kaspa v2.1.0** (`wasm32-core`, kode yang sama dengan Kaspa-NG):
+  alamat `kaspa:…` dari seed phrase yang sama (jalur resmi `m/44'/111111'/0'`, 25 alamat penerima +
+  25 kembalian dipindai), terima (QR), kirim (termasuk Maks), biaya dihitung SDK (fee rate dari node),
+  data jaringan lewat REST resmi `api.kaspa.org`, explorer `explorer.kaspa.org`.
 - Saldo + estimasi Rupiah (CoinGecko), riwayat kirim dengan status, tautan explorer.
 
 ## Model keamanan
@@ -23,13 +27,20 @@ Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**.
 | Backup | Brankas dikecualikan dari backup cloud & transfer perangkat; tidak pernah ke Firestore/website |
 | Transaksi | Validasi checksum EIP-55, cek `eth_chainId` node, EIP-1559/EIP-155 (anti-replay), tanda tangan didekode ulang & diverifikasi (pengirim, tujuan, nominal, chain), hash dari node dicocokkan dengan hash lokal |
 | Jaringan | Klien HTTP khusus: hanya HTTPS, tanpa logging, tanpa redirect |
-| Kriptografi | web3j crypto + BouncyCastle 1.80 (tanpa kripto buatan sendiri) |
+| Kriptografi | EVM: web3j crypto + BouncyCastle 1.80. Kaspa: SDK resmi rusty-kaspa v2.1.0. Tanpa kripto buatan sendiri |
+| Kaspa SDK | Berjalan di WebView tersembunyi **tanpa akses internet** (semua permintaan selain aset lokal diblokir), tanpa akses file, tanpa navigasi; kanal pesan `addWebMessageListener` dibatasi origin lokal; SDK menolak transaksi yang tidak lengkap ditandatangani; ID transaksi dari node harus sama dengan ID dari SDK |
+
+Kaspa diuji: vektor uji resmi rusty-kaspa (`hunt bitter … silk`, index 1 → `kaspatest:qrc2959g…ave6wyg`) cocok;
+estimate/sign/sweep dengan kunci dari beberapa alamat berhasil; payload lolos model resmi
+`SubmitTransactionRequest` kaspa-rest-server. Asal-usul & SHA-256 file SDK: `app/src/main/assets/kaspa/BUILD-INFO.md`.
 
 Diuji: alamat turunan cocok dengan vektor uji resmi (`test … junk` → `0xf39F…2266`, `0x7099…79C8`);
 transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim, tujuan, nominal cocok).
 
 ## Batasan yang perlu diketahui
-- Hanya koin native; token ERC-20, NFT, swap, dan koneksi dApp (WalletConnect) belum ada.
+- Hanya koin native (ETH/POL/BNB/KAS); token ERC-20, token KRC-20, NFT, swap, dan koneksi dApp belum ada.
+- Kaspa: hanya mainnet; dompet Kaspa generasi lama (KDX / web wallet lama, jalur `m/44'/972/0'`) belum didukung.
+  Ukuran APK bertambah ±4–5 MB (file WASM SDK). Butuh "Android System WebView" versi baru.
 - Passphrase BIP39 ("kata ke-25") belum didukung.
 - Seed phrase sempat berada di memori sebagai `String` saat diproses (keterbatasan JVM/web3j);
   buffer byte dihapus, tetapi `String` dibersihkan oleh garbage collector.
