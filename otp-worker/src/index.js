@@ -1,0 +1,135 @@
+// DRACK Wallet — Worker OTP verifikasi email (Cloudflare Workers, gratis; tanpa Cloud Functions/Blaze).
+//
+// POST /otp/request   Authorization: Bearer <Firebase ID token>
+//   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
+//     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
+// POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
+//   → bila benar: akun ditandai emailVerified = true (Firebase Auth admin) + profil users/{uid}.
+//     200 { verified: true } | { verified: false, reason: 'wrong'|'locked'|'expired', attemptsLeft? }
+// Error: { error: { code, message, retryAfterS? } } dengan status HTTP yang sesuai.
+import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './google.js'
+import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers } })
+
+function corsHeaders(req, env) {
+  const origin = req.headers.get('Origin')
+  if (!origin) return {} // aplikasi Android (bukan peramban) tidak mengirim Origin
+  const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
+  const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && env.ALLOW_LOCALHOST === 'true'
+  if (!allowed.includes(origin) && !local) return null
+  return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400' }
+}
+
+function serviceAccount(env) {
+  try {
+    const sa = typeof env.FIREBASE_SERVICE_ACCOUNT === 'string' ? JSON.parse(env.FIREBASE_SERVICE_ACCOUNT) : env.FIREBASE_SERVICE_ACCOUNT
+    if (!sa?.client_email || !sa?.private_key) throw new Error('incomplete')
+    return sa
+  } catch {
+    throw new HttpError(500, 'internal', 'Server belum dikonfigurasi (FIREBASE_SERVICE_ACCOUNT).')
+  }
+}
+
+async function context(req, env, fetchImpl) {
+  const auth = req.headers.get('Authorization') || ''
+  if (!auth.startsWith('Bearer ')) throw new HttpError(401, 'unauthenticated', 'Silakan masuk terlebih dahulu.')
+  const claims = await verifyIdToken(auth.slice(7), env.FIREBASE_PROJECT_ID, fetchImpl)
+  const token = await accessToken(serviceAccount(env), fetchImpl)
+  const users = authAdmin(env, token, fetchImpl)
+  const user = await users.getUser(claims.sub)
+  if (!user) throw new HttpError(401, 'unauthenticated', 'Akun tidak ditemukan. Silakan masuk lagi.')
+  if (!user.email) throw new HttpError(400, 'failed-precondition', 'Akun ini tidak memiliki email.')
+  return { uid: claims.sub, email: user.email, verified: !!user.emailVerified, users, db: firestore(env, token, fetchImpl) }
+}
+
+async function sendWithResend(env, to, code, idempotencyKey, fetchImpl) {
+  if (!env.RESEND_API_KEY) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi (RESEND_API_KEY).')
+  const { subject, html, text } = otpEmail(code)
+  const res = await fetchImpl('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, html, text }),
+  })
+  if (!res.ok) {
+    console.error('Resend menolak email OTP', res.status, (await res.text()).slice(0, 500))
+    throw new HttpError(503, 'unavailable', 'Email verifikasi gagal dikirim. Coba lagi beberapa saat lagi.')
+  }
+  return (await res.json().catch(() => ({}))).id ?? null
+}
+
+async function requestOtp(ctx, env, fetchImpl) {
+  if (ctx.verified) return { alreadyVerified: true, email: ctx.email }
+  const path = `otp_codes/${ctx.uid}`
+  const now = Date.now()
+  const prev = await ctx.db.get(path)
+  const blocked = sendBlocked(prev?.data, now)
+  if (blocked) {
+    throw new HttpError(429, 'resource-exhausted', blocked.reason === 'cooldown'
+      ? `Tunggu ${blocked.retryAfterS} detik sebelum meminta kode baru.`
+      : 'Terlalu banyak permintaan kode. Coba lagi dalam satu jam.', { retryAfterS: blocked.retryAfterS })
+  }
+  const code = newCode()
+  const doc = await nextOtpDoc(prev?.data, code, now, ctx.email)
+  // Prasyarat dokumen: dua permintaan bersamaan tidak bisa sama-sama lolos jeda kirim ulang
+  await ctx.db.set(path, doc, { precondition: prev ? { updateTime: prev.updateTime } : { exists: false } })
+  try {
+    const id = await sendWithResend(env, ctx.email, code, `otp-${ctx.uid}-${now}`, fetchImpl)
+    console.log('OTP dikirim', ctx.uid, id)
+  } catch (e) {
+    // Email gagal: kembalikan status sebelumnya agar pengguna bisa langsung mencoba lagi
+    await ctx.db.set(path, prev?.data ? { ...prev.data } : { ...doc, codeHash: '', lastSentAt: 0, sendsInWindow: Math.max(0, doc.sendsInWindow - 1) }).catch(() => {})
+    throw e
+  }
+  return { sent: true, email: ctx.email, expiresInS: 600, cooldownS: 60 }
+}
+
+async function verifyOtp(ctx, body) {
+  const code = body?.code
+  if (!isCode(code)) throw new HttpError(400, 'invalid-argument', 'Kode harus 6 digit angka.')
+  if (ctx.verified) return { verified: true }
+  const path = `otp_codes/${ctx.uid}`
+  const now = Date.now()
+  const cur = await ctx.db.get(path)
+  const r = await checkCode(cur?.data, code, now, ctx.email)
+  if (r === 'wrong') {
+    const attempts = (cur.data.attempts ?? 0) + 1
+    await ctx.db.set(path, { ...cur.data, attempts }, { precondition: { updateTime: cur.updateTime } })
+    return { verified: false, reason: 'wrong', attemptsLeft: Math.max(0, MAX_ATTEMPTS - attempts) }
+  }
+  if (r === 'locked') return { verified: false, reason: 'locked' }
+  if (r !== 'ok') return { verified: false, reason: 'expired' }
+  await ctx.db.set(path, { ...cur.data, used: true, verifiedAt: now }, { precondition: { updateTime: cur.updateTime } })
+  await ctx.users.markEmailVerified(ctx.uid)
+  await ctx.db.set(`users/${ctx.uid}`, { emailOtpVerified: true, emailOtpVerifiedAt: now }, { mask: ['emailOtpVerified', 'emailOtpVerifiedAt'] }).catch((e) => console.warn('profil tidak diperbarui', e.message))
+  console.log('Email terverifikasi lewat OTP', ctx.uid)
+  return { verified: true }
+}
+
+export async function handle(req, env, fetchImpl = fetch) {
+  const url = new URL(req.url)
+  const cors = corsHeaders(req, env)
+  if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp' }, 200, cors)
+  if (req.method !== 'POST' || !['/otp/request', '/otp/verify'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
+  try {
+    const raw = await req.text()
+    if (raw.length > 1024) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
+    let body = {}
+    if (raw) { try { body = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'Format permintaan tidak valid.') } }
+    const ctx = await context(req, env, fetchImpl)
+    const out = url.pathname === '/otp/request' ? await requestOtp(ctx, env, fetchImpl) : await verifyOtp(ctx, body)
+    return json(out, 200, cors)
+  } catch (e) {
+    if (e instanceof HttpError) {
+      if (e.status >= 500) console.error(e.code, e.message, e.extra?.detail ?? '')
+      return json({ error: { code: e.code, message: e.message, ...(e.extra?.retryAfterS ? { retryAfterS: e.extra.retryAfterS } : {}) } }, e.status, cors)
+    }
+    console.error('Galat tak terduga', e?.stack || e)
+    return json({ error: { code: 'internal', message: 'Terjadi gangguan di server. Coba lagi.' } }, 500, cors)
+  }
+}
+
+export default { fetch: (req, env) => handle(req, env) }

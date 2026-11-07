@@ -303,3 +303,45 @@ select.fchip option { background:var(--side); color:var(--ink); }
 .klepon-input input:focus { border-color:var(--sky); }
 @media (max-width:900px) { .klepon-cols { grid-template-columns:1fr; } }
 @media (prefers-reduced-motion: reduce) { .klepon-thinking span, .kbub.typing span, .kbub { animation:none; } }
+
+/* ---------- verifikasi email ---------- */
+.verify-banner { display:flex; align-items:center; gap:12px; margin-bottom:16px; padding:12px 14px; border-radius:14px; background:rgba(255,209,102,.1); border:1px solid rgba(255,209,102,.35); font-size:13px; flex-wrap:wrap; }
+.verify-banner span { flex:1; min-width:220px; color:var(--ink); line-height:1.5; }
+.verify-banner b { color:var(--amber); }
+.iconbtn.sm { width:32px; height:32px; border-radius:10px; }
+.verify-modal .otp-row { margin-top:16px; }
+.verify-modal .otp-row input { background:var(--field); border-color:var(--line2); }
+
+/* ---------- Klepon 1.0 terstruktur ---------- */
+.k-head { display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+.k-score { display:flex; align-items:center; gap:12px; padding:8px 16px 8px 8px; border-radius:18px; background:var(--card2); border:1px solid var(--line); }
+.k-score small { display:block; font-size:11px; color:var(--dim); } .k-score b { font-size:18px; }
+.k-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-top:14px; }
+.k-metrics > div { padding:12px 14px; border-radius:14px; background:var(--card2); border:1px solid var(--line); min-width:0; }
+.k-metrics small { display:block; font-size:11px; color:var(--dim); }
+.k-metrics b { display:block; font-size:18px; margin:3px 0 2px; letter-spacing:-.2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.k-metrics em { font-style:normal; font-size:11px; color:var(--dim); }
+.k-sec { margin-top:18px; }
+.k-sec-h { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.k-sec-h h4 { margin:0; font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:.07em; }
+.k-pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; background:rgba(91,230,168,.14); color:var(--mint); }
+.k-note { margin:0 0 10px; font-size:13px; line-height:1.6; color:var(--ink); opacity:.92; }
+.k-recs { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+.k-rec { padding:12px 14px; border-radius:14px; background:var(--card2); border:1px solid var(--line); border-left:3px solid var(--p); }
+.k-rec-top { display:flex; gap:6px; align-items:center; margin-bottom:6px; flex-wrap:wrap; }
+.k-prio { font-size:10px; font-weight:800; padding:2px 7px; border-radius:6px; color:var(--p); background:color-mix(in srgb, var(--p) 16%, transparent); text-transform:uppercase; letter-spacing:.04em; }
+.k-area { font-size:10px; font-weight:700; color:var(--dim); padding:2px 7px; border-radius:6px; border:1px solid var(--line); }
+.k-impact { margin-left:auto; font-size:11px; font-weight:700; color:var(--mint); }
+.k-rec b { display:block; font-size:14px; } .k-rec p { margin:4px 0 0; font-size:12.5px; line-height:1.55; color:var(--dim); }
+.k-grid { display:grid; grid-template-columns:1.25fr 1fr; gap:24px; }
+.k-cats { display:grid; gap:12px; }
+.k-cat-top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.k-cat-top b { font-size:13.5px; } .k-cat-top em { margin-left:auto; font-style:normal; font-weight:700; font-size:13px; }
+.k-kind { font-size:10px; color:var(--dim); border:1px solid var(--line); padding:1px 6px; border-radius:6px; }
+.k-verdict { font-size:10px; font-weight:800; padding:2px 7px; border-radius:6px; }
+.k-cat .bar { margin-top:6px; } .k-cat small { display:block; margin-top:5px; font-size:11.5px; color:var(--dim); line-height:1.5; }
+.k-inc { display:grid; grid-template-columns:110px 1fr auto; gap:10px; align-items:center; font-size:12.5px; margin-bottom:8px; }
+.k-inc .bar { margin:0; } .k-inc em { font-style:normal; font-weight:700; }
+.k-plan { margin-bottom:10px; } .k-plan-top { display:flex; justify-content:space-between; font-size:12.5px; } .k-plan-top em { font-style:normal; font-weight:700; } .k-plan .bar { margin-top:6px; }
+.k-obs { margin:0; padding-left:18px; display:grid; gap:6px; font-size:13px; line-height:1.55; }
+@media (max-width:1100px) { .k-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .k-grid { grid-template-columns:1fr; } }

@@ -4,6 +4,7 @@ import { Icon, type UiIcon } from '../icons'
 import { Modal, syncInfo } from '../components/ui'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { globalLimit } from '../ledger'
+import { EMAIL_OTP_ENABLED } from '../firebase'
 
 function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; onClick?: () => void }) {
   return (
@@ -16,7 +17,7 @@ function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color:
 }
 
 export function Settings() {
-  const { user, data, sync, actions, notify, dark, toggleTheme, signOut, openExport } = useApp()
+  const { user, data, sync, actions, notify, dark, toggleTheme, signOut, openExport, openVerifyEmail } = useApp()
   const [rename, setRename] = useState(false)
   const [limitOpen, setLimitOpen] = useState(false)
   const [name, setName] = useState(data.walletName)
@@ -36,6 +37,7 @@ export function Settings() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 18 }}>{data.walletName}</b><button className="iconbtn" style={{ width: 28, height: 28 }} onClick={() => { setName(data.walletName); setRename(true) }} aria-label="Ubah nama dompet"><Icon name="edit" size={14} /></button></div>
             <div className="muted">{user.demo ? 'Mode demo · data hanya di peramban ini' : user.email}</div>
             {!user.demo && <span className="vchip" style={{ display: 'inline-block', marginTop: 6, color: user.emailVerified ? 'var(--mint)' : 'var(--amber)', background: user.emailVerified ? 'rgba(91,230,168,.14)' : 'rgba(255,209,102,.14)' }}>{user.emailVerified ? 'Email terverifikasi' : 'Email belum terverifikasi'}</span>}
+            {!user.demo && !user.emailVerified && EMAIL_OTP_ENABLED && <div style={{ marginTop: 10 }}><button className="btn primary sm" onClick={openVerifyEmail} id="btn-verify-settings">Verifikasi email dengan OTP</button></div>}
           </div>
         </div>
         <div className="card c6">

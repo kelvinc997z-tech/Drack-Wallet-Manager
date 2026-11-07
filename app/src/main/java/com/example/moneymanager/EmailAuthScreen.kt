@@ -66,6 +66,8 @@ fun EmailAuthScreen(
     val lockContext = LocalContext.current
     LaunchedEffect(Unit) { AppLockState.refresh(lockContext) }
     var showRenameWallet by remember { mutableStateOf(false) }
+    var showVerifyEmail by remember { mutableStateOf(false) }
+    var emailVerifiedNow by remember { mutableStateOf(false) }
     var resetEmailInput by remember { mutableStateOf("") }
 
     val emailValid = remember(email) {
@@ -133,7 +135,8 @@ fun EmailAuthScreen(
             ProfileHeaderCard(
                 displayName = WalletProfile.name,
                 email = user.email,
-                isVerified = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) user.isEmailVerified else null,
+                isVerified = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) (user.isEmailVerified || emailVerifiedNow) else null,
+                onVerifyEmail = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED && user.email != null) ({ showVerifyEmail = true }) else null,
                 stats = listOf(
                     "Rekening" to st.accounts.size.toString(),
                     "Kantong" to st.pockets.size.toString(),
@@ -142,6 +145,17 @@ fun EmailAuthScreen(
                 onEditName = { showRenameWallet = true },
                 modifier = Modifier.padding(top = 4.dp)
             )
+            if (showVerifyEmail && user.email != null) {
+                EmailVerifyDialog(
+                    email = user.email!!,
+                    onDismiss = { showVerifyEmail = false },
+                    onVerified = {
+                        showVerifyEmail = false
+                        emailVerifiedNow = true
+                        onGooseyNotify?.invoke(GooseyNotification(title = "Email Terverifikasi", message = "${user.email} berhasil diverifikasi.", iconEmoji = "✅", accentColor = Mint))
+                    },
+                )
+            }
         } else {
             // Header Branding
         Column(
