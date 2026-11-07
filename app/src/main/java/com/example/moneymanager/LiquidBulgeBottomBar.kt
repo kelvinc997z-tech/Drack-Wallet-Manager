@@ -125,8 +125,10 @@ fun LiquidBulgeBottomBar(
     currentTab: Int,
     onTabSelected: (Int) -> Unit,
     onFabClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    fabOpen: Boolean = false
 ) {
+    val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
         listOf(
             NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
@@ -316,7 +318,7 @@ fun LiquidBulgeBottomBar(
                 .testTag("fab_add_tx_liquid"),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = fabRotation })
         }
     }
 }

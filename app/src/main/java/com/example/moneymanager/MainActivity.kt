@@ -222,6 +222,8 @@ fun AppRoot(
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
+    // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
+    var quickBarOpen by remember { mutableStateOf(false) }
 
     // Intercept back button to return to Home tab
     BackHandler(enabled = tab != 0 && !isAppLocked) {
@@ -383,6 +385,7 @@ fun AppRoot(
                         7 -> CoupleSpaceRootScreen(
                             onBack = { tab = 0 }
                         )
+                        9 -> com.example.moneymanager.defi.DefiWalletScreen(onBack = { tab = 0 })
                         8 -> SignUpFlowScreen(
                             vm = vm,
                             onBack = { tab = 5 },
@@ -396,14 +399,25 @@ fun AppRoot(
 
                 // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7)
                 if (tab in listOf(0, 1, 2, 3, 7)) {
+                    QuickAccentBar(
+                        visible = quickBarOpen && tab == 0,
+                        onDismiss = { quickBarOpen = false },
+                        onExpense = { quickBarOpen = false; addTxType = 0; tab = 4 },
+                        onIncome = { quickBarOpen = false; addTxType = 1; tab = 4 },
+                        onTransfer = { quickBarOpen = false; addTxType = 2; tab = 4 },
+                        onDefi = { quickBarOpen = false; tab = 9 }
+                    )
                     LiquidBulgeBottomBar(
                         currentTab = tab,
-                        onTabSelected = { tab = it },
-                        onFabClick = { addTxType = 0; tab = 4 },
+                        onTabSelected = { quickBarOpen = false; tab = it },
+                        // Di Beranda tombol + membuka accent bar; di tab lain langsung catat transaksi
+                        onFabClick = { if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; tab = 4 } },
+                        fabOpen = quickBarOpen && tab == 0,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                     )
+                    if (quickBarOpen && tab == 0) androidx.activity.compose.BackHandler { quickBarOpen = false }
                 }
               } // CompositionLocalProvider(LocalHazeState)
             }
