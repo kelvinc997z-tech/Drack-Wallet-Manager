@@ -46,8 +46,14 @@ export function parseServiceAccount(env) {
   if (env.FIREBASE_CLIENT_EMAIL && env.FIREBASE_PRIVATE_KEY) {
     return { client_email: env.FIREBASE_CLIENT_EMAIL, private_key: String(env.FIREBASE_PRIVATE_KEY).replace(/\\n/g, '\n'), token_uri: 'https://oauth2.googleapis.com/token' }
   }
-  const raw = env.FIREBASE_SERVICE_ACCOUNT
-  if (raw == null || raw === '') throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: Secret FIREBASE_SERVICE_ACCOUNT tidak ditemukan.')
+  // Terima variasi nama yang umum (huruf kecil, spasi, akhiran _KEY/_JSON)
+  const key = Object.keys(env).find((k) => k.trim().toUpperCase().replace(/[\s-]+/g, '_').replace(/_(KEY|JSON)$/, '') === 'FIREBASE_SERVICE_ACCOUNT')
+  const raw = key ? env[key] : undefined
+  if (raw == null || raw === '') {
+    // Hanya NAMA variabel (tanpa isi) agar mudah mengecek salah ketik / salah tempat
+    const names = Object.keys(env).filter((k) => typeof env[k] === 'string').sort().join(', ') || '(tidak ada)'
+    throw new HttpError(500, 'internal', `Server belum dikonfigurasi: Secret FIREBASE_SERVICE_ACCOUNT tidak ditemukan. Variabel yang terbaca Worker: ${names}.`)
+  }
   let sa = typeof raw === 'object' ? raw : null
   if (!sa) {
     let t = String(raw).trim().replace(/^\uFEFF/, '')
