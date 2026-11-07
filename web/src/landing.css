@@ -263,3 +263,10 @@
 .mm.dark .mm-foot-bot { border-top-color:var(--line); }
 
 @media (prefers-reduced-motion: reduce) { .mm * { transition:none !important; animation:none !important; } }
+
+/* nav menempel yang muncul setelah melewati hero fluida */
+.mm-nav-float { position:fixed; left:0; right:0; top:0; transform:translateY(-110%); opacity:0; transition:transform .45s cubic-bezier(.2,0,0,1), opacity .3s; }
+.mm-nav-float.show { transform:none; opacity:1; }
+.mm-gallery-sec { padding-top:100px; }
+.mm-shot.tilt { transform:rotate(-6deg); }
+@media (max-width:640px) { .mm-gallery figure .mm-shot:not(.wide) { --w:200px !important; } .mm-gallery .wide { width:300px; } }
