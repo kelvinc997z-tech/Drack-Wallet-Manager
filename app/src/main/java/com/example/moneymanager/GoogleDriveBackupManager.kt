@@ -77,6 +77,7 @@ object GoogleDriveBackupManager {
                     put("initialBalance", a.initialBalance)
                     put("isArchived", a.isArchived)
                     put("type", a.type)
+                    put("icon", a.icon)
                 })
             }
             put("accounts", accountsArr)
@@ -89,6 +90,7 @@ object GoogleDriveBackupManager {
                     put("name", p.name)
                     put("goal", p.goal)
                     put("color", p.color)
+                    put("icon", p.icon)
                 })
             }
             put("pockets", pocketsArr)
@@ -182,7 +184,8 @@ object GoogleDriveBackupManager {
                         name = o.optString("name", "Rekening"),
                         initialBalance = o.optLong("initialBalance", 0),
                         isArchived = o.optBoolean("isArchived", false),
-                        type = o.optString("type", "BANK")
+                        type = o.optString("type", "BANK"),
+                        icon = o.optString("icon", "")
                     )
                 )
             }
@@ -197,7 +200,8 @@ object GoogleDriveBackupManager {
                         id = o.optLong("id", 0),
                         name = o.optString("name", "Kantong"),
                         goal = o.optLong("goal", 0),
-                        color = o.optLong("color", 0xFF2E9BEAL)
+                        color = o.optLong("color", 0xFF2E9BEAL),
+                        icon = o.optString("icon", "")
                     )
                 )
             }

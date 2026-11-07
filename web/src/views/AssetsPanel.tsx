@@ -29,7 +29,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
             const b = wealth.balances.get(a.id) ?? 0
             return (
               <div className="acc" key={a.id} style={{ opacity: a.isArchived ? 0.55 : 1 }}>
-                <div className="ai"><EmojiIcon emoji={t.icon} color="var(--sky)" size={19} /></div>
+                <div className="ai"><EmojiIcon emoji={a.icon || t.icon} color="var(--sky)" size={19} /></div>
                 <div><b>{a.name}</b><small>{t.title}{a.isArchived ? ' · diarsipkan' : ''}</small></div>
                 <div className="r" style={{ color: b < 0 ? 'var(--coral)' : undefined }}>{rp(b)}<div className="muted" style={{ fontSize: 11, fontWeight: 500 }}>{Math.max(0, Math.round((b / total) * 100))}% aset</div></div>
                 {full && (
@@ -55,7 +55,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
             const pct = p.goal > 0 ? Math.min(100, (b / p.goal) * 100) : 0
             return (
               <div className="acc" key={p.id} style={{ flexWrap: 'wrap' }}>
-                <div className="ai" style={{ background: hex + '22' }}><Icon name="savings" color={hex} size={19} /></div>
+                <div className="ai" style={{ background: hex + '22' }}>{p.icon ? <EmojiIcon emoji={p.icon} color={hex} size={19} /> : <Icon name="savings" color={hex} size={19} />}</div>
                 <div><b>{p.name}</b><small>{p.goal > 0 ? 'Target ' + rp(p.goal) : 'Tanpa target'}</small></div>
                 <div className="r">{rp(b)}{p.goal > 0 && <div style={{ fontSize: 11, color: hex }}>{Math.round(pct)}%</div>}</div>
                 {p.goal > 0 && <div className="bar" style={{ width: '100%', margin: '6px 0 2px' }}><i style={{ width: pct + '%', background: hex }} /></div>}

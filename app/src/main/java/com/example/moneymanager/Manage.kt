@@ -119,7 +119,7 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
                 color = typeCol,
                 title = a.name,
                 subtitle = "Saldo: ${bal.rp()} · Saldo awal: ${a.initialBalance.rp()}",
-                typeIcon = accType.icon,
+                typeIcon = a.displayIcon,
                 typeTitle = accType.title
             ) { editing = a }
         }
@@ -132,7 +132,7 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
                     color = Dim,
                     title = a.name,
                     subtitle = bal.rp(),
-                    typeIcon = accType.icon,
+                    typeIcon = a.displayIcon,
                     typeTitle = accType.title
                 ) { editing = a }
             }
@@ -143,14 +143,14 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
     if (adding) AccountDialog(
         existing = null, otherNames = allNames,
         onDismiss = { adding = false },
-        onSave = { name, init, type -> vm.addAccount(name, init, type); adding = false },
+        onSave = { name, init, type, icon -> vm.addAccount(name, init, type, icon); adding = false },
         onArchiveToggle = {}, onDelete = {}
     )
     editing?.let { acc ->
         AccountDialog(
             existing = acc, otherNames = allNames.filter { !it.equals(acc.name, true) },
             onDismiss = { editing = null },
-            onSave = { name, init, type -> vm.updateAccount(acc.id, name, init, type); editing = null },
+            onSave = { name, init, type, icon -> vm.updateAccount(acc.id, name, init, type, icon); editing = null },
             onArchiveToggle = { vm.setAccountArchived(acc.id, !acc.isArchived); editing = null },
             onDelete = { vm.deleteAccount(acc.id); editing = null }
         )
@@ -160,9 +160,10 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
 @Composable
 private fun AccountDialog(
     existing: AccountEntity?, otherNames: List<String>, onDismiss: () -> Unit,
-    onSave: (String, Long, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit
+    onSave: (String, Long, String, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
+    var icon by remember { mutableStateOf(existing?.icon ?: "") }
     var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
     var selectedType by remember { mutableStateOf(existing?.type ?: "BANK") }
     val init = initial.toLongOrNull() ?: 0L
@@ -204,6 +205,8 @@ private fun AccountDialog(
                         }
                     }
                 }
+
+                IconChoiceRow(icon = icon, fallbackIcon = AccountType.from(selectedType).icon, tint = Sky, onChange = { icon = it })
 
                 // Preset chips
                 Text("Preset Nama Cepat:", color = Dim, fontSize = 11.sp)
@@ -257,7 +260,7 @@ private fun AccountDialog(
                 }
             }
         },
-        confirmButton = { TextButton({ onSave(name, init, selectedType) }, enabled = err == null) { Text("Simpan") } },
+        confirmButton = { TextButton({ onSave(name, init, selectedType, icon) }, enabled = err == null) { Text("Simpan") } },
         dismissButton = { TextButton(onDismiss) { Text("Batal") } }
     )
 }
@@ -279,6 +282,7 @@ fun CategoryLongPressDialog(
     var usage by remember(category.id) { mutableStateOf<Pair<Int, Int>?>(null) }
     LaunchedEffect(category.id) { usage = runCatching { vm.categoryUsage(category.id) }.getOrDefault(0 to 0) }
     var confirm by remember { mutableStateOf(false) }
+    var pickingIcon by remember { mutableStateOf(false) }
     val u = usage
     val unused = u != null && u.first == 0 && u.second == 0
     AlertDialog(
@@ -301,6 +305,7 @@ fun CategoryLongPressDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!confirm) TextButton(onClick = { pickingIcon = true }) { Text("Ganti ikon", color = Sky) }
                 if (!confirm) TextButton(
                     onClick = { vm.setCategoryArchived(category.id, !category.archived); onDismiss() },
                     enabled = u != null
@@ -316,6 +321,13 @@ fun CategoryLongPressDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
     )
+    if (pickingIcon) {
+        CategoryIconPickerSheet(
+            selectedIcon = category.icon,
+            onSelectIcon = { vm.setCategoryIcon(category.id, it); pickingIcon = false; onDismiss() },
+            onDismiss = { pickingIcon = false }
+        )
+    }
 }
 
 @Composable
@@ -576,7 +588,7 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             FilterChip(!income, { income = false }, label = { Text("Pengeluaran") })
             FilterChip(income, { income = true }, label = { Text("Pemasukan") })
         }
-        Text("Ketuk kategori untuk melihat atau menambah subkategori. Tekan lama untuk menghapus atau mengarsipkan.", color = Dim, fontSize = 12.sp)
+        Text("Ketuk kategori untuk melihat atau menambah subkategori. Tekan lama untuk mengganti ikon, menghapus, atau mengarsipkan.", color = Dim, fontSize = 12.sp)
 
         val allSubs by vm.subcategories.collectAsState()
 

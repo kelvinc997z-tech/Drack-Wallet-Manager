@@ -1276,7 +1276,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                         selected = selectedAccountId == a.id,
                         onClick = { selectedAccountId = a.id },
                         label = { Text("${a.name} ($count)") },
-                        leadingIcon = { AppIcon(accType.icon, tint = if (selectedAccountId == a.id) Sky else Dim, size = 16.dp) }
+                        leadingIcon = { AppIcon(a.displayIcon, tint = if (selectedAccountId == a.id) Sky else Dim, size = 16.dp) }
                     )
                 }
             }
@@ -1293,7 +1293,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                AppIcon(accType.icon, tint = Sky, size = 18.dp)
+                                AppIcon(selAcc.first.displayIcon, tint = Sky, size = 18.dp)
                                 Text("Database: ${selAcc.first.name}", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                             Text("Saldo: ${selAcc.second.rp()}", color = if (selAcc.second >= 0) Mint else Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)

@@ -51,8 +51,13 @@ data class AccountEntity(
     val name: String,
     val initialBalance: Long,
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
-    @ColumnInfo(defaultValue = "'BANK'") val type: String = "BANK"
+    @ColumnInfo(defaultValue = "'BANK'") val type: String = "BANK",
+    /** Ikon pilihan pengguna; kosong = ikon bawaan jenis rekening. */
+    @ColumnInfo(defaultValue = "''") val icon: String = ""
 )
+
+/** Ikon yang ditampilkan: pilihan pengguna, atau ikon jenis rekening. */
+val AccountEntity.displayIcon: String get() = icon.ifBlank { AccountType.from(type).icon }
 
 @Entity(tableName = "categories")
 data class CategoryEntity(
@@ -79,8 +84,12 @@ data class PocketEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val name: String,
     val goal: Long,          // 0 = tanpa target
-    val color: Long          // ARGB
+    val color: Long,         // ARGB
+    /** Ikon pilihan pengguna; kosong = celengan. */
+    @ColumnInfo(defaultValue = "''") val icon: String = ""
 )
+
+val PocketEntity.displayIcon: String get() = icon.ifBlank { "🐖" }
 
 // Setor ke kantong  = OUT dari rekening, pocketId terisi, isTransfer = true
 // Tarik dari kantong = IN ke rekening,  pocketId terisi, isTransfer = true
@@ -225,7 +234,7 @@ interface AppDao {
 
 @Database(
     entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class],
-    version = 8,
+    version = 9,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -277,6 +286,13 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE accounts ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE pockets ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -287,7 +303,7 @@ abstract class AppDb : RoomDatabase() {
          */
         fun build(c: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build()
                 .also { instance = it }
         }

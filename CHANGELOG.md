@@ -6,7 +6,13 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Hapus kategori dengan tekan lama · 7 Nov 2026
+## Berikutnya — Ikon pilihan sendiri & hapus kategori dengan tekan lama · 7 Nov 2026
+- **Ikon bisa dipilih sendiri**:
+  - **Kategori**: tekan lama → *Ganti ikon* (atau ikon pensil di Kelola Kategori);
+  - **Rekening**: Kelola Rekening → ketuk rekening → baris *Ikon* → *Pilih ikon* (atau *Bawaan*);
+  - **Kantong**: saat membuat kantong, atau ketuk ikon di kartu kantong.
+  Ikon ikut tersimpan di akun (database), tampil di HP dan website, dan ikut cadangan. Database HP diperbarui
+  otomatis (versi 9) tanpa kehilangan data.
 - **Tekan lama kategori** (di Catat Transaksi atau Kelola Kategori) → menu **Hapus** / **Arsipkan**.
   - Kategori yang tidak dipakai bisa dihapus (dengan konfirmasi) beserta subkategori & batas pengeluarannya,
     juga dari akun di database.

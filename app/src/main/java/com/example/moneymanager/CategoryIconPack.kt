@@ -200,3 +200,39 @@ fun CategoryIconPickerSheet(
         }
     }
 }
+
+/**
+ * Baris "Ikon" di dialog rekening/kantong: menampilkan ikon saat ini, tombol "Pilih ikon" (membuka
+ * [CategoryIconPickerSheet]) dan "Bawaan" untuk kembali ke ikon default ([fallbackIcon]).
+ */
+@Composable
+fun IconChoiceRow(
+    icon: String,
+    fallbackIcon: String,
+    tint: Color,
+    onChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var picking by remember { mutableStateOf(false) }
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(
+            Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(tint.copy(alpha = 0.18f))
+                .border(1.dp, tint.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+                .clickable { picking = true },
+            contentAlignment = Alignment.Center
+        ) { AppIcon(icon.ifBlank { fallbackIcon }, tint = tint, size = 22.dp) }
+        Column(Modifier.weight(1f)) {
+            Text("Ikon", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (icon.isBlank()) "Bawaan" else "Pilihan sendiri", color = Dim, fontSize = 11.sp)
+        }
+        TextButton(onClick = { picking = true }) { Text("Pilih ikon", color = Sky, fontSize = 12.sp) }
+        if (icon.isNotBlank()) TextButton(onClick = { onChange("") }) { Text("Bawaan", color = Dim, fontSize = 12.sp) }
+    }
+    if (picking) {
+        CategoryIconPickerSheet(
+            selectedIcon = icon.ifBlank { fallbackIcon },
+            onSelectIcon = { onChange(it); picking = false },
+            onDismiss = { picking = false }
+        )
+    }
+}

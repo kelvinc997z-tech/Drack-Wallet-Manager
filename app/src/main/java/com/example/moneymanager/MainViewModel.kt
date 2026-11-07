@@ -536,7 +536,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun addPocket(name: String, goal: Long) = viewModelScope.launch {
+    fun addPocket(name: String, goal: Long, icon: String = "") = viewModelScope.launch {
         writeLock.withLock {
             val n = name.trim()
             val existing = state.value.pockets
@@ -546,7 +546,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 goal < 0 || goal > Ledger.MAX_AMOUNT -> { _events.tryEmit(UiEvent.Message("Target tidak valid")); return@withLock }
             }
             val palette = listOf(0xFF2DD4BFL, 0xFFFBBF24L, 0xFFA78BFAL, 0xFF5AA9F0L, 0xFFF87171L)
-            dao.insertPocket(PocketEntity(name = n, goal = goal, color = palette[existing.size % palette.size]))
+            dao.insertPocket(PocketEntity(name = n, goal = goal, color = palette[existing.size % palette.size], icon = icon.take(16)))
+        }
+    }
+
+    /** Ganti ikon kantong (kosong = ikon bawaan). */
+    fun setPocketIcon(id: Long, icon: String) = viewModelScope.launch {
+        writeLock.withLock {
+            val p = dao.pocketsOnce().firstOrNull { it.id == id } ?: return@withLock
+            dao.insertPockets(listOf(p.copy(icon = icon.take(16))))
+        }
+    }
+
+    /** Ganti ikon kategori saja (nama & warna tetap). */
+    fun setCategoryIcon(id: String, icon: String) = viewModelScope.launch {
+        writeLock.withLock {
+            val c = dao.categoriesOnce().firstOrNull { it.id == id } ?: return@withLock
+            dao.upsertCategory(c.copy(icon = icon.take(16)))
         }
     }
 
@@ -580,25 +596,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------- Rekening: tambah / ubah / arsip / hapus ----------------
-    fun addAccount(name: String, initial: Long, type: String = "BANK") = viewModelScope.launch {
+    fun addAccount(name: String, initial: Long, type: String = "BANK", icon: String = "") = viewModelScope.launch {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
             if (reject(Ledger.checkName("Nama rekening", n, accs.map { it.name }))) return@withLock
             if (reject(Ledger.checkInitialBalance(initial))) return@withLock
-            dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type))
+            dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type, icon = icon.take(16)))
             _events.tryEmit(UiEvent.Message("Rekening \"$n\" ditambahkan"))
         }
     }
 
-    fun updateAccount(id: Long, name: String, initial: Long, type: String = "BANK") = viewModelScope.launch {
+    fun updateAccount(id: Long, name: String, initial: Long, type: String = "BANK", icon: String? = null) = viewModelScope.launch {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
             val old = accs.firstOrNull { it.id == id } ?: return@withLock
             if (reject(Ledger.checkName("Nama rekening", n, accs.filter { it.id != id }.map { it.name }))) return@withLock
             if (reject(Ledger.checkInitialBalance(initial))) return@withLock
-            dao.updateAccount(old.copy(name = n, initialBalance = initial, type = type))
+            dao.updateAccount(old.copy(name = n, initialBalance = initial, type = type, icon = icon?.take(16) ?: old.icon))
         }
     }
 

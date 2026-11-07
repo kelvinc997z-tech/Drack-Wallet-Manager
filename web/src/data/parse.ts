@@ -11,7 +11,7 @@ const longId = (id: string) => (/^-?\d+$/.test(id) ? Number(id) : null)
 
 export const parseAccount = (id: string, d: D): Account | null => {
   const key = longId(id)
-  return key == null ? null : { id: key, name: str(d, 'name', 'Rekening'), initialBalance: num(d, 'initialBalance'), isArchived: bool(d, 'isArchived'), type: str(d, 'type', 'BANK') }
+  return key == null ? null : { id: key, name: str(d, 'name', 'Rekening'), initialBalance: num(d, 'initialBalance'), isArchived: bool(d, 'isArchived'), type: str(d, 'type', 'BANK'), icon: str(d, 'icon', '') }
 }
 
 export const parseCategory = (id: string, d: D): Category => ({
@@ -25,7 +25,7 @@ export const parseSubcategory = (id: string, d: D): Subcategory => ({
 
 export const parsePocket = (id: string, d: D): Pocket | null => {
   const key = longId(id)
-  return key == null ? null : { id: key, name: str(d, 'name', 'Kantong'), goal: num(d, 'goal'), color: num(d, 'color', 0xff2e9bea) }
+  return key == null ? null : { id: key, name: str(d, 'name', 'Kantong'), goal: num(d, 'goal'), color: num(d, 'color', 0xff2e9bea), icon: str(d, 'icon', '') }
 }
 
 export const parseTx = (id: string, d: D): Tx | null => {
@@ -60,6 +60,6 @@ export const txDoc = (t: Tx) => ({
   pocketId: t.pocketId, isTransfer: t.isTransfer, transferId: t.transferId, isRecurring: t.isRecurring,
   recurringFrequency: t.recurringFrequency, nextRecurringDate: t.nextRecurringDate, isUnlimitedRecurring: t.isUnlimitedRecurring,
 })
-export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type })
-export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color })
+export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type, icon: a.icon ?? '' })
+export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color, icon: p.icon ?? '' })
 export const limitDoc = (l: SpendLimit) => ({ id: l.id, categoryId: l.categoryId, monthlyLimit: l.monthlyLimit, periodMonth: l.periodMonth })
