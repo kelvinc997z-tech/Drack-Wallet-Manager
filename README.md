@@ -10,7 +10,7 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 | Aturan Firestore | `firestore.rules` | Wajib di-deploy agar sinkronisasi berjalan |
 | DeFi Wallet | `app/.../moneymanager/defi/` | Dompet kripto non-kustodian, lihat `docs/defi-wallet.md` |
 | Pratinjau desain | `preview/` | HTML + PNG |
-| Tes aturan Firestore | `firestore-tests/` | 85 tes di Firestore Emulator (`npm test`) |
+| Tes aturan Firestore | `firestore-tests/` | 87 tes di Firestore Emulator (`npm test`) |
 | Dokumentasi keamanan | `docs/security.md` | Lapisan keamanan, langkah deploy, pengaturan Console |
 | Catatan pembaruan | `CHANGELOG.md` | Semua pembaruan per Pull Request |
 
@@ -54,17 +54,20 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
 - ID baris dibuat unik antar perangkat, jadi pencatatan offline di dua perangkat tidak saling menimpa.
 - Bekerja offline: perubahan diantrekan dan dikirim saat online kembali.
 
-## 4. Akun email + OTP & Cadangan Cloud DRACK
+## 4. Akun email & Cadangan Cloud DRACK
 
-- **Masuk/daftar hanya dengan email.** Saat daftar, aplikasi mengirim **kode OTP 6 digit** ke email itu; akun baru
-  aktif setelah kodenya benar. (Login Google di HP sudah dihapus.)
+- **Masuk/daftar dengan email + kata sandi.** Saat daftar, akun langsung dibuat dan dicatat di database
+  (`users/{uid}`: nama, email, waktu dibuat). Saat masuk, semua data akun itu dimuat dari database.
+  Login Google di HP sudah dihapus.
+- **Verifikasi email dengan OTP sementara ditunda** (`EmailOtpService.EMAIL_VERIFICATION_ENABLED = false`).
+  Untuk mengaktifkannya lagi: pasang pengirim email (langkah di bawah), lalu ubah nilai itu menjadi `true`.
 - **Cadangan Cloud DRACK** (Profil → Data → Cadangan & Pulihkan):
   - salinan data disimpan di database Firestore aplikasi, di `users/{uid}/backups`, hanya bisa dibaca pemilik akun;
   - *Backup sekarang*, *backup otomatis harian* (saat aplikasi ditutup), 10 cadangan terbaru disimpan;
-  - *Pulihkan…* → pilih cadangan → **kode OTP dikirim ke email akun** → masukkan kode → data dipulihkan.
+  - *Pulihkan…* → pilih cadangan → **masukkan kata sandi akun** → data dipulihkan.
   - File `.json` manual tetap tersedia.
 
-### Mengaktifkan pengiriman email OTP (sekali saja)
+### Nanti: mengaktifkan email OTP (Trigger Email + SMTP/Resend)
 Aplikasi menulis email OTP ke koleksi Firestore `mail`; ekstensi resmi **Trigger Email from Firestore**
 yang mengirimkannya lewat SMTP.
 
@@ -84,8 +87,8 @@ yang mengirimkannya lewat SMTP.
 4. Coba daftar akun baru di HP: email berisi kode harus masuk dalam beberapa detik (cek juga folder Spam).
    Status pengiriman terlihat di dokumen `mail/{id}` → field `delivery.state` (`SUCCESS` / `ERROR` + pesan).
 
-Bila ekstensi belum terpasang, pendaftaran memakai **tautan verifikasi** bawaan Firebase sebagai cadangan, tetapi
-pemulihan Cadangan Cloud membutuhkan kode OTP, jadi ekstensi wajib dipasang.
+Resend juga bisa dipakai: SMTP URI `smtps://resend@smtp.resend.com:465`, password = API key Resend, dan alamat
+FROM harus memakai domain yang sudah diverifikasi di Resend.
 
 ### Widget layar utama
 Tahan layar utama HP → **Widget** → **DRACK Wallet**. Menampilkan total saldo, pemasukan & pengeluaran bulan ini,
@@ -132,6 +135,6 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 | Login Google di web gagal: *unauthorized-domain* | Tambahkan domain ke Authorized domains (langkah 2.4) |
 | Website hanya menampilkan data contoh | `web/.env` belum diisi (mode demo) |
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |
-| Email kode OTP tidak masuk | Pasang ekstensi Trigger Email + SMTP (bagian 4); cek folder Spam dan `delivery.state` di dokumen `mail` |
+| Email kode OTP tidak masuk (bila OTP diaktifkan) | Pasang ekstensi Trigger Email + SMTP (bagian 4); cek folder Spam dan `delivery.state` di dokumen `mail` |
 | "Akses database ditolak" saat backup | Deploy aturan Firestore terbaru (`firebase deploy --only firestore:rules`) |
 | DeFi: "Aktifkan kunci layar" | Pasang PIN/pola/sidik jari di pengaturan HP; Keystore membutuhkannya |

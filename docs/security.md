@@ -9,7 +9,7 @@
 | **Email OTP** | Antrean `mail` hanya menerima email OTP **berisi tetap** (hanya 6 digit kode yang berubah) ke email akun sendiri, satu email per kode, kode baru maksimal 1x per 60 detik, dokumen OTP tidak bisa dihapus untuk mengakali jeda → tidak bisa dipakai untuk spam/phishing. |
 | **Aplikasi Android** | HTTPS wajib & hanya CA sistem (network security config), FileProvider hanya untuk folder laporan/ekspor, backup & transfer perangkat tidak menyertakan brankas DeFi/PIN/cadangan akun, layar disembunyikan dari "aplikasi terbaru" saat kunci aktif. |
 | **Kunci aplikasi** | Sidik jari dan/atau PIN 6 digit (PBKDF2-SHA256 + kunci rahasia Android Keystore, jeda bertahap saat salah, kunci ulang setelah 30 detik di latar belakang). |
-| **Cadangan Cloud** | Snapshot data (gzip + base64) di `users/{uid}/backups`: hanya pemilik yang bisa membaca/menghapus, tidak bisa diubah setelah dibuat, bentuk & ukuran divalidasi aturan (13 tes). Pemulihan wajib kode OTP ke email akun. Isi cadangan hanya data keuangan (tanpa seed phrase DeFi / PIN). |
+| **Cadangan Cloud** | Snapshot data (gzip + base64) di `users/{uid}/backups`: hanya pemilik yang bisa membaca/menghapus, tidak bisa diubah setelah dibuat, bentuk & ukuran divalidasi aturan (13 tes). Pemulihan wajib kata sandi akun (diperiksa ulang Firebase Auth). Isi cadangan hanya data keuangan (tanpa seed phrase DeFi / PIN). |
 | **DeFi Wallet** | Seed phrase AES-256-GCM di Android Keystore, autentikasi setiap transaksi, tidak pernah ke cloud. Lihat `docs/defi-wallet.md`. |
 | **Website** | Header keamanan di Firebase Hosting: Content-Security-Policy ketat, HSTS (preload), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP. Cache data akun di peramban dihapus saat keluar. Dependensi produksi: 0 kerentanan (`npm audit`). |
 
@@ -17,7 +17,7 @@
 
 ```bash
 # 1. Uji aturan (butuh Java 21)
-cd firestore-tests && npm install && npm test        # 85 tes harus lulus
+cd firestore-tests && npm install && npm test        # 87 tes harus lulus
 
 # 2. Deploy aturan Firestore & website
 cd .. && firebase deploy --only firestore:rules
