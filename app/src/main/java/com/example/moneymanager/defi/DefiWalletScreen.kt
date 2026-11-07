@@ -85,14 +85,14 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
-private val DefiPurple = Color(0xFF7C3AED)
-private val KaspaColor = Color(0xFF49EACB)
-private const val KASPA_COINGECKO = "kaspa"
+internal val DefiPurple = Color(0xFF7C3AED)
+internal val KaspaColor = Color(0xFF49EACB)
+internal const val KASPA_COINGECKO = "kaspa"
 /** Jumlah alamat penerima & kembalian Kaspa yang dipindai (gap limit). */
-private const val KASPA_SCAN = 25
-private val DefiGradient = listOf(Color(0xFF4C1D95), DefiPurple, Color(0xFF2E9BEA), Color(0xFF34D3A0))
+internal const val KASPA_SCAN = 25
+internal val DefiGradient = listOf(Color(0xFF4C1D95), DefiPurple, Color(0xFF2E9BEA), Color(0xFF34D3A0))
 
-private sealed interface Page {
+internal sealed interface Page {
     object Home : Page
     object Import : Page
     data class ChooseAccount(val phrase: String, val addresses: List<String>) : Page
@@ -102,121 +102,15 @@ private sealed interface Page {
     object Send : Page
     data class Review(val to: String, val value: BigInteger, val quote: EvmWallet.GasQuote) : Page
     data class Sent(val hash: String, val chainName: String, val url: String) : Page
+    data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
     data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int) : Page
     object Reveal : Page
 }
 
-private tailrec fun Context.findActivity(): FragmentActivity? = when (this) {
+internal tailrec fun Context.findActivity(): FragmentActivity? = when (this) {
     is FragmentActivity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
-}
-
-@Stable
-private class DefiController(context: Context, private val scope: CoroutineScope) {
-    val vault = SecureVault(context)
-    val store = DefiStore(context)
-    var hasWallet by mutableStateOf(vault.hasWallet)
-    var address by mutableStateOf(vault.address)
-    var network by mutableStateOf(EvmNetworks.byId(store.networkId))
-    var balance by mutableStateOf<BigInteger?>(null)
-    var balanceError by mutableStateOf<String?>(null)
-    var loading by mutableStateOf(false)
-    var prices by mutableStateOf<Map<String, Double>>(emptyMap())
-    var history by mutableStateOf(store.history())
-    var hideBalance by mutableStateOf(store.hideBalance)
-    // Kaspa (SDK resmi rusty-kaspa): alamat turunan disimpan publik, saldo dari api.kaspa.org
-    var kaspaMode by mutableStateOf(store.networkId == KASPA_ID)
-    var kaspa by mutableStateOf(store.kaspaAddresses(vault.address))
-    var kaspaBalances by mutableStateOf<Map<String, Long>>(emptyMap())
-    var kaspaBalance by mutableStateOf<Long?>(null)
-
-    val rpc get() = EvmRpc(network)
-
-    fun selectKaspa() {
-        if (kaspaMode) return
-        kaspaMode = true
-        store.networkId = KASPA_ID
-        refresh()
-    }
-
-    fun saveKaspa(a: DefiStore.KaspaAddresses) {
-        val owner = address ?: return
-        store.saveKaspaAddresses(owner, a)
-        kaspa = a
-        refresh()
-    }
-
-    suspend fun refreshKaspaBalances(): Map<String, Long> {
-        val k = kaspa ?: return emptyMap()
-        val b = KaspaApi.balances(k.all)
-        kaspaBalances = b
-        kaspaBalance = b.values.sum()
-        return b
-    }
-
-    fun reloadWallet() {
-        hasWallet = vault.hasWallet
-        address = vault.address
-        balance = null
-        kaspa = store.kaspaAddresses(vault.address)
-        kaspaBalance = null
-        kaspaBalances = emptyMap()
-        history = store.history()
-    }
-
-    fun selectNetwork(n: EvmNetwork) {
-        if (n.id == network.id && !kaspaMode) return
-        kaspaMode = false
-        network = n
-        store.networkId = n.id
-        balance = null
-        refresh()
-    }
-
-    fun toggleHide() { hideBalance = !hideBalance; store.hideBalance = hideBalance }
-
-    fun refresh() {
-        val addr = address ?: return
-        val net = network
-        scope.launch {
-            loading = true
-            balanceError = null
-            if (kaspaMode) {
-                try { if (kaspa != null) refreshKaspaBalances() } catch (e: KaspaException) { balanceError = e.message } finally { loading = false }
-            } else try {
-                val b = EvmRpc(net).balance(addr)
-                if (net.id == network.id) balance = b
-            } catch (e: RpcException) {
-                if (net.id == network.id) balanceError = e.message
-            } finally { loading = false }
-            val ids = EvmNetworks.all.mapNotNull { it.coingeckoId }.toSet() + KASPA_COINGECKO
-            EvmRpc.idrPrices(ids).takeIf { it.isNotEmpty() }?.let { prices = it }
-            pollPending()
-        }
-    }
-
-    private suspend fun pollPending() {
-        for (tx in history.filter { it.status == "pending" }) {
-            if (tx.isKaspa) { if (KaspaApi.accepted(tx.hash) == true) store.setStatus(tx.hash, "success"); continue }
-            val net = tx.network ?: continue
-            val st = try { EvmRpc(net).receiptStatus(tx.hash) } catch (_: RpcException) { continue }
-            if (st != null) store.setStatus(tx.hash, if (st) "success" else "failed")
-        }
-        history = store.history()
-    }
-
-    fun idrKas(sompi: Long): String? {
-        val p = prices[KASPA_COINGECKO] ?: return null
-        val v = BigDecimal.valueOf(sompi).movePointLeft(KaspaApi.DECIMALS).multiply(BigDecimal.valueOf(p)).setScale(0, RoundingMode.HALF_UP)
-        return "≈ Rp " + NumberFormat.getIntegerInstance(Locale("id", "ID")).format(v)
-    }
-
-    fun idrValue(wei: BigInteger, net: EvmNetwork = network): String? {
-        val p = net.coingeckoId?.let { prices[it] } ?: return null
-        val v = EvmWallet.toDecimal(wei).multiply(BigDecimal.valueOf(p)).setScale(0, RoundingMode.HALF_UP)
-        return "≈ Rp " + NumberFormat.getIntegerInstance(Locale("id", "ID")).format(v)
-    }
 }
 
 /**
@@ -237,7 +131,8 @@ fun DefiWalletScreen(onBack: () -> Unit) {
     var unlocked by remember { mutableStateOf(false) }
     // SDK resmi Kaspa berjalan di WebView tersembunyi (dibuat saat pertama dibutuhkan)
     var kaspaEngine by remember { mutableStateOf<KaspaEngine?>(null) }
-    fun engine(): KaspaEngine = kaspaEngine ?: KaspaEngine(activity ?: context).also { kaspaEngine = it }
+    fun engine(): KaspaEngine = kaspaEngine?.takeIf { !it.isDestroyed }
+        ?: KaspaEngine(activity ?: context, onDestroyed = { kaspaEngine = null }).also { kaspaEngine = it }
     DisposableEffect(Unit) { onDispose { kaspaEngine?.destroy() } }
 
     // Lindungi layar: tidak bisa di-screenshot/direkam, tidak tampil di "Recent apps",
@@ -265,6 +160,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
             is Page.VerifyCreate -> Page.Create(p.phrase)
             is Page.Review -> Page.Send
             is Page.KaspaReview -> Page.Send
+            is Page.SolReview -> Page.Send
             else -> Page.Home
         }
     }
@@ -291,6 +187,8 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                 error = e.message
             } catch (e: KaspaException) {
                 error = e.message
+            } catch (e: SolanaException) {
+                error = e.message
             } catch (e: IllegalStateException) {
                 error = e.message ?: "Terjadi kesalahan"
             } catch (e: Exception) {
@@ -299,23 +197,20 @@ fun DefiWalletScreen(onBack: () -> Unit) {
         }
     }
 
+    val walletHome = page == Page.Home && c.hasWallet && unlocked
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
-        DefiHeader(
+        if (!walletHome) DefiHeader(
             title = when (page) {
                 Page.Home -> "DeFi Wallet"
                 Page.Import, is Page.ChooseAccount -> "Impor Seed Phrase"
                 is Page.Create, is Page.VerifyCreate -> "Dompet Baru"
                 Page.Receive -> "Terima"
-                Page.Send, is Page.Review, is Page.KaspaReview -> "Kirim"
+                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview -> "Kirim ${c.chain.symbol}"
                 is Page.Sent -> "Terkirim"
                 Page.Reveal -> "Seed Phrase"
             },
             onBack = { if (!busy) back() },
-            menu = if (page == Page.Home && c.hasWallet && unlocked) ({ dismiss ->
-                DropdownMenuItem(text = { Text("Tampilkan seed phrase") }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { dismiss(); go(Page.Reveal) })
-                DropdownMenuItem(text = { Text(if (c.hideBalance) "Tampilkan saldo" else "Sembunyikan saldo") }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { dismiss(); c.toggleHide() })
-                DropdownMenuItem(text = { Text("Hapus dompet dari HP ini", color = Coral) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { dismiss(); confirmDelete = true })
-            }) else null
+            menu = null
         )
         AnimatedContent(targetState = page, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "defiPage", modifier = Modifier.weight(1f)) { p ->
             Column(
@@ -328,22 +223,38 @@ fun DefiWalletScreen(onBack: () -> Unit) {
             ) {
                 when (p) {
                     Page.Home -> if (c.hasWallet && !unlocked) LockedCard(c.address.orEmpty(), busy) {
-                        runBusy { if (auth("Buka DeFi Wallet", "Verifikasi untuk melihat dompet")) unlocked = true }
-                    } else if (c.hasWallet) WalletHome(c, busy, onReceive = { go(Page.Receive) }, onSend = { go(Page.Send) }, onOpen = { url -> openUrl(context, url) }, onActivateKaspa = {
                         runBusy {
-                            if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
-                            val eng = engine()
-                            val lists = c.vault.withPhraseSuspend { phrase ->
-                                (0..1).map { chain ->
-                                    val r = eng.call("addresses", org.json.JSONObject().put("phrase", phrase).put("network", "mainnet").put("chain", chain).put("from", 0).put("count", KASPA_SCAN))
-                                    val arr = r.getJSONArray("addresses")
-                                    (0 until arr.length()).map { arr.getString(it) }
-                                }
-                            }
-                            c.saveKaspa(DefiStore.KaspaAddresses(lists[0], lists[1]))
-                            GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa ${eng.version()})", "DeFi Wallet")
+                        if (auth("Buka DeFi Wallet", "Verifikasi untuk melihat dompet")) {
+                            // Alamat Solana dibuat sekali dari seed phrase (dalam jendela autentikasi)
+                            runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
+                            unlocked = true
                         }
-                    })
+                    }
+                    } else if (c.hasWallet) DefiHome(
+                        c = c,
+                        busy = busy,
+                        onBack = onBack,
+                        onReceive = { go(Page.Receive) },
+                        onSend = { go(Page.Send) },
+                        onOpen = { url -> openUrl(context, url) },
+                        onReveal = { go(Page.Reveal) },
+                        onDelete = { confirmDelete = true },
+                        onActivateKaspa = {
+                            runBusy {
+                                if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
+                                val eng = engine()
+                                val lists = c.vault.withPhraseSuspend { phrase ->
+                                    (0..1).map { chain ->
+                                        val r = eng.call("addresses", org.json.JSONObject().put("phrase", phrase).put("network", "mainnet").put("chain", chain).put("from", 0).put("count", KASPA_SCAN))
+                                        val arr = r.getJSONArray("addresses")
+                                        (0 until arr.length()).map { arr.getString(it) }
+                                    }
+                                }
+                                c.saveKaspa(DefiStore.KaspaAddresses(lists[0], lists[1]))
+                                GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa ${eng.version()})", "DeFi Wallet")
+                            }
+                        }
+                    )
                     else Onboarding(
                         deviceSecure = c.vault.isDeviceSecure(),
                         onImport = { go(Page.Import) },
@@ -366,6 +277,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                             if (!auth("Simpan dompet", "Seed phrase akan dienkripsi di HP ini")) return@runBusy
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, index, p.addresses[index]) }
                             c.reloadWallet()
+                            runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             unlocked = true
                             GooseyCenter.toast("DeFi Wallet berhasil diimpor dan dienkripsi", "DeFi Wallet")
                             go(Page.Home)
@@ -383,18 +295,41 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                             val addr = withContext(Dispatchers.Default) { EvmWallet.addresses(p.phrase, 1).first() }
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, 0, addr) }
                             c.reloadWallet()
+                            runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             unlocked = true
                             GooseyCenter.toast("Dompet baru siap dipakai", "DeFi Wallet")
                             go(Page.Home)
                         }
                     }
 
-                    Page.Receive -> if (c.kaspaMode && c.kaspa != null) ReceivePage(c.kaspa!!.primary, context,
+                    Page.Receive -> if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
+                        "Alamat ini hanya untuk SOL dan token SPL di jaringan ${c.chain.name}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.")
+                    else if (c.kaspaMode && c.kaspa != null) ReceivePage(c.kaspa!!.primary, context,
                         "Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini.")
                     else ReceivePage(c.address.orEmpty(), context,
                         "Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan ${c.network.name} (${c.network.symbol}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.")
 
-                    Page.Send -> if (c.kaspaMode) KaspaSendPage(c, busy) { to, amountText, max ->
+                    Page.Send -> if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
+                        runBusy {
+                            val from = c.solAddress ?: run { error = "Alamat Solana belum tersedia. Buka ulang DeFi Wallet."; return@runBusy }
+                            SolanaWallet.checkAddress(to)?.let { error = it; return@runBusy }
+                            val dest = to.trim()
+                            if (dest == from) { error = "Tidak bisa mengirim ke alamat sendiri."; return@runBusy }
+                            val api = SolanaApi(c.chain.sol!!)
+                            val bal = api.balance(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it) }
+                            val rentMin = api.minRentExempt()
+                            val blockhash = api.latestBlockhash()
+                            val probe = SolanaWallet.transferMessage(Base58.decode(from), Base58.decode(dest), 1, Base58.decode(blockhash))
+                            val fee = api.feeForMessage(android.util.Base64.encodeToString(probe, android.util.Base64.NO_WRAP)) ?: SolanaWallet.SIGNATURE_FEE_LAMPORTS
+                            val lamports = if (max) bal - fee else SolanaWallet.parseAmount(amountText) ?: run { error = "Nominal tidak valid (maks. 9 angka desimal)."; return@runBusy }
+                            if (lamports <= 0) { error = "Saldo tidak cukup untuk biaya jaringan."; return@runBusy }
+                            val remaining = bal - lamports - fee
+                            if (remaining < 0) { error = "Saldo tidak cukup untuk nominal + biaya (${SolanaWallet.format(fee, 9)} SOL)."; return@runBusy }
+                            if (remaining in 1 until rentMin) { error = "Sisa saldo harus 0 atau minimal ${SolanaWallet.format(rentMin, 9)} SOL (aturan rent Solana). Kurangi nominal atau pakai Maks."; return@runBusy }
+                            if (api.balance(dest) == 0L && lamports < rentMin) { error = "Alamat tujuan masih kosong: kirim minimal ${SolanaWallet.format(rentMin, 9)} SOL (aturan rent Solana)."; return@runBusy }
+                            go(Page.SolReview(dest, lamports, fee, max))
+                        }
+                    } else if (c.kaspaMode) KaspaSendPage(c, busy) { to, amountText, max ->
                         runBusy {
                             val k = c.kaspa ?: return@runBusy
                             val eng = engine()
@@ -497,6 +432,26 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                         }
                     }
 
+                    is Page.SolReview -> SolReviewPage(c, p, busy) {
+                        runBusy {
+                            val from = c.solAddress ?: return@runBusy
+                            val ch = c.chain
+                            val api = SolanaApi(ch.sol!!)
+                            if (!auth("Konfirmasi kirim SOL", "${SolanaWallet.format(p.lamports, 9)} SOL ke ${short(p.to, 6, 6)}")) return@runBusy
+                            val blockhash = api.latestBlockhash()
+                            val idx = c.vault.accountIndex
+                            val signed = withContext(Dispatchers.Default) {
+                                c.vault.withPhrase { phrase -> SolanaWallet.signTransfer(phrase, idx, from, p.to, p.lamports, blockhash) }
+                            }
+                            val sig = api.send(android.util.Base64.encodeToString(signed.raw, android.util.Base64.NO_WRAP))
+                            check(sig == signed.signature) { "Signature dari server tidak cocok. Periksa riwayat di explorer." }
+                            c.store.add(DefiStore.SentTx(sig, ch.historyId, p.to, java.math.BigInteger.valueOf(p.lamports), System.currentTimeMillis(), "pending"))
+                            c.history = c.store.history()
+                            go(Page.Sent(sig, ch.name, ch.txUrl(sig)))
+                            c.refresh()
+                        }
+                    }
+
                     is Page.Sent -> SentPage(p, onOpen = { openUrl(context, p.url) }, onDone = { go(Page.Home) })
 
                     Page.Reveal -> RevealPage(busy) { onShow ->
@@ -512,7 +467,11 @@ fun DefiWalletScreen(onBack: () -> Unit) {
         }
     }
 
-    kaspaEngine?.let { eng -> AndroidView(factory = { eng.webView }, modifier = Modifier.size(1.dp).alpha(0f)) }
+    kaspaEngine?.takeIf { !it.isDestroyed }?.let { eng ->
+        androidx.compose.runtime.key(eng) {
+            AndroidView(factory = { (eng.webView.parent as? android.view.ViewGroup)?.removeView(eng.webView); eng.webView }, modifier = Modifier.size(1.dp).alpha(0f))
+        }
+    }
 
     if (confirmDelete) DeleteDialog(onDismiss = { confirmDelete = false }) {
         confirmDelete = false
@@ -532,7 +491,7 @@ fun DefiWalletScreen(onBack: () -> Unit) {
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun Onboarding(deviceSecure: Boolean, onImport: () -> Unit, onCreate: () -> Unit, onOpenSecurity: () -> Unit) {
+internal fun Onboarding(deviceSecure: Boolean, onImport: () -> Unit, onCreate: () -> Unit, onOpenSecurity: () -> Unit) {
     HeroCard {
         Text("DeFi Wallet", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
         Text("Dompet kripto non-kustodian: hanya Anda yang memegang kunci.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
@@ -563,7 +522,7 @@ private fun Onboarding(deviceSecure: Boolean, onImport: () -> Unit, onCreate: ()
 }
 
 @Composable
-private fun LockedCard(address: String, busy: Boolean, onUnlock: () -> Unit) {
+internal fun LockedCard(address: String, busy: Boolean, onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { onUnlock() }
     Spacer(Modifier.height(24.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -577,7 +536,7 @@ private fun LockedCard(address: String, busy: Boolean, onUnlock: () -> Unit) {
 }
 
 @Composable
-private fun ImportPhrase(busy: Boolean, onSubmit: (String) -> Unit) {
+internal fun ImportPhrase(busy: Boolean, onSubmit: (String) -> Unit) {
     val context = LocalContext.current
     var text by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
@@ -626,7 +585,7 @@ private fun ImportPhrase(busy: Boolean, onSubmit: (String) -> Unit) {
 }
 
 @Composable
-private fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int) -> Unit) {
+internal fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int) -> Unit) {
     var selected by remember { mutableIntStateOf(0) }
     Text("Seed phrase valid. Pilih akun yang alamatnya sama dengan di dompet Anda (mis. MetaMask: Akun 1 = alamat pertama).", color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
     GlassCard(Modifier.fillMaxWidth()) {
@@ -657,7 +616,7 @@ private fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int) 
 }
 
 @Composable
-private fun CreatePhrase(phrase: String, onNext: () -> Unit) {
+internal fun CreatePhrase(phrase: String, onNext: () -> Unit) {
     var ack by remember { mutableStateOf(false) }
     WarnBox("Tulis 12 kata ini di kertas sesuai urutan dan simpan di tempat aman. Jangan screenshot atau simpan di cloud. Kehilangan seed phrase = kehilangan dana.")
     WordGrid(phrase.split(' '))
@@ -669,7 +628,7 @@ private fun CreatePhrase(phrase: String, onNext: () -> Unit) {
 }
 
 @Composable
-private fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: () -> Unit) {
+internal fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: () -> Unit) {
     val words = remember(phrase) { phrase.split(' ') }
     val answers = remember { mutableStateListOf("", "", "") }
     var wrong by remember { mutableStateOf(false) }
@@ -695,94 +654,7 @@ private fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: (
 }
 
 @Composable
-private fun WalletHome(c: DefiController, busy: Boolean, onReceive: () -> Unit, onSend: () -> Unit, onOpen: (String) -> Unit, onActivateKaspa: () -> Unit) {
-    val context = LocalContext.current
-    val net = c.network
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        EvmNetworks.all.forEach { n ->
-            val on = n.id == net.id && !c.kaspaMode
-            val col = Color(n.color)
-            Row(
-                Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) col.copy(alpha = 0.18f) else Hairline.copy(alpha = 0.05f))
-                    .border(1.dp, if (on) col.copy(alpha = 0.6f) else Hairline.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                    .clickable { c.selectNetwork(n) }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(col))
-                Spacer(Modifier.width(6.dp))
-                Text(n.name, color = if (on) Ink else Dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium)
-            }
-        }
-        val kOn = c.kaspaMode
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (kOn) KaspaColor.copy(alpha = 0.18f) else Hairline.copy(alpha = 0.05f))
-                .border(1.dp, if (kOn) KaspaColor.copy(alpha = 0.6f) else Hairline.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
-                .clickable { c.selectKaspa() }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(KaspaColor))
-            Spacer(Modifier.width(6.dp))
-            Text("Kaspa", color = if (kOn) Ink else Dim, fontSize = 12.sp, fontWeight = if (kOn) FontWeight.Bold else FontWeight.Medium)
-        }
-    }
-    if (c.kaspaMode) { KaspaHome(c, busy, onReceive, onSend, onOpen, onActivateKaspa); return }
-    HeroCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Saldo ${net.name}", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-            if (net.isTestnet) Chip("Testnet")
-            Spacer(Modifier.width(6.dp))
-            Box(
-                Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)).pressScale { c.refresh() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (c.loading) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
-                else AppIcon("🔄", tint = Color.White, size = 18.dp, contentDescription = "Muat ulang saldo")
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        val bal = c.balance
-        Text(
-            when {
-                c.hideBalance -> "•••••• ${net.symbol}"
-                bal == null -> "— ${net.symbol}"
-                else -> "${EvmWallet.format(bal)} ${net.symbol}"
-            },
-            color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-        )
-        if (!c.hideBalance && bal != null) c.idrValue(bal)?.let { Text(it, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp) }
-        c.balanceError?.let { Text(it, color = Color(0xFFFFE4E4), fontSize = 12.sp) }
-        Spacer(Modifier.height(14.dp))
-        val addr = c.address.orEmpty()
-        Row(
-            Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.16f))
-                .clickable { copyAddress(context, addr) }
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(short(addr, 8, 6), color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-            Spacer(Modifier.width(8.dp))
-            AppIcon("📋", tint = Color.White, size = 16.dp, contentDescription = "Salin alamat")
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HeroAction("Terima", "↙", Modifier.weight(1f), onReceive)
-            HeroAction("Kirim", "↗", Modifier.weight(1f), onSend)
-            HeroAction("Explorer", "🌐", Modifier.weight(1f)) { onOpen(net.addressUrl(addr)) }
-        }
-    }
-    HistoryCard(c, onOpen)
-}
-
-@Composable
-private fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
+internal fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
     val hist = c.history
     GlassCard(Modifier.fillMaxWidth()) {
         Text("Riwayat kirim", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -820,7 +692,7 @@ private fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun ReceivePage(address: String, context: Context, warning: String) {
+internal fun ReceivePage(address: String, context: Context, warning: String) {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text("Pindai untuk mengirim ke dompet ini", color = Dim, fontSize = 12.sp)
@@ -842,7 +714,7 @@ private fun ReceivePage(address: String, context: Context, warning: String) {
 }
 
 @Composable
-private fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     val net = c.network
     var to by remember { mutableStateOf("") }
@@ -900,7 +772,7 @@ private fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amou
 }
 
 @Composable
-private fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConfirm: () -> Unit) {
+internal fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConfirm: () -> Unit) {
     val net = c.network
     val fee = p.quote.maxCost
     GlassCard(Modifier.fillMaxWidth()) {
@@ -935,7 +807,7 @@ private fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConfi
 }
 
 @Composable
-private fun SentPage(p: Page.Sent, onOpen: () -> Unit, onDone: () -> Unit) {
+internal fun SentPage(p: Page.Sent, onOpen: () -> Unit, onDone: () -> Unit) {
     Spacer(Modifier.height(20.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.size(84.dp).clip(CircleShape).background(Mint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { AppIcon("✅", tint = Mint, size = 44.dp) }
@@ -948,7 +820,7 @@ private fun SentPage(p: Page.Sent, onOpen: () -> Unit, onDone: () -> Unit) {
 }
 
 @Composable
-private fun RevealPage(busy: Boolean, onRequest: (onShow: (List<String>) -> Unit) -> Unit) {
+internal fun RevealPage(busy: Boolean, onRequest: (onShow: (List<String>) -> Unit) -> Unit) {
     var words by remember { mutableStateOf<List<String>?>(null) }
     var left by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) { onDispose { words = null } }
@@ -971,7 +843,7 @@ private fun RevealPage(busy: Boolean, onRequest: (onShow: (List<String>) -> Unit
 }
 
 @Composable
-private fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+internal fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     var typed by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -993,81 +865,10 @@ private fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 // Kaspa (SDK resmi rusty-kaspa v2.1.0)
 // ---------------------------------------------------------------------------------------------
 
-private val KaspaGradient = listOf(Color(0xFF0B2E2B), Color(0xFF136F63), Color(0xFF1FB89E), Color(0xFF49EACB))
+internal val KaspaGradient = listOf(Color(0xFF0B2E2B), Color(0xFF136F63), Color(0xFF1FB89E), Color(0xFF49EACB))
 
 @Composable
-private fun KaspaHome(c: DefiController, busy: Boolean, onReceive: () -> Unit, onSend: () -> Unit, onOpen: (String) -> Unit, onActivate: () -> Unit) {
-    val context = LocalContext.current
-    val k = c.kaspa
-    if (k == null) {
-        HeroCard(KaspaGradient) {
-            Text("Kaspa", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-            Text("Terima & kirim KAS memakai SDK resmi rusty-kaspa v2.1.0 (kode yang sama dengan Kaspa-NG).", color = Color.White.copy(alpha = 0.88f), fontSize = 12.sp, lineHeight = 17.sp)
-            Spacer(Modifier.height(10.dp))
-            Chip("m/44'/111111'/0'")
-        }
-        GlassCard(Modifier.fillMaxWidth()) {
-            SecurityPoint("🔑", "Alamat Kaspa dibuat dari seed phrase yang sama di brankas — tidak ada seed baru.")
-            SecurityPoint("🛡", "Tanda tangan Schnorr & perhitungan biaya dikerjakan SDK resmi, di HP tanpa akses internet.")
-            SecurityPoint("☁", "Hanya alamat & transaksi bertanda tangan yang dikirim ke api.kaspa.org.")
-        }
-        WarnBox("Bila seed phrase Anda berasal dari MetaMask/dompet EVM, alamat Kaspa yang dibuat adalah alamat BARU (saldo 0). Untuk melihat saldo Kaspa lama, impor seed phrase dompet Kaspa Anda (Kaspium, Kaspa-NG, Tangem).")
-        DefiButton("Aktifkan Kaspa (sidik jari / PIN)", onClick = onActivate, enabled = !busy, loading = busy)
-        return
-    }
-    HeroCard(KaspaGradient) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Saldo Kaspa", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp, modifier = Modifier.weight(1f))
-            Chip("Mainnet")
-            Spacer(Modifier.width(6.dp))
-            Box(
-                Modifier.size(32.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f)).pressScale { c.refresh() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (c.loading) CircularProgressIndicator(Modifier.size(16.dp), color = Color.White, strokeWidth = 2.dp)
-                else AppIcon("🔄", tint = Color.White, size = 18.dp, contentDescription = "Muat ulang saldo")
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        val bal = c.kaspaBalance
-        Text(
-            when {
-                c.hideBalance -> "•••••• KAS"
-                bal == null -> "— KAS"
-                else -> "${EvmWallet.format(BigInteger.valueOf(bal), KaspaApi.DECIMALS, 4)} KAS"
-            },
-            color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-        )
-        if (!c.hideBalance && bal != null) c.idrKas(bal)?.let { Text(it, color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp) }
-        c.balanceError?.let { Text(it, color = Color(0xFFFFE4E4), fontSize = 12.sp) }
-        Spacer(Modifier.height(14.dp))
-        Row(
-            Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.16f)).clickable { copyAddress(context, k.primary) }.padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(short(k.primary, 12, 6), color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 13.sp)
-            Spacer(Modifier.width(8.dp))
-            AppIcon("📋", tint = Color.White, size = 16.dp, contentDescription = "Salin alamat")
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HeroAction("Terima", "↙", Modifier.weight(1f), onReceive)
-            HeroAction("Kirim", "↗", Modifier.weight(1f), onSend)
-            HeroAction("Explorer", "🌐", Modifier.weight(1f)) { onOpen(KaspaApi.addressUrl(k.primary)) }
-        }
-    }
-    val used = c.kaspaBalances.count { it.value > 0 }
-    if (used > 1) Text("Saldo tersebar di $used alamat dompet ini (HD wallet). Semuanya dipakai saat mengirim.", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 4.dp))
-    HistoryCard(c, onOpen)
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        AppIcon("🛡", tint = Mint, size = 14.dp)
-        Spacer(Modifier.width(6.dp))
-        Text("SDK resmi rusty-kaspa v2.1.0 · kunci tetap di Android Keystore", color = Dim, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     var to by remember { mutableStateOf("") }
     var amount by remember { mutableStateOf("") }
@@ -1122,7 +923,7 @@ private fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String,
 }
 
 @Composable
-private fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boolean, onConfirm: () -> Unit) {
+internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boolean, onConfirm: () -> Unit) {
     val fmt = { v: Long -> EvmWallet.format(BigInteger.valueOf(v), KaspaApi.DECIMALS, 8) }
     GlassCard(Modifier.fillMaxWidth()) {
         Text("Periksa dengan teliti", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -1159,7 +960,7 @@ private fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boolea
 // ---------------------------------------------------------------------------------------------
 
 @Composable
-private fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?) {
+internal fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.06f)).pressScale(onClick = onBack), contentAlignment = Alignment.Center) {
@@ -1186,7 +987,7 @@ private fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable Col
 }
 
 @Composable
-private fun HeroCard(colors: List<Color> = DefiGradient, content: @Composable ColumnScope.() -> Unit) {
+internal fun HeroCard(colors: List<Color> = DefiGradient, content: @Composable ColumnScope.() -> Unit) {
     Column(
         Modifier
             .fillMaxWidth()
@@ -1199,7 +1000,7 @@ private fun HeroCard(colors: List<Color> = DefiGradient, content: @Composable Co
 }
 
 @Composable
-private fun HeroAction(label: String, icon: String, modifier: Modifier, onClick: () -> Unit) {
+internal fun HeroAction(label: String, icon: String, modifier: Modifier, onClick: () -> Unit) {
     Column(
         modifier
             .clip(RoundedCornerShape(14.dp))
@@ -1216,7 +1017,7 @@ private fun HeroAction(label: String, icon: String, modifier: Modifier, onClick:
 }
 
 @Composable
-private fun Chip(text: String) {
+internal fun Chip(text: String) {
     Text(
         text, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 3.dp)
@@ -1224,7 +1025,7 @@ private fun Chip(text: String) {
 }
 
 @Composable
-private fun SecurityPoint(icon: String, text: String) {
+internal fun SecurityPoint(icon: String, text: String) {
     Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.Top) {
         Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(Mint.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) { AppIcon(icon, tint = Mint, size = 15.dp) }
         Spacer(Modifier.width(10.dp))
@@ -1233,7 +1034,7 @@ private fun SecurityPoint(icon: String, text: String) {
 }
 
 @Composable
-private fun WordGrid(words: List<String>) {
+internal fun WordGrid(words: List<String>) {
     GlassCard(Modifier.fillMaxWidth()) {
         words.chunked(2).forEachIndexed { row, pair ->
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1253,7 +1054,7 @@ private fun WordGrid(words: List<String>) {
 }
 
 @Composable
-private fun KV(k: String, v: String, bold: Boolean = false) {
+internal fun KV(k: String, v: String, bold: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(k, color = Dim, fontSize = 12.sp, modifier = Modifier.weight(1f))
         Text(v, color = Ink, fontSize = 13.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.End)
@@ -1261,7 +1062,7 @@ private fun KV(k: String, v: String, bold: Boolean = false) {
 }
 
 @Composable
-private fun SmallAction(label: String, icon: String, onClick: () -> Unit) {
+internal fun SmallAction(label: String, icon: String, onClick: () -> Unit) {
     Row(
         Modifier.clip(RoundedCornerShape(10.dp)).background(Hairline.copy(alpha = 0.06f)).pressScale(onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1273,7 +1074,7 @@ private fun SmallAction(label: String, icon: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun DefiButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), enabled: Boolean = true, primary: Boolean = true, loading: Boolean = false) {
+internal fun DefiButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), enabled: Boolean = true, primary: Boolean = true, loading: Boolean = false) {
     val shape = RoundedCornerShape(16.dp)
     Box(
         modifier
@@ -1292,7 +1093,7 @@ private fun DefiButton(text: String, onClick: () -> Unit, modifier: Modifier = M
 }
 
 @Composable
-private fun WarnBox(text: String) {
+internal fun WarnBox(text: String) {
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Amber.copy(alpha = 0.12f)).border(1.dp, Amber.copy(alpha = 0.3f), RoundedCornerShape(14.dp)).padding(12.dp),
         verticalAlignment = Alignment.Top
@@ -1304,7 +1105,7 @@ private fun WarnBox(text: String) {
 }
 
 @Composable
-private fun ErrorBox(text: String) {
+internal fun ErrorBox(text: String) {
     Text(
         text, color = Coral, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp,
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Coral.copy(alpha = 0.12f)).border(1.dp, Coral.copy(alpha = 0.28f), RoundedCornerShape(12.dp)).padding(12.dp)
@@ -1312,7 +1113,7 @@ private fun ErrorBox(text: String) {
 }
 
 @Composable
-private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
     focusedTextColor = Ink, unfocusedTextColor = Ink,
     focusedBorderColor = DefiPurple, unfocusedBorderColor = Hairline.copy(alpha = 0.16f),
     focusedLabelColor = DefiPurple, unfocusedLabelColor = Dim, cursorColor = DefiPurple
@@ -1322,11 +1123,15 @@ private fun fieldColors() = OutlinedTextFieldDefaults.colors(
 // Utilitas
 // ---------------------------------------------------------------------------------------------
 
-private fun short(a: String, head: Int = 6, tail: Int = 4) = if (a.length <= head + tail + 1) a else a.take(head) + "…" + a.takeLast(tail)
+internal fun short(a: String, head: Int = 6, tail: Int = 4) = if (a.length <= head + tail + 1) a else a.take(head) + "…" + a.takeLast(tail)
 
-private fun groupedAddress(a: String) = if (a.length < 42) a else a.take(2) + " " + a.drop(2).chunked(4).chunked(5).joinToString("\n") { it.joinToString(" ") }
+internal fun groupedAddress(a: String): String = when {
+    a.startsWith("0x") && a.length == 42 -> a.take(2) + " " + a.drop(2).chunked(4).chunked(5).joinToString("\n") { it.joinToString(" ") }
+    a.startsWith("kaspa:") -> "kaspa:\n" + a.removePrefix("kaspa:").chunked(4).chunked(5).joinToString("\n") { it.joinToString(" ") }
+    else -> a.chunked(4).chunked(4).joinToString("\n") { it.joinToString(" ") }
+}
 
-private fun copyAddress(context: Context, address: String) {
+internal fun copyAddress(context: Context, address: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
     val clip = ClipData.newPlainText("Alamat dompet", address)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -1336,11 +1141,11 @@ private fun copyAddress(context: Context, address: String) {
     GooseyCenter.toast("Alamat disalin. Periksa kembali saat menempel.", "DeFi Wallet")
 }
 
-private fun openUrl(context: Context, url: String) {
+internal fun openUrl(context: Context, url: String) {
     if (!url.startsWith("https://")) return
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-private fun openSecuritySettings(context: Context) {
+internal fun openSecuritySettings(context: Context) {
     runCatching { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

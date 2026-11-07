@@ -35,8 +35,8 @@ class MainActivity : FragmentActivity() {
         configureAppCheck(this, intent)
         enableEdgeToEdge()
 
-        // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik aktif
-        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this)) {
+        // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik / PIN aktif
+        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
 

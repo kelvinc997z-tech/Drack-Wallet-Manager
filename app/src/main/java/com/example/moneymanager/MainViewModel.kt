@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -102,15 +103,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            if (dao.accountCount() == 0) {
-                dao.insertAccount(AccountEntity(name = "Tunai", initialBalance = 0, type = "TUNAI"))
-                dao.insertAccount(AccountEntity(name = "Bank Utama", initialBalance = 0, type = "BANK"))
-            }
-            if (dao.categoryCount() == 0) {
-                dao.insertCategories(DEFAULT_CATEGORIES.mapIndexed { i, c ->
-                    CategoryEntity(c.id, c.name, c.color.toArgb().toLong() and 0xFFFFFFFFL, c.income, false, i, c.icon)
-                })
-            }
+            // Data bawaan hanya untuk mode tamu. Bila sudah masuk akun, data datang dari cloud
+            // (CloudSync melengkapi data bawaan sendiri bila akun masih kosong).
+            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+            if (!signedIn) LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
         }
         viewModelScope.launch {
             dao.categories().collect { list ->
@@ -121,11 +117,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             processDueRecurringTransactions()
         }
-        viewModelScope.launch {
-            if (dao.subcategoryCount() == 0) {
-                dao.insertSubcategories(DEFAULT_SUBCATEGORIES)
-            }
-        }
+
     }
 
     val state: StateFlow<UiState> = combine(
@@ -260,6 +252,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
+    /** Masuk dengan akun Google (akun Firebase yang sama dengan website). */
+    fun signInWithGoogle(activity: android.app.Activity, onSuccess: () -> Unit = {}) {
+        val a = auth ?: run {
+            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
+            return
+        }
+        if (_authLoading.value) return
+        _authLoading.value = true
+        _authError.value = null
+        viewModelScope.launch {
+            try {
+                val token = GoogleSignIn.idToken(activity)
+                val result = a.signInWithCredential(com.google.firebase.auth.GoogleAuthProvider.getCredential(token, null)).await()
+                _user.value = result.user
+                onSuccess()
+            } catch (e: GoogleSignInException) {
+                if (!e.cancelled) _authError.value = e.message
+            } catch (e: com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                _authError.value = "Email ini sudah terdaftar dengan kata sandi. Masuk dengan email & kata sandi."
+            } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, "Gagal masuk dengan Google. Periksa koneksi internet Anda.")
+            } finally {
+                _authLoading.value = false
+            }
+        }
+    }
+
     fun sendPasswordReset(email: String, onSuccess: () -> Unit = {}) {
         val a = auth ?: run {
             _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
@@ -279,10 +298,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
+    private val _signingOut = MutableStateFlow(false)
+    val signingOut: StateFlow<Boolean> = _signingOut.asStateFlow()
+
+    /**
+     * Keluar dari akun: kirim dulu perubahan yang tertunda, lalu hapus data akun dari HP ini
+     * (data tetap aman di cloud dan muncul lagi saat masuk dengan email yang sama).
+     */
     fun signOut() {
-        auth?.signOut()
-        _user.value = null
-        _authError.value = null
+        if (_signingOut.value) return
+        viewModelScope.launch {
+            _signingOut.value = true
+            try {
+                val flushed = cloudSync.flush()
+                auth?.signOut()
+                _user.value = null
+                _authError.value = null
+                cloudSync.clearAfterSignOut()
+                // Sambungan Google Drive milik akun ini tidak ikut ke akun berikutnya
+                runCatching { DriveBackup.disconnect(getApplication()) }
+                GooseyCenter.toast(
+                    if (flushed) "Anda sudah keluar. Data akun aman di cloud dan dihapus dari HP ini."
+                    else "Anda sudah keluar. Perubahan terakhir akan terkirim saat Anda masuk lagi di HP ini dengan internet."
+                )
+            } finally {
+                _signingOut.value = false
+            }
+        }
     }
 
     fun shift(d: Int) { offset.value = offset.value + d }
@@ -638,6 +680,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val id = "sub_${parentId}_${System.currentTimeMillis() % 100000}"
             dao.upsertSubcategory(SubcategoryEntity(id, parentId, clean, false, existing.size))
             _events.tryEmit(UiEvent.Message("Subkategori '$clean' berhasil ditambahkan"))
+        }
+    }
+
+    /** Mengganti nama subkategori (nama unik di dalam kategori induknya). */
+    fun updateSubcategory(id: String, name: String) = viewModelScope.launch {
+        writeLock.withLock {
+            val clean = Ledger.cleanName(name)
+            if (clean.isBlank()) {
+                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                return@withLock
+            }
+            val all = dao.subcategoriesOnce()
+            val old = all.firstOrNull { it.id == id } ?: return@withLock
+            if (all.any { it.id != id && it.parentCategoryId == old.parentCategoryId && it.name.equals(clean, ignoreCase = true) }) {
+                _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
+                return@withLock
+            }
+            dao.upsertSubcategory(old.copy(name = clean.take(60)))
+            _events.tryEmit(UiEvent.Message("Subkategori diganti menjadi '$clean'"))
         }
     }
 

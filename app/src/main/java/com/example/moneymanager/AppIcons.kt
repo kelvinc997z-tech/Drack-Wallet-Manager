@@ -156,6 +156,8 @@ fun appIconFor(emoji: String): ImageVector? {
         "🏷" -> Icons.AutoMirrored.Rounded.Label
         "🔄" -> Icons.Rounded.Autorenew
         "🔒" -> Icons.Rounded.Lock
+        "👆" -> Icons.Rounded.Fingerprint
+        "🔢" -> Icons.Rounded.Pin
         "🔓" -> Icons.Rounded.LockOpen
         "❤" -> Icons.Rounded.Favorite
         "✨" -> Icons.Rounded.AutoAwesome

@@ -29,7 +29,7 @@ export interface AppCtxValue {
   confirmDelete: (t: Tx) => void
   dark: boolean
   toggleTheme: () => void
-  signOut: () => void
+  signOut: () => void | Promise<void>
 }
 
 export const AppCtx = createContext<AppCtxValue | null>(null)

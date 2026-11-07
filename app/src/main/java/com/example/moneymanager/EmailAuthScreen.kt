@@ -17,6 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -62,6 +65,9 @@ fun EmailAuthScreen(
     var isSuccessNotice by remember { mutableStateOf(false) }
     var showForgotPasswordDialog by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var pinDialog by remember { mutableStateOf<PinSetupMode?>(null) }
+    val lockContext = LocalContext.current
+    LaunchedEffect(Unit) { AppLockState.refresh(lockContext) }
     var showRenameWallet by remember { mutableStateOf(false) }
     var resetEmailInput by remember { mutableStateOf("") }
 
@@ -461,6 +467,37 @@ fun EmailAuthScreen(
             HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
         }
 
+        // Masuk dengan Google — akun yang sama dengan website
+        val googleActivity = LocalContext.current.let { ctx -> remember(ctx) { (ctx as? android.app.Activity) ?: (ctx as? android.content.ContextWrapper)?.baseContext as? android.app.Activity } }
+        OutlinedButton(
+            onClick = {
+                googleActivity?.let { act ->
+                    vm.signInWithGoogle(act) {
+                        localNotice = "Berhasil masuk dengan Google!"
+                        isSuccessNotice = true
+                        onSuccessLogin?.invoke()
+                    }
+                }
+            },
+            enabled = !authLoading && googleActivity != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("btn_google_signin"),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.25f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
+        ) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold)) { append("G") }
+                },
+                fontSize = 18.sp
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(if (isSignUpMode) "Daftar dengan Google" else "Masuk dengan Google", fontWeight = FontWeight.SemiBold)
+        }
+
         // Guest / Offline Mode Button
         OutlinedButton(
             onClick = {
@@ -519,6 +556,7 @@ fun EmailAuthScreen(
                         onCheckedChange = { newState ->
                             isBioEnabled = newState
                             BiometricAuthManager.setBiometricLockEnabled(context, newState)
+                            AppLockState.refresh(context)
                             GooseyCenter.toast(if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan")
                         },
                         modifier = Modifier.testTag("biometric_toggle_switch"),
@@ -531,6 +569,28 @@ fun EmailAuthScreen(
                     )
                 }
             )
+            SettingsDivider()
+            val pinOn = AppLockState.pin
+            SettingsRow(
+                icon = "🔢",
+                accent = if (pinOn) Mint else Sky,
+                title = "PIN Aplikasi",
+                subtitle = if (pinOn) "PIN 6 digit aktif · dipakai saat membuka aplikasi"
+                           else "Buka aplikasi dengan PIN 6 digit (bisa bersama sidik jari)",
+                onClick = { pinDialog = if (pinOn) PinSetupMode.Change else PinSetupMode.Create },
+                modifier = Modifier.testTag("btn_app_pin"),
+                trailing = { SettingsValueChip(if (pinOn) "Aktif" else "Atur", if (pinOn) Mint else Sky) }
+            )
+            if (pinOn) {
+                SettingsDivider()
+                SettingsRow(
+                    icon = "🗑",
+                    accent = Coral,
+                    title = "Hapus PIN",
+                    subtitle = "Perlu PIN saat ini untuk menghapus",
+                    onClick = { pinDialog = PinSetupMode.Remove }
+                )
+            }
             val signedInEmail = currentUser?.email
             if (signedInEmail != null) {
                 SettingsDivider()
@@ -610,7 +670,7 @@ fun EmailAuthScreen(
                     accent = Coral,
                     title = "Keluar dari Akun",
                     titleColor = Coral,
-                    subtitle = "Data di perangkat ini tetap tersimpan",
+                    subtitle = "Data akun tetap aman di cloud dan muncul lagi saat masuk",
                     onClick = { showSignOutConfirm = true },
                     modifier = Modifier.testTag("btn_sign_out")
                 )
@@ -631,13 +691,23 @@ fun EmailAuthScreen(
         EditWalletNameDialog(onDismiss = { showRenameWallet = false })
     }
 
+    pinDialog?.let { mode ->
+        PinSetupDialog(mode = mode, onDismiss = { pinDialog = null }, onDone = { pinDialog = null })
+    }
+
     // Konfirmasi keluar akun
     if (showSignOutConfirm) {
         AlertDialog(
             onDismissRequest = { showSignOutConfirm = false },
             containerColor = DialogSurface,
             title = { Text("Keluar dari akun?", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
-            text = { Text("Data keuangan di perangkat ini tetap tersimpan. Anda bisa masuk lagi kapan saja.", color = Dim, fontSize = 13.sp) },
+            text = {
+                Text(
+                    "Perubahan terakhir dikirim dulu ke cloud, lalu data akun dihapus dari HP ini agar tidak terlihat orang lain. " +
+                        "Masuk lagi dengan email yang sama untuk memuat semua data Anda.",
+                    color = Dim, fontSize = 13.sp, lineHeight = 18.sp
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
@@ -645,7 +715,6 @@ fun EmailAuthScreen(
                         vm.signOut()
                         localNotice = "Berhasil keluar dari akun"
                         isSuccessNotice = true
-                        GooseyCenter.toast("Berhasil keluar dari akun")
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Color(0xFF2A0A0A)),
                     modifier = Modifier.testTag("btn_confirm_sign_out")

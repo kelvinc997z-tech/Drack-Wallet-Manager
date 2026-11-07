@@ -3,4 +3,6 @@
 <full-backup-content>
     <exclude domain="sharedpref" path="drack_defi_vault.xml" />
     <exclude domain="sharedpref" path="drack_defi_prefs.xml" />
+    <exclude domain="sharedpref" path="drack_app_pin.xml" />
+    <exclude domain="file" path="account_backups/" />
 </full-backup-content>

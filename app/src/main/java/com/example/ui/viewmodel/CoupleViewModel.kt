@@ -98,6 +98,18 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             initialValue = null
         )
 
+    // Ruang lama dengan kode lemah → otomatis diganti kode kuat; undangan dihapus setelah berpasangan
+    private val inviteChecked = mutableSetOf<String>()
+    init {
+        viewModelScope.launch {
+            coupleSpace.collect { space ->
+                if (space != null && inviteChecked.add("${space.id}|${space.inviteCode}|${space.partner2Uid}")) {
+                    repository.ensureActiveInvite(space)
+                }
+            }
+        }
+    }
+
     val sharedTransactions: StateFlow<List<SharedTransaction>> = _activeCoupleId
         .flatMapLatest { coupleId ->
             if (!coupleId.isNullOrBlank()) repository.observeSharedTransactions(coupleId) else flowOf(emptyList())

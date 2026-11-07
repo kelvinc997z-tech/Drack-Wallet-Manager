@@ -10,6 +10,9 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 | Aturan Firestore | `firestore.rules` | Wajib di-deploy agar sinkronisasi berjalan |
 | DeFi Wallet | `app/.../moneymanager/defi/` | Dompet kripto non-kustodian, lihat `docs/defi-wallet.md` |
 | Pratinjau desain | `preview/` | HTML + PNG |
+| Tes aturan Firestore | `firestore-tests/` | 72 tes di Firestore Emulator (`npm test`) |
+| Dokumentasi keamanan | `docs/security.md` | Lapisan keamanan, langkah deploy, pengaturan Console |
+| Catatan pembaruan | `CHANGELOG.md` | Semua pembaruan per Pull Request |
 
 ## 1. Alur kerja dengan Google AI Studio
 
@@ -21,8 +24,9 @@ dan **DeFi Wallet**. HP dan website memakai **satu akun Firebase dan satu databa
 
 Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi Android.
 
-1. **Deploy aturan Firestore** (berisi izin koleksi data pribadi untuk sinkronisasi):
+1. **Uji lalu deploy aturan Firestore** (validasi data, akses pemilik saja, ruang pasangan, antrean email):
    ```bash
+   cd firestore-tests && npm install && npm test && cd ..
    firebase deploy --only firestore:rules
    ```
    Database yang dipakai: `ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537`
@@ -41,11 +45,38 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
   dengan nama field yang sama persis dengan entity Room (lihat `CloudSync.kt`).
 - Di HP: masuk dengan akun yang sama seperti di website. Cek **Profil → Data → Sinkronisasi Cloud**;
   statusnya harus "Tersinkron dengan website". Data lama di HP diunggah otomatis saat pertama tersambung.
-- Akun pertama yang tersinkron di sebuah HP menjadi pemilik data lokal HP itu. Bila akun lain masuk di
-  HP yang sama, sinkronisasi dijeda agar data tidak tercampur.
+- **Data per akun.** Masuk dengan email → semua data akun itu (rekening, kategori, kantong, transaksi,
+  batas pengeluaran, pengingat pembayaran, nama dompet) dimuat dari database. Ganti akun di HP yang sama →
+  data akun sebelumnya dicadangkan ke file lokal lalu dibersihkan, data akun baru diunduh.
+- **Keluar akun** mengirim dulu perubahan tertunda, lalu menghapus data akun dari HP (dan dari cache peramban
+  di website). Masuk lagi dengan email yang sama untuk memuat semuanya kembali.
+- HP baru yang hanya berisi data bawaan tidak mencampurkan rekening/kategori bawaan ke akun.
+- ID baris dibuat unik antar perangkat, jadi pencatatan offline di dua perangkat tidak saling menimpa.
 - Bekerja offline: perubahan diantrekan dan dikirim saat online kembali.
 
-## 4. Website
+## 4. Masuk dengan Google & Backup Google Drive (HP)
+
+- **Masuk dengan Google** ada di layar masuk utama aplikasi, memakai akun Firebase yang sama dengan
+  "Masuk dengan Google" di website, jadi datanya sama.
+- **Backup Google Drive** ada di **Profil → Data → Cadangan & Pulihkan**:
+  - *Hubungkan Google Drive* → pilih akun Google → izinkan.
+  - Cadangan disimpan di **folder aplikasi tersembunyi** (izin `drive.appdata`): aplikasi hanya bisa
+    mengakses folder itu, tidak bisa melihat file lain di Drive.
+  - *Backup sekarang*, *Pulihkan…* (pilih dari daftar cadangan), dan **backup otomatis harian**
+    (saat aplikasi ditutup, paling sering sekali sehari). 10 cadangan terbaru disimpan.
+  - Simpan/buka file `.json` manual tetap tersedia.
+
+Langkah sekali saja (project Firebase / Google Cloud yang sama):
+1. **Firebase Console → Project settings → aplikasi Android** (`com.aistudio.kaspintar.vfruqk`):
+   tambahkan sidik jari **SHA-1 dan SHA-256** dari kunci penandatanganan yang dipakai build
+   (debug dan rilis). Tanpa ini, masuk dengan Google gagal.
+2. **Authentication → Sign-in method → Google**: aktif (sama dengan website).
+3. **Google Cloud Console → APIs & Services → Library → Google Drive API → Enable**.
+4. **Google Cloud Console → Google Auth Platform / OAuth consent screen → Data access**: tambahkan cakupan
+   `https://www.googleapis.com/auth/drive.appdata`. Bila status aplikasi masih *Testing*, tambahkan
+   akun Google penguji di *Audience*, atau publikasikan aplikasinya.
+
+## 5. Website
 
 ```bash
 cd web
@@ -59,7 +90,7 @@ cd .. && firebase deploy --only hosting
 Tanpa `.env`, website berjalan dalam **mode demo** (data contoh, hanya di peramban).
 Detail fitur: `web/README.md`.
 
-## 5. DeFi Wallet
+## 6. DeFi Wallet
 
 Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**. Seed phrase dienkripsi di
 Android Keystore, setiap kirim wajib sidik jari/PIN, dan dompet **tidak pernah** disinkronkan ke
@@ -67,13 +98,26 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 **Kaspa** (SDK resmi rusty-kaspa v2.1.0 di `app/src/main/assets/kaspa/`). Model keamanan dan batasan:
 `docs/defi-wallet.md`.
 
-## 6. Pemecahan masalah
+## 7. Keamanan aplikasi
+
+- **Profil → Keamanan**: kunci dengan **sidik jari** dan/atau **PIN aplikasi 6 digit**.
+- PIN disimpan sebagai hash PBKDF2-SHA256 + kunci rahasia Android Keystore (tidak pernah dikirim ke server);
+  PIN lemah (berurutan/sama semua) ditolak; setiap 5 kali salah ada jeda yang makin lama (30 dtk → 1 jam).
+- Aplikasi terkunci lagi bila lebih dari 30 detik di latar belakang; tampilan disembunyikan dari "aplikasi terbaru".
+- DeFi Wallet tetap memakai sidik jari / PIN perangkat (Android Keystore) untuk setiap transaksi.
+- Backend & website: lihat `docs/security.md` (aturan Firestore teruji, header keamanan hosting, App Check).
+
+## 8. Pemecahan masalah
 
 | Gejala | Penyebab & solusi |
 |---|---|
 | "Akses Firestore ditolak" | `firestore.rules` terbaru belum di-deploy (langkah 2.1) |
-| Sinkronisasi "Dijeda" di HP | Akun berbeda dengan pemilik data di HP itu; masuk dengan akun semula |
+| Data akun belum muncul setelah login | Pastikan internet aktif; tunggu notifikasi "Data akun Anda sudah dimuat dari cloud" |
+| Lupa PIN aplikasi | Di layar kunci pilih **Lupa PIN?** → keluar & atur ulang, lalu masuk lagi dengan email (data kembali dari cloud) |
 | Login Google di web gagal: *unauthorized-domain* | Tambahkan domain ke Authorized domains (langkah 2.4) |
 | Website hanya menampilkan data contoh | `web/.env` belum diisi (mode demo) |
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |
+| Masuk dengan Google di HP gagal / tidak ada akun | Tambahkan SHA-1 & SHA-256 di Firebase (langkah 4.1); pastikan ada akun Google di HP |
+| "Google Drive API belum diaktifkan" | Aktifkan Google Drive API di Google Cloud Console (langkah 4.3) |
+| Izin Google Drive ditolak / layar izin error | Tambahkan cakupan `drive.appdata` dan akun penguji di OAuth consent screen (langkah 4.4) |
 | DeFi: "Aktifkan kunci layar" | Pasang PIN/pola/sidik jari di pengaturan HP; Keystore membutuhkannya |
