@@ -344,9 +344,9 @@ class EmailOtpService(private val context: Context) {
         const val OTP_HTML_SUFFIX = "</div><p style=\"color:#C3D3E6;font-size:12px\">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>"
         /**
          * Alamat Worker OTP (Cloudflare, lihat otp-worker/). Kosong = verifikasi OTP dimatikan:
-         * akun langsung dibuat tanpa menunggu kode. Isi setelah Worker di-deploy, mis. "https://drack-otp.xxx.workers.dev".
+         * akun langsung dibuat tanpa menunggu kode. Worker produksi: drack-otp.kelvinc997z.workers.dev.
          */
-        const val OTP_API_URL = ""
+        const val OTP_API_URL = "https://drack-otp.kelvinc997z.workers.dev"
         /** Verifikasi email dengan OTP saat daftar: aktif otomatis bila [OTP_API_URL] diisi. */
         val EMAIL_VERIFICATION_ENABLED: Boolean get() = OTP_API_URL.isNotBlank()
         private const val SERVER_SENT = "server-resend"
