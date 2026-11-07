@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import {
-  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword,
+  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, sendEmailVerification,
   sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword,
 } from 'firebase/auth'
-import { auth, isFirebaseConfigured } from '../firebase'
+import { auth, EMAIL_OTP_ENABLED, isFirebaseConfigured } from '../firebase'
 import { Logo } from '../icons'
 
 type Mode = 'in' | 'up' | 'reset'
@@ -89,8 +89,9 @@ export function Login({ onDemo }: { onDemo: () => void }) {
       if (p) { setError({ text: p }); return }
       if (pass !== pass2) { setError({ text: 'Konfirmasi kata sandi tidak sama.' }); return }
       await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
-      // Setelah akun dibuat, halaman verifikasi OTP (Resend) tampil otomatis
-      await createUserWithEmailAndPassword(auth, em, pass)
+      // Dengan OTP aktif, halaman verifikasi OTP tampil otomatis; tanpa OTP, kirim tautan verifikasi bawaan Firebase
+      const c = await createUserWithEmailAndPassword(auth, em, pass)
+      if (!EMAIL_OTP_ENABLED) await sendEmailVerification(c.user).catch(() => {})
       return
     }
     if (lockLeft > 0) return
@@ -101,7 +102,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
 
   const title = mode === 'in' ? 'Masuk ke akun Anda' : mode === 'up' ? 'Buat akun DRACK' : 'Atur ulang kata sandi'
   const sub = mode === 'in' ? 'Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.'
-    : mode === 'up' ? 'Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
+    : mode === 'up' ? (EMAIL_OTP_ENABLED ? 'Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. ' : '') + 'Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
       : 'Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.'
 
   return (

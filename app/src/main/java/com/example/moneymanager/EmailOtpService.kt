@@ -329,10 +329,11 @@ class EmailOtpService(private val context: Context) {
         const val OTP_HTML_PREFIX = "<div style=\"font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff\"><h2 style=\"margin:0 0 8px\">DRACK Wallet</h2><p style=\"color:#C3D3E6\">Gunakan kode berikut untuk memverifikasi email Anda:</p><div style=\"font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8\">"
         const val OTP_HTML_SUFFIX = "</div><p style=\"color:#C3D3E6;font-size:12px\">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>"
         /**
-         * Verifikasi email dengan kode OTP saat daftar: WAJIB. Kode dikirim lewat Resend oleh Cloud Function
+         * Verifikasi email dengan kode OTP saat daftar. Kode dikirim lewat Resend oleh Cloud Function
          * `requestEmailOtp` dan diverifikasi oleh `verifyEmailOtp` (lihat functions/).
+         * DITUNDA (false) sampai project memakai paket Blaze & functions di-deploy; ubah ke true untuk mengaktifkan.
          */
-        const val EMAIL_VERIFICATION_ENABLED = true
+        const val EMAIL_VERIFICATION_ENABLED = false
         /** Wilayah Cloud Functions (harus sama dengan REGION di functions/index.js). */
         const val FUNCTIONS_REGION = "asia-southeast1"
         private const val SERVER_SENT = "server-resend"

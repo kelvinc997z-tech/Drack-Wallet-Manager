@@ -55,5 +55,11 @@ if (isFirebaseConfigured) {
 
 export { app, auth, db }
 
+/**
+ * Verifikasi email wajib dengan OTP (Resend + Cloud Functions). Ditunda sampai project memakai paket Blaze.
+ * Ubah ke true setelah functions/ di-deploy (lihat docs/otp-resend.md).
+ */
+export const EMAIL_OTP_ENABLED = false
+
 /** Wilayah Cloud Functions OTP (sama dengan functions/index.js dan aplikasi Android). */
 export const FUNCTIONS_REGION = 'asia-southeast1'

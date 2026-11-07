@@ -1,6 +1,8 @@
 # Verifikasi email pendaftaran (OTP via Resend)
 
-Setiap akun email baru **wajib** memverifikasi email dengan kode OTP 6 digit, di aplikasi HP maupun di website.
+Setiap akun email baru wajib memverifikasi email dengan kode OTP 6 digit, di aplikasi HP maupun di website.
+
+> **Status: ditunda.** Cloud Functions membutuhkan paket Blaze (billing). Saklarnya `EMAIL_OTP_ENABLED` di `web/src/firebase.ts` dan `EMAIL_VERIFICATION_ENABLED` di `EmailOtpService.kt` (keduanya `false`). Setelah Blaze aktif: simpan rahasia, deploy functions, lalu ubah kedua saklar ke `true`.
 
 ## Cara kerja
 

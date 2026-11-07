@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
-import { auth, db, isFirebaseConfigured } from './firebase'
+import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured } from './firebase'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
 import { demoBackend, firestoreBackend } from './data/backend'
@@ -54,7 +54,7 @@ export default function App() {
   }, [])
 
   const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message, tone, action }), [])
-  const needsOtp = !!user && !user.demo && !user.emailVerified
+  const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified
   // Data akun baru dimuat setelah email terverifikasi
   const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
