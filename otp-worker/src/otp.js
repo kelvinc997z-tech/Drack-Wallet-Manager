@@ -1,48 +1,68 @@
-// Logika OTP murni (tanpa Firebase) agar mudah diuji: pembuatan kode, hash, aturan jeda & percobaan, isi email.
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+// Logika OTP murni (WebCrypto; jalan di Cloudflare Workers & Node 20+): kode, hash, jeda kirim ulang, batas percobaan, isi email.
 
 export const OTP_LENGTH = 6
 export const OTP_TTL_MS = 10 * 60_000        // kode berlaku 10 menit
 export const RESEND_COOLDOWN_MS = 60_000     // minimal 60 detik antar-pengiriman
 export const MAX_SENDS_PER_HOUR = 5          // maks. 5 email per jam per akun
 export const MAX_ATTEMPTS = 5                // maks. 5 kali salah per kode
+const HOUR = 3_600_000
 
-export const newCode = () => Array.from({ length: OTP_LENGTH }, () => randomInt(10)).join('')
-export const newSalt = () => randomBytes(16).toString('hex')
-export const hashCode = (salt, code) => createHash('sha256').update(`${salt}:${code}`).digest('hex')
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
-export function sameHash(a, b) {
-  const x = Buffer.from(String(a), 'hex'), y = Buffer.from(String(b), 'hex')
-  return x.length === y.length && x.length > 0 && timingSafeEqual(x, y)
+/** Kode 6 digit acak tanpa bias (rejection sampling). */
+export function newCode() {
+  const out = []
+  const buf = new Uint8Array(1)
+  while (out.length < OTP_LENGTH) {
+    crypto.getRandomValues(buf)
+    if (buf[0] < 250) out.push(buf[0] % 10)
+  }
+  return out.join('')
 }
 
-/** Boleh kirim kode baru? Mengembalikan null bila boleh, atau { reason, retryAfterS }. */
+export const newSalt = () => hex(crypto.getRandomValues(new Uint8Array(16)))
+
+export async function hashCode(salt, code) {
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${salt}:${code}`)))
+}
+
+/** Perbandingan waktu-konstan dua string hex. */
+export function sameHash(a, b) {
+  a = String(a); b = String(b)
+  if (!a || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+/** null bila boleh mengirim kode baru, atau { reason, retryAfterS }. */
 export function sendBlocked(prev, now) {
   if (!prev) return null
   if (prev.lastSentAt && now - prev.lastSentAt < RESEND_COOLDOWN_MS)
     return { reason: 'cooldown', retryAfterS: Math.ceil((RESEND_COOLDOWN_MS - (now - prev.lastSentAt)) / 1000) }
   const windowStart = prev.windowStart ?? 0
-  if (now - windowStart < 3_600_000 && (prev.sendsInWindow ?? 0) >= MAX_SENDS_PER_HOUR)
-    return { reason: 'hourly', retryAfterS: Math.ceil((3_600_000 - (now - windowStart)) / 1000) }
+  if (now - windowStart < HOUR && (prev.sendsInWindow ?? 0) >= MAX_SENDS_PER_HOUR)
+    return { reason: 'hourly', retryAfterS: Math.ceil((HOUR - (now - windowStart)) / 1000) }
   return null
 }
 
-/** Dokumen OTP baru (disimpan di server saja). */
-export function nextOtpDoc(prev, code, now) {
+/** Dokumen OTP baru — hanya hash yang disimpan, tidak pernah kodenya. */
+export async function nextOtpDoc(prev, code, now, email) {
   const salt = newSalt()
-  const inWindow = prev?.windowStart && now - prev.windowStart < 3_600_000
+  const inWindow = prev?.windowStart && now - prev.windowStart < HOUR
   return {
-    codeHash: hashCode(salt, code), salt, expiresAt: now + OTP_TTL_MS, attempts: 0, used: false,
+    codeHash: await hashCode(salt, code), salt, email, expiresAt: now + OTP_TTL_MS, attempts: 0, used: false,
     lastSentAt: now, windowStart: inWindow ? prev.windowStart : now, sendsInWindow: inWindow ? (prev.sendsInWindow ?? 0) + 1 : 1,
   }
 }
 
-/** Hasil pemeriksaan kode: 'ok' | 'wrong' | 'expired' | 'locked' | 'missing'. */
-export function checkCode(doc, input, now) {
+/** 'ok' | 'wrong' | 'expired' | 'locked' | 'missing' */
+export async function checkCode(doc, input, now, email) {
   if (!doc || !doc.codeHash) return 'missing'
+  if (doc.email && email && doc.email !== email) return 'expired'
   if (doc.used || now > doc.expiresAt) return 'expired'
   if ((doc.attempts ?? 0) >= MAX_ATTEMPTS) return 'locked'
-  return sameHash(hashCode(doc.salt, input), doc.codeHash) ? 'ok' : 'wrong'
+  return sameHash(await hashCode(doc.salt, input), doc.codeHash) ? 'ok' : 'wrong'
 }
 
 export const isCode = (v) => typeof v === 'string' && /^[0-9]{6}$/.test(v)

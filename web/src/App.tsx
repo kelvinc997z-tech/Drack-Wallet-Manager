@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
-import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured } from './firebase'
+import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured, OTP_REQUIRED_SINCE } from './firebase'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
 import { demoBackend, firestoreBackend } from './data/backend'
@@ -30,7 +30,7 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
   { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun' },
 ]
 
-const toAppUser = (u: User): AppUser => ({ uid: u.uid, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified, demo: false })
+const toAppUser = (u: User): AppUser => ({ uid: u.uid, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified, demo: false, createdAt: Date.parse(u.metadata.creationTime ?? '') || 0 })
 const DEMO_USER: AppUser = { uid: 'demo', email: 'demo@drack.app', displayName: 'Demo', emailVerified: true, demo: true }
 
 export default function App() {
@@ -54,7 +54,14 @@ export default function App() {
   }, [])
 
   const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message, tone, action }), [])
-  const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified
+  // Pendaftaran baru wajib OTP dulu; akun lama yang belum terverifikasi boleh menyusul dari halaman Akun
+  const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified && !!user.email && (user.createdAt ?? 0) >= OTP_REQUIRED_SINCE
+  const refreshUser = useCallback(async () => {
+    const u = auth?.currentUser
+    if (!u) return
+    await u.reload(); await u.getIdToken(true)
+    setUser(toAppUser(u))
+  }, [])
   // Data akun baru dimuat setelah email terverifikasi
   const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
@@ -95,12 +102,9 @@ export default function App() {
   if (!authReady) return <Splash text="Memeriksa sesi…" />
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
-    const u = auth?.currentUser
-    if (!u) return
-    await u.reload(); await u.getIdToken(true)
-    setUser(toAppUser(u)); notify('Email terverifikasi. Selamat datang di DRACK Wallet!', 'ok')
+    await refreshUser(); notify('Email terverifikasi. Selamat datang di DRACK Wallet!', 'ok')
   }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
-  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut }} />
+  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }} />
 }
 
 function Splash({ text }: { text: string }) {
@@ -108,10 +112,13 @@ function Splash({ text }: { text: string }) {
 }
 
 type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions' | 'notify' | 'dark' | 'signOut'> & {
-  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void
+  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void; refreshUser: () => Promise<void>
 }
 
-function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut }: DashProps) {
+function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }: DashProps) {
+  const [verifyOpen, setVerifyOpen] = useState(false)
+  const [verifyBannerHidden, setVerifyBannerHidden] = useState(() => sessionStorage.getItem('drack_verify_banner') === '0')
+  const showVerifyBanner = EMAIL_OTP_ENABLED && !user.demo && !user.emailVerified && !!user.email && !verifyBannerHidden
   const [view, setViewState] = useState<View>(() => (location.hash.slice(1) as View) || 'home')
   const [search, setSearch] = useState('')
   const [txModal, setTxModal] = useState<{ type?: TxType | 'TF'; edit?: Tx } | null>(null)
@@ -126,7 +133,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
 
   const ctx: AppCtxValue = {
     user, data, ready, sync, actions, categories, categoryOf, wealth, view, setView, search, setSearch, notify,
-    openTx: (o) => setTxModal(o ?? {}), openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel,
+    openTx: (o) => setTxModal(o ?? {}), openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true),
     dark, toggleTheme: () => setDark(!dark), signOut,
   }
   const si = syncInfo(sync)
@@ -160,6 +167,13 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
           </header>
           <div className="content">
             {sync.kind === 'error' && <div className="err" style={{ marginBottom: 16 }}>{sync.message}</div>}
+            {showVerifyBanner && (
+              <div className="verify-banner" role="status">
+                <span><b>Email belum terverifikasi.</b> Verifikasi {user.email} dengan kode OTP untuk mengamankan akun Anda.</span>
+                <button className="btn primary sm" onClick={() => setVerifyOpen(true)} id="btn-verify-banner">Verifikasi sekarang</button>
+                <button className="iconbtn sm" aria-label="Sembunyikan" onClick={() => { sessionStorage.setItem('drack_verify_banner', '0'); setVerifyBannerHidden(true) }}><Icon name="close" size={16} /></button>
+              </div>
+            )}
             {!ready ? <div className="empty"><span className="spinner" style={{ margin: '0 auto 12px', display: 'block', borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />Memuat data dari database…</div> : (
               <>
                 {view === 'home' && <Overview />}
@@ -176,6 +190,13 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       <nav className="mnav">{NAV.map((n) => <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)}><Icon name={n.icon} />{n.short}</button>)}</nav>
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
+      {verifyOpen && user.email && (
+        <Modal title="Verifikasi email" small onClose={() => setVerifyOpen(false)}>
+          <VerifyEmail variant="modal" email={user.email} onSignOut={() => setVerifyOpen(false)} onVerified={async () => {
+            await refreshUser(); setVerifyOpen(false); notify('Email berhasil diverifikasi', 'ok')
+          }} />
+        </Modal>
+      )}
       {del && (
         <Modal title="Hapus transaksi?" small onClose={() => setDel(null)}>
           <div className="muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>

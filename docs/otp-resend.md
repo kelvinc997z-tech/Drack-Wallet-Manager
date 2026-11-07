@@ -1,40 +1,43 @@
-# Verifikasi email pendaftaran (OTP via Resend)
+# Verifikasi email dengan OTP (Resend + Cloudflare Workers, tanpa billing Google)
 
-Setiap akun email baru wajib memverifikasi email dengan kode OTP 6 digit, di aplikasi HP maupun di website.
-
-> **Status: ditunda.** Cloud Functions membutuhkan paket Blaze (billing). Saklarnya `EMAIL_OTP_ENABLED` di `web/src/firebase.ts` dan `EMAIL_VERIFICATION_ENABLED` di `EmailOtpService.kt` (keduanya `false`). Setelah Blaze aktif: simpan rahasia, deploy functions, lalu ubah kedua saklar ke `true`.
+Pendaftaran baru **wajib** memverifikasi email dengan kode OTP 6 digit sebelum bisa memakai akun, di aplikasi HP
+maupun di website. Akun lama yang belum terverifikasi tetap bisa masuk dan memverifikasi kapan saja
+(web: tombol di halaman **Akun** dan pengingat di dasbor; HP: ketuk label "Email belum terverifikasi" di profil).
 
 ## Cara kerja
 
 | Langkah | Di mana |
 |---|---|
-| Pengguna daftar (email + kata sandi) | HP: `SignUpFlowScreen` · Web: `views/Login.tsx` |
-| `requestEmailOtp` membuat kode acak, menyimpan **hash**-nya di `otp_codes/{uid}`, lalu mengirim email lewat API Resend | `functions/index.js` |
-| Pengguna memasukkan kode → `verifyEmailOtp` mencocokkan di server | `functions/index.js` |
-| Bila benar, server menandai akun `emailVerified = true` (Admin SDK) | Firebase Authentication |
-| Web menampilkan dasbor hanya untuk akun yang emailnya terverifikasi | `web/src/views/VerifyEmail.tsx` |
+| Pengguna daftar (email + kata sandi) | HP `SignUpFlowScreen` · Web `views/Login.tsx` |
+| `POST /otp/request` (ID token Firebase) → kode acak, **hash**-nya disimpan di Firestore `otp_codes/{uid}`, email dikirim lewat Resend | `otp-worker/src/index.js` |
+| `POST /otp/verify` → kode dicocokkan di server | `otp-worker/src/index.js` |
+| Bila benar, akun ditandai `emailVerified = true` lewat Identity Toolkit (service account) | Firebase Authentication |
 
-Batasan keamanan: kode berlaku 10 menit, maks. 5 percobaan salah per kode, jeda kirim ulang 60 detik,
-maks. 5 email per jam per akun. `otp_codes` tidak bisa dibaca/ditulis klien (aturan Firestore menolak semua).
+Keamanan: ID token Firebase diverifikasi (RS256 + klaim), kode berlaku 10 menit, maks. 5 percobaan salah,
+jeda kirim ulang 60 detik, maks. 5 email per jam per akun, hanya hash yang disimpan, `otp_codes` tidak bisa
+dibaca/ditulis klien (aturan Firestore), CORS hanya untuk domain DRACK.
 
-## Pengaturan (sekali saja)
+## Pengaturan Cloudflare (sekali saja)
 
-1. Project Firebase memakai paket **Blaze** (wajib untuk Cloud Functions).
-2. Domain pengirim sudah **Verified** di Resend (Domains). Buat API key di Resend (API Keys, izin *Sending access*).
-3. Simpan API key sebagai rahasia `RESEND_API_KEY` di Google Cloud **Secret Manager** project
-   `gen-lang-client-0404618107` (atau `firebase functions:secrets:set RESEND_API_KEY`).
-4. Alamat pengirim default `DRACK Wallet <no-reply@drack.site>`. Ganti lewat parameter `MAIL_FROM`
-   (file `functions/.env`, mis. `MAIL_FROM=DRACK Wallet <otp@drack.site>`) bila domain Resend berbeda.
-5. Deploy:
+1. Cloudflare → **Workers & Pages** → **Create** → **Import a repository** → pilih repo ini.
+   - Project name: `drack-otp` (harus sama dengan `name` di `otp-worker/wrangler.toml`)
+   - **Root directory**: `otp-worker`
+   - Build command: *(kosong)* · Deploy command: `npx wrangler deploy`
+   - Production branch: `main`
+2. Setelah Worker dibuat: **Settings → Variables and Secrets → Add**, tipe **Secret**:
+   - `RESEND_API_KEY` = kunci API Resend (izin *Sending access*)
+   - `FIREBASE_SERVICE_ACCOUNT` = isi lengkap file JSON service account Firebase
+3. **Deployments → Retry/Deploy** agar rahasia terbaca. Buka `https://drack-otp.<subdomain>.workers.dev/`
+   → harus tampil `{"ok":true,"service":"drack-otp"}`.
+4. Isi alamat Worker:
+   - Web: `VITE_OTP_API_URL=https://drack-otp.<subdomain>.workers.dev` (file `web/.env.production`), build & deploy hosting.
+   - Android: `OTP_API_URL` di `EmailOtpService.kt`, lalu build ulang di AI Studio.
 
-```bash
-npx -y firebase-tools@latest deploy --only functions,firestore,hosting
-```
-
-Wilayah fungsi: `asia-southeast1` (sama dengan `FUNCTIONS_REGION` di aplikasi Android dan web).
+Pengirim email default `DRACK Wallet <no-reply@drack.site>` (variabel `MAIL_FROM` di `wrangler.toml`; domain harus
+**Verified** di Resend).
 
 ## Uji
 
 ```bash
-cd functions && npm test
+cd otp-worker && npm test
 ```

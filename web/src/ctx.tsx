@@ -8,7 +8,7 @@ export type View = 'home' | 'list' | 'pie' | 'wallet' | 'defi' | 'settings'
 
 export interface Notice { id: number; message: string; tone: 'ok' | 'err' | 'info'; action?: { label: string; run: () => void } }
 
-export interface AppUser { uid: string; email: string | null; displayName: string | null; emailVerified: boolean; demo: boolean }
+export interface AppUser { uid: string; email: string | null; displayName: string | null; emailVerified: boolean; demo: boolean; createdAt?: number }
 
 export interface AppCtxValue {
   user: AppUser
@@ -27,6 +27,8 @@ export interface AppCtxValue {
   openTx: (opts?: { type?: TxType | 'TF'; edit?: Tx }) => void
   openExport: (preset?: { txs?: Tx[]; label?: string }) => void
   confirmDelete: (t: Tx) => void
+  /** Buka verifikasi email dengan OTP (akun yang belum terverifikasi). */
+  openVerifyEmail: () => void
   dark: boolean
   toggleTheme: () => void
   signOut: () => void | Promise<void>

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ChatSession } from 'firebase/ai'
-import { analyze, ask, localReport, startChat, type KleponReport, type MonthStats } from '../data/klepon'
+import { analyze, ask, localReport, startChat, type KleponReport, type MonthStats, type Priority, type Verdict } from '../data/klepon'
 import { useApp } from '../ctx'
 import { hasAppCheck } from '../firebase'
+import { rp, rpShort } from '../format'
 
 const Spark = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -10,15 +11,31 @@ const Spark = ({ size = 18 }: { size?: number }) => (
   </svg>
 )
 const TONE: Record<string, string> = { 'Sangat Sehat': 'var(--mint)', Sehat: 'var(--mint)', 'Perlu Perhatian': 'var(--amber)', Waspada: 'var(--coral)' }
-const SUGGEST = ['Kategori mana yang paling boros?', 'Berapa aman dipakai per hari?', 'Bagaimana cara menabung 20%?']
+const VERDICT: Record<Verdict, string> = { Wajar: 'var(--mint)', 'Perlu dikurangi': 'var(--amber)', Boros: 'var(--coral)' }
+const PRIO: Record<Priority, string> = { Tinggi: 'var(--coral)', Sedang: 'var(--amber)', Rendah: 'var(--sky)' }
+const SUGGEST = ['Kategori mana yang paling boros?', 'Berapa aman dipakai per hari?', 'Buatkan rencana hemat 3 langkah']
+const pct = (v: number | null, digits = 0) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}%`)
+
+function Gauge({ score, tone }: { score: number; tone: string }) {
+  const r = 34, c = 2 * Math.PI * r
+  return (
+    <svg width="88" height="88" viewBox="0 0 88 88" className="k-gauge" role="img" aria-label={`Skor kesehatan ${score} dari 100`}>
+      <circle cx="44" cy="44" r={r} fill="none" stroke="var(--card2)" strokeWidth="8" />
+      <circle cx="44" cy="44" r={r} fill="none" stroke={tone} strokeWidth="8" strokeLinecap="round" strokeDasharray={`${(score / 100) * c} ${c}`} transform="rotate(-90 44 44)" style={{ transition: 'stroke-dasharray .8s cubic-bezier(.2,.9,.3,1)' }} />
+      <text x="44" y="42" textAnchor="middle" fontSize="22" fontWeight="800" fill="var(--ink)">{score}</text>
+      <text x="44" y="58" textAnchor="middle" fontSize="10" fill="var(--dim)">/100</text>
+    </svg>
+  )
+}
 
 type Msg = { who: 'me' | 'ai'; text: string }
 
-/** Kartu Klepon 1.0: analisis kesehatan keuangan + tanya jawab lanjutan untuk bulan yang dipilih. */
+/** Kartu Klepon 1.0: analisis keuangan terstruktur + tanya jawab lanjutan untuk bulan yang dipilih. */
 export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: boolean }) {
   const { user, setView } = useApp()
-  const key = `klepon:${user.uid}:${stats.monthName}:${stats.income}:${stats.expense}`
-  const [report, setReport] = useState<KleponReport | null>(() => { try { const s = sessionStorage.getItem(key); return s ? JSON.parse(s) : null } catch { return null } })
+  const key = `klepon2:${user.uid}:${stats.monthName}:${stats.income}:${stats.expense}`
+  const load = () => { try { const s = sessionStorage.getItem(key); return s ? (JSON.parse(s) as KleponReport) : null } catch { return null } }
+  const [report, setReport] = useState<KleponReport | null>(load)
   const [busy, setBusy] = useState(false)
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [q, setQ] = useState('')
@@ -26,11 +43,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
   const chat = useRef<ChatSession | null>(null)
   const list = useRef<HTMLDivElement>(null)
 
-  // Data bulan berubah → laporan & obrolan lama tidak berlaku
-  useEffect(() => {
-    try { const s = sessionStorage.getItem(key); setReport(s ? JSON.parse(s) : null) } catch { setReport(null) }
-    setMsgs([]); chat.current = null
-  }, [key])
+  useEffect(() => { setReport(load()); setMsgs([]); chat.current = null }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' }) }, [msgs, thinking])
 
   const run = async () => {
@@ -52,44 +65,120 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
       setMsgs((m) => [...m, { who: 'ai', text: a || 'Maaf, saya belum bisa menjawab itu.' }])
     } catch {
       chat.current = null
-      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? 'Tanya jawab Klepon tersedia setelah masuk dengan akun Anda.' : !hasAppCheck ? 'Tanya jawab Klepon di website sedang disiapkan. Sementara itu, gunakan Analisis di atas atau Klepon di aplikasi HP.' : 'Klepon sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.' }])
+      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? 'Tanya jawab Klepon tersedia setelah masuk dengan akun Anda.' : !hasAppCheck ? 'Tanya jawab Klepon di website sedang disiapkan. Sementara itu, gunakan analisis di atas atau Klepon di aplikasi HP.' : 'Klepon sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.' }])
     } finally { setThinking(false) }
   }
 
+  const m = report?.metrics
+  const tone = m ? TONE[m.status] ?? 'var(--sky)' : 'var(--sky)'
+  const totalImpact = report?.recommendations.reduce((s, r) => s + (r.impactRp || 0), 0) ?? 0
+
   return (
-    <div className={'card klepon ' + (compact ? 'c12' : 'c12')}>
+    <div className="card klepon c12">
       <div className="hd">
         <div className="ico klepon-ic"><Spark /></div>
         <div><h3>Klepon 1.0 · Analisis Keuangan</h3><div className="muted">Asisten AI · {stats.monthName}</div></div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-          {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>Tanya Klepon</button>}
+          {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>Lihat analisis lengkap</button>}
           <button className="btn primary sm" onClick={run} disabled={busy} id="btn-klepon">
             {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? 'Analisis ulang' : 'Analisis dengan Klepon'}
           </button>
         </div>
       </div>
 
-      {busy && <div className="klepon-thinking"><span /><span /><span /><b>Klepon sedang berpikir…</b></div>}
+      {busy && <div className="klepon-thinking"><span /><span /><span /><b>Klepon sedang menganalisis pemasukan & pengeluaran…</b></div>}
 
       {!busy && !report && (
-        <div className="klepon-empty">Klepon membaca pemasukan, pengeluaran, dan kategori terbesar Anda bulan ini, lalu memberi status kesehatan keuangan dan saran yang bisa langsung dijalankan.</div>
+        <div className="klepon-empty">Klepon menilai kesehatan keuangan Anda (skor 0–100), membandingkan setiap kategori dengan bulan lalu, menguji pola 50/30/20, memproyeksikan pengeluaran akhir bulan, dan menyusun rekomendasi berprioritas lengkap dengan estimasi penghematan.</div>
       )}
 
-      {!busy && report && (
+      {!busy && report && m && (
         <div className="klepon-body">
-          <div className="klepon-top">
-            <div className="klepon-status" style={{ ['--tone' as string]: TONE[report.healthStatus] ?? 'var(--sky)' }}><small>Status</small><b>{report.healthStatus}</b></div>
-            <div className="klepon-status"><small>Rasio tabungan</small><b>{report.savingsRate}</b></div>
+          {/* Ringkasan + metrik utama */}
+          <div className="k-head">
+            <div className="k-score"><Gauge score={m.score} tone={tone} /><div><small>Kesehatan keuangan</small><b style={{ color: tone }}>{m.status}</b></div></div>
             <p className="klepon-summary">{report.summary}</p>
           </div>
-          {!compact && (
-            <div className="klepon-cols">
-              <div><h4>Pengamatan</h4><ul>{report.topCategoryObservations.map((o, i) => <li key={i}>{o}</li>)}</ul></div>
-              <div><h4>Rekomendasi</h4><ol>{report.recommendations.map((o, i) => <li key={i}>{o}</li>)}</ol></div>
-            </div>
+          <div className="k-metrics">
+            <div><small>Arus kas bersih</small><b style={{ color: m.net >= 0 ? 'var(--mint)' : 'var(--coral)' }}>{rp(m.net)}</b><em>{m.savingsRatePct == null ? 'tanpa pemasukan' : `rasio tabungan ${m.savingsRatePct.toFixed(0)}%`}</em></div>
+            <div><small>Pengeluaran vs bulan lalu</small><b style={{ color: (m.expenseChangePct ?? 0) > 0 ? 'var(--coral)' : 'var(--mint)' }}>{pct(m.expenseChangePct)}</b><em>pemasukan {pct(m.incomeChangePct)}</em></div>
+            <div><small>{m.remainingDays > 0 ? 'Proyeksi akhir bulan' : 'Total pengeluaran'}</small><b>{rpShort(m.projection)}</b><em>rata-rata {rpShort(m.dailyAvg)}/hari</em></div>
+            <div><small>{m.safeDaily != null ? 'Jatah aman per hari' : 'Pemakaian anggaran'}</small><b>{m.safeDaily != null ? rpShort(m.safeDaily) : m.budgetUsagePct != null ? `${m.budgetUsagePct.toFixed(0)}%` : '—'}</b><em>{m.budgetUsagePct != null ? `anggaran terpakai ${m.budgetUsagePct.toFixed(0)}%` : 'batas belum diatur'}</em></div>
+          </div>
+
+          {compact ? (
+            report.recommendations[0] && <div className="klepon-reco"><b>Prioritas utama:</b> {report.recommendations[0].title} — {report.recommendations[0].action}</div>
+          ) : (
+            <>
+              {/* Rekomendasi terstruktur */}
+              <div className="k-sec">
+                <div className="k-sec-h"><h4>Rekomendasi</h4>{totalImpact > 0 && <span className="k-pill">Potensi hemat ± {rp(totalImpact)}/bulan</span>}</div>
+                <div className="k-recs">
+                  {report.recommendations.map((r, i) => (
+                    <div className="k-rec" key={i} style={{ ['--p' as string]: PRIO[r.priority] }}>
+                      <div className="k-rec-top"><span className="k-prio">{r.priority}</span><span className="k-area">{r.area}</span>{r.impactRp > 0 && <span className="k-impact">± {rpShort(r.impactRp)}/bln</span>}</div>
+                      <b>{i + 1}. {r.title}</b>
+                      <p>{r.action}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="k-grid">
+                {/* Pengeluaran per kategori */}
+                <div className="k-sec">
+                  <div className="k-sec-h"><h4>Pengeluaran per kategori</h4></div>
+                  <p className="k-note">{report.expenseNote}</p>
+                  {report.categories.length ? (
+                    <div className="k-cats">
+                      {report.categories.map((c) => (
+                        <div className="k-cat" key={c.name}>
+                          <div className="k-cat-top">
+                            <b>{c.name}</b><span className="k-kind">{c.kind === 'needs' ? 'Kebutuhan' : 'Keinginan'}</span>
+                            <span className="k-verdict" style={{ color: VERDICT[c.verdict], background: `color-mix(in srgb, ${VERDICT[c.verdict]} 14%, transparent)` }}>{c.verdict}</span>
+                            <em>{rp(c.amount)}</em>
+                          </div>
+                          <div className="bar"><i style={{ width: Math.min(100, c.share) + '%', background: VERDICT[c.verdict] }} /></div>
+                          <small>{c.share.toFixed(1)}% · {c.change == null ? 'tidak ada data bulan lalu' : `${c.change >= 0 ? '↑' : '↓'} ${Math.abs(c.change).toFixed(0)}% vs bulan lalu`} · {c.note}</small>
+                        </div>
+                      ))}
+                    </div>
+                  ) : <div className="muted">Belum ada pengeluaran.</div>}
+                </div>
+
+                <div>
+                  {/* Pemasukan */}
+                  <div className="k-sec">
+                    <div className="k-sec-h"><h4>Pemasukan</h4></div>
+                    <p className="k-note">{report.incomeNote}</p>
+                    {report.income.map((x) => (
+                      <div className="k-inc" key={x.name}><span>{x.name}</span><div className="bar"><i style={{ width: Math.min(100, x.share) + '%', background: 'var(--mint)' }} /></div><em>{rpShort(x.amount)}</em></div>
+                    ))}
+                  </div>
+                  {/* 50/30/20 */}
+                  <div className="k-sec">
+                    <div className="k-sec-h"><h4>Pola 50/30/20</h4></div>
+                    {([['Kebutuhan (50%)', m.plan.needs, 'var(--sky)'], ['Keinginan (30%)', m.plan.wants, 'var(--amber)'], ['Tabungan (20%)', m.plan.savings, 'var(--mint)']] as const).map(([label, v, col]) => {
+                      const ratio = v.ideal > 0 ? v.actual / v.ideal : 0
+                      const over = label.startsWith('Tabungan') ? ratio < 1 : ratio > 1
+                      return (
+                        <div className="k-plan" key={label}>
+                          <div className="k-plan-top"><span>{label}</span><em style={{ color: over ? 'var(--coral)' : 'var(--mint)' }}>{rpShort(v.actual)} / {rpShort(v.ideal)}</em></div>
+                          <div className="bar"><i style={{ width: Math.min(100, ratio * 100) + '%', background: col }} /></div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  {/* Temuan */}
+                  <div className="k-sec">
+                    <div className="k-sec-h"><h4>Temuan</h4></div>
+                    <ul className="k-obs">{report.observations.map((o, i) => <li key={i}>{o}</li>)}</ul>
+                  </div>
+                </div>
+              </div>
+            </>
           )}
-          {compact && <div className="klepon-reco"><b>Saran utama:</b> {report.recommendations[0]}</div>}
-          <div className="klepon-src">{report.source === 'ai' ? 'Dibuat oleh Klepon 1.0 (Gemini) dari data akun Anda' : user.demo ? 'Mode demo · analisis cepat di perangkat' : hasAppCheck ? 'Analisis cepat di perangkat (AI tidak terjangkau saat ini)' : 'Analisis cepat di perangkat'} · bukan nasihat keuangan profesional</div>
+          <div className="klepon-src">{report.source === 'ai' ? 'Narasi & rekomendasi oleh Klepon 1.0 (Gemini); angka dihitung dari data akun Anda' : user.demo ? 'Mode demo · analisis cepat di perangkat' : 'Analisis cepat di perangkat berbasis aturan perencana keuangan'} · bukan nasihat keuangan profesional</div>
         </div>
       )}
 
@@ -97,7 +186,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
         <div className="klepon-chat">
           {msgs.length > 0 && (
             <div className="klepon-msgs" ref={list}>
-              {msgs.map((m, i) => <div key={i} className={'kbub ' + m.who}>{m.text}</div>)}
+              {msgs.map((mm, i) => <div key={i} className={'kbub ' + mm.who}>{mm.text}</div>)}
               {thinking && <div className="kbub ai typing"><span /><span /><span /></div>}
             </div>
           )}

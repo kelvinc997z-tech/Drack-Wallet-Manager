@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useApp } from '../ctx'
 import { EmojiIcon, Icon } from '../icons'
 import { Donut } from '../components/Donut'
 import { KleponCard } from '../components/Klepon'
+import { buildStats } from '../data/klepon'
 import { Empty, MonthNav } from '../components/ui'
 import { argbToHex, MONTHS, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
 import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, monthRange } from '../ledger'
@@ -24,8 +25,7 @@ export function Analysis() {
     return { l: MONTHS_SHORT[d.getMonth()], inc: income(t), exp: expense(t) }
   })
   const mx = Math.max(1, ...six.map((s) => Math.max(s.inc, s.exp)))
-  const prevExp = six[4]?.exp ?? 0
-  const kStats = { monthName: `${MONTHS[ym[1]]} ${ym[0]}`, income: inc, expense: exp, slices, budget: gl?.monthlyLimit ?? null, prevExpense: prevExp }
+  const kStats = useMemo(() => buildStats(data.txs, ym[0], ym[1], categoryOf, `${MONTHS[ym[1]]} ${ym[0]}`, gl?.monthlyLimit ?? null), [data.txs, ym, categoryOf, gl?.monthlyLimit])
 
   return (
     <>

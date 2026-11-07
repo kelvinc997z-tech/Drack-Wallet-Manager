@@ -41,7 +41,9 @@ fun ProfileHeaderCard(
     isVerified: Boolean?,
     stats: List<Pair<String, String>>,
     onEditName: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Bila diisi dan email belum terverifikasi, label status bisa diketuk untuk verifikasi OTP. */
+    onVerifyEmail: (() -> Unit)? = null,
 ) {
     val initial = (displayName.firstOrNull { it.isLetterOrDigit() } ?: 'D').uppercaseChar().toString()
     GlassCard(modifier.fillMaxWidth().testTag("profile_header_card")) {
@@ -83,17 +85,19 @@ fun ProfileHeaderCard(
                 if (isVerified != null) {
                     Spacer(Modifier.height(6.dp))
                     val c = if (isVerified) Mint else Amber
+                    val canVerify = !isVerified && onVerifyEmail != null
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
                             .background(c.copy(alpha = 0.14f))
+                            .then(if (canVerify) Modifier.pressScale(onClick = { onVerifyEmail?.invoke() }).testTag("btn_profile_verify_email") else Modifier)
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AppIcon(if (isVerified) "✅" else "⚠", tint = c, size = 12.dp)
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            if (isVerified) "Email terverifikasi" else "Email belum terverifikasi",
+                            if (isVerified) "Email terverifikasi" else if (canVerify) "Email belum terverifikasi · Verifikasi sekarang ›" else "Email belum terverifikasi",
                             color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold
                         )
                     }

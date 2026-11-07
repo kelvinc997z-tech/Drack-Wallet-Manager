@@ -63,11 +63,12 @@ export const hasAppCheck = Boolean(env.VITE_RECAPTCHA_ENTERPRISE_SITE_KEY || env
 
 export { app, auth, db }
 
+/** Alamat Worker OTP (Cloudflare, lihat otp-worker/). Kosong = verifikasi OTP nonaktif. */
+export const OTP_API_URL = ((env.VITE_OTP_API_URL as string | undefined) || '').replace(/\/+$/, '')
+/** Verifikasi email dengan OTP (Resend) aktif bila alamat Worker diisi. */
+export const EMAIL_OTP_ENABLED = Boolean(OTP_API_URL)
 /**
- * Verifikasi email wajib dengan OTP (Resend + Cloud Functions). Ditunda sampai project memakai paket Blaze.
- * Ubah ke true setelah functions/ di-deploy (lihat docs/otp-resend.md).
+ * Akun yang dibuat sejak tanggal ini WAJIB verifikasi OTP sebelum memakai dasbor (pendaftaran baru).
+ * Akun lama yang belum terverifikasi tetap bisa masuk dan dapat memverifikasi dari halaman Akun.
  */
-export const EMAIL_OTP_ENABLED = false
-
-/** Wilayah Cloud Functions OTP (sama dengan functions/index.js dan aplikasi Android). */
-export const FUNCTIONS_REGION = 'asia-southeast1'
+export const OTP_REQUIRED_SINCE = Date.parse('2026-11-07T00:00:00+07:00')
