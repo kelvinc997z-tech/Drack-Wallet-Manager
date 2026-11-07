@@ -64,6 +64,11 @@ android {
     buildConfig = true
   }
   testOptions { unitTests { isIncludeAndroidResources = true } }
+  packaging {
+    resources {
+      excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/DEPENDENCIES", "META-INF/LICENSE.md", "META-INF/NOTICE.md")
+    }
+  }
   dependenciesInfo {
     includeInApk = false
     includeInBundle = true
@@ -100,6 +105,13 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.biometric)
   implementation(libs.haze)
+  // DeFi Wallet: BIP39/BIP32/secp256k1/EIP-1559 (web3j crypto) + QR alamat
+  implementation(libs.web3j.crypto) {
+    exclude(group = "org.bouncycastle", module = "bcprov-jdk15on") // diganti BouncyCastle terbaru di bawah
+    exclude(group = "com.fasterxml.jackson.core") // hanya untuk file keystore JSON web3j, tidak dipakai
+  }
+  implementation(libs.bouncycastle.prov)
+  implementation(libs.zxing.core)
   // implementation(libs.androidx.datastore.preferences)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.lifecycle.runtime.ktx)

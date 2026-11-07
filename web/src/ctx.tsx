@@ -1,0 +1,40 @@
+import { createContext, useContext } from 'react'
+import type { Category, Tx, TxType, WalletData } from './types'
+import type { SyncState } from './data/backend'
+import type { WalletActions } from './data/useWallet'
+import type { Wealth } from './ledger'
+
+export type View = 'home' | 'list' | 'pie' | 'wallet' | 'settings'
+
+export interface Notice { id: number; message: string; tone: 'ok' | 'err' | 'info'; action?: { label: string; run: () => void } }
+
+export interface AppUser { uid: string; email: string | null; displayName: string | null; emailVerified: boolean; demo: boolean }
+
+export interface AppCtxValue {
+  user: AppUser
+  data: WalletData
+  ready: boolean
+  sync: SyncState
+  actions: WalletActions
+  categories: Category[]
+  categoryOf: (id: string) => Category
+  wealth: Wealth
+  view: View
+  setView: (v: View) => void
+  search: string
+  setSearch: (s: string) => void
+  notify: (message: string, tone?: Notice['tone'], action?: Notice['action']) => void
+  openTx: (opts?: { type?: TxType | 'TF'; edit?: Tx }) => void
+  openExport: (preset?: { txs?: Tx[]; label?: string }) => void
+  confirmDelete: (t: Tx) => void
+  dark: boolean
+  toggleTheme: () => void
+  signOut: () => void
+}
+
+export const AppCtx = createContext<AppCtxValue | null>(null)
+export const useApp = () => {
+  const v = useContext(AppCtx)
+  if (!v) throw new Error('AppCtx belum tersedia')
+  return v
+}

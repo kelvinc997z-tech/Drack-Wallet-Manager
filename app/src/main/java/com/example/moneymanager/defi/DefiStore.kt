@@ -1,0 +1,43 @@
+package com.example.moneymanager.defi
+
+import android.content.Context
+import org.json.JSONArray
+import org.json.JSONObject
+import java.math.BigInteger
+
+/** Riwayat kirim & preferensi (hanya data publik, tanpa rahasia). Tidak disinkron ke cloud. */
+class DefiStore(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences("drack_defi_prefs", Context.MODE_PRIVATE)
+
+    var networkId: String
+        get() = prefs.getString("network", EvmNetworks.all.first().id) ?: EvmNetworks.all.first().id
+        set(v) { prefs.edit().putString("network", v).apply() }
+
+    var hideBalance: Boolean
+        get() = prefs.getBoolean("hide_balance", false)
+        set(v) { prefs.edit().putBoolean("hide_balance", v).apply() }
+
+    data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String) {
+        val network get() = EvmNetworks.byChainId(chainId)
+    }
+
+    fun history(): List<SentTx> = try {
+        val arr = JSONArray(prefs.getString("history", "[]"))
+        (0 until arr.length()).map { i ->
+            val o = arr.getJSONObject(i)
+            SentTx(o.getString("hash"), o.getLong("chainId"), o.getString("to"), BigInteger(o.getString("value")), o.getLong("time"), o.optString("status", "pending"))
+        }
+    } catch (_: Exception) { emptyList() }
+
+    private fun write(list: List<SentTx>) {
+        val arr = JSONArray()
+        list.take(50).forEach {
+            arr.put(JSONObject().put("hash", it.hash).put("chainId", it.chainId).put("to", it.to).put("value", it.valueWei.toString()).put("time", it.time).put("status", it.status))
+        }
+        prefs.edit().putString("history", arr.toString()).apply()
+    }
+
+    fun add(tx: SentTx) = write(listOf(tx) + history().filter { it.hash != tx.hash })
+    fun setStatus(hash: String, status: String) = write(history().map { if (it.hash == hash) it.copy(status = status) else it })
+    fun clear() = prefs.edit().clear().apply()
+}

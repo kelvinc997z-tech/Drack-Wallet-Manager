@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>DRACK — DeFi Wallet (Gambaran)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05070b;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;-webkit-font-smoothing:antialiased}
+.wrap{padding:36px 40px 44px}h1{margin:0 0 4px;font-size:26px}.lead{color:#9AA3B2;font-size:14px;margin-bottom:26px}
+.row{display:flex;gap:28px;flex-wrap:wrap}
+.cap{font-size:13px;font-weight:700;color:#C4B5FD;margin:0 0 10px 6px}.cap span{color:#9AA3B2;font-weight:500}
+.phone{width:360px;height:760px;border-radius:44px;background:#000;border:10px solid #1a1d24;box-shadow:0 40px 80px -30px rgba(124,58,237,.45);position:relative;overflow:hidden}
+.status{height:34px;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font-size:12px;font-weight:600;color:#fff}
+.scr{padding:4px 16px 16px;height:calc(100% - 34px);overflow:hidden;position:relative}
+.hdr{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.back{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:22px}
+.hdr b{font-size:17px;display:block}.hdr small{color:#9AA3B2;font-size:10.5px}.hdr .more{margin-left:auto;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.06);display:grid;place-items:center;font-weight:800}
+.ok{color:#5BE6A8}
+.card{border-radius:20px;padding:14px;background:linear-gradient(135deg,rgba(255,255,255,.06),rgba(255,255,255,.01) 50%,rgba(255,255,255,.03)),rgba(26,33,48,.55);border:1px solid rgba(255,255,255,.08);border-top-color:rgba(255,255,255,.16);margin-bottom:12px}
+.hero{border-radius:22px;padding:16px;background:linear-gradient(135deg,#4C1D95,#7C3AED 35%,#2E9BEA 75%,#34D3A0);border:1px solid rgba(255,255,255,.18);margin-bottom:12px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-50px;top:-60px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.28),rgba(255,255,255,.02))}
+.chip{display:inline-block;padding:3px 8px;border-radius:8px;background:rgba(255,255,255,.18);font-size:10.5px;font-weight:700;margin:0 4px 4px 0}
+.btn{height:46px;border-radius:15px;display:grid;place-items:center;font-weight:700;font-size:14px;margin-top:10px}
+.btn.p{background:linear-gradient(90deg,#7C3AED,#2E9BEA)}.btn.g{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.warn{display:flex;gap:9px;padding:10px 11px;border-radius:13px;background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.3);font-size:11px;line-height:1.45;margin-bottom:12px}
+.pt{display:flex;gap:9px;align-items:flex-start;font-size:11.5px;line-height:1.45;margin:7px 0}.pt i{flex:none;width:24px;height:24px;border-radius:8px;background:rgba(91,230,168,.12);display:grid;place-items:center;font-style:normal;font-size:12px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}.dim{color:#9AA3B2}
+.nets{display:flex;gap:7px;margin-bottom:12px;overflow:hidden}.net{flex:none;display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:11px;color:#9AA3B2}
+.net.on{color:#fff;font-weight:700;background:rgba(98,126,234,.18);border-color:rgba(98,126,234,.6)}.net i{width:7px;height:7px;border-radius:50%}
+.net.soon{border-style:dashed;color:#49EACB;border-color:rgba(73,234,203,.5)}
+.acts{display:flex;gap:8px;margin-top:12px}.act{flex:1;text-align:center;padding:9px 0;border-radius:13px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);font-size:11px;font-weight:700}.act b{display:block;font-size:17px;margin-bottom:2px}
+.tx{display:flex;align-items:center;gap:10px;padding:8px 2px}.tx .ic{width:32px;height:32px;border-radius:10px;background:rgba(255,155,155,.14);display:grid;place-items:center;color:#FF9B9B;font-weight:800}
+.tx .m{flex:1}.tx b{font-size:12px;display:block}.tx small{font-size:10px;color:#9AA3B2}.tx .r{text-align:right;font-size:12px;font-weight:700}
+.kv{display:flex;justify-content:space-between;font-size:11.5px;padding:4px 0}.kv span{color:#9AA3B2}
+.field{border:1px solid rgba(255,255,255,.16);border-radius:13px;padding:10px 12px;margin-top:8px;font-size:12px}.field label{display:block;font-size:10px;color:#A78BFA;margin-bottom:3px}
+.words{display:grid;grid-template-columns:1fr 1fr;gap:6px}.w{padding:7px 9px;border-radius:9px;background:rgba(255,255,255,.05);font-size:12px}.w em{color:#9AA3B2;font-style:normal;font-size:10px;display:inline-block;width:18px}
+.acc{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:11px}.acc.on{background:rgba(124,58,237,.14)}.rad{width:17px;height:17px;border-radius:50%;border:2px solid #9AA3B2}.acc.on .rad{border-color:#7C3AED;background:radial-gradient(#7C3AED 45%,transparent 50%)}
+.navbar{position:absolute;left:10px;right:10px;bottom:12px;height:64px;border-radius:24px;background:rgba(22,27,36,.92);border:1px solid rgba(255,255,255,.1);display:flex;align-items:center;justify-content:space-around;font-size:9.5px;color:#9AA3B2}
+.navbar div{text-align:center}.navbar .fab{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#2E9BEA,#1A86D6);display:grid;place-items:center;font-size:30px;color:#fff;margin-top:-30px;box-shadow:0 10px 22px -6px #2E9BEA;transform:rotate(45deg)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+.qbar{position:absolute;left:14px;right:14px;bottom:92px;border-radius:24px;background:#161B24;border:1px solid rgba(255,255,255,.12);padding:11px;box-shadow:0 20px 40px -10px rgba(124,58,237,.6)}
+.defi{display:flex;align-items:center;gap:11px;padding:13px;border-radius:17px;background:linear-gradient(90deg,#4C1D95,#7C3AED,#2E9BEA,#34D3A0)}
+.defi .ic{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.2);display:grid;place-items:center;font-size:19px}
+.qi{display:flex;gap:7px;margin-top:9px}.qi div{flex:1;text-align:center;padding:10px 0;border-radius:14px;font-size:11px;font-weight:600}.qi b{display:block;font-size:18px}
+.home .bal{border-radius:22px;padding:16px;background:linear-gradient(135deg,#1E3A8A,#2563EB 40%,#2E9BEA 70%,#34D3A0);margin-bottom:12px}
+.sheet{position:absolute;left:0;right:0;bottom:0;border-radius:26px 26px 0 0;background:#1E232D;padding:20px 20px 26px;text-align:center;border-top:1px solid rgba(255,255,255,.12)}
+.fp{width:62px;height:62px;border-radius:50%;margin:14px auto 8px;border:2px solid #8AB4F8;display:grid;place-items:center;font-size:30px}
+.note{max-width:1180px;margin-top:26px;color:#9AA3B2;font-size:12.5px;line-height:1.6}.note b{color:#fff}
+</style></head><body><div class="wrap">
+<h1>DeFi Wallet — gambaran tampilan</h1><div class="lead">Sesuai kode yang sudah dibuat (Kotlin/Compose). Alamat contoh = alamat uji publik, bukan dompet asli.</div>
+<div class="row">
+
+<div><div class="cap">1 · Beranda → tombol + <span>(accent bar)</span></div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr home">
+<div style="font-size:12px;color:#9AA3B2">Selamat pagi</div><div style="font-size:20px;font-weight:800;margin-bottom:12px">Dompet DRACK</div>
+<div class="bal"><div style="font-size:11px;opacity:.85">Total Nilai Aset</div><div style="font-size:28px;font-weight:800;margin:4px 0">Rp 20.928.000</div><div style="font-size:11px;opacity:.85">Rekening Rp 19,4jt · Kantong Rp 1,5jt</div></div>
+<div class="card" style="height:120px"></div><div class="card" style="height:90px"></div>
+<div class="scrim"></div>
+<div class="qbar"><div class="defi"><div class="ic">👛</div><div style="flex:1"><div style="font-weight:800;font-size:15px">DeFi Wallet</div><div style="font-size:10.5px;opacity:.85">Kripto: terima &amp; kirim · seed phrase aman</div></div><span class="chip" style="margin:0">BARU</span></div>
+<div class="qi"><div style="background:rgba(255,155,155,.12)"><b style="color:#FF9B9B">↗</b>Pengeluaran</div><div style="background:rgba(91,230,168,.12)"><b style="color:#5BE6A8">↙</b>Pemasukan</div><div style="background:rgba(138,180,248,.12)"><b style="color:#8AB4F8">⇄</b>Transfer</div></div></div>
+<div class="navbar"><div>⌂<br>Beranda</div><div>☰<br>Mutasi</div><div class="fab">+</div><div>◔<br>Analisis</div><div>▣<br>Aset</div></div>
+</div></div></div>
+
+<div><div class="cap">2 · Pertama kali <span>(belum ada dompet)</span></div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr">
+<div class="hdr"><div class="back">‹</div><div><b>DeFi Wallet</b><small><span class="ok">🛡</span> Non-kustodian · terenkripsi di perangkat</small></div></div>
+<div class="hero"><div style="font-size:23px;font-weight:800">DeFi Wallet</div><div style="font-size:12px;opacity:.88;margin:3px 0 10px">Dompet kripto non-kustodian: hanya Anda yang memegang kunci.</div>
+<span class="chip">Ethereum</span><span class="chip">Base</span><span class="chip">Arbitrum</span><span class="chip">Optimism</span><span class="chip">Polygon</span><span class="chip">BNB</span></div>
+<div class="card"><div style="font-weight:700;font-size:14px;margin-bottom:4px">Standar keamanan</div>
+<div class="pt"><i>🛡</i>Seed phrase dienkripsi AES-256 di Android Keystore (chip keamanan/StrongBox).</div>
+<div class="pt"><i>🔒</i>Setiap kirim &amp; lihat seed phrase wajib sidik jari atau PIN.</div>
+<div class="pt"><i>☁</i>Tidak pernah dikirim ke server, cloud, maupun website.</div>
+<div class="pt"><i>🙈</i>Layar diblokir dari screenshot &amp; rekam layar.</div>
+<div class="pt"><i>✓</i>Transaksi diperiksa ulang sebelum dikirim.</div></div>
+<div class="btn p">Impor seed phrase</div><div class="btn g">Buat dompet baru</div>
+<div class="dim" style="font-size:10.5px;text-align:center;margin-top:10px;line-height:1.5">Bisa impor seed phrase 12–24 kata dari MetaMask, Rainbow, Trust Wallet, dll. (dompet yang dipakai lewat WAGMI)</div>
+</div></div></div>
+
+<div><div class="cap">3 · Impor → pilih akun</div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr">
+<div class="hdr"><div class="back">‹</div><div><b>Impor Seed Phrase</b><small><span class="ok">🛡</span> Non-kustodian · terenkripsi di perangkat</small></div></div>
+<div class="warn">⚠<span>Jangan pernah membagikan seed phrase kepada siapa pun, termasuk yang mengaku dari DRACK.</span></div>
+<div class="card"><div style="font-weight:700;font-size:13px">Seed phrase (frasa pemulihan)</div>
+<div class="field mono" style="letter-spacing:3px;color:#ddd">•••• ••••• •••• ••••• •••• ••• •••••• •••• ••••• •••• •••• ••••</div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:11px"><b class="ok">12 kata ✓</b><span style="color:#8AB4F8">👁 Tampilkan &nbsp; 📋 Tempel</span></div></div>
+<div class="dim" style="font-size:11px;margin:4px 2px 8px">Seed phrase valid. Pilih akun yang alamatnya sama dengan di dompet lama:</div>
+<div class="card" style="padding:8px">
+<div class="acc on"><div class="rad"></div><div><b style="font-size:12.5px">Akun 1</b><div class="mono dim" style="font-size:11px">0xf39Fd6e5…ffFb92266</div><div class="dim" style="font-size:9px">m/44'/60'/0'/0/0</div></div></div>
+<div class="acc"><div class="rad"></div><div><b style="font-size:12.5px">Akun 2</b><div class="mono dim" style="font-size:11px">0x70997970…7dc79C8</div><div class="dim" style="font-size:9px">m/44'/60'/0'/0/1</div></div></div>
+<div class="acc"><div class="rad"></div><div><b style="font-size:12.5px">Akun 3</b><div class="mono dim" style="font-size:11px">0x3C44CdDd…5293BC</div><div class="dim" style="font-size:9px">m/44'/60'/0'/0/2</div></div></div></div>
+<div class="btn p">Simpan dengan sidik jari / PIN</div>
+</div></div></div>
+
+<div><div class="cap">4 · Dompet <span>(setelah dibuka sidik jari)</span></div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr">
+<div class="hdr"><div class="back">‹</div><div><b>DeFi Wallet</b><small><span class="ok">🛡</span> Non-kustodian · terenkripsi di perangkat</small></div><div class="more">⋯</div></div>
+<div class="nets"><div class="net on"><i style="background:#627EEA"></i>Ethereum</div><div class="net"><i style="background:#2151F5"></i>Base</div><div class="net"><i style="background:#28A0F0"></i>Arbitrum</div><div class="net soon"><i style="background:#49EACB"></i>Kaspa · segera</div></div>
+<div class="hero"><div style="display:flex;justify-content:space-between;font-size:12px;opacity:.9"><span>Saldo Ethereum</span><span>⟳</span></div>
+<div style="font-size:29px;font-weight:800;margin:6px 0 2px">0,4821 ETH</div><div style="font-size:12px;opacity:.88">≈ Rp 27.480.000</div>
+<div class="mono" style="display:inline-block;margin-top:12px;padding:7px 11px;border-radius:11px;background:rgba(255,255,255,.16);font-size:12px">0xf39Fd6…b92266 &nbsp;📋</div>
+<div class="acts"><div class="act"><b>↙</b>Terima</div><div class="act"><b>↗</b>Kirim</div><div class="act"><b>🌐</b>Explorer</div></div></div>
+<div class="card"><div style="font-weight:700;font-size:13.5px">Riwayat kirim</div><div class="dim" style="font-size:10.5px;margin-bottom:4px">Transaksi masuk &amp; lengkap: buka Explorer.</div>
+<div class="tx"><div class="ic">↗</div><div class="m"><b>Ke 0x7099…79C8</b><small>Ethereum · 7 Nov 09.12</small></div><div class="r">-0,05 ETH<br><small style="color:#5BE6A8">Berhasil</small></div></div>
+<div class="tx"><div class="ic">↗</div><div class="m"><b>Ke 0x90F7…b906</b><small>Base · 6 Nov 20.40</small></div><div class="r">-0,012 ETH<br><small style="color:#FFD166">Diproses</small></div></div>
+<div class="tx"><div class="ic">↗</div><div class="m"><b>Ke 0x15d3…6A65</b><small>Polygon · 5 Nov 14.02</small></div><div class="r">-25 POL<br><small style="color:#5BE6A8">Berhasil</small></div></div></div>
+<div class="dim" style="font-size:10px;text-align:center"><span class="ok">🛡</span> Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud</div>
+</div></div></div>
+
+<div><div class="cap">5 · Terima <span>(QR alamat)</span></div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr">
+<div class="hdr"><div class="back">‹</div><div><b>Terima</b><small><span class="ok">🛡</span> Non-kustodian · terenkripsi di perangkat</small></div></div>
+<div class="card" style="text-align:center"><div class="dim" style="font-size:11px;margin-bottom:10px">Pindai untuk mengirim ke dompet ini</div>
+<div style="display:inline-block;background:#fff;border-radius:16px;padding:10px"><svg width="196" height="196" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 31 31" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h31v31H0z"/><path stroke="#000000" d="M1 1.5h7m2 0h1m1 0h1m3 0h1m3 0h1m2 0h7M1 2.5h1m5 0h1m7 0h1m2 0h1m2 0h1m1 0h1m5 0h1M1 3.5h1m1 0h3m1 0h1m1 0h2m1 0h2m2 0h1m2 0h1m1 0h1m1 0h1m1 0h3m1 0h1M1 4.5h1m1 0h3m1 0h1m1 0h3m5 0h2m4 0h1m1 0h3m1 0h1M1 5.5h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m2 0h1m2 0h3m1 0h1m1 0h3m1 0h1M1 6.5h1m5 0h1m1 0h1m1 0h3m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m5 0h1M1 7.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M9 8.5h1m1 0h2m1 0h3m3 0h1M1 9.5h1m1 0h5m2 0h2m2 0h4m5 0h5M1 10.5h1m1 0h2m3 0h1m1 0h2m1 0h1m2 0h1m2 0h7m3 0h1M1 11.5h1m5 0h1m2 0h2m2 0h2m1 0h3m2 0h1m1 0h5M1 12.5h1m2 0h3m3 0h5m1 0h1m2 0h1m1 0h1m3 0h1m2 0h2M4 13.5h1m2 0h5m1 0h2m2 0h1m1 0h1m1 0h1m4 0h2M3 14.5h2m3 0h2m1 0h1m4 0h1m3 0h1m1 0h4m1 0h3M1 15.5h1m2 0h2m1 0h2m1 0h1m1 0h2m3 0h1m1 0h1m4 0h3M9 16.5h4m2 0h2m2 0h4m2 0h2m1 0h1M1 17.5h2m1 0h2m1 0h1m2 0h1m2 0h1m3 0h1m1 0h1m2 0h1m1 0h1m3 0h2M1 18.5h2m2 0h2m2 0h2m2 0h1m2 0h3m2 0h1m1 0h1m1 0h2m2 0h1M1 19.5h1m2 0h2m1 0h1m1 0h4m5 0h1m3 0h4m1 0h1M1 20.5h1m1 0h3m3 0h1m3 0h1m2 0h1m3 0h3m1 0h3m1 0h1M1 21.5h1m1 0h1m2 0h4m1 0h3m3 0h2m2 0h5m1 0h2M9 22.5h3m2 0h1m1 0h2m2 0h2m3 0h2m2 0h1M1 23.5h7m2 0h1m1 0h1m1 0h8m1 0h1m1 0h1m2 0h1M1 24.5h1m5 0h1m1 0h1m1 0h2m1 0h1m1 0h1m1 0h2m1 0h1m3 0h1M1 25.5h1m1 0h3m1 0h1m1 0h1m2 0h2m1 0h2m1 0h2m1 0h9M1 26.5h1m1 0h3m1 0h1m1 0h5m2 0h1m4 0h2m1 0h1m1 0h1M1 27.5h1m1 0h3m1 0h1m1 0h1m1 0h3m2 0h2m2 0h1m2 0h1m1 0h1m1 0h2M1 28.5h1m5 0h1m4 0h1m1 0h5m3 0h5m1 0h1M1 29.5h7m1 0h3m1 0h1m1 0h2m1 0h1m1 0h1m1 0h1m1 0h2m1 0h1"/></svg></div>
+<div class="mono" style="font-size:13px;line-height:1.6;margin:12px 0 4px">0x f39F d6e5 1aad 88F6 F4ce<br>6aB8 8272 79cf fFb9 2266</div>
+<div style="display:flex;gap:8px"><div class="btn p" style="flex:1">Salin</div><div class="btn g" style="flex:1">Bagikan</div></div></div>
+<div class="warn">⚠<span>Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan <b>Ethereum (ETH)</b>. Aset dari jaringan non-EVM (Bitcoin, Solana, Tron) akan hilang.</span></div>
+</div></div></div>
+
+<div><div class="cap">6 · Kirim → periksa → sidik jari</div><div class="phone"><div class="status"><span>09.41</span><span>●●● 5G</span></div><div class="scr">
+<div class="hdr"><div class="back">‹</div><div><b>Kirim</b><small><span class="ok">🛡</span> Non-kustodian · terenkripsi di perangkat</small></div></div>
+<div class="card"><div style="font-weight:700;font-size:14px">Periksa dengan teliti</div><div class="dim" style="font-size:11px;margin-bottom:8px">Transaksi blockchain tidak bisa dibatalkan.</div>
+<div class="kv"><span>Jaringan</span><b>Ethereum · chain 1</b></div><div class="kv"><span>Dari</span><b class="mono">0xf39Fd6…b92266</b></div>
+<div class="dim" style="font-size:11px;margin-top:6px">Ke</div><div class="mono" style="font-size:12px;line-height:1.5"><b style="color:#A78BFA">0x709979</b>70C51812dc3A010C7d01b50e0d17dc<b style="color:#A78BFA">79C8</b></div>
+<div class="kv" style="margin-top:6px"><span>Nominal</span><b>0,05 ETH</b></div><div class="kv"><span></span><span>≈ Rp 2.850.000</span></div>
+<div class="kv"><span>Biaya jaringan (maks.)</span><b>0,000088 ETH</b></div><div class="kv"><span>Total maks.</span><b>0,050088 ETH</b></div>
+<div class="dim" style="font-size:10px;margin-top:4px">EIP-1559 · biaya nyata biasanya lebih kecil.</div></div>
+<div class="btn p">Konfirmasi dengan sidik jari / PIN</div>
+<div class="scrim"></div>
+<div class="sheet"><div style="font-weight:700;font-size:16px">Konfirmasi kirim</div><div class="dim" style="font-size:12px;margin-top:4px">0,05 ETH ke 0x7099…79C8</div><div class="fp">☝</div><div class="dim" style="font-size:11.5px">Sentuh sensor sidik jari</div><div style="color:#8AB4F8;font-size:12px;font-weight:600;margin-top:14px">Gunakan PIN</div></div>
+</div></div></div>
+
+</div>
+<div class="note"><b>Catatan:</b> chip <b>Kaspa · segera</b> hanya gambaran rencana — Kaspa baru dipasang setelah SDK resmi rusty-kaspa v2.1.0 tersedia (menunggu keputusan Anda). Saat layar DeFi dibuka, dompet terkunci dulu dan dibuka dengan sidik jari/PIN. Menu ⋯ berisi: Tampilkan seed phrase (disembunyikan otomatis 60 detik), Sembunyikan saldo, Hapus dompet dari HP ini (ketik “HAPUS”).</div>
+</div></body></html>

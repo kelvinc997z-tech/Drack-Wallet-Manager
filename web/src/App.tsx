@@ -1,0 +1,151 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
+import { auth, db, isFirebaseConfigured } from './firebase'
+import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
+import { demoBackend, firestoreBackend } from './data/backend'
+import { useWallet } from './data/useWallet'
+import { allCategories, deletionGroup, makeCategoryOf, wealth as calcWealth } from './ledger'
+import type { Tx, TxType } from './types'
+import { Icon, Logo, type UiIcon } from './icons'
+import { Island, Modal, syncInfo } from './components/ui'
+import { TxModal } from './components/TxModal'
+import { ExportModal } from './components/ExportModal'
+import { Login } from './views/Login'
+import { Overview } from './views/Overview'
+import { Transactions } from './views/Transactions'
+import { Analysis } from './views/Analysis'
+import { Assets } from './views/Assets'
+import { Settings } from './views/Settings'
+import { rp } from './format'
+
+const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
+  { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
+  { v: 'list', icon: 'list', label: 'Transaksi', short: 'Transaksi' },
+  { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis' },
+  { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
+  { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun' },
+]
+
+const toAppUser = (u: User): AppUser => ({ uid: u.uid, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified, demo: false })
+const DEMO_USER: AppUser = { uid: 'demo', email: 'demo@drack.app', displayName: 'Demo', emailVerified: true, demo: true }
+
+export default function App() {
+  const [dark, setDark] = useState(() => localStorage.getItem('drack_theme') !== 'light')
+  const [user, setUser] = useState<AppUser | null>(null)
+  const [authReady, setAuthReady] = useState(!isFirebaseConfigured)
+  const [notice, setNotice] = useState<Notice | null>(null)
+
+  useEffect(() => {
+    document.body.classList.toggle('light', !dark)
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#000000' : '#F1F5F9')
+    localStorage.setItem('drack_theme', dark ? 'dark' : 'light')
+  }, [dark])
+
+  useEffect(() => {
+    if (!auth) {
+      if (sessionStorage.getItem('drack_demo') === '1' || new URLSearchParams(location.search).has('demo')) setUser(DEMO_USER)
+      return
+    }
+    return onAuthStateChanged(auth, (u) => { setUser(u ? toAppUser(u) : null); setAuthReady(true) })
+  }, [])
+
+  const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message, tone, action }), [])
+  const backend = useMemo(() => (!user ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user])
+  const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
+
+  const signOut = useCallback(() => {
+    sessionStorage.removeItem('drack_demo')
+    if (auth && user && !user.demo) fbSignOut(auth)
+    else setUser(null)
+  }, [user])
+
+  if (!authReady) return <Splash text="Memeriksa sesi…" />
+  if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
+  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut }} />
+}
+
+function Splash({ text }: { text: string }) {
+  return <div className="splash"><div><Logo size={56} /><span className="spinner" style={{ borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />{text}</div></div>
+}
+
+type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions' | 'notify' | 'dark' | 'signOut'> & {
+  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void
+}
+
+function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut }: DashProps) {
+  const [view, setViewState] = useState<View>(() => (location.hash.slice(1) as View) || 'home')
+  const [search, setSearch] = useState('')
+  const [txModal, setTxModal] = useState<{ type?: TxType | 'TF'; edit?: Tx } | null>(null)
+  const [exportModal, setExportModal] = useState<{ txs?: Tx[]; label?: string } | null>(null)
+  const [del, setDel] = useState<Tx | null>(null)
+  const setView = useCallback((v: View) => { setViewState(v); history.replaceState(null, '', '#' + v); window.scrollTo({ top: 0 }) }, [])
+  useEffect(() => { const h = () => setViewState((location.hash.slice(1) as View) || 'home'); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h) }, [])
+
+  const categories = useMemo(() => allCategories(data), [data])
+  const categoryOf = useMemo(() => makeCategoryOf(categories), [categories])
+  const wealth = useMemo(() => calcWealth(data.accounts, data.pockets, data.txs), [data.accounts, data.pockets, data.txs])
+
+  const ctx: AppCtxValue = {
+    user, data, ready, sync, actions, categories, categoryOf, wealth, view, setView, search, setSearch, notify,
+    openTx: (o) => setTxModal(o ?? {}), openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel,
+    dark, toggleTheme: () => setDark(!dark), signOut,
+  }
+  const si = syncInfo(sync)
+  const initial = ((user.displayName || user.email || 'D').match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
+  const doDelete = () => {
+    if (!del) return
+    const victims = actions.deleteTx(del)
+    setDel(null)
+    notify(victims.length > 1 ? 'Transfer dihapus (2 sisi)' : 'Transaksi dihapus', 'info', { label: 'Urungkan', run: () => actions.restoreTxs(victims) })
+  }
+
+  return (
+    <AppCtx.Provider value={ctx}>
+      <div className="glow" />
+      <div className="app">
+        <aside>
+          <div className="brand"><Logo size={36} /><div style={{ minWidth: 0 }}><b>DRACK Wallet</b><small>{data.walletName}</small></div></div>
+          {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} title={n.label}><Icon name={n.icon} /><span>{n.label}</span></button>)}
+          <div className="side-sep" />
+          <div className="sync" title={si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><div style={{ minWidth: 0 }}><b>{si.title}</b><span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si.text}</span></div></div>
+          <button className="nav" onClick={signOut} title="Keluar"><Icon name="logout" /><span>Keluar</span></button>
+        </aside>
+        <main>
+          <header>
+            <div className="search"><Icon name="search" /><input placeholder="Cari transaksi, kategori, rekening…" value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label="Cari transaksi" /></div>
+            <div className="hdr-right">
+              <button className="toggle" onClick={() => setDark(!dark)} title="Mode siang / malam" aria-label="Ganti mode siang/malam"><i /></button>
+              <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label="Cari"><Icon name="search" /></button>
+              <button className="user" onClick={() => setView('settings')}><span className="avatar">{initial}</span><div><b>{user.displayName || data.walletName}</b><small>{user.email}</small></div></button>
+            </div>
+          </header>
+          <div className="content">
+            {sync.kind === 'error' && <div className="err" style={{ marginBottom: 16 }}>{sync.message}</div>}
+            {!ready ? <div className="empty"><span className="spinner" style={{ margin: '0 auto 12px', display: 'block', borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />Memuat data dari database…</div> : (
+              <>
+                {view === 'home' && <Overview />}
+                {view === 'list' && <Transactions />}
+                {view === 'pie' && <Analysis />}
+                {view === 'wallet' && <Assets />}
+                {view === 'settings' && <Settings />}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+      <nav className="mnav">{NAV.map((n) => <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)}><Icon name={n.icon} />{n.short}</button>)}</nav>
+      {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
+      {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
+      {del && (
+        <Modal title="Hapus transaksi?" small onClose={() => setDel(null)}>
+          <div className="muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>
+            {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
+            {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
+          </div>
+          <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDel(null)}>Batal</button><button className="btn danger" style={{ flex: 1, justifyContent: 'center' }} onClick={doDelete} id="btn-confirm-delete">Hapus</button></div>
+        </Modal>
+      )}
+      <Island notice={notice} onDone={() => setNotice(null)} />
+    </AppCtx.Provider>
+  )
+}

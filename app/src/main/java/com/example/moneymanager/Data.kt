@@ -139,6 +139,9 @@ interface AppDao {
     @Insert suspend fun insertPocket(p: PocketEntity): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertPockets(p: List<PocketEntity>)
     @Query("SELECT * FROM pockets") suspend fun pocketsOnce(): List<PocketEntity>
+    @Query("DELETE FROM pockets WHERE id = :id") suspend fun deletePocketById(id: Long)
+    // Semua subkategori termasuk yang diarsipkan (untuk sinkronisasi cloud)
+    @Query("SELECT * FROM subcategories") fun subcategoriesAll(): Flow<List<SubcategoryEntity>>
     @Insert suspend fun insertTx(t: TxEntity): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertTxs(t: List<TxEntity>)
     @Delete suspend fun deleteTx(t: TxEntity)

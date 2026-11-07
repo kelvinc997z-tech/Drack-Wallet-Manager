@@ -185,6 +185,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // Sinkronisasi cloud (Room ⇄ Firestore) — data yang sama dipakai website & perangkat lain
+    private val cloudSync = CloudSync(app, dao, viewModelScope)
+    val syncStatus: StateFlow<CloudSync.Status> = cloudSync.status
+
+    init {
+        viewModelScope.launch {
+            _user.map { it?.uid }.distinctUntilChanged().collect { uid ->
+                if (uid != null) cloudSync.start(uid) else cloudSync.stop()
+            }
+        }
+    }
+
     fun clearAuthError() {
         _authError.value = null
     }

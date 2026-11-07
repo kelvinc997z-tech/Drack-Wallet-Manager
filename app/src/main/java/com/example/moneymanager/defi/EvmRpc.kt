@@ -1,0 +1,144 @@
+package com.example.moneymanager.defi
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.math.BigInteger
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+
+class RpcException(message: String) : Exception(message)
+
+/**
+ * Klien JSON-RPC minimal untuk satu jaringan. Hanya data publik yang dikirim
+ * (alamat & transaksi yang SUDAH ditandatangani) — kunci privat tidak pernah meninggalkan perangkat.
+ */
+class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedClient) {
+
+    private suspend fun call(method: String, params: JSONArray = JSONArray()): Any? = withContext(Dispatchers.IO) {
+        val body = JSONObject()
+            .put("jsonrpc", "2.0")
+            .put("id", ids.incrementAndGet())
+            .put("method", method)
+            .put("params", params)
+            .toString()
+            .toRequestBody(JSON)
+        val req = Request.Builder().url(network.rpcUrl).post(body).header("Accept", "application/json").build()
+        val text = try {
+            client.newCall(req).execute().use { res ->
+                if (!res.isSuccessful) throw RpcException("Node ${network.name} merespons HTTP ${res.code}")
+                res.body?.string() ?: throw RpcException("Respons kosong dari node")
+            }
+        } catch (e: RpcException) {
+            throw e
+        } catch (e: java.io.IOException) {
+            throw RpcException("Tidak bisa terhubung ke jaringan ${network.name}. Periksa internet Anda.")
+        }
+        val json = try { JSONObject(text) } catch (_: Exception) { throw RpcException("Respons node tidak valid") }
+        json.optJSONObject("error")?.let { throw RpcException(friendlyError(it.optString("message", "Kesalahan node"))) }
+        if (!json.has("result")) throw RpcException("Respons node tidak lengkap")
+        if (json.isNull("result")) null else json.get("result")
+    }
+
+    private fun quantity(v: Any?): BigInteger {
+        val s = v as? String ?: throw RpcException("Format angka dari node tidak valid")
+        if (!s.startsWith("0x")) throw RpcException("Format angka dari node tidak valid")
+        return if (s.length == 2) BigInteger.ZERO else BigInteger(s.substring(2), 16)
+    }
+
+    private fun hex(v: BigInteger) = "0x" + v.toString(16)
+
+    suspend fun chainId(): Long = quantity(call("eth_chainId")).toLong()
+
+    suspend fun balance(address: String): BigInteger = quantity(call("eth_getBalance", JSONArray().put(address).put("latest")))
+
+    suspend fun pendingNonce(address: String): BigInteger = quantity(call("eth_getTransactionCount", JSONArray().put(address).put("pending")))
+
+    suspend fun estimateGas(from: String, to: String, value: BigInteger): BigInteger =
+        quantity(call("eth_estimateGas", JSONArray().put(JSONObject().put("from", from).put("to", to).put("value", hex(value)))))
+
+    /** Kutipan biaya: EIP-1559 bila blok terakhir punya baseFeePerGas, selain itu legacy gasPrice. */
+    suspend fun gasQuote(from: String, to: String, value: BigInteger): EvmWallet.GasQuote {
+        // Bila estimasi gagal, transaksi hampir pasti gagal juga → hentikan (jangan menebak gas)
+        val estimate = estimateGas(from, to, value)
+        // Margin 20% (sisa gas tidak dipotong), minimal 21.000
+        val gasLimit = (estimate * BigInteger.valueOf(12) / BigInteger.TEN).max(BigInteger.valueOf(21_000))
+        val block = call("eth_getBlockByNumber", JSONArray().put("latest").put(false)) as? JSONObject
+        val baseFee = block?.optString("baseFeePerGas", "")?.takeIf { it.startsWith("0x") }?.let { quantity(it) }
+        return if (baseFee != null) {
+            val tip = try { quantity(call("eth_maxPriorityFeePerGas")) } catch (_: RpcException) { BigInteger.valueOf(1_500_000_000) }
+            // maxFee = 2 × baseFee + tip → tetap valid walau baseFee naik beberapa blok
+            EvmWallet.GasQuote(gasLimit, true, baseFee * BigInteger.valueOf(2) + tip, tip)
+        } else {
+            val gasPrice = quantity(call("eth_gasPrice"))
+            EvmWallet.GasQuote(gasLimit, false, gasPrice, gasPrice)
+        }
+    }
+
+    /** Mengirim transaksi bertanda tangan. Hash dari node dicocokkan dengan hash lokal. */
+    suspend fun sendRaw(rawHex: String): String {
+        val local = EvmWallet.txHash(rawHex)
+        val remote = call("eth_sendRawTransaction", JSONArray().put(rawHex)) as? String
+            ?: throw RpcException("Node tidak mengembalikan hash transaksi")
+        if (!remote.equals(local, ignoreCase = true)) throw RpcException("Hash transaksi dari node tidak cocok")
+        return local
+    }
+
+    /** true = sukses, false = gagal (revert), null = belum masuk blok. */
+    suspend fun receiptStatus(hash: String): Boolean? {
+        val r = call("eth_getTransactionReceipt", JSONArray().put(hash)) as? JSONObject ?: return null
+        val status = r.optString("status", "")
+        return if (status.isEmpty()) true else quantity(status) == BigInteger.ONE
+    }
+
+    companion object {
+        private val JSON = "application/json; charset=utf-8".toMediaType()
+        private val ids = AtomicLong(1)
+
+        /** Klien khusus dompet: tanpa interceptor/logging, hanya HTTPS. */
+        val sharedClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(25, TimeUnit.SECONDS)
+                .callTimeout(40, TimeUnit.SECONDS)
+                .retryOnConnectionFailure(true)
+                .followRedirects(false)
+                .addInterceptor { chain ->
+                    val r = chain.request()
+                    if (!r.url.isHttps) throw java.io.IOException("Hanya koneksi HTTPS yang diizinkan")
+                    chain.proceed(r)
+                }
+                .build()
+        }
+
+        fun friendlyError(msg: String): String {
+            val m = msg.lowercase()
+            return when {
+                "insufficient funds" in m -> "Saldo tidak cukup untuk nominal + biaya jaringan (dana kurang)."
+                "nonce too low" in m || "already known" in m -> "Transaksi serupa sudah dikirim. Tunggu sebentar lalu muat ulang."
+                "replacement transaction underpriced" in m -> "Masih ada transaksi tertunda. Tunggu hingga terkonfirmasi."
+                "max fee per gas less than block base fee" in m -> "Biaya jaringan naik. Coba lagi."
+                "intrinsic gas too low" in m -> "Batas gas terlalu rendah."
+                else -> "Node menolak: $msg"
+            }
+        }
+
+        /** Harga koin dalam Rupiah dari CoinGecko (opsional, hanya untuk tampilan). */
+        suspend fun idrPrices(ids: Collection<String>): Map<String, Double> = withContext(Dispatchers.IO) {
+            if (ids.isEmpty()) return@withContext emptyMap()
+            val url = "https://api.coingecko.com/api/v3/simple/price?ids=" + ids.joinToString(",") + "&vs_currencies=idr"
+            try {
+                sharedClient.newCall(Request.Builder().url(url).build()).execute().use { res ->
+                    if (!res.isSuccessful) return@withContext emptyMap()
+                    val o = JSONObject(res.body?.string() ?: return@withContext emptyMap())
+                    ids.mapNotNull { id -> o.optJSONObject(id)?.optDouble("idr")?.takeIf { !it.isNaN() }?.let { id to it } }.toMap()
+                }
+            } catch (_: Exception) { emptyMap() }
+        }
+    }
+}
