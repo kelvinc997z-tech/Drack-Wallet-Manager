@@ -16,6 +16,11 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 - **Perbaikan force close Kaspa**: proses WebView yang mati (mis. kehabisan memori) kini ditangani, WebView dilepas
   dengan aman, respons API tak terduga tidak lagi menutup aplikasi; semua pemuatan saldo dilindungi dari error.
 - **Kategori**: nama subkategori kini bisa diganti (ketuk nama atau ikon pensil); nama kategori tetap bisa diubah lewat ikon pensil.
+- **Masuk dengan Google di HP**: tombol "Masuk dengan Google" di layar masuk utama, akun Firebase yang sama dengan
+  website (akun yang dibuat lewat Google di website kini bisa masuk di HP).
+- **Backup Google Drive sungguhan** (Profil → Data → Cadangan & Pulihkan): hubungkan akun Google, cadangan di folder
+  aplikasi tersembunyi (izin `drive.appdata` saja), backup sekarang, pulihkan dari daftar, backup otomatis harian,
+  10 cadangan terbaru disimpan. File `.json` manual tetap ada. Butuh langkah Cloud Console (README bagian 4).
 
 ---
 

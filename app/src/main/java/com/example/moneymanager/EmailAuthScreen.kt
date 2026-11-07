@@ -17,6 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -462,6 +465,37 @@ fun EmailAuthScreen(
             HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
             Text(" ATAU ", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp))
             HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
+        }
+
+        // Masuk dengan Google — akun yang sama dengan website
+        val googleActivity = LocalContext.current.let { ctx -> remember(ctx) { (ctx as? android.app.Activity) ?: (ctx as? android.content.ContextWrapper)?.baseContext as? android.app.Activity } }
+        OutlinedButton(
+            onClick = {
+                googleActivity?.let { act ->
+                    vm.signInWithGoogle(act) {
+                        localNotice = "Berhasil masuk dengan Google!"
+                        isSuccessNotice = true
+                        onSuccessLogin?.invoke()
+                    }
+                }
+            },
+            enabled = !authLoading && googleActivity != null,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("btn_google_signin"),
+            shape = RoundedCornerShape(14.dp),
+            border = BorderStroke(1.dp, Hairline.copy(alpha = 0.25f)),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
+        ) {
+            Text(
+                buildAnnotatedString {
+                    withStyle(SpanStyle(color = Color(0xFF4285F4), fontWeight = FontWeight.ExtraBold)) { append("G") }
+                },
+                fontSize = 18.sp
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(if (isSignUpMode) "Daftar dengan Google" else "Masuk dengan Google", fontWeight = FontWeight.SemiBold)
         }
 
         // Guest / Offline Mode Button

@@ -54,7 +54,29 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
 - ID baris dibuat unik antar perangkat, jadi pencatatan offline di dua perangkat tidak saling menimpa.
 - Bekerja offline: perubahan diantrekan dan dikirim saat online kembali.
 
-## 4. Website
+## 4. Masuk dengan Google & Backup Google Drive (HP)
+
+- **Masuk dengan Google** ada di layar masuk utama aplikasi, memakai akun Firebase yang sama dengan
+  "Masuk dengan Google" di website, jadi datanya sama.
+- **Backup Google Drive** ada di **Profil → Data → Cadangan & Pulihkan**:
+  - *Hubungkan Google Drive* → pilih akun Google → izinkan.
+  - Cadangan disimpan di **folder aplikasi tersembunyi** (izin `drive.appdata`): aplikasi hanya bisa
+    mengakses folder itu, tidak bisa melihat file lain di Drive.
+  - *Backup sekarang*, *Pulihkan…* (pilih dari daftar cadangan), dan **backup otomatis harian**
+    (saat aplikasi ditutup, paling sering sekali sehari). 10 cadangan terbaru disimpan.
+  - Simpan/buka file `.json` manual tetap tersedia.
+
+Langkah sekali saja (project Firebase / Google Cloud yang sama):
+1. **Firebase Console → Project settings → aplikasi Android** (`com.aistudio.kaspintar.vfruqk`):
+   tambahkan sidik jari **SHA-1 dan SHA-256** dari kunci penandatanganan yang dipakai build
+   (debug dan rilis). Tanpa ini, masuk dengan Google gagal.
+2. **Authentication → Sign-in method → Google**: aktif (sama dengan website).
+3. **Google Cloud Console → APIs & Services → Library → Google Drive API → Enable**.
+4. **Google Cloud Console → Google Auth Platform / OAuth consent screen → Data access**: tambahkan cakupan
+   `https://www.googleapis.com/auth/drive.appdata`. Bila status aplikasi masih *Testing*, tambahkan
+   akun Google penguji di *Audience*, atau publikasikan aplikasinya.
+
+## 5. Website
 
 ```bash
 cd web
@@ -68,7 +90,7 @@ cd .. && firebase deploy --only hosting
 Tanpa `.env`, website berjalan dalam **mode demo** (data contoh, hanya di peramban).
 Detail fitur: `web/README.md`.
 
-## 5. DeFi Wallet
+## 6. DeFi Wallet
 
 Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**. Seed phrase dienkripsi di
 Android Keystore, setiap kirim wajib sidik jari/PIN, dan dompet **tidak pernah** disinkronkan ke
@@ -76,7 +98,7 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 **Kaspa** (SDK resmi rusty-kaspa v2.1.0 di `app/src/main/assets/kaspa/`). Model keamanan dan batasan:
 `docs/defi-wallet.md`.
 
-## 6. Keamanan aplikasi
+## 7. Keamanan aplikasi
 
 - **Profil → Keamanan**: kunci dengan **sidik jari** dan/atau **PIN aplikasi 6 digit**.
 - PIN disimpan sebagai hash PBKDF2-SHA256 + kunci rahasia Android Keystore (tidak pernah dikirim ke server);
@@ -85,7 +107,7 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 - DeFi Wallet tetap memakai sidik jari / PIN perangkat (Android Keystore) untuk setiap transaksi.
 - Backend & website: lihat `docs/security.md` (aturan Firestore teruji, header keamanan hosting, App Check).
 
-## 7. Pemecahan masalah
+## 8. Pemecahan masalah
 
 | Gejala | Penyebab & solusi |
 |---|---|
@@ -95,4 +117,7 @@ cloud atau website. Jaringan: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB C
 | Login Google di web gagal: *unauthorized-domain* | Tambahkan domain ke Authorized domains (langkah 2.4) |
 | Website hanya menampilkan data contoh | `web/.env` belum diisi (mode demo) |
 | Aplikasi tertutup sendiri (force close) | Buka aplikasi lagi → layar laporan crash → kirim laporannya; mode aman menonaktifkan efek berat |
+| Masuk dengan Google di HP gagal / tidak ada akun | Tambahkan SHA-1 & SHA-256 di Firebase (langkah 4.1); pastikan ada akun Google di HP |
+| "Google Drive API belum diaktifkan" | Aktifkan Google Drive API di Google Cloud Console (langkah 4.3) |
+| Izin Google Drive ditolak / layar izin error | Tambahkan cakupan `drive.appdata` dan akun penguji di OAuth consent screen (langkah 4.4) |
 | DeFi: "Aktifkan kunci layar" | Pasang PIN/pola/sidik jari di pengaturan HP; Keystore membutuhkannya |

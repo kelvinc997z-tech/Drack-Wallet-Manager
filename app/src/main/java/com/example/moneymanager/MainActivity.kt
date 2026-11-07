@@ -187,7 +187,11 @@ fun AppRoot(
         var stoppedAt = 0L
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
-                androidx.lifecycle.Lifecycle.Event.ON_STOP -> stoppedAt = android.os.SystemClock.elapsedRealtime()
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
+                    stoppedAt = android.os.SystemClock.elapsedRealtime()
+                    // Backup Google Drive otomatis (maks. sekali sehari, hanya bila sudah dihubungkan)
+                    DriveBackup.autoBackupIfDue(context)
+                }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
                     if (stoppedAt > 0 && AppLockState.enabled &&
                         android.os.SystemClock.elapsedRealtime() - stoppedAt > APP_RELOCK_AFTER_MS) isAppLocked = true

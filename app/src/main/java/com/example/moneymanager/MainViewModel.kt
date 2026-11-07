@@ -14,6 +14,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -251,6 +252,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
+    /** Masuk dengan akun Google (akun Firebase yang sama dengan website). */
+    fun signInWithGoogle(activity: android.app.Activity, onSuccess: () -> Unit = {}) {
+        val a = auth ?: run {
+            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
+            return
+        }
+        if (_authLoading.value) return
+        _authLoading.value = true
+        _authError.value = null
+        viewModelScope.launch {
+            try {
+                val token = GoogleSignIn.idToken(activity)
+                val result = a.signInWithCredential(com.google.firebase.auth.GoogleAuthProvider.getCredential(token, null)).await()
+                _user.value = result.user
+                onSuccess()
+            } catch (e: GoogleSignInException) {
+                if (!e.cancelled) _authError.value = e.message
+            } catch (e: com.google.firebase.auth.FirebaseAuthUserCollisionException) {
+                _authError.value = "Email ini sudah terdaftar dengan kata sandi. Masuk dengan email & kata sandi."
+            } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, "Gagal masuk dengan Google. Periksa koneksi internet Anda.")
+            } finally {
+                _authLoading.value = false
+            }
+        }
+    }
+
     fun sendPasswordReset(email: String, onSuccess: () -> Unit = {}) {
         val a = auth ?: run {
             _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
@@ -287,6 +315,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _user.value = null
                 _authError.value = null
                 cloudSync.clearAfterSignOut()
+                // Sambungan Google Drive milik akun ini tidak ikut ke akun berikutnya
+                runCatching { DriveBackup.disconnect(getApplication()) }
                 GooseyCenter.toast(
                     if (flushed) "Anda sudah keluar. Data akun aman di cloud dan dihapus dari HP ini."
                     else "Anda sudah keluar. Perubahan terakhir akan terkirim saat Anda masuk lagi di HP ini dengan internet."

@@ -9,6 +9,7 @@
 | **Email OTP** | Antrean `mail` hanya menerima email OTP **berisi tetap** (hanya 6 digit kode yang berubah) ke email akun sendiri, satu email per kode, kode baru maksimal 1x per 60 detik, dokumen OTP tidak bisa dihapus untuk mengakali jeda → tidak bisa dipakai untuk spam/phishing. |
 | **Aplikasi Android** | HTTPS wajib & hanya CA sistem (network security config), FileProvider hanya untuk folder laporan/ekspor, backup & transfer perangkat tidak menyertakan brankas DeFi/PIN/cadangan akun, layar disembunyikan dari "aplikasi terbaru" saat kunci aktif. |
 | **Kunci aplikasi** | Sidik jari dan/atau PIN 6 digit (PBKDF2-SHA256 + kunci rahasia Android Keystore, jeda bertahap saat salah, kunci ulang setelah 30 detik di latar belakang). |
+| **Backup Google Drive** | Izin hanya `drive.appdata` (folder aplikasi tersembunyi; tidak bisa membaca file lain di Drive). Token akses dari Google Identity Services, berumur pendek dan tidak disimpan aplikasi. Isi cadangan hanya data keuangan (tanpa seed phrase DeFi / PIN). Backup otomatis berhenti bila akun aplikasi berganti; keluar akun memutus sambungan Drive di HP. |
 | **DeFi Wallet** | Seed phrase AES-256-GCM di Android Keystore, autentikasi setiap transaksi, tidak pernah ke cloud. Lihat `docs/defi-wallet.md`. |
 | **Website** | Header keamanan di Firebase Hosting: Content-Security-Policy ketat, HSTS (preload), X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy, COOP. Cache data akun di peramban dihapus saat keluar. Dependensi produksi: 0 kerentanan (`npm audit`). |
 
