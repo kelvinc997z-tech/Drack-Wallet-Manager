@@ -41,6 +41,11 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var history by mutableStateOf(store.history())
     var hideBalance by mutableStateOf(store.hideBalance)
     var showTestnets by mutableStateOf(store.showTestnets)
+    var seedBackedUp by mutableStateOf(store.seedBackedUp(vault.address))
+    var kaspaVerified by mutableStateOf(store.kaspaVerified(vault.address, kaspa?.primary))
+
+    fun markSeedBackedUp() { val o = address ?: return; store.setSeedBackedUp(o); seedBackedUp = true }
+    fun markKaspaVerified() { val o = address ?: return; val p = kaspa?.primary ?: return; store.setKaspaVerified(o, p); kaspaVerified = true }
 
     // --- kompatibilitas halaman EVM/Kaspa yang sudah ada ---
     val network: EvmNetwork get() = chain.evm ?: EvmNetworks.all.first()
@@ -82,12 +87,15 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         balances.clear(); errors.clear(); tokens = emptyList()
         kaspaBalances = emptyMap()
         history = store.history()
+        seedBackedUp = store.seedBackedUp(vault.address)
+        kaspaVerified = store.kaspaVerified(vault.address, kaspa?.primary)
     }
 
     fun saveKaspa(a: DefiStore.KaspaAddresses) {
         val owner = address ?: return
         store.saveKaspaAddresses(owner, a)
         kaspa = a
+        kaspaVerified = store.kaspaVerified(owner, a.primary)
         refresh()
     }
 

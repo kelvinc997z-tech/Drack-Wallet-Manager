@@ -60,6 +60,18 @@ transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim
   dengan nominal kecil sebelum memakai dana besar.
 - Bila kunci layar HP diganti/dihapus, kunci Keystore ikut hilang → impor ulang dengan seed phrase.
 
+## Sebelum memakai uang sungguhan (Kaspa)
+
+1. Aktifkan Kaspa sampai alamat `kaspa:q…` muncul.
+2. Catat seed phrase di kertas (menu → Lihat seed phrase → "Saya sudah mencatatnya di kertas").
+3. Halaman **Terima** → **Periksa dari seed phrase**: aplikasi menurunkan ulang alamat lewat SDK resmi dan
+   mencocokkannya. Bila alamat tersimpan tidak cocok, alamat diganti dengan yang benar dan pengguna diperingatkan.
+4. Impor seed phrase yang sama ke **Kaspa-NG** atau **Kaspium**: alamat penerima pertama (jalur
+   `m/44'/111111'/0'/0/0`) harus sama persis.
+5. Uji terima & kirim dengan nominal kecil sebelum menyimpan jumlah besar.
+
+Halaman Terima menampilkan peringatan selama seed phrase belum ditandai dicatat atau alamat belum diverifikasi.
+
 ## Isolasi proses Kaspa
 
 SDK resmi Kaspa (WASM ~12,5 MB) berjalan di WebView di dalam **proses Android terpisah** `:kaspa`
