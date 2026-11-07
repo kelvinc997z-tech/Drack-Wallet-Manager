@@ -1,4 +1,4 @@
-import { animate, createScope, onScroll, splitText, stagger } from 'animejs'
+import { animate, createScope, onScroll, stagger } from 'animejs'
 
 /**
  * Animasi landing page (Anime.js). Hanya properti transform & opacity yang dianimasikan
@@ -12,29 +12,6 @@ export function initLandingMotion(root: HTMLElement): () => void {
     const $ = (s: string) => root.querySelector<HTMLElement>(s)
     const $$ = (s: string) => Array.from(root.querySelectorAll<HTMLElement>(s))
     const once = (target: HTMLElement, offset = 80) => onScroll({ target, enter: `bottom-=${offset} top`, repeat: false })
-
-    // ---------- HERO ----------
-    const title = $('.mm-hero h1')
-    if (title) {
-      title.style.opacity = '1'
-      const { words } = splitText(title, { words: { wrap: 'clip' } })
-      animate(words, { y: ['105%', '0%'], duration: 1000, delay: stagger(45, { start: 120 }), ease: 'outExpo' })
-    }
-    animate($$('.mm-hero [data-anim="up"]'), { opacity: [0, 1], y: [20, 0], duration: 900, delay: stagger(90, { start: 350 }), ease: 'outQuart' })
-    animate('.mm-hero-art .mm-phone.front', { opacity: [0, 1], y: [80, 0], rotate: [-4, 0], duration: 1300, delay: 300, ease: 'outExpo' })
-    animate('.mm-hero-art .mm-phone.back', { opacity: [0, 1], x: [60, 0], rotate: [16, 8], scale: [0.82, 0.88], duration: 1400, delay: 500, ease: 'outExpo' })
-    animate('.mm-toast', { opacity: [0, 1], scale: [0.7, 1], duration: 900, delay: stagger(180, { start: 1100 }), ease: 'outBack(1.6)' })
-    // Melayang terus-menerus (transform saja)
-    animate('.mm-toast.a', { y: [-6, 6], duration: 2600, alternate: true, loop: true, ease: 'inOutSine', delay: 2000 })
-    animate('.mm-toast.b', { y: [6, -6], duration: 3000, alternate: true, loop: true, ease: 'inOutSine', delay: 2200 })
-    // Parallax saat scroll: ponsel & segitiga bergerak dengan kecepatan berbeda (ilusi kedalaman 3D)
-    const hero = $('.mm-hero')!
-    const heroScroll = () => onScroll({ target: hero, enter: 'top top', leave: 'bottom top', sync: 0.3 })
-    animate('.mm-hero-art .mm-phone.front', { y: [0, -90], ease: 'linear', autoplay: heroScroll(), composition: 'blend' })
-    animate('.mm-hero-art .mm-phone.back', { y: [0, -30], ease: 'linear', autoplay: heroScroll(), composition: 'blend' })
-    animate('.mm-facets.fx-hero [data-facet="1"]', { y: [0, 60], rotate: [0, 4], ease: 'linear', autoplay: heroScroll() })
-    animate('.mm-facets.fx-hero [data-facet="2"]', { y: [0, -40], ease: 'linear', autoplay: heroScroll() })
-    animate('.mm-facets.fx-hero [data-facet="3"]', { y: [0, 90], x: [0, -30], ease: 'linear', autoplay: heroScroll() })
 
     // ---------- teks yang naik saat terlihat ----------
     $$('.mm-sec [data-anim="up"], .mm-cta [data-anim="up"]').forEach((el) => {
@@ -51,7 +28,7 @@ export function initLandingMotion(root: HTMLElement): () => void {
 
     // ---------- ponsel di tiap bagian: masuk + parallax ----------
     $$('.mm-split').forEach((sec) => {
-      const phone = sec.querySelector<HTMLElement>('.mm-phone.solo')
+      const phone = sec.querySelector<HTMLElement>('.mm-phone.solo, .mm-shot.solo')
       const tri = sec.querySelector<HTMLElement>('.mm-tri')
       const sync = () => onScroll({ target: sec, enter: 'bottom top', leave: 'top bottom', sync: 0.3 })
       if (phone) {

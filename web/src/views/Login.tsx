@@ -46,8 +46,10 @@ const Eye = ({ off }: { off?: boolean }) => (
 const MAX_FAILS = 5
 
 export function Login({ onDemo }: { onDemo: () => void }) {
-  const [mode, setMode] = useState<Mode>('in')
-  const [email, setEmail] = useState('')
+  // Dari landing page: /app?daftar=1&email=... langsung membuka formulir daftar dengan email terisi
+  const qp = new URLSearchParams(location.search)
+  const [mode, setMode] = useState<Mode>(qp.get('daftar') ? 'up' : 'in')
+  const [email, setEmail] = useState(() => (qp.get('email') ?? '').slice(0, 200))
   const [pass, setPass] = useState('')
   const [pass2, setPass2] = useState('')
   const [show, setShow] = useState(false)

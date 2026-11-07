@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './landing.css'
-import { TxIcon } from './icons'
 import { initLandingMotion } from './landingMotion'
+import { FluidHero } from './FluidHero'
+import Lenis from 'lenis'
 
 /* ---------- ikon garis (SVG, tajam di layar apa pun) ---------- */
 const Line = ({ d, size = 26 }: { d: ReactNode; size?: number }) => (
@@ -45,68 +46,20 @@ function Facets({ className = '' }: { className?: string }) {
 }
 
 /* ---------- mockup ponsel (HTML/CSS: HD di semua kepadatan layar) ---------- */
-function Phone({ children, className = '', label }: { children: ReactNode; className?: string; label?: string }) {
-  return (
-    <div className={'mm-phone ' + className} role="img" aria-label={label}>
-      <div className="mm-phone-screen"><div className="mm-notch" />{children}</div>
-    </div>
-  )
+/** Tangkapan layar asli aplikasi dalam bingkai ponsel. */
+function Shot({ src, alt, className = '', w }: { src: string; alt: string; className?: string; w?: number }) {
+  return <div className={'mm-shot ' + className} style={w ? ({ ['--w' as string]: w + 'px' }) : undefined}><img src={src} alt={alt} loading="lazy" decoding="async" /></div>
 }
 
-const StatusBar = () => <div className="mm-status"><span>9:41</span><span className="mm-status-r"><i /><i /><b /></span></div>
-
-function HomeScreen() {
-  return (
-    <>
-      <StatusBar />
-      <div className="mm-sc-top"><div><small>Selamat pagi,</small><b>Kelvin</b></div><span className="mm-ava">K</span></div>
-      <div className="mm-balance">
-        <small>Total saldo</small>
-        <b>Rp 12.450.000</b>
-        <div className="mm-acts">
-          <div><i className="on"><TxIcon kind="out" size={18} /></i>Pengeluaran</div>
-          <div><i><TxIcon kind="in" size={18} /></i>Pemasukan</div>
-          <div><i><TxIcon kind="swap" size={18} /></i>Transfer</div>
-        </div>
-      </div>
-      <div className="mm-two"><div><small>Pemasukan</small><b className="pos">Rp 8,5 jt</b></div><div><small>Pengeluaran</small><b className="neg">Rp 3,2 jt</b></div></div>
-      <div className="mm-list-h">Transaksi terakhir</div>
-      {[['out', 'Makan siang', 'Makan', '−Rp 45.000', 'neg'], ['in', 'Gaji November', 'Gaji', '+Rp 8.500.000', 'pos'], ['swap', 'Ke Dana Darurat', 'Kantong', 'Rp 500.000', 'tf'], ['out', 'Listrik', 'Tagihan', '−Rp 320.000', 'neg']].map(([k, t, c, a, cl]) => (
-        <div className="mm-row" key={t}><i className={'k-' + k}><TxIcon kind={k as 'out'} size={15} color="currentColor" /></i><span><b>{t}</b><small>{c}</small></span><em className={cl}>{a}</em></div>
-      ))}
-    </>
-  )
-}
-
-function DefiScreen() {
-  const rows: [string, string, string, string][] = [['sol', 'Solana', '2,5 SOL', 'Rp 6.000.000'], ['eth', 'Ethereum', '0,12 ETH', 'Rp 6.419.000'], ['kas', 'Kaspa', '1.500 KAS', 'Rp 2.250.000'], ['bsc', 'BNB Chain', '0,12 BNB', 'Rp 1.209.000'], ['polygon', 'Polygon', '24 POL', 'Rp 84.000']]
-  return (
-    <>
-      <StatusBar />
-      <div className="mm-sc-title">DeFi Wallet</div>
-      <div className="mm-defi-total"><small>Total aset digital</small><b>Rp 15.962.000</b><span className="mm-chip">+4,2% hari ini</span></div>
-      <div className="mm-defi-acts"><span>Terima</span><span className="on">Kirim</span><span>Riwayat</span></div>
-      {rows.map(([id, n, a, v]) => (
-        <div className="mm-tok" key={id}><img src={`/net/${id}.png`} alt="" width={30} height={30} /><span><b>{n}</b><small>{a}</small></span><em>{v}</em></div>
-      ))}
-    </>
-  )
-}
-
-function AddScreen() {
-  return (
-    <>
-      <StatusBar />
-      <div className="mm-sc-title">Catat transaksi</div>
-      <div className="mm-seg"><span className="on">Pengeluaran</span><span>Pemasukan</span><span>Transfer</span></div>
-      <div className="mm-amount"><small>Nominal</small><b>Rp 45.000</b></div>
-      <div className="mm-field"><small>Kategori</small><div className="mm-cats"><span className="on">🍔 Makan</span><span>🚗 Transport</span><span>🛍️ Belanja</span></div></div>
-      <div className="mm-field"><small>Rekening</small><b>Bank Utama</b></div>
-      <div className="mm-field"><small>Catatan</small><b>Makan siang</b></div>
-      <div className="mm-cta-btn">Simpan</div>
-    </>
-  )
-}
+const GALLERY: [string, string, string, boolean?][] = [
+  ['/shots/beranda.webp', 'Beranda', 'Total aset, aksi cepat, pengingat'],
+  ['/shots/transaksi.webp', 'Transaksi & anggaran', 'Riwayat, batas pengeluaran, tagihan rutin'],
+  ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori & tren 30 hari'],
+  ['/shots/defi.webp', 'DeFi Wallet', 'Saldo SOL, token SPL, aset lintas jaringan'],
+  ['/shots/defi-jaringan.webp', 'Pilih jaringan', 'Saldo per jaringan, cari cepat'],
+  ['/shots/defi-kirim.webp', 'Kirim aset', 'Periksa lalu konfirmasi sidik jari/PIN'],
+  ['/shots/widget.webp', 'Widget layar utama', 'Saldo & catat cepat tanpa membuka aplikasi', true],
+]
 
 /* ---------- obrolan asisten AI ---------- */
 const CHAT: ['me' | 'ai', string][] = [
@@ -144,7 +97,19 @@ export default function Landing() {
     const saved = localStorage.getItem('drack_theme')
     return saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
   })
+  const [pastHero, setPastHero] = useState(false)
   useEffect(() => (root.current ? initLandingMotion(root.current) : undefined), [])
+  // Scroll halus (Lenis) + nav menempel muncul setelah melewati hero
+  useEffect(() => {
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const lenis = reduce ? null : new Lenis({ smoothWheel: true, anchors: true })
+    let raf = 0
+    const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop) }
+    if (lenis) raf = requestAnimationFrame(loop)
+    const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.85)
+    onScroll(); window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { cancelAnimationFrame(raf); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
+  }, [])
   useEffect(() => {
     document.title = 'DRACK Wallet — Keuangan pribadi & dompet kripto dalam satu aplikasi'
   }, [])
@@ -158,46 +123,26 @@ export default function Landing() {
 
   return (
     <div className={'mm' + (dark ? ' dark' : '')} ref={root}>
-      <nav className="mm-nav">
+      <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a>
-          <div className="mm-links"><a href="#fitur">Fitur</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Asisten AI</a><a href="#keamanan">Keamanan</a></div>
-          <button type="button" className="mm-theme" onClick={toggleTheme} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
+          <div className="mm-links"><a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a></div>
+          <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
-          <a className="mm-btn-pill" href="/app">Masuk</a>
+          <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>Masuk</a>
         </div>
       </nav>
 
-      {/* HERO */}
-      <header className="mm-hero">
-        <Facets className="fx-hero" />
-        <div className="mm-wrap mm-hero-in">
-          <div className="mm-hero-copy">
-            <h1 data-anim="title">Keuangan pribadi &amp; <span className="mm-blue">dompet kripto</span> dalam satu aplikasi</h1>
-            <p className="mm-lead" data-anim="up">DRACK Wallet mencatat pemasukan, pengeluaran, dan tabungan Anda — lengkap dengan dompet aset digital non-kustodian di 8 jaringan blockchain.</p>
-            <div className="mm-ctas" data-anim="up"><a className="mm-btn-pill lg" href="/app">Masuk ke dasbor</a><a className="mm-link" href="#fitur">Lihat fitur →</a></div>
-            <div className="mm-stats" data-anim="up">
-              <div><b data-count="8">8</b><small>jaringan kripto</small></div>
-              <div><b>HP ⇄ Web</b><small>data selalu selaras</small></div>
-              <div><b data-count="9">9</b><small>fitur keuangan</small></div>
-            </div>
-          </div>
-          <div className="mm-hero-art">
-            <Phone className="back" label="Layar DeFi Wallet"><DefiScreen /></Phone>
-            <Phone className="front" label="Layar beranda DRACK Wallet"><HomeScreen /></Phone>
-            <div className="mm-toast a" data-float="1"><i><TxIcon kind="in" size={16} color="#16A34A" /></i><span><b>Gaji masuk</b><small>+Rp 8.500.000</small></span></div>
-            <div className="mm-toast b" data-float="2"><img src="/net/kas.png" alt="" width={28} height={28} /><span><b>Kaspa diterima</b><small>+250 KAS</small></span></div>
-          </div>
-        </div>
-      </header>
+      {/* HERO: simulasi fluida WebGL */}
+      <FluidHero dark={dark} onToggleTheme={toggleTheme} />
 
       {/* CATAT */}
       <section className="mm-sec mm-split">
         <div className="mm-wrap mm-split-in">
           <div className="mm-art mm-art-tri">
             <div className="mm-tri" data-par="tri" />
-            <Phone className="solo" label="Layar catat transaksi"><AddScreen /></Phone>
+            <Shot className="solo" src="/shots/beranda.webp" alt="Layar beranda aplikasi DRACK Wallet" w={300} />
           </div>
           <div className="mm-copy">
             <h2 data-anim="up">Catat dalam <span className="mm-blue">hitungan detik</span>, lihat semua saldo sekaligus</h2>
@@ -206,6 +151,22 @@ export default function Landing() {
               <div><h3>Kategori &amp; rekening Anda sendiri</h3><p>Atur kategori, subkategori, dan rekening — bank, e-wallet, tunai — sesuai kebiasaan Anda.</p></div>
             </div>
             <p className="mm-note" data-anim="up">Satu akun untuk aplikasi Android dan dasbor web. Perubahan tersimpan di cloud dan langsung tampil di perangkat lain.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* GALERI LAYAR ASLI */}
+      <section id="galeri" className="mm-sec mm-gallery-sec">
+        <div className="mm-wrap">
+          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">TAMPILAN APLIKASI</span><h2>Persis seperti di <span className="mm-blue">ponsel Anda</span></h2>
+            <p className="mm-p">Tangkapan layar aplikasi Android DRACK Wallet. Geser untuk melihat semuanya.</p></div>
+          <div className="mm-gallery" data-anim="grid">
+            {GALLERY.map(([src, t, d, wide]) => (
+              <figure key={src}>
+                <Shot src={src} alt={'Layar ' + t} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
+                <figcaption>{t}<small>{d}</small></figcaption>
+              </figure>
+            ))}
           </div>
         </div>
       </section>
@@ -235,7 +196,7 @@ export default function Landing() {
             <p className="mm-small" data-anim="up">Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.</p>
             <div data-anim="up"><a className="mm-btn-pill" href="/app">Pantau di dasbor web</a></div>
           </div>
-          <div className="mm-art"><Phone className="solo tilt" label="Layar DeFi Wallet"><DefiScreen /></Phone></div>
+          <div className="mm-art"><Shot className="solo tilt" src="/shots/defi.webp" alt="Layar DeFi Wallet aplikasi DRACK" w={300} /></div>
         </div>
       </section>
 
