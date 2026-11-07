@@ -163,37 +163,13 @@ fun ManualAddTxScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Simpan ke database Room lokal",
+                        text = "Tersimpan di HP & tersinkron ke akun Anda",
                         color = Dim,
                         fontSize = 12.sp
                     )
                 }
             }
 
-            // Room DB status chip
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Hairline.copy(alpha = 0.08f))
-                    .border(1.dp, Hairline.copy(alpha = 0.15f), RoundedCornerShape(14.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(Mint)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = "Room DB",
-                        color = Mint,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
         }
 
         // Success notice if recently saved

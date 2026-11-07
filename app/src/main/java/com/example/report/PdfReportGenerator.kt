@@ -162,7 +162,7 @@ object PdfReportGenerator {
 
                 canvas.drawText("DRACK WALLET - LAPORAN KEUANGAN BULANAN", 30f, 34f, textTitlePaint)
                 canvas.drawText("Periode: $monthTitle | Dicetak: ${timeFormat.format(Date())}", 30f, 52f, textSubtitlePaint)
-                canvas.drawText("Dokumen resmi ringkasan mutasi, pengeluaran & pemasukan database Room lokal", 30f, 68f, textSubtitlePaint)
+                canvas.drawText("Dokumen resmi ringkasan mutasi, pengeluaran & pemasukan DRACK Wallet", 30f, 68f, textSubtitlePaint)
 
                 y = 104f
 

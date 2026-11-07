@@ -18,6 +18,7 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
   - **Pengingat Berikutnya** (4×1): tagihan terdekat dan waktunya (ketuk → halaman Pengingat).
   Semua diperbarui otomatis; nominal disembunyikan bila PIN/sidik jari atau "Sembunyikan saldo" aktif.
   Pratinjau: `preview/update-ikon-kategori-widget.png`.
+- Tulisan teknis "Room DB" dihapus dari tampilan; label AI kini **"Powered by Klepon 1.0"** ("Klepon sedang berpikir...").
 
 ---
 

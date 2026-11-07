@@ -87,7 +87,7 @@ fun CategoryManagementDialog(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Kelola Kategori Room",
+                    text = "Kelola Kategori",
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 18.sp
                 )
