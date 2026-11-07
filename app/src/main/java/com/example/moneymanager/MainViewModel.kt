@@ -191,7 +191,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             _user.map { it?.uid }.distinctUntilChanged().collect { uid ->
-                if (uid != null) cloudSync.start(uid) else cloudSync.stop()
+                if (uid != null) {
+                    cloudSync.start(uid)
+                    // Alamat publik DeFi Wallet (tanpa kunci) untuk tampilan pantau di dasbor web
+                    com.example.moneymanager.defi.WalletAddressSync.push(getApplication())
+                } else cloudSync.stop()
             }
         }
     }

@@ -1,6 +1,5 @@
-import { useRef } from 'react'
 import { useApp } from '../ctx'
-import { Icon } from '../icons'
+import { Icon, TxIcon } from '../icons'
 import { Donut } from '../components/Donut'
 import { Trend } from '../components/Trend'
 import { TxTable } from '../components/TxTable'
@@ -9,11 +8,17 @@ import { AssetsPanel } from './AssetsPanel'
 import { greeting, monthLabel, MONTHS, rp, rpShort } from '../format'
 import { expense, expenseByCategory, globalLimit, inRange, income, monthRange } from '../ledger'
 
+/** Nama sapaan: nama depan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
+const displayName = (dn: string | null, email: string | null) => {
+  const raw = dn?.trim() || (email?.split('@')[0] ?? '').split(/[._\-+0-9]+/).find(Boolean) || ''
+  const first = raw.split(/\s+/)[0]
+  return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'Anda'
+}
+
 const pctChange = (now: number, prev: number) => (prev > 0 ? Math.round(((now - prev) / prev) * 100) : null)
 
 export function Overview() {
   const { data, wealth, categoryOf, openTx, openExport, setView, user, dark } = useApp()
-  const hero = useRef<HTMLDivElement>(null)
   const now = new Date()
   const [a, b] = monthRange(now.getFullYear(), now.getMonth())
   const prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1)
@@ -25,16 +30,9 @@ export function Overview() {
   const limit = globalLimit(data.limits)
   const usage = limit ? Math.round((exp / limit.monthlyLimit) * 100) : 0
   const slices = expenseByCategory(month, categoryOf)
-  const name = (user.displayName || user.email?.split('@')[0] || 'Anda').split(' ')[0]
+  const name = displayName(user.displayName, user.email)
   const net = inc - exp
 
-  const tilt = (e: React.PointerEvent) => {
-    const el = hero.current
-    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5
-    el.style.transform = `perspective(1100px) rotateY(${x * 8}deg) rotateX(${-y * 8}deg)`
-    el.style.setProperty('--lx', 50 - x * 80 + '%'); el.style.setProperty('--ly', 30 - y * 80 + '%')
-  }
 
   return (
     <>
@@ -46,8 +44,7 @@ export function Overview() {
         </div>
       </div>
       <div className="grid">
-        <div className="card hero c7" ref={hero} onPointerMove={tilt} onPointerLeave={() => { if (hero.current) hero.current.style.transform = '' }}>
-          <div className="coin" />
+        <div className="card hero c7">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', position: 'relative' }}>
             <span className="lbl">Total Nilai Aset · {data.walletName}</span>
             <span className="chip"><Icon name={net >= 0 ? 'trend' : 'trenddown'} color="#fff" size={14} />{net >= 0 ? '+ ' : '- '}{rp(Math.abs(net))} bulan ini</span>
@@ -55,17 +52,17 @@ export function Overview() {
           <div className="bal" data-testid="wealth">{rp(wealth.total)}</div>
           <div className="lbl">Rekening: {rp(wealth.accounts)} · Kantong: {rp(wealth.pockets)}</div>
           <div className="acts">
-            <button className="act" onClick={() => openTx({ type: 'OUT' })}><Icon name="ne" color="#fff" />Pengeluaran</button>
-            <button className="act" onClick={() => openTx({ type: 'IN' })}><Icon name="sw" color="#fff" />Pemasukan</button>
-            <button className="act" onClick={() => openTx({ type: 'TF' })}><Icon name="swap" color="#fff" />Transfer</button>
+            <button className="act" onClick={() => openTx({ type: 'OUT' })}><TxIcon kind="out" size={18} />Pengeluaran</button>
+            <button className="act" onClick={() => openTx({ type: 'IN' })}><TxIcon kind="in" size={18} />Pemasukan</button>
+            <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} />Transfer</button>
             <button className="act" onClick={() => setView('pie')}><Icon name="chart" color="#fff" />Analisis</button>
           </div>
         </div>
         <div className="c5 stats">
-          <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(91,230,168,.14)' }}><Icon name="sw" color="var(--mint)" /></div><span className="muted">Pemasukan bulan ini</span></div>
-            <div className="v" style={{ color: 'var(--mint)' }}>{rp(inc)}</div><div className="d muted">{incCh == null ? 'Belum ada data ' + MONTHS[prevD.getMonth()] : `${incCh >= 0 ? '+' : ''}${incCh}% dari ${MONTHS[prevD.getMonth()]}`}</div></div>
-          <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(255,155,155,.14)' }}><Icon name="ne" color="var(--coral)" /></div><span className="muted">Pengeluaran bulan ini</span></div>
-            <div className="v" style={{ color: 'var(--coral)' }}>{rp(exp)}</div><div className="d" style={{ color: expCh == null ? 'var(--dim)' : expCh <= 0 ? 'var(--mint)' : 'var(--coral)' }}>{expCh == null ? 'Belum ada data ' + MONTHS[prevD.getMonth()] : `${expCh >= 0 ? '+' : '−'}${Math.abs(expCh)}% dari ${MONTHS[prevD.getMonth()]}`}</div></div>
+          <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(91,230,168,.14)' }}><TxIcon kind="in" size={18} color="var(--mint)" /></div><span className="muted">Pemasukan bulan ini</span></div>
+            <div className="v" style={{ color: 'var(--mint)' }}>{rp(inc)}</div><div className="d muted">{incCh == null ? 'Belum ada pembanding dari ' + MONTHS[prevD.getMonth()] : `${incCh >= 0 ? '+' : ''}${incCh}% dari ${MONTHS[prevD.getMonth()]}`}</div></div>
+          <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(255,155,155,.14)' }}><TxIcon kind="out" size={18} color="var(--coral)" /></div><span className="muted">Pengeluaran bulan ini</span></div>
+            <div className="v" style={{ color: 'var(--coral)' }}>{rp(exp)}</div><div className="d" style={{ color: expCh == null ? 'var(--dim)' : expCh <= 0 ? 'var(--mint)' : 'var(--coral)' }}>{expCh == null ? 'Belum ada pembanding dari ' + MONTHS[prevD.getMonth()] : `${expCh >= 0 ? '+' : '−'}${Math.abs(expCh)}% dari ${MONTHS[prevD.getMonth()]}`}</div></div>
           <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="savings" color="var(--sky)" /></div><span className="muted">Total kantong</span></div>
             <div className="v">{rp(wealth.pockets)}</div><div className="d muted">{data.pockets.length} kantong</div></div>
           <div className="card stat"><div className="hd" style={{ margin: 0 }}><div className="ico" style={{ background: 'rgba(255,209,102,.14)' }}><Icon name="lock" color="var(--amber)" /></div><span className="muted">Batas pengeluaran</span></div>

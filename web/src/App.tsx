@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
-import { auth, db, isFirebaseConfigured } from './firebase'
+import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured } from './firebase'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
 import { demoBackend, firestoreBackend } from './data/backend'
@@ -12,11 +12,13 @@ import { Island, Modal, syncInfo } from './components/ui'
 import { TxModal } from './components/TxModal'
 import { ExportModal } from './components/ExportModal'
 import { Login } from './views/Login'
+import { VerifyEmail } from './views/VerifyEmail'
 import { Overview } from './views/Overview'
 import { Transactions } from './views/Transactions'
 import { Analysis } from './views/Analysis'
 import { Assets } from './views/Assets'
 import { Settings } from './views/Settings'
+import { Defi } from './views/Defi'
 import { rp } from './format'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
@@ -24,6 +26,7 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
   { v: 'list', icon: 'list', label: 'Transaksi', short: 'Transaksi' },
   { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis' },
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
+  { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi' },
   { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun' },
 ]
 
@@ -51,7 +54,9 @@ export default function App() {
   }, [])
 
   const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message, tone, action }), [])
-  const backend = useMemo(() => (!user ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user])
+  const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified
+  // Data akun baru dimuat setelah email terverifikasi
+  const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
 
   const signOut = useCallback(async () => {
@@ -64,8 +69,37 @@ export default function App() {
     location.reload()
   }, [user])
 
+  // Keamanan: keluar otomatis setelah 30 menit tanpa aktivitas (peringatan 1 menit sebelumnya)
+  useEffect(() => {
+    if (!user || user.demo) return
+    const IDLE_MS = 30 * 60 * 1000, WARN_MS = 60 * 1000
+    let last = Date.now(), warned = false
+    const bump = () => { last = Date.now(); warned = false }
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'visibilitychange'] as const
+    events.forEach((e) => window.addEventListener(e, bump, { passive: true }))
+    const timer = setInterval(() => {
+      const idle = Date.now() - last
+      if (idle >= IDLE_MS) { clearInterval(timer); sessionStorage.setItem('drack_idle_logout', '1'); void signOut() }
+      else if (!warned && idle >= IDLE_MS - WARN_MS) { warned = true; notify('Sesi akan berakhir dalam 1 menit karena tidak ada aktivitas.', 'info') }
+    }, 15_000)
+    return () => { clearInterval(timer); events.forEach((e) => window.removeEventListener(e, bump)) }
+  }, [user, signOut, notify])
+
+  useEffect(() => {
+    if (!user && sessionStorage.getItem('drack_idle_logout') === '1') {
+      sessionStorage.removeItem('drack_idle_logout')
+      notify('Anda telah keluar otomatis karena tidak ada aktivitas selama 30 menit.', 'info')
+    }
+  }, [user, notify])
+
   if (!authReady) return <Splash text="Memeriksa sesi…" />
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
+  if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
+    const u = auth?.currentUser
+    if (!u) return
+    await u.reload(); await u.getIdToken(true)
+    setUser(toAppUser(u)); notify('Email terverifikasi. Selamat datang di DRACK Wallet!', 'ok')
+  }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut }} />
 }
 
@@ -132,6 +166,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
                 {view === 'list' && <Transactions />}
                 {view === 'pie' && <Analysis />}
                 {view === 'wallet' && <Assets />}
+                {view === 'defi' && <Defi />}
                 {view === 'settings' && <Settings />}
               </>
             )}

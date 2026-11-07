@@ -23,6 +23,9 @@ import java.util.Locale
  */
 @Stable
 internal class DefiController(context: Context, private val scope: CoroutineScope) {
+    private val appContext = context.applicationContext
+    /** Perbarui alamat publik di akun (untuk dasbor web, mode pantau). Tidak pernah menyertakan kunci. */
+    private fun syncPublic() = WalletAddressSync.push(appContext)
     val vault = SecureVault(context)
     val store = DefiStore(context)
     var hasWallet by mutableStateOf(vault.hasWallet)
@@ -43,6 +46,8 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var showTestnets by mutableStateOf(store.showTestnets)
     var seedBackedUp by mutableStateOf(store.seedBackedUp(vault.address))
     var kaspaVerified by mutableStateOf(store.kaspaVerified(vault.address, kaspa?.primary))
+
+    init { syncPublic() }
 
     fun markSeedBackedUp() { val o = address ?: return; store.setSeedBackedUp(o); seedBackedUp = true }
     fun markKaspaVerified() { val o = address ?: return; val p = kaspa?.primary ?: return; store.setKaspaVerified(o, p); kaspaVerified = true }
@@ -89,6 +94,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         history = store.history()
         seedBackedUp = store.seedBackedUp(vault.address)
         kaspaVerified = store.kaspaVerified(vault.address, kaspa?.primary)
+        syncPublic()
     }
 
     fun saveKaspa(a: DefiStore.KaspaAddresses) {
@@ -96,6 +102,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         store.saveKaspaAddresses(owner, a)
         kaspa = a
         kaspaVerified = store.kaspaVerified(owner, a.primary)
+        syncPublic()
         refresh()
     }
 
@@ -107,6 +114,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         val addr = vault.withPhrase { SolanaWallet.address(it, idx) }
         store.saveSolanaAddress(owner, idx, addr)
         solAddress = addr
+        syncPublic()
     }
 
     suspend fun refreshKaspaBalances(): Map<String, Long> {

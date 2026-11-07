@@ -1,89 +1,193 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  createUserWithEmailAndPassword, GoogleAuthProvider, sendEmailVerification, sendPasswordResetEmail,
-  signInWithEmailAndPassword, signInWithPopup, signInWithRedirect,
+  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, sendEmailVerification,
+  sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword,
 } from 'firebase/auth'
-import { auth, isFirebaseConfigured } from '../firebase'
-import { GoogleG, Logo } from '../icons'
+import { auth, EMAIL_OTP_ENABLED, isFirebaseConfigured } from '../firebase'
+import { Logo } from '../icons'
 
-const authMessage = (e: unknown) => {
+type Mode = 'in' | 'up' | 'reset'
+
+/** Pesan error yang jelas + petunjuk; tidak membocorkan apakah sebuah email terdaftar. */
+const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
   const code = (e as { code?: string })?.code ?? ''
-  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found')) return 'Email atau kata sandi salah.'
-  if (code.includes('invalid-email')) return 'Format email tidak valid.'
-  if (code.includes('too-many-requests')) return 'Terlalu banyak percobaan. Coba lagi beberapa saat lagi.'
-  if (code.includes('email-already-in-use')) return 'Email sudah terdaftar. Silakan masuk.'
-  if (code.includes('weak-password')) return 'Kata sandi minimal 6 karakter.'
-  if (code.includes('network-request-failed')) return 'Tidak ada koneksi internet.'
-  if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) return ''
-  if (code.includes('unauthorized-domain')) return 'Domain website ini belum diizinkan di Firebase Authentication → Settings → Authorized domains.'
-  if (code.includes('operation-not-allowed')) return 'Metode masuk ini belum diaktifkan di Firebase Authentication.'
-  return 'Gagal masuk: ' + ((e as Error)?.message ?? String(e))
+  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login-credentials'))
+    return { text: 'Email atau kata sandi tidak cocok. Gunakan akun yang dibuat dengan email di aplikasi DRACK (bukan Mode Offline).', hint: 'reset' }
+  if (code.includes('invalid-email')) return { text: 'Format email tidak valid.' }
+  if (code.includes('too-many-requests')) return { text: 'Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan — coba lagi beberapa menit lagi atau atur ulang kata sandi.', hint: 'reset' }
+  if (code.includes('user-disabled')) return { text: 'Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.' }
+  if (code.includes('email-already-in-use')) return { text: 'Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.', hint: 'reset' }
+  if (code.includes('weak-password')) return { text: 'Kata sandi terlalu lemah.' }
+  if (code.includes('network-request-failed')) return { text: 'Tidak ada koneksi internet. Periksa jaringan Anda.' }
+  if (code.includes('unauthorized-domain')) return { text: 'Domain ini belum diizinkan di Firebase Authentication → Settings → Authorized domains.' }
+  if (code.includes('operation-not-allowed')) return { text: 'Masuk dengan email belum diaktifkan di Firebase Authentication.' }
+  return { text: 'Gagal masuk. Silakan coba lagi.' }
 }
 
+/** Minimal 8 karakter, berisi huruf dan angka. */
+const passwordProblem = (p: string) =>
+  p.length < 8 ? 'Kata sandi minimal 8 karakter.' : !/[A-Za-z]/.test(p) || !/[0-9]/.test(p) ? 'Kata sandi harus berisi huruf dan angka.' : ''
+
+const Shield = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></svg>
+)
+const Lock = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>
+)
+const Sync = () => (
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M20 8a8 8 0 0 0-14.5-2.5L4 7" /><path d="M4 3v4h4" /><path d="M4 16a8 8 0 0 0 14.5 2.5L20 17" /><path d="M20 21v-4h-4" /></svg>
+)
+const Eye = ({ off }: { off?: boolean }) => (
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" />{off && <path d="M4 20 20 4" />}
+  </svg>
+)
+
+const MAX_FAILS = 5
+
 export function Login({ onDemo }: { onDemo: () => void }) {
-  const [mode, setMode] = useState<'in' | 'up' | 'reset'>('in')
+  const [mode, setMode] = useState<Mode>('in')
   const [email, setEmail] = useState('')
   const [pass, setPass] = useState('')
+  const [pass2, setPass2] = useState('')
+  const [show, setShow] = useState(false)
+  const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [error, setError] = useState<{ text: string; hint?: 'reset' } | null>(null)
   const [info, setInfo] = useState('')
+  // Jeda bertahap di perangkat ini setelah beberapa kali gagal (di samping perlindungan Firebase)
+  const [fails, setFails] = useState(0)
+  const [lockedUntil, setLockedUntil] = useState(0)
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => { if (lockedUntil > now) { const t = setTimeout(() => setNow(Date.now()), 1000); return () => clearTimeout(t) } }, [lockedUntil, now])
+  const lockLeft = Math.max(0, Math.ceil((lockedUntil - now) / 1000))
+
+  const switchMode = (m: Mode) => { setMode(m); setError(null); setInfo(''); setPass(''); setPass2('') }
 
   const run = async (fn: () => Promise<unknown>) => {
-    setError(''); setInfo(''); setBusy(true)
-    try { await fn() } catch (e) { setError(authMessage(e)) } finally { setBusy(false) }
+    setError(null); setInfo(''); setBusy(true)
+    try { await fn() } catch (e) {
+      setError(authMessage(e))
+      if (mode === 'in') {
+        const n = fails + 1
+        setFails(n)
+        if (n >= MAX_FAILS) { setLockedUntil(Date.now() + 30_000 * 2 ** Math.min(n - MAX_FAILS, 4)); setNow(Date.now()) }
+      }
+    } finally { setBusy(false) }
   }
+
   const submit = () => run(async () => {
     if (!auth) return onDemo()
     const em = email.trim()
-    if (mode === 'reset') { await sendPasswordResetEmail(auth, em); setInfo('Tautan atur ulang kata sandi dikirim ke ' + em); return }
-    if (mode === 'up') { const c = await createUserWithEmailAndPassword(auth, em, pass); await sendEmailVerification(c.user).catch(() => {}); return }
-    await signInWithEmailAndPassword(auth, em, pass)
-  })
-  const google = () => run(async () => {
-    if (!auth) return onDemo()
-    const p = new GoogleAuthProvider()
-    p.setCustomParameters({ prompt: 'select_account' })
-    try { await signInWithPopup(auth, p) } catch (e) {
-      if ((e as { code?: string }).code?.includes('popup-blocked')) await signInWithRedirect(auth, p)
-      else throw e
+    if (mode === 'reset') {
+      await sendPasswordResetEmail(auth, em).catch((e) => { if (!String(e?.code).includes('user-not-found')) throw e })
+      setInfo(`Bila ${em} terdaftar, tautan atur ulang kata sandi telah dikirim. Periksa juga folder Spam.`)
+      return
     }
+    if (mode === 'up') {
+      const p = passwordProblem(pass)
+      if (p) { setError({ text: p }); return }
+      if (pass !== pass2) { setError({ text: 'Konfirmasi kata sandi tidak sama.' }); return }
+      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
+      // Dengan OTP aktif, halaman verifikasi OTP tampil otomatis; tanpa OTP, kirim tautan verifikasi bawaan Firebase
+      const c = await createUserWithEmailAndPassword(auth, em, pass)
+      if (!EMAIL_OTP_ENABLED) await sendEmailVerification(c.user).catch(() => {})
+      return
+    }
+    if (lockLeft > 0) return
+    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
+    await signInWithEmailAndPassword(auth, em, pass)
+    setFails(0)
   })
 
+  const title = mode === 'in' ? 'Masuk ke akun Anda' : mode === 'up' ? 'Buat akun DRACK' : 'Atur ulang kata sandi'
+  const sub = mode === 'in' ? 'Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.'
+    : mode === 'up' ? (EMAIL_OTP_ENABLED ? 'Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. ' : '') + 'Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
+      : 'Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.'
+
   return (
-    <section className="login">
-      <div className="lpanel">
-        <div className="coin" />
-        <div className="brand" style={{ padding: 0 }}><Logo size={40} /><div><b>DRACK Wallet</b><small style={{ color: 'rgba(255,255,255,.7)' }}>Dashboard Web</small></div></div>
-        <div>
-          <h2>Kelola keuangan di HP dan web, tetap satu data.</h2>
-          <p>Masuk dengan akun yang sama seperti di aplikasi. Transaksi yang dicatat di web langsung muncul di HP, begitu juga sebaliknya.</p>
+    <section className="auth">
+      <aside className="auth-brand">
+        <div className="auth-glow" />
+        <div className="auth-logo"><Logo size={44} /><div><b>DRACK Wallet</b><small>Dasbor web</small></div></div>
+        <div className="auth-hero">
+          <div className="auth-kicker">KEUANGAN PRIBADI &amp; ASET DIGITAL</div>
+          <h2>Kendali penuh atas keuangan Anda.</h2>
+          <p>Pantau saldo, anggaran, dan laporan Anda dari peramban dengan data yang sama seperti di aplikasi ponsel.</p>
+          <ul className="auth-points">
+            <li><span><Lock /></span>Koneksi terenkripsi (HTTPS) dan akses khusus pemilik akun</li>
+            <li><span><Sync /></span>Perubahan tersimpan ke akun dan tampil di perangkat lain</li>
+            <li><span><Shield /></span>Sesi berakhir otomatis setelah 30 menit tidak aktif</li>
+          </ul>
         </div>
-        <div className="mini"><div style={{ fontSize: 12, opacity: 0.85 }}>Satu akun · satu database</div><div style={{ fontSize: 22, fontWeight: 800, margin: '4px 0' }}>HP ⇄ Web</div><div style={{ fontSize: 12, opacity: 0.85 }}>Sinkron otomatis via Firebase</div></div>
+        <div className="auth-foot">© {new Date().getFullYear()} DRACK Wallet · drack.site</div>
+      </aside>
+
+      <div className="auth-main">
+        <form className="auth-card" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
+          <div className="auth-mobile-logo"><Logo size={40} /><b>DRACK Wallet</b></div>
+          <h1>{title}</h1>
+          <p className="auth-sub">{sub}</p>
+
+          {!isFirebaseConfigured && (
+            <div className="notice"><b>Mode demo.</b> Konfigurasi Firebase web belum diisi (<code>web/.env</code>), jadi website memakai data contoh.</div>
+          )}
+
+          <div className="field">
+            <label htmlFor="em">Email</label>
+            <input id="em" type="email" autoComplete="username" inputMode="email" required={isFirebaseConfigured} placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+
+          {mode !== 'reset' && (
+            <div className="field">
+              <div className="auth-label-row">
+                <label htmlFor="pw">Kata sandi</label>
+                {mode === 'in' && <a onClick={() => switchMode('reset')}>Lupa kata sandi?</a>}
+              </div>
+              <div className="auth-pass">
+                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
+                <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}><Eye off={show} /></button>
+              </div>
+              {mode === 'up' && <div className="hint">Minimal 8 karakter, berisi huruf dan angka.</div>}
+            </div>
+          )}
+
+          {mode === 'up' && (
+            <div className="field">
+              <label htmlFor="pw2">Konfirmasi kata sandi</label>
+              <input id="pw2" type={show ? 'text' : 'password'} autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} />
+            </div>
+          )}
+
+          {mode !== 'reset' && (
+            <label className="auth-remember">
+              <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+              <span>Ingat saya di perangkat ini</span>
+            </label>
+          )}
+
+          {error && (
+            <div className="err" role="alert">
+              {error.text}
+              {error.hint === 'reset' && mode !== 'reset' && <> <a onClick={() => switchMode('reset')}>Atur ulang kata sandi</a></>}
+            </div>
+          )}
+          {info && <div className="okmsg" role="status">{info}</div>}
+
+          <button className="btn primary block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
+            {busy && <span className="spinner" />}
+            {lockLeft > 0 ? `Coba lagi dalam ${lockLeft} dtk` : mode === 'in' ? (isFirebaseConfigured ? 'Masuk' : 'Masuk ke demo') : mode === 'up' ? 'Buat akun' : 'Kirim tautan'}
+          </button>
+
+          <div className="auth-switch">
+            {mode === 'in' && <>Belum punya akun? <a onClick={() => switchMode('up')}>Daftar</a></>}
+            {mode === 'up' && <>Sudah punya akun? <a onClick={() => switchMode('in')}>Masuk</a></>}
+            {mode === 'reset' && <>Ingat kata sandi? <a onClick={() => switchMode('in')}>Kembali ke halaman masuk</a></>}
+          </div>
+
+          <div className="auth-secure"><Lock /> Koneksi aman · data hanya dapat diakses oleh pemilik akun</div>
+        </form>
       </div>
-      <div className="lform"><form className="lbox" onSubmit={(e) => { e.preventDefault(); submit() }}>
-        <h1>{mode === 'in' ? 'Masuk' : mode === 'up' ? 'Daftar' : 'Lupa kata sandi'}</h1>
-        <div className="sub">{mode === 'reset' ? 'Kami akan mengirim tautan atur ulang ke email Anda.' : 'Gunakan email dan kata sandi DRACK Wallet Anda.'}</div>
-        {!isFirebaseConfigured && (
-          <div className="notice"><b>Mode demo.</b> Konfigurasi Firebase web belum diisi (file <code>web/.env</code>), jadi website memakai data contoh. Lihat <code>web/README.md</code> untuk menyambungkan ke database yang sama dengan HP.</div>
-        )}
-        <div className="field"><label htmlFor="em">Email</label><input id="em" type="email" autoComplete="email" required={isFirebaseConfigured} placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-        {mode !== 'reset' && (
-          <div className="field"><label htmlFor="pw">Kata sandi</label><input id="pw" type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={6} value={pass} onChange={(e) => setPass(e.target.value)} /></div>
-        )}
-        {mode === 'in' && <div style={{ textAlign: 'right', marginTop: 10, fontSize: 12 }}><a onClick={() => setMode('reset')}>Lupa kata sandi?</a></div>}
-        {error && <div className="err" role="alert">{error}</div>}
-        {info && <div className="okmsg">{info}</div>}
-        <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} type="submit" id="btn-login">
-          {busy && <span className="spinner" />}{mode === 'in' ? (isFirebaseConfigured ? 'Masuk' : 'Masuk ke demo') : mode === 'up' ? 'Buat akun' : 'Kirim tautan'}
-        </button>
-        {mode !== 'reset' && (<>
-          <div className="or">atau</div>
-          <button className="btn ghost block" type="button" onClick={google} disabled={busy}><GoogleG />Masuk dengan Google</button>
-        </>)}
-        <div style={{ textAlign: 'center', marginTop: 18, fontSize: 13, color: 'var(--dim)' }}>
-          {mode === 'in' ? <>Belum punya akun? <a onClick={() => setMode('up')}>Daftar</a></> : <>Sudah punya akun? <a onClick={() => setMode('in')}>Masuk</a></>}
-        </div>
-      </form></div>
     </section>
   )
 }

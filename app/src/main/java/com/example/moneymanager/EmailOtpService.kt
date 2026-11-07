@@ -8,6 +8,8 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.functions.FirebaseFunctions
+import com.google.firebase.functions.FirebaseFunctionsException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeout
 import java.security.MessageDigest
@@ -16,7 +18,13 @@ import java.security.SecureRandom
 /**
  * Verifikasi OTP 6 digit yang dikirim ke email yang didaftarkan.
  *
- * Alur:
+ * Alur utama (server, sejak OTP via Resend):
+ * - [sendOtp] memanggil Cloud Function `requestEmailOtp`: kode dibuat & di-hash di server, lalu dikirim lewat Resend.
+ * - [verify] memanggil `verifyEmailOtp`: bila benar, server menandai akun `emailVerified = true` (Admin SDK),
+ *   sehingga verifikasi tidak bisa dipalsukan dari aplikasi. Kode tidak pernah disimpan di perangkat.
+ * Alur lama di bawah hanya dipakai bila Cloud Functions belum di-deploy (NOT_FOUND).
+ *
+ * Alur lama:
  * 1. Akun dibuat lebih dulu lewat [MainViewModel.signUpWithEmail] (logika lama, tidak diubah),
  *    sehingga pengguna sudah terautentikasi saat OTP dikirim.
  * 2. [sendOtp] membuat kode acak (SecureRandom), menyimpan HANYA hash-nya (SHA-256 + salt)
@@ -74,6 +82,32 @@ class EmailOtpService(private val context: Context) {
 
     val isFirebaseAvailable: Boolean get() = auth != null && db != null
 
+    private val functions: FirebaseFunctions? = try { FirebaseFunctions.getInstance(FUNCTIONS_REGION) } catch (_: Exception) { null }
+
+    /** Pesan error dari Cloud Function (sudah berbahasa Indonesia) atau pesan umum. */
+    private fun FirebaseFunctionsException.friendly(): String = when (code) {
+        FirebaseFunctionsException.Code.UNAVAILABLE, FirebaseFunctionsException.Code.DEADLINE_EXCEEDED ->
+            message?.takeIf { it.isNotBlank() && !it.equals("UNAVAILABLE", true) } ?: "Server tidak terjangkau. Periksa koneksi internet Anda."
+        FirebaseFunctionsException.Code.INTERNAL -> "Terjadi gangguan di server. Coba lagi beberapa saat lagi."
+        else -> message?.takeIf { it.isNotBlank() } ?: "Gagal menghubungi server verifikasi."
+    }
+
+    /** Kirim OTP lewat server (Resend). null = Cloud Function belum di-deploy → pakai alur lama. */
+    private suspend fun sendViaServer(fallbackEmail: String): Delivery? {
+        val fn = functions ?: return null
+        return try {
+            val res = withTimeout(NETWORK_TIMEOUT_MS * 2) { fn.getHttpsCallable("requestEmailOtp").call().await() }
+            val data = res.getData() as? Map<*, *>
+            val to = data?.get("email") as? String ?: fallbackEmail
+            serverMode = true
+            if (data?.get("alreadyVerified") == true) Delivery.LinkSent(to) else Delivery.Sent(to, SERVER_SENT)
+        } catch (e: FirebaseFunctionsException) {
+            if (e.code == FirebaseFunctionsException.Code.NOT_FOUND) null else throw IllegalStateException(e.friendly())
+        }
+    }
+
+    private var serverMode = false
+
     suspend fun sendOtp(email: String, displayName: String): Result<Delivery> = runCatching {
         val code = (0 until OTP_LENGTH).joinToString("") { random.nextInt(10).toString() }
         val salt = ByteArray(16).also { random.nextBytes(it) }.toHex()
@@ -93,6 +127,9 @@ class EmailOtpService(private val context: Context) {
 
         // Pakai email dari akun Firebase (sudah dinormalisasi) agar cocok dengan aturan keamanan `mail`.
         val recipient = user.email ?: email
+
+        // Utama: OTP dari server lewat Resend
+        sendViaServer(recipient)?.let { return@runCatching it }
 
         val otpRef = firestore.collection("users").document(user.uid).collection("private").document("emailOtp")
         try {
@@ -151,6 +188,7 @@ class EmailOtpService(private val context: Context) {
      * muncul → [MailStatus.Unknown] setelah [timeoutMs].
      */
     suspend fun awaitMailDelivery(mailDocId: String, timeoutMs: Long = 25_000L): MailStatus {
+        if (mailDocId == SERVER_SENT) return MailStatus.Delivered // Resend sudah menerima email saat fungsi selesai
         val firestore = db ?: return MailStatus.Unknown
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -197,6 +235,28 @@ class EmailOtpService(private val context: Context) {
         val firestore = db
 
         if (user == null || firestore == null) return verifyLocal(input)
+
+        // Utama: verifikasi di server; bila benar, server menandai akun emailVerified = true
+        functions?.let { fn ->
+            try {
+                val res = withTimeout(NETWORK_TIMEOUT_MS) { fn.getHttpsCallable("verifyEmailOtp").call(mapOf("code" to input)).await() }
+                val data = res.getData() as? Map<*, *> ?: return VerifyResult.Error("Respons server tidak valid.")
+                serverMode = true
+                return if (data["verified"] == true) {
+                    // Muat ulang status akun & token agar emailVerified = true langsung terbaca
+                    runCatching { withTimeout(NETWORK_TIMEOUT_MS) { user.reload().await(); user.getIdToken(true).await() } }
+                    VerifyResult.Success
+                } else when (data["reason"]) {
+                    "wrong" -> VerifyResult.Wrong(attemptsLeft = (data["attemptsLeft"] as? Number)?.toInt() ?: 0)
+                    "locked" -> VerifyResult.TooManyAttempts
+                    else -> VerifyResult.Expired
+                }
+            } catch (e: FirebaseFunctionsException) {
+                if (e.code != FirebaseFunctionsException.Code.NOT_FOUND || serverMode) return VerifyResult.Error(e.friendly())
+            } catch (e: Exception) {
+                return VerifyResult.Error(e.localizedMessage ?: "Gagal memverifikasi kode. Periksa koneksi internet Anda.")
+            }
+        }
 
         return try {
             withTimeout(NETWORK_TIMEOUT_MS) {
@@ -269,10 +329,14 @@ class EmailOtpService(private val context: Context) {
         const val OTP_HTML_PREFIX = "<div style=\"font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff\"><h2 style=\"margin:0 0 8px\">DRACK Wallet</h2><p style=\"color:#C3D3E6\">Gunakan kode berikut untuk memverifikasi email Anda:</p><div style=\"font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8\">"
         const val OTP_HTML_SUFFIX = "</div><p style=\"color:#C3D3E6;font-size:12px\">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>"
         /**
-         * Verifikasi email dengan kode OTP saat daftar. Sementara DITUNDA (false): akun langsung dibuat & disimpan
-         * di database tanpa menunggu kode. Ubah ke true setelah ekstensi Trigger Email (SMTP/Resend) terpasang.
+         * Verifikasi email dengan kode OTP saat daftar. Kode dikirim lewat Resend oleh Cloud Function
+         * `requestEmailOtp` dan diverifikasi oleh `verifyEmailOtp` (lihat functions/).
+         * DITUNDA (false) sampai project memakai paket Blaze & functions di-deploy; ubah ke true untuk mengaktifkan.
          */
         const val EMAIL_VERIFICATION_ENABLED = false
+        /** Wilayah Cloud Functions (harus sama dengan REGION di functions/index.js). */
+        const val FUNCTIONS_REGION = "asia-southeast1"
+        private const val SERVER_SENT = "server-resend"
         const val OTP_TTL_MS = 10 * 60_000L
         const val MAX_ATTEMPTS = 5
         const val RESEND_COOLDOWN_S = 60
