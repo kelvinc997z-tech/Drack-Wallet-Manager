@@ -1,0 +1,17 @@
+{
+  "_catatan": "Naskah voice over (bahasa Indonesia). 'max' = batas durasi (detik) agar pas dengan adegan. Ubah teks sesukanya lalu jalankan: python3 tools/make_vo.py",
+  "lines": [
+    { "id": "s01", "max": 4.6, "text": "Gaji baru masuk... tiba-tiba habis? Saatnya pegang kendali uangmu!" },
+    { "id": "s02", "max": 4.6, "text": "Kenalin, DRACK Wallet. Keuangan pribadi dan dompet kripto, dalam satu aplikasi." },
+    { "id": "s03", "max": 10.6, "text": "Catat pengeluaran, pemasukan, atau transfer, cukup sekali ketuk. Kategorinya? Ketik sendiri sesukamu, lengkap dengan ikon pilihanmu." },
+    { "id": "s04", "max": 7.6, "text": "Semua rekening, e-wallet, dan kantong tabungan bertarget, rapi di satu tempat." },
+    { "id": "s05", "max": 8.6, "text": "Lihat ke mana uangmu pergi, dan dapatkan saran pintar dari AI Klepon." },
+    { "id": "s06", "max": 7.6, "text": "Atur batas pengeluaran bulanan, dan dapat pengingat sebelum tagihan jatuh tempo." },
+    { "id": "s07", "max": 3.7, "text": "Mode siang atau malam, nyaman di mata." },
+    { "id": "s08", "max": 7.6, "text": "Lima widget langsung di layar utama. Catat transaksi tanpa buka aplikasi." },
+    { "id": "s09", "max": 7.6, "text": "HP dan website selalu sinkron. Ekspor ke Excel, PDF, atau CSV, plus cadangan cloud otomatis." },
+    { "id": "s10", "max": 9.6, "text": "Ada dompet kripto juga! Ethereum, Solana, sampai Kaspa dengan SDK resmi. Kuncimu cuma ada di HP-mu." },
+    { "id": "s11", "max": 7.6, "text": "Diamankan PIN, sidik jari, dan enkripsi Android Keystore. Data kamu, kendali kamu." },
+    { "id": "s12", "max": 5.6, "text": "DRACK Wallet. Download sekarang, link ada di bio!" }
+  ]
+}

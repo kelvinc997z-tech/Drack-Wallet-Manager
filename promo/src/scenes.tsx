@@ -1,7 +1,7 @@
 import React from 'react';
-import { AbsoluteFill, interpolate, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, interpolate, interpolateColors, useCurrentFrame } from 'remotion';
 import { C } from './theme';
-import { Bg, Card, CheckRow, Headline, Logo, NetLogo, Phone, Pill, Scene, TxGlyph, TxTile, lerp, rp, useIn } from './components';
+import { Bg, Card, CheckRow, Headline, Logo, NetLogo, Phone, Pill, Scene, Sfx, TxGlyph, TxTile, lerp, rp, useIn } from './components';
 
 // ------------------------------------------------------------------ 1. Hook (5 dtk)
 export const S1Hook: React.FC = () => {
@@ -10,6 +10,9 @@ export const S1Hook: React.FC = () => {
   const shake = f > 70 && f < 110 ? Math.sin(f * 1.6) * 6 : 0;
   return (
     <Scene>
+      <Sfx name="pop" at={4} volume={0.5} />
+      <Sfx name="impact" at={70} volume={0.45} />
+      <Sfx name="tap" at={160} volume={0.6} />
       <Bg hue={C.coral} hue2={C.blue} />
       {/* koin Rupiah berjatuhan */}
       {Array.from({ length: 14 }).map((_, i) => {
@@ -35,6 +38,8 @@ export const S2Intro: React.FC = () => {
   const f = useCurrentFrame();
   return (
     <Scene>
+      <Sfx name="impact" at={2} volume={0.8} />
+      {[50, 62, 74].map((a) => <Sfx key={a} name="pop" at={a} volume={0.4} />)}
       <Bg />
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column', paddingBottom: 200 }}>
         <div style={{ transform: `scale(${0.4 + 0.6 * s}) rotate(${(1 - s) * -20}deg)`, opacity: s }}><Logo size={300} /></div>
@@ -66,6 +71,13 @@ export const S3Catat: React.FC = () => {
   const saved = useIn(470, 12, 150);
   return (
     <Scene>
+      <Sfx name="tap" at={152} volume={0.7} />
+      <Sfx name="whoosh" at={168} volume={0.35} />
+      <Sfx name="coin" at={278} volume={0.45} />
+      {[0, 1, 2, 3, 4, 5].map((k) => <Sfx key={k} name="key" at={300 + k * 9} volume={0.45} />)}
+      <Sfx name="pop" at={360} volume={0.5} />
+      {[380, 420].map((a) => <Sfx key={a} name="pop" at={a} volume={0.35} />)}
+      <Sfx name="ding" at={470} volume={0.6} />
       <Bg />
       <Headline text="Catat transaksi dalam 3 detik" highlight="3 detik" sub="Pengeluaran, pemasukan & transfer — tinggal ketuk." />
       <Phone top={640}>
@@ -136,6 +148,8 @@ export const S4Aset: React.FC = () => {
   const pockets: [string, string, number, number][] = [['🛟', 'Dana Darurat', 3200000, 0.64], ['🏝️', 'Liburan Bali', 1800000, 0.38]];
   return (
     <Scene>
+      {[60, 76, 92, 170, 190].map((a) => <Sfx key={a} name="pop" at={a} volume={0.35} />)}
+      <Sfx name="coin" at={200} volume={0.5} />
       <Bg hue={C.navy} hue2={C.violet} />
       <Headline text="Semua rekening & tabungan di satu tempat" highlight="satu tempat" />
       <div style={{ position: 'absolute', top: 560, left: 70, right: 70 }}>
@@ -185,10 +199,13 @@ export const S5Analisis: React.FC = () => {
   let acc = 0;
   const R = 150, L = 2 * Math.PI * R;
   const insight = 'Pengeluaran makan naik 18% minggu ini. Coba batasi Rp 150 rb/minggu supaya target Dana Darurat tercapai 2 bulan lebih cepat.';
-  const shown = insight.slice(0, Math.max(0, Math.floor((f - 330) * 0.9)));
+  const shown = insight.slice(0, Math.max(0, Math.floor((f - 320) * 1.15)));
   const ai = useIn(300);
   return (
     <Scene>
+      {[60, 72, 84, 96, 108].map((a) => <Sfx key={a} name="pop" at={a} volume={0.3} />)}
+      <Sfx name="pop" at={300} volume={0.5} />
+      {Array.from({ length: 22 }).map((_, k) => <Sfx key={k} name="key" at={320 + k * 7} volume={0.25} />)}
       <Bg hue={C.violet} hue2={C.blue} />
       <Headline text="Tahu ke mana uangmu pergi" highlight="ke mana" />
       <div style={{ position: 'absolute', top: 520, left: 70, right: 70 }}>
@@ -236,6 +253,8 @@ export const S6Batas: React.FC = () => {
   const notif = useIn(230, 11, 150);
   return (
     <Scene>
+      <Sfx name="coin" at={168} volume={0.4} />
+      <Sfx name="notif" at={228} volume={0.65} />
       <Bg hue={C.amber} hue2={C.blue} />
       <Headline text="Batas pengeluaran & pengingat tagihan" highlight="pengingat tagihan" sub="Tidak ada lagi tagihan telat bayar." />
       <div style={{ position: 'absolute', top: 640, left: 70, right: 70 }}>
@@ -272,6 +291,7 @@ const W: React.FC<{ d: number; h: number; children: React.ReactNode; style?: Rea
 export const S7Widget: React.FC = () => {
   return (
     <Scene>
+      {[20, 40, 60, 80, 100].map((a) => <Sfx key={a} name="pop" at={a} volume={0.4} />)}
       <Bg hue={C.blue} hue2={C.sky} />
       <Headline text="5 widget langsung di layar utama" highlight="5 widget" />
       <div style={{ position: 'absolute', top: 470, left: 70, right: 70, display: 'grid', gap: 22 }}>
@@ -320,6 +340,7 @@ export const S8Sync: React.FC = () => {
   const ph = useIn(20), lp = useIn(40);
   return (
     <Scene>
+      {[150, 170, 190, 220].map((a) => <Sfx key={a} name="pop" at={a} volume={0.35} />)}
       <Bg hue={C.mint} hue2={C.blue} />
       <Headline text="HP & website selalu sinkron" highlight="selalu sinkron" sub="Satu akun email, data sama di mana pun." />
       <div style={{ position: 'absolute', top: 700, left: 0, right: 0, height: 520 }}>
@@ -362,11 +383,16 @@ export const S9Defi: React.FC = () => {
   const f = useCurrentFrame();
   const nets = ['eth', 'base', 'arb', 'op', 'polygon', 'bsc', 'sol', 'kas'];
   const names: Record<string, string> = { eth: 'Ethereum', base: 'Base', arb: 'Arbitrum', op: 'Optimism', polygon: 'Polygon', bsc: 'BNB Chain', sol: 'Solana', kas: 'Kaspa' };
-  const kasFocus = useIn(260, 14, 120);
-  const send = useIn(420, 13, 140);
-  const ok = useIn(560, 12, 160);
+  const kasFocus = useIn(250, 14, 120);
+  const send = useIn(380, 13, 140);
+  const ok = useIn(500, 12, 160);
   return (
     <Scene>
+      {[40, 50, 60, 70, 80, 90, 100, 110].map((a) => <Sfx key={a} name="pop" at={a} volume={0.3} />)}
+      <Sfx name="impact" at={250} volume={0.4} />
+      <Sfx name="whoosh" at={380} volume={0.3} />
+      <Sfx name="tap" at={470} volume={0.6} />
+      <Sfx name="ding" at={500} volume={0.6} />
       <Bg hue="#9945FF" hue2="#14F195" />
       <Headline text="Dompet kripto di dalamnya" highlight="kripto" sub="Non-kustodian: kunci hanya di HP-mu." />
       <div style={{ position: 'absolute', top: 600, left: 70, right: 70, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 26 }}>
@@ -408,6 +434,8 @@ export const S10Aman: React.FC = () => {
   const sh = useIn(10, 10, 110);
   return (
     <Scene>
+      {[60, 90, 120, 150, 180, 210].map((a) => <Sfx key={a} name="pop" at={a} volume={0.35} />)}
+      <Sfx name="riser" at={380} volume={0.45} />
       <Bg hue={C.mint} hue2={C.navy} />
       <Headline text="Keamanan tingkat tinggi" highlight="tingkat tinggi" />
       <div style={{ position: 'absolute', top: 470, left: 0, right: 0, display: 'flex', justifyContent: 'center' }}>
@@ -435,6 +463,8 @@ export const S11CTA: React.FC = () => {
   const glow = 0.6 + Math.sin(f / 10) * 0.4;
   return (
     <Scene>
+      <Sfx name="impact" at={2} volume={0.8} />
+      <Sfx name="ding" at={60} volume={0.5} />
       <Bg />
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column', paddingBottom: 260 }}>
         <div style={{ transform: `scale(${0.5 + 0.5 * s})`, opacity: s }}><Logo size={260} /></div>
@@ -443,6 +473,53 @@ export const S11CTA: React.FC = () => {
         <div style={{ marginTop: 70, padding: '34px 70px', borderRadius: 999, fontSize: 48, fontWeight: 900, background: `linear-gradient(90deg, ${C.blue}, #2E9BEA)`, boxShadow: `0 0 ${50 * glow}px ${C.blue}`, opacity: b, transform: `scale(${0.7 + 0.3 * b})` }}>Download sekarang</div>
         <div style={{ marginTop: 30, fontSize: 36, color: C.mint, fontWeight: 700, opacity: b }}>Link di bio 👆</div>
       </AbsoluteFill>
+    </Scene>
+  );
+};
+
+// ------------------------------------------------------------------ Mode siang & malam (4 dtk)
+export const SLight: React.FC = () => {
+  const f = useCurrentFrame();
+  // 0 = malam, 1 = siang (berganti di frame 70–100)
+  const m = interpolate(f, [70, 100], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+  const col = (a: string, b: string) => interpolateColors(m, [0, 1], [a, b]);
+  const bg = col('#000000', '#F4F7FB');
+  const ink = col('#FFFFFF', '#0F172A');
+  const sub = col('rgba(255,255,255,0.6)', '#64748B');
+  const card = col('rgba(22,30,48,0.9)', '#FFFFFF');
+  return (
+    <Scene>
+      <Sfx name="tap" at={64} volume={0.6} />
+      <Sfx name="toggle" at={70} volume={0.6} />
+      <Bg hue={interpolateColors(m, [0, 1], [C.blue, C.amber])} hue2={C.sky} />
+      <Headline text="Mode siang & malam" highlight="siang & malam" sub="Nyaman di mata, kapan saja." />
+      <Phone top={600} delay={2}>
+        <div style={{ position: 'absolute', inset: 0, background: bg, padding: '84px 30px 30px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ fontSize: 34, fontWeight: 800, color: ink }}>Beranda</div>
+            {/* sakelar siang/malam */}
+            <div style={{ width: 130, height: 66, borderRadius: 40, background: col('#1e293b', '#FDE68A'), position: 'relative', border: `2px solid ${col('#334155', '#F59E0B')}` }}>
+              <div style={{ position: 'absolute', top: 5, left: 6 + m * 62, width: 52, height: 52, borderRadius: '50%', background: col('#CBD5E1', '#F59E0B'), display: 'grid', placeItems: 'center', fontSize: 28 }}>{m > 0.5 ? '☀️' : '🌙'}</div>
+            </div>
+          </div>
+          <div style={{ marginTop: 28, borderRadius: 34, padding: 32, background: 'linear-gradient(135deg,#0A5FB4,#0A3F7A 60%,#082a52)', color: '#fff' }}>
+            <div style={{ fontSize: 24, color: '#cfe3ff' }}>Dompet DRACK</div>
+            <div style={{ fontSize: 56, fontWeight: 900, margin: '8px 0 22px' }}>{rp(12450000)}</div>
+            <div style={{ display: 'flex', justifyContent: 'space-around' }}>
+              <TxTile kind="out" label="Pengeluaran" blue size={92} />
+              <TxTile kind="in" label="Pemasukan" size={92} />
+              <TxTile kind="swap" label="Transfer" size={92} />
+            </div>
+          </div>
+          <div style={{ marginTop: 26, borderRadius: 28, padding: 26, background: card, display: 'flex', justifyContent: 'space-between' }}>
+            <div><div style={{ fontSize: 24, color: sub }}>Pemasukan</div><div style={{ fontSize: 34, fontWeight: 800, color: '#16A34A' }}>{rp(8500000)}</div></div>
+            <div style={{ textAlign: 'right' }}><div style={{ fontSize: 24, color: sub }}>Pengeluaran</div><div style={{ fontSize: 34, fontWeight: 800, color: '#E11D48' }}>{rp(3215000)}</div></div>
+          </div>
+          {['Makan siang', 'Gaji', 'Bensin'].map((t, k) => (
+            <div key={k} style={{ marginTop: 16, borderRadius: 22, padding: '22px 24px', background: card, color: ink, fontSize: 28, fontWeight: 700 }}>{t}</div>
+          ))}
+        </div>
+      </Phone>
     </Scene>
   );
 };

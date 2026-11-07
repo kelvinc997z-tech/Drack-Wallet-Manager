@@ -1,5 +1,5 @@
 import React from 'react';
-import { AbsoluteFill, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing } from 'remotion';
 import { C, FONT } from './theme';
 
 /** Nilai 0→1 berpegas, mulai pada frame lokal [delay]. */
@@ -125,3 +125,10 @@ export const NetLogo: React.FC<{ id: string; size: number; style?: React.CSSProp
 
 /** Format Rupiah. */
 export const rp = (v: number) => 'Rp ' + Math.round(v).toLocaleString('id-ID');
+
+/** Efek suara pada frame lokal [at] (bebas hak cipta, dibuat oleh tools/make_sfx.py). */
+export const Sfx: React.FC<{ name: string; at: number; volume?: number }> = ({ name, at, volume = 0.6 }) => (
+  <Sequence from={at} durationInFrames={120} layout="none">
+    <Audio src={staticFile(`sfx/${name}.wav`)} volume={volume} />
+  </Sequence>
+);
