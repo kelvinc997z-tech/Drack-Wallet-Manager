@@ -679,11 +679,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deleteCategory(id: String) = viewModelScope.launch {
-        writeLock.withLock {
-            if (reject(Ledger.checkDeleteCategory(dao.txCountForCategory(id), dao.reminderCountForCategory(id)))) return@withLock
+    /** Jumlah transaksi & pengingat yang memakai kategori (untuk menu tekan lama). */
+    suspend fun categoryUsage(id: String): Pair<Int, Int> = dao.txCountForCategory(id) to dao.reminderCountForCategory(id)
+
+    /**
+     * Menghapus kategori yang tidak terpakai beserta subkategori dan batas pengeluarannya.
+     * Ditolak bila masih dipakai transaksi/pengingat (arsipkan saja) atau bila tinggal satu kategori aktif.
+     */
+    fun deleteCategory(id: String, onDeleted: () -> Unit = {}) = viewModelScope.launch {
+        val deleted = writeLock.withLock {
+            val cats = dao.categoriesOnce()
+            val c = cats.firstOrNull { it.id == id } ?: return@withLock false
+            if (reject(Ledger.checkDeleteCategory(dao.txCountForCategory(id), dao.reminderCountForCategory(id)))) return@withLock false
+            if (!c.isArchived && reject(Ledger.checkArchiveCategory(cats.count { it.isIncome == c.isIncome && !it.isArchived }))) return@withLock false
+            dao.deleteSubcategoriesOf(id)
+            dao.deleteCategorySpendLimit(id)
             dao.deleteCategoryById(id)
+            _events.tryEmit(UiEvent.Message("Kategori \"${c.name}\" dihapus"))
+            true
         }
+        if (deleted) onDeleted()
     }
 
     // ---------------- Subkategori Custom ----------------

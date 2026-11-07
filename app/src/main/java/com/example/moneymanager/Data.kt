@@ -219,6 +219,7 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertSubcategories(list: List<SubcategoryEntity>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertSubcategory(s: SubcategoryEntity)
     @Query("DELETE FROM subcategories WHERE id = :id") suspend fun deleteSubcategoryById(id: String)
+    @Query("DELETE FROM subcategories WHERE parentCategoryId = :parentId") suspend fun deleteSubcategoriesOf(parentId: String)
     @Query("SELECT * FROM subcategories WHERE parentCategoryId = :parentId AND isArchived = 0 ORDER BY sortOrder, name") fun subcategoriesForCategory(parentId: String): Flow<List<SubcategoryEntity>>
 }
 

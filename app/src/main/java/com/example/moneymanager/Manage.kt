@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.example.moneymanager
 
 import androidx.compose.animation.*
@@ -18,6 +19,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -260,6 +264,60 @@ private fun AccountDialog(
 
 // ---------------------------------------------------------------- Kategori
 
+/**
+ * Menu tekan lama pada kategori: Hapus (bila tidak terpakai) atau Arsipkan/Aktifkan.
+ * Kategori yang sudah dipakai transaksi/pengingat tidak bisa dihapus agar riwayat tetap utuh — cukup diarsipkan
+ * (hilang dari pilihan, riwayat tetap terbaca).
+ */
+@Composable
+fun CategoryLongPressDialog(
+    category: Category,
+    vm: MainViewModel,
+    onDismiss: () -> Unit,
+    onDeleted: (String) -> Unit = {}
+) {
+    var usage by remember(category.id) { mutableStateOf<Pair<Int, Int>?>(null) }
+    LaunchedEffect(category.id) { usage = runCatching { vm.categoryUsage(category.id) }.getOrDefault(0 to 0) }
+    var confirm by remember { mutableStateOf(false) }
+    val u = usage
+    val unused = u != null && u.first == 0 && u.second == 0
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogSurface,
+        title = { Text(if (confirm) "Hapus \"${category.name}\"?" else category.name, color = Ink) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    u == null -> Text("Memeriksa pemakaian kategori…", color = Dim, fontSize = 13.sp)
+                    confirm -> Text("Kategori dan subkategorinya dihapus dari HP ini dan dari akun Anda. Tindakan ini tidak bisa dibatalkan.", color = Dim, fontSize = 13.sp)
+                    unused -> Text("Kategori ini tidak dipakai transaksi atau pengingat, jadi bisa dihapus.", color = Dim, fontSize = 13.sp)
+                    else -> Text(
+                        "Dipakai ${u.first} transaksi" + (if (u.second > 0) " dan ${u.second} pengingat" else "") +
+                            ", jadi tidak bisa dihapus agar riwayat tetap utuh. Arsipkan saja: kategori hilang dari pilihan, riwayat tetap ada.",
+                        color = Dim, fontSize = 13.sp
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (!confirm) TextButton(
+                    onClick = { vm.setCategoryArchived(category.id, !category.archived); onDismiss() },
+                    enabled = u != null
+                ) { Text(if (category.archived) "Aktifkan" else "Arsipkan", color = Sky) }
+                if (unused) TextButton(
+                    onClick = {
+                        if (!confirm) confirm = true
+                        else { vm.deleteCategory(category.id) { onDeleted(category.id) }; onDismiss() }
+                    },
+                    modifier = Modifier.testTag("btn_delete_category")
+                ) { Text(if (confirm) "Ya, hapus" else "Hapus", color = Coral, fontWeight = FontWeight.Bold) }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
+    )
+}
+
 @Composable
 fun CategoryFoldDownRow(
     category: Category,
@@ -267,7 +325,8 @@ fun CategoryFoldDownRow(
     onEditCategory: () -> Unit,
     onAddSubcategory: (String) -> Unit,
     onDeleteSubcategory: (String) -> Unit,
-    onRenameSubcategory: (String, String) -> Unit = { _, _ -> }
+    onRenameSubcategory: (String, String) -> Unit = { _, _ -> },
+    onLongPress: () -> Unit = {}
 ) {
     var expanded by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<SubcategoryEntity?>(null) }
@@ -287,10 +346,14 @@ fun CategoryFoldDownRow(
             .padding(12.dp)
     ) {
         // Header Row (Clickable to fold down)
+        val haptic = LocalHapticFeedback.current
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { expanded = !expanded },
+                .combinedClickable(
+                    onClick = { expanded = !expanded },
+                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onLongPress() }
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
@@ -490,6 +553,7 @@ fun CategoryFoldDownRow(
 @Composable
 fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
     var income by remember { mutableStateOf(false) }
+    var longPressed by remember { mutableStateOf<Category?>(null) }
     var editing by remember { mutableStateOf<Category?>(null) }
     var adding by remember { mutableStateOf(false) }
     val all = CategoryRegistry.all
@@ -512,7 +576,7 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             FilterChip(!income, { income = false }, label = { Text("Pengeluaran") })
             FilterChip(income, { income = true }, label = { Text("Pemasukan") })
         }
-        Text("Ketuk kategori untuk melihat atau menambah subkategori kustom (efek fold-down):", color = Dim, fontSize = 12.sp)
+        Text("Ketuk kategori untuk melihat atau menambah subkategori. Tekan lama untuk menghapus atau mengarsipkan.", color = Dim, fontSize = 12.sp)
 
         val allSubs by vm.subcategories.collectAsState()
 
@@ -524,11 +588,14 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
                 onEditCategory = { editing = c },
                 onAddSubcategory = { subName -> vm.addSubcategory(c.id, subName) },
                 onDeleteSubcategory = { subId -> vm.deleteSubcategory(subId) },
-                onRenameSubcategory = { subId, newName -> vm.updateSubcategory(subId, newName) }
+                onRenameSubcategory = { subId, newName -> vm.updateSubcategory(subId, newName) },
+                onLongPress = { longPressed = c }
             )
         }
         Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Kategori Baru") }
     }
+
+    longPressed?.let { c -> CategoryLongPressDialog(category = c, vm = vm, onDismiss = { longPressed = null }) }
 
     if (adding) CategoryDialog(
         existing = null, otherNames = sameTypeNames,

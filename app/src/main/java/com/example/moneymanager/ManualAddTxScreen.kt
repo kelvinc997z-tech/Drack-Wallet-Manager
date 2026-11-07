@@ -18,6 +18,8 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -37,7 +39,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ManualAddTxScreen(
     s: UiState,
@@ -101,6 +103,9 @@ fun ManualAddTxScreen(
     val availableCategories = CATEGORIES.filter { it.income == (txTypeIndex == 1) }
     // Kategori yang diketik sendiri: menyaring daftar, atau membuat kategori baru bila belum ada
     var categoryQuery by remember(txTypeIndex) { mutableStateOf("") }
+    // Tekan lama kategori → hapus (bila tidak terpakai) atau arsipkan
+    var longPressedCategory by remember { mutableStateOf<Category?>(null) }
+    val haptic = LocalHapticFeedback.current
     val typedName = categoryQuery.trim()
     val shownCategories = if (typedName.isEmpty()) availableCategories
         else availableCategories.filter { it.name.contains(typedName, ignoreCase = true) }
@@ -634,7 +639,10 @@ fun ManualAddTxScreen(
                                             color = if (isSelected) cat.color else Hairline.copy(alpha = 0.10f),
                                             shape = RoundedCornerShape(12.dp)
                                         )
-                                        .clickable { selectedCategoryId = cat.id; categoryQuery = "" }
+                                        .combinedClickable(
+                                            onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
+                                            onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
+                                        )
                                         .padding(vertical = 10.dp, horizontal = 6.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -678,6 +686,20 @@ fun ManualAddTxScreen(
                         }
                     }
                 }
+
+                longPressedCategory?.let { c ->
+                    CategoryLongPressDialog(
+                        category = c,
+                        vm = vm,
+                        onDismiss = { longPressedCategory = null },
+                        onDeleted = { id ->
+                            if (selectedCategoryId == id) {
+                                selectedCategoryId = CATEGORIES.firstOrNull { it.income == (txTypeIndex == 1) && it.id != id }?.id
+                            }
+                        }
+                    )
+                }
+                Text("Tekan lama kategori untuk menghapus atau mengarsipkan.", color = Dim.copy(alpha = 0.8f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
 
                 // Subkategori Fold-Down Effect
                 val allSubs by vm.subcategories.collectAsState()
