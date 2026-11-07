@@ -133,7 +133,7 @@ fun EmailAuthScreen(
             ProfileHeaderCard(
                 displayName = WalletProfile.name,
                 email = user.email,
-                isVerified = user.isEmailVerified,
+                isVerified = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) user.isEmailVerified else null,
                 stats = listOf(
                     "Rekening" to st.accounts.size.toString(),
                     "Kantong" to st.pockets.size.toString(),

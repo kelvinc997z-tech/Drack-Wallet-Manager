@@ -262,6 +262,21 @@ fun SignUpFlowScreen(
             }
         }
 
+        // Verifikasi email ditunda: akun dibuat, disimpan di database, lalu langsung ke langkah Selesai
+        if (!EmailOtpService.EMAIL_VERIFICATION_ENABLED) {
+            val finishDone: () -> Unit = {
+                scope.launch {
+                    infoPhase = ButtonPhase.Success
+                    delay(550)
+                    step = 3
+                    infoPhase = ButtonPhase.Idle
+                }
+            }
+            if (currentUser?.email?.equals(email.trim(), ignoreCase = true) == true) finishDone()
+            else { vm.clearAuthError(); vm.signUpWithEmail(email.trim(), password, fullName.trim()) { finishDone() } }
+            return
+        }
+
         val signedInSameEmail = currentUser?.email?.equals(email.trim(), ignoreCase = true) == true
         when {
             // Kembali dari langkah OTP: akun sudah dibuat & masuk, cukup kirim ulang kode.
@@ -270,7 +285,7 @@ fun SignUpFlowScreen(
             !otpService.isFirebaseAvailable -> finishToOtp()
             else -> {
                 vm.clearAuthError()
-                vm.signUpWithEmail(email.trim(), password) { finishToOtp() }
+                vm.signUpWithEmail(email.trim(), password, fullName.trim()) { finishToOtp() }
             }
         }
     }
@@ -357,7 +372,11 @@ fun SignUpFlowScreen(
         Spacer(Modifier.height(14.dp))
 
         // 2. ZIGZAG
-        ZigzagStepIndicator(currentStep = step, modifier = Modifier.fillMaxWidth())
+        ZigzagStepIndicator(
+            currentStep = step,
+            modifier = Modifier.fillMaxWidth(),
+            steps = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) listOf("Data Diri", "Verifikasi", "Selesai") else listOf("Data Diri", "Akun", "Selesai")
+        )
 
         Spacer(Modifier.height(22.dp))
 
@@ -380,7 +399,8 @@ fun SignUpFlowScreen(
                 1 -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text("Buat Akun", color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
-                        "Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan.",
+                        if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan."
+                        else "Akun dan data Anda tersimpan aman di database, bisa dibuka lagi kapan saja dengan email ini.",
                         color = sub, fontSize = 13.sp
                     )
                     Spacer(Modifier.height(6.dp))
@@ -441,7 +461,7 @@ fun SignUpFlowScreen(
 
                     // 3. FLOW FILL + 4. LOAD & SUCCESS
                     LoadAndSuccessButton(
-                        text = "Daftar & Kirim OTP",
+                        text = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Daftar & Kirim OTP" else "Daftar",
                         enabled = true,
                         isLoading = infoPhase == ButtonPhase.Loading,
                         isSuccess = infoPhase == ButtonPhase.Success,
@@ -735,9 +755,9 @@ fun FloatingLabelInput(
 @Composable
 fun ZigzagStepIndicator(
     currentStep: Int,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    steps: List<String> = listOf("Data Diri", "Verifikasi", "Selesai")
 ) {
-    val steps = listOf("Data Diri", "Verifikasi", "Selesai")
     val isDark = LocalIsDark.current
     val target = ((currentStep - 1).coerceIn(0, 2)) / 2f
     val drawn by animateFloatAsState(
@@ -1200,9 +1220,10 @@ fun CheckDrawCelebrationCard(
                 translationY = (1f - content.value) * 16.dp.toPx()
             }
         ) {
-            Text("Email Terverifikasi", color = text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Email Terverifikasi" else "Akun Berhasil Dibuat", color = text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                "Halo ${fullName.trim().ifBlank { "Pengguna" }}, email $email berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif.",
+                if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Halo ${fullName.trim().ifBlank { "Pengguna" }}, email $email berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif."
+                else "Halo ${fullName.trim().ifBlank { "Pengguna" }}, akun $email sudah tersimpan di database.\nMasuk dengan email ini di HP atau website untuk membuka data Anda.",
                 color = sub, fontSize = 13.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))

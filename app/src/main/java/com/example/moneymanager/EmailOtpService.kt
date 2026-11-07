@@ -268,6 +268,11 @@ class EmailOtpService(private val context: Context) {
         // Tanpa nama/teks dari pengguna, sehingga antrean email tidak bisa dipakai untuk phishing.
         const val OTP_HTML_PREFIX = "<div style=\"font-family:Arial,sans-serif;max-width:420px;margin:auto;padding:24px;background:#0E1A2E;border-radius:18px;color:#ffffff\"><h2 style=\"margin:0 0 8px\">DRACK Wallet</h2><p style=\"color:#C3D3E6\">Gunakan kode berikut untuk memverifikasi email Anda:</p><div style=\"font-size:32px;letter-spacing:10px;font-weight:bold;text-align:center;padding:16px;background:#14263F;border-radius:14px;color:#5BE6A8\">"
         const val OTP_HTML_SUFFIX = "</div><p style=\"color:#C3D3E6;font-size:12px\">Berlaku 10 menit. Jangan bagikan kode ini kepada siapa pun, termasuk yang mengaku dari DRACK Wallet. Abaikan email ini bila Anda tidak mendaftar.</p></div>"
+        /**
+         * Verifikasi email dengan kode OTP saat daftar. Sementara DITUNDA (false): akun langsung dibuat & disimpan
+         * di database tanpa menunggu kode. Ubah ke true setelah ekstensi Trigger Email (SMTP/Resend) terpasang.
+         */
+        const val EMAIL_VERIFICATION_ENABLED = false
         const val OTP_TTL_MS = 10 * 60_000L
         const val MAX_ATTEMPTS = 5
         const val RESEND_COOLDOWN_S = 60

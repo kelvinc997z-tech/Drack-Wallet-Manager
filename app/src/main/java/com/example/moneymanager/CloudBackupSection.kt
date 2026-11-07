@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -52,7 +53,7 @@ private fun sizeLabel(bytes: Long): String = when {
 
 /**
  * Profil → Data → Cadangan & Pulihkan.
- * Utama: Cadangan Cloud DRACK (database aplikasi, per akun email); pemulihan dikonfirmasi kode OTP ke email.
+ * Utama: Cadangan Cloud DRACK (database aplikasi, per akun email); pemulihan dikonfirmasi kata sandi akun.
  * Tambahan: simpan/buka file .json manual.
  */
 @Composable
@@ -64,17 +65,14 @@ fun CloudBackupSection(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val otp = remember { EmailOtpService(context) }
     var busy by remember { mutableStateOf<String?>(null) }
     var auto by remember { mutableStateOf(CloudBackup.autoEnabled(context)) }
     var lastAt by remember(signedInEmail) { mutableStateOf(CloudBackup.lastBackupAt(context)) }
     var backups by remember { mutableStateOf<List<CloudBackup.Backup>?>(null) }
-    // Cadangan yang dipilih untuk dipulihkan, menunggu kode OTP
-    var otpFor by remember { mutableStateOf<CloudBackup.Backup?>(null) }
-    var otpSentTo by remember { mutableStateOf<String?>(null) }
-    var otpCode by remember { mutableStateOf("") }
-    var otpError by remember { mutableStateOf<String?>(null) }
-    var resendIn by remember { mutableIntStateOf(0) }
+    // Cadangan yang dipilih untuk dipulihkan, menunggu konfirmasi kata sandi akun
+    var confirmFor by remember { mutableStateOf<CloudBackup.Backup?>(null) }
+    var confirmPassword by remember { mutableStateOf("") }
+    var confirmError by remember { mutableStateOf<String?>(null) }
     var pendingJsonData by remember { mutableStateOf<String?>(null) }
     val signedIn = signedInEmail != null
 
@@ -89,40 +87,21 @@ fun CloudBackupSection(
         scope.launch { try { block() } catch (e: Exception) { fail("Cadangan Cloud", e) } finally { busy = null } }
     }
 
-    LaunchedEffect(resendIn) { if (resendIn > 0) { delay(1000); resendIn-- } }
-
-    /** Kirim kode OTP ke email akun untuk mengonfirmasi pemulihan. */
-    fun sendOtp(target: CloudBackup.Backup) {
-        runOp("otp") {
-            otpError = null
-            val d = otp.sendOtp(signedInEmail.orEmpty(), "").getOrElse { throw it }
-            when (d) {
-                is EmailOtpService.Delivery.Sent -> { otpFor = target; otpSentTo = d.email; otpCode = ""; resendIn = 60 }
-                is EmailOtpService.Delivery.LinkSent -> throw IllegalStateException(
-                    "Email kode OTP tidak dapat dikirim saat ini (layanan email belum aktif). Coba lagi nanti."
-                )
-                is EmailOtpService.Delivery.Demo -> throw IllegalStateException("Masuk dengan email terlebih dulu.")
-            }
-        }
-    }
-
     fun confirmRestore() {
-        val target = otpFor ?: return
-        val code = otpCode.trim()
-        if (code.length != EmailOtpService.OTP_LENGTH) { otpError = "Masukkan ${EmailOtpService.OTP_LENGTH} digit kode dari email."; return }
+        val target = confirmFor ?: return
+        if (confirmPassword.isEmpty()) { confirmError = "Masukkan kata sandi akun."; return }
         runOp("restore") {
-            when (val r = otp.verify(code)) {
-                EmailOtpService.VerifyResult.Success -> {
-                    otpFor = null
-                    CloudBackup.restore(context, target)
-                        .onSuccess { ok("Restore Berhasil! ☁️", "Dipulihkan: ${it.txCount} transaksi, ${it.accountCount} rekening, ${it.pocketCount} kantong.", "🎉") }
-                        .onFailure { fail("Gagal Memulihkan", it) }
-                }
-                is EmailOtpService.VerifyResult.Wrong -> otpError = "Kode salah. Sisa percobaan: ${r.attemptsLeft}."
-                EmailOtpService.VerifyResult.Expired -> otpError = "Kode kedaluwarsa. Kirim ulang kode."
-                EmailOtpService.VerifyResult.TooManyAttempts -> otpError = "Terlalu banyak percobaan. Kirim ulang kode."
-                is EmailOtpService.VerifyResult.Error -> otpError = r.message
+            try {
+                CloudBackup.confirmPassword(confirmPassword)
+            } catch (e: CloudBackup.BackupException) {
+                confirmError = e.message
+                return@runOp
             }
+            confirmFor = null
+            confirmPassword = ""
+            CloudBackup.restore(context, target)
+                .onSuccess { ok("Restore Berhasil! ☁️", "Dipulihkan: ${it.txCount} transaksi, ${it.accountCount} rekening, ${it.pocketCount} kantong.", "🎉") }
+                .onFailure { fail("Gagal Memulihkan", it) }
         }
     }
 
@@ -173,8 +152,8 @@ fun CloudBackupSection(
 
             Text(
                 if (signedIn) "Salinan data disimpan di database DRACK, terhubung ke akun $signedInEmail. " +
-                    "Memulihkan cadangan wajib memasukkan kode OTP yang dikirim ke email Anda."
-                else "Masuk atau daftar dengan email (diverifikasi kode OTP) di halaman ini. Setelah itu data Anda " +
+                    "Memulihkan cadangan wajib memasukkan kata sandi akun Anda."
+                else "Masuk atau daftar dengan email di halaman ini. Setelah itu data Anda " +
                     "otomatis tersimpan di database dan bisa dicadangkan serta dipulihkan.",
                 color = appTextDim(), fontSize = 12.sp, lineHeight = 17.sp
             )
@@ -264,7 +243,7 @@ fun CloudBackupSection(
                             Column(
                                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                                     .background(Hairline.copy(alpha = 0.08f))
-                                    .clickable(enabled = busy == null) { backups = null; sendOtp(b) }
+                                    .clickable(enabled = busy == null) { backups = null; confirmFor = b; confirmPassword = ""; confirmError = null }
                                     .padding(12.dp)
                                     .testTag("cloud_backup_$i")
                             ) {
@@ -283,36 +262,30 @@ fun CloudBackupSection(
         )
     }
 
-    // Konfirmasi OTP sebelum memulihkan
-    otpFor?.let { b ->
+    // Konfirmasi kata sandi akun sebelum memulihkan
+    confirmFor?.let { b ->
         AlertDialog(
-            onDismissRequest = { if (busy == null) otpFor = null },
+            onDismissRequest = { if (busy == null) confirmFor = null },
             containerColor = DialogSurface,
-            title = { Text("Konfirmasi dengan kode OTP", color = Ink) },
+            title = { Text("Pulihkan cadangan?", color = Ink) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Kode 6 digit sudah dikirim ke ${otpSentTo ?: signedInEmail}. Data dari cadangan ${backupTime(b.createdAt)} " +
-                            "akan digabung ke data saat ini (data dengan ID sama ditimpa), lalu ikut tersinkron ke akun Anda.",
+                        "Data dari cadangan ${backupTime(b.createdAt)} akan digabung ke data saat ini (data dengan ID sama ditimpa), " +
+                            "lalu ikut tersinkron ke akun Anda. Masukkan kata sandi akun $signedInEmail untuk melanjutkan.",
                         color = Dim, fontSize = 13.sp
                     )
                     OutlinedTextField(
-                        value = otpCode,
-                        onValueChange = { v -> otpCode = v.filter { it.isDigit() }.take(EmailOtpService.OTP_LENGTH); otpError = null },
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; confirmError = null },
                         singleLine = true,
-                        placeholder = { Text("••••••", color = Dim) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 22.sp, letterSpacing = 8.sp, textAlign = TextAlign.Center),
-                        modifier = Modifier.fillMaxWidth().testTag("input_restore_otp")
+                        label = { Text("Kata sandi akun") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                        modifier = Modifier.fillMaxWidth().testTag("input_restore_password")
                     )
-                    otpError?.let { Text(it, color = Coral, fontSize = 12.sp) }
-                    Text(
-                        if (resendIn > 0) "Kirim ulang kode dalam $resendIn dtk" else "Kirim ulang kode",
-                        color = if (resendIn > 0 || busy != null) Dim else Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                            .clickable(enabled = resendIn == 0 && busy == null) { sendOtp(b) }
-                            .padding(vertical = 4.dp)
-                    )
+                    confirmError?.let { Text(it, color = Coral, fontSize = 12.sp) }
                 }
             },
             confirmButton = {
@@ -320,7 +293,7 @@ fun CloudBackupSection(
                     Text("Pulihkan", color = Mint, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { otpFor = null }, enabled = busy == null) { Text("Batal", color = Dim) } }
+            dismissButton = { TextButton(onClick = { confirmFor = null; confirmPassword = "" }, enabled = busy == null) { Text("Batal", color = Dim) } }
         )
     }
 }

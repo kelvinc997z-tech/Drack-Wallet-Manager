@@ -35,7 +35,7 @@ import java.util.zip.GZIPOutputStream
  *   diubah setelah dibuat (aturan Firestore).
  * - Berbeda dari sinkronisasi langsung: cadangan adalah titik pemulihan. Bila data terhapus tidak sengaja
  *   (dan penghapusan ikut tersinkron), data bisa dikembalikan dari cadangan.
- * - Pemulihan wajib dikonfirmasi dengan kode OTP yang dikirim ke email akun (lihat [GoogleDriveBackupSection]).
+ * - Pemulihan wajib dikonfirmasi dengan kata sandi akun ([confirmPassword]).
  */
 object CloudBackup {
     /** Jumlah cadangan yang disimpan per akun; yang lebih lama dihapus otomatis. */
@@ -163,7 +163,7 @@ object CloudBackup {
         }
     }
 
-    /** Memulihkan satu cadangan ke database lokal (lalu ikut tersinkron ke akun). Panggil hanya setelah OTP benar. */
+    /** Memulihkan satu cadangan ke database lokal (lalu ikut tersinkron ke akun). Panggil hanya setelah [confirmPassword]. */
     suspend fun restore(c: Context, backup: Backup): Result<BackupStats> = try {
         val ref = backups(c).document(backup.id)
         val (encoded, expected) = net {
@@ -189,6 +189,29 @@ object CloudBackup {
         net {
             ref.delete().await()
             for (i in 0 until maxOf(backup.parts, 1)) ref.collection("parts").document(i.toString()).delete().await()
+        }
+    }
+
+    /**
+     * Konfirmasi pemilik akun sebelum memulihkan: kata sandi akun diperiksa ulang oleh Firebase Auth
+     * (verifikasi email OTP sementara ditunda).
+     */
+    suspend fun confirmPassword(password: String) {
+        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
+            ?: throw BackupException("Masuk dengan email terlebih dulu.")
+        val email = user.email ?: throw BackupException("Akun ini tidak memakai email.")
+        try {
+            withTimeout(30_000) {
+                user.reauthenticate(com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)).await()
+            }
+        } catch (_: TimeoutCancellationException) {
+            throw BackupException("Koneksi internet terlalu lambat. Coba lagi.")
+        } catch (_: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
+            throw BackupException("Kata sandi salah.")
+        } catch (_: com.google.firebase.FirebaseTooManyRequestsException) {
+            throw BackupException("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+        } catch (e: com.google.firebase.FirebaseNetworkException) {
+            throw BackupException("Tidak ada koneksi internet.")
         }
     }
 

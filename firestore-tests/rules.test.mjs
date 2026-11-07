@@ -70,6 +70,8 @@ await t('pemilik menghapus cadangan', () => assertSucceeds(deleteDoc(doc(alice, 
 console.log('\nProfil (users/{uid})')
 await t('nama dompet dari HP/web (merge)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { walletName: 'Dompet Alice', updatedAt: Date.now() }, { merge: true })))
 await t('profil pasangan (serverTimestamp)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { userId: 'alice', name: 'Alice', email: 'alice@contoh.com', coupleId: null, role: 'Istri', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true })))
+await t('profil akun saat daftar (seperti aplikasi)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { userId: 'alice', email: 'alice@contoh.com', name: 'Alice', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true })))
+await t('profil akun saat masuk (merge email & updatedAt)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { userId: 'alice', email: 'alice@contoh.com', updatedAt: serverTimestamp() }, { merge: true })))
 await t('menolak field tak dikenal di profil', () => assertFails(setDoc(doc(alice, 'users/alice'), { isAdmin: true }, { merge: true })))
 await t('menolak userId milik orang lain', () => assertFails(setDoc(doc(alice, 'users/alice'), { userId: 'bob' }, { merge: true })))
 await t('profil orang lain tidak bisa dibaca', () => assertFails(getDoc(doc(bob, 'users/alice'))))

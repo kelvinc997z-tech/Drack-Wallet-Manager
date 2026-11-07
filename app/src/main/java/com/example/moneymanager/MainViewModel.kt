@@ -228,6 +228,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         a.signInWithEmailAndPassword(email, password)
             .addOnSuccessListener { result ->
                 _authLoading.value = false
+                saveAccountProfile(result.user)
                 _user.value = result.user
                 _authError.value = null
                 onSuccess()
@@ -238,7 +239,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
     }
 
-    fun signUpWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
+    /**
+     * Mencatat akun di database (`users/{uid}`): dipanggil saat daftar (dengan nama & createdAt) dan setiap
+     * masuk (email & updatedAt). Ditulis dengan merge; bila offline, Firestore mengirimnya saat online kembali.
+     */
+    private fun saveAccountProfile(user: FirebaseUser?, name: String? = null, isNew: Boolean = false) {
+        val u = user ?: return
+        runCatching {
+            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance(getApplication<Application>().getString(com.example.R.string.firestore_database_id))
+            val data = buildMap<String, Any> {
+                put("userId", u.uid)
+                u.email?.let { put("email", it.take(254)) }
+                name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it.take(100)) }
+                if (isNew) put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
+                put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
+            }
+            db.collection("users").document(u.uid).set(data, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener { e -> android.util.Log.w("MainViewModel", "Gagal menyimpan profil akun", e) }
+        }
+    }
+
+    fun signUpWithEmail(email: String, password: String, name: String = "", onSuccess: () -> Unit = {}) {
         val a = auth ?: run {
             _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
             return
@@ -249,6 +270,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         a.createUserWithEmailAndPassword(email, password)
             .addOnSuccessListener { result ->
                 _authLoading.value = false
+                saveAccountProfile(result.user, name = name, isNew = true)
                 _user.value = result.user
                 _authError.value = null
                 onSuccess()
