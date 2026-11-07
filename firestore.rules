@@ -106,6 +106,26 @@ service cloud.firestore {
         && (d.get('emailOtpVerifiedAt', null) == null || timeLike(d.emailOtpVerifiedAt));
     }
 
+    // ------------------------------------------------------------------ Cadangan Cloud
+    function validBackup(backupId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'createdAt', 'device', 'schema', 'format', 'sizeBytes', 'parts',
+                               'accounts', 'pockets', 'categories', 'transactions', 'sha256'])
+        && d.id == backupId && backupId.matches('[A-Za-z0-9_-]{8,64}')
+        && d.createdAt == request.time
+        && str(d.device, 80) && intIn(d.schema, 1, 100) && d.format == 'gzip-base64'
+        && intIn(d.sizeBytes, 0, 50000000) && intIn(d.parts, 1, 20)
+        && intIn(d.accounts, 0, 10000000) && intIn(d.pockets, 0, 10000000)
+        && intIn(d.categories, 0, 10000000) && intIn(d.transactions, 0, 10000000)
+        && str(d.sha256, 64);
+    }
+    function validBackupPart(partId) {
+      let d = incoming();
+      return d.keys().hasOnly(['index', 'data'])
+        && partId.matches('[0-9]{1,2}') && intIn(d.index, 0, 19) && string(d.index) == partId
+        && str(d.data, 800000);
+    }
+
     // ------------------------------------------------------------------ OTP email
     function validOtpDoc() {
       let d = incoming();
@@ -148,6 +168,18 @@ service cloud.firestore {
       match /payment_reminders/{docId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && validReminder(docId);
+      }
+
+      // Cadangan Cloud DRACK: snapshot data (gzip + base64) milik sendiri; tidak bisa diubah setelah dibuat
+      match /backups/{backupId} {
+        allow read, delete: if isOwner(userId);
+        allow create: if isOwner(userId) && validBackup(backupId);
+        allow update: if false;
+        match /parts/{partId} {
+          allow read, delete: if isOwner(userId);
+          allow create: if isOwner(userId) && validBackupPart(partId);
+          allow update: if false;
+        }
       }
 
       // OTP verifikasi email: kode baru maks. 1x per 60 detik, tidak bisa dihapus untuk mengakali jeda.

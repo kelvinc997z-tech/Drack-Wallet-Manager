@@ -182,8 +182,8 @@ fun AppRoot(
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
                     stoppedAt = android.os.SystemClock.elapsedRealtime()
-                    // Backup Google Drive otomatis (maks. sekali sehari, hanya bila sudah dihubungkan)
-                    DriveBackup.autoBackupIfDue(context)
+                    // Cadangan Cloud DRACK otomatis (maks. sekali sehari, hanya bila masuk akun email)
+                    CloudBackup.autoBackupIfDue(context)
                     DrackWidget.updateAll(context)
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {

@@ -49,6 +49,24 @@ await t('pengingat pembayaran', () => assertSucceeds(setDoc(doc(alice, 'users/al
 await t('pengingat jam 25 ditolak', () => assertFails(setDoc(doc(alice, 'users/alice/payment_reminders/1730000000000556'), { id: 1730000000000556, title: 'X', amount: 1, timeHour: 25 })))
 await t('koleksi tak dikenal ditolak', () => assertFails(setDoc(doc(alice, 'users/alice/secrets/x'), { a: 1 })))
 
+console.log('\nCadangan Cloud (users/{uid}/backups/…)')
+const BK = '1762500000000_ab12cd34'
+const bkMeta = (extra = {}) => ({ id: BK, createdAt: serverTimestamp(), device: 'Samsung SM-A556E', schema: 2, format: 'gzip-base64',
+  sizeBytes: 123456, parts: 1, accounts: 2, pockets: 1, categories: 12, transactions: 340, sha256: 'a'.repeat(64), ...extra })
+await t('pemilik menulis bagian cadangan', () => assertSucceeds(setDoc(doc(alice, `users/alice/backups/${BK}/parts/0`), { index: 0, data: 'H4sI' + 'A'.repeat(1000) })))
+await t('pemilik menulis ringkasan cadangan', () => assertSucceeds(setDoc(doc(alice, `users/alice/backups/${BK}`), bkMeta())))
+await t('pemilik membaca daftar cadangan', () => assertSucceeds(getDocs(collection(alice, 'users/alice/backups'))))
+await t('pemilik membaca bagian cadangan', () => assertSucceeds(getDoc(doc(alice, `users/alice/backups/${BK}/parts/0`))))
+await t('cadangan tidak bisa diubah', () => assertFails(updateDoc(doc(alice, `users/alice/backups/${BK}`), { transactions: 1 })))
+await t('bagian cadangan tidak bisa ditimpa', () => assertFails(setDoc(doc(alice, `users/alice/backups/${BK}/parts/0`), { index: 0, data: 'X' })))
+await t('orang lain tidak bisa membaca cadangan', () => assertFails(getDoc(doc(bob, `users/alice/backups/${BK}/parts/0`))))
+await t('orang lain tidak bisa menulis cadangan', () => assertFails(setDoc(doc(bob, 'users/alice/backups/1762500000001_zz'), bkMeta({ id: '1762500000001_zz' }))))
+await t('menolak createdAt dari HP (harus waktu server)', () => assertFails(setDoc(doc(alice, 'users/alice/backups/1762500000002_cc'), bkMeta({ id: '1762500000002_cc', createdAt: new Date() }))))
+await t('menolak field tak dikenal di cadangan', () => assertFails(setDoc(doc(alice, 'users/alice/backups/1762500000003_dd'), bkMeta({ id: '1762500000003_dd', shared: true }))))
+await t('menolak bagian > 800 rb karakter', () => assertFails(setDoc(doc(alice, 'users/alice/backups/1762500000004_ee/parts/0'), { index: 0, data: 'A'.repeat(800001) })))
+await t('menolak nomor bagian tidak cocok', () => assertFails(setDoc(doc(alice, 'users/alice/backups/1762500000004_ee/parts/1'), { index: 2, data: 'A' })))
+await t('pemilik menghapus cadangan', () => assertSucceeds(deleteDoc(doc(alice, `users/alice/backups/${BK}`))))
+
 console.log('\nProfil (users/{uid})')
 await t('nama dompet dari HP/web (merge)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { walletName: 'Dompet Alice', updatedAt: Date.now() }, { merge: true })))
 await t('profil pasangan (serverTimestamp)', () => assertSucceeds(setDoc(doc(alice, 'users/alice'), { userId: 'alice', name: 'Alice', email: 'alice@contoh.com', coupleId: null, role: 'Istri', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }, { merge: true })))

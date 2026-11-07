@@ -6,7 +6,12 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya · 7 Nov 2026
+## Berikutnya — Cadangan Cloud DRACK dengan OTP email · 7 Nov 2026
+- **Login Google & backup Google Drive di HP dihapus.** Masuk/daftar hanya dengan email + kode OTP.
+- **Cadangan Cloud DRACK**: salinan data per akun di database Firestore aplikasi (backup sekarang, otomatis harian,
+  10 cadangan terbaru). **Pulihkan wajib kode OTP** yang dikirim ke email akun.
+- Aturan Firestore untuk cadangan (milik sendiri, tidak bisa diubah, ukuran dibatasi) — total **85 tes** lulus.
+- README: langkah memasang ekstensi Trigger Email (SMTP) agar email OTP terkirim.
 - Ganti mode siang/malam tidak lagi memunculkan notifikasi.
 
 ---
