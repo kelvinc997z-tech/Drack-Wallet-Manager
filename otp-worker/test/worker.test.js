@@ -156,3 +156,34 @@ test('tanpa token / origin asing / kode tidak valid ditolak; Resend gagal tidak 
   const pre = await call(g, '/otp/request', { token, method: 'OPTIONS' })
   assert.equal(pre.status, 204)
 })
+
+// ------------------------------------------------------------ format Secret yang rusak saat ditempel
+import { parseServiceAccount } from '../src/index.js'
+test('FIREBASE_SERVICE_ACCOUNT: toleran terhadap format tempelan umum', () => {
+  const good = JSON.stringify(SA)
+  const variants = {
+    asli: good,
+    rapi: JSON.stringify(SA, null, 2),
+    baris_baru_di_private_key: good.replace(/\\n/g, '\n'),          // \n menjadi baris baru sungguhan
+    dikutip_tunggal: `'${good}'`,
+    base64: Buffer.from(good).toString('base64'),
+    string_ganda: JSON.stringify(good),
+    crlf: JSON.stringify(SA, null, 2).replace(/\n/g, '\r\n'),
+  }
+  for (const [name, v] of Object.entries(variants)) {
+    const sa = parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: v })
+    assert.equal(sa.client_email, SA.client_email, name)
+    assert.ok(sa.private_key.includes('-----BEGIN PRIVATE KEY-----\n'), name)
+  }
+  assert.throws(() => parseServiceAccount({}), /tidak ditemukan/)
+  assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: 'bukan json' }), /bukan JSON/)
+  assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: '{"type":"service_account"}' }), /client_email/)
+  assert.equal(parseServiceAccount({ FIREBASE_CLIENT_EMAIL: 'a@b', FIREBASE_PRIVATE_KEY: 'X\\nY' }).private_key, 'X\nY')
+})
+
+test('alur tetap jalan dengan Secret yang barisnya rusak', async () => {
+  const g = fakeGoogle(); const token = await idToken()
+  const broken = { ...ENV, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(SA).replace(/\\n/g, '\n') }
+  const r = await handle(new Request('https://otp.test/otp/request', { method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: 'https://drack.site' } }), broken, g.fetch)
+  assert.equal(r.status, 200)
+})
