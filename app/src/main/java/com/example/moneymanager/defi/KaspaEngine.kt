@@ -43,6 +43,9 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     @Volatile var failure: String? = null
         private set
     @Volatile private var destroyed = false
+    /** Tahap pemuatan terakhir yang dilaporkan halaman SDK (untuk pesan error yang jelas). */
+    @Volatile var stage: String? = null
+        private set
 
     val webView: WebView = WebView(context)
 
@@ -63,6 +66,11 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
                 setGeolocationEnabled(false)
                 cacheMode = WebSettings.LOAD_NO_CACHE
             }
+            // WebView di proses :kaspa tidak terlihat; jangan biarkan sistem menurunkan prioritas renderernya
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                runCatching { webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
+            }
+            runCatching { webView.resumeTimers(); webView.onResume() }
             webView.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = serve(request.url)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
@@ -115,7 +123,8 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         if (!isMainFrame || origin.host != HOST || data == null) return
         val o = try { JSONObject(data) } catch (_: Exception) { return }
         when (o.optString("type")) {
-            "ready" -> { reply = proxy; ready.complete(o.optString("version")) }
+            "stage" -> stage = o.optString("stage")
+            "ready" -> { stage = "ready"; reply = proxy; ready.complete(o.optString("version")) }
             "fatal" -> ready.completeExceptionally(KaspaException("SDK Kaspa gagal dimuat: " + o.optString("error")))
             else -> pending.remove(o.optString("id"))?.complete(o)
         }
@@ -125,9 +134,16 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     suspend fun version(): String = awaitReady()
 
     private suspend fun awaitReady(): String = try {
-        withTimeout(30_000) { ready.await() }
+        withTimeout(40_000) { ready.await() }
     } catch (_: TimeoutCancellationException) {
-        throw KaspaException("SDK Kaspa tidak merespons. Coba buka ulang DeFi Wallet.")
+        val where = when (stage) {
+            null -> "halaman SDK tidak terbuka di WebView"
+            "page" -> "memuat file SDK (kaspa.js)"
+            "module" -> "menyiapkan SDK"
+            "wasm" -> "mengompilasi WASM (HP lambat / memori kurang)"
+            else -> stage
+        }
+        throw KaspaException("SDK Kaspa tidak merespons (tahap terakhir: $where). Perbarui \"Android System WebView\" dan Chrome di Play Store, lalu coba lagi.")
     }
 
     /** Memanggil metode di bridge SDK; mengembalikan objek `data`. */
@@ -172,7 +188,7 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     companion object {
         private const val HOST = "appassets.androidplatform.net"
         private const val CHANNEL = "DrackKaspa"
-        private val FILES = setOf("bridge.html", "bridge.js", "bridge-core.js", "kaspa.js", "kaspa_bg.wasm")
+        private val FILES = setOf("bridge.html", "boot.js", "bridge.js", "bridge-core.js", "kaspa.js", "kaspa_bg.wasm")
 
         fun friendly(e: String): String = when {
             e.contains("Insufficient funds", true) -> "Saldo KAS tidak cukup untuk nominal + biaya jaringan."

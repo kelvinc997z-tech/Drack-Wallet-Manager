@@ -13,5 +13,5 @@
 - Diuji: vektor uji resmi `wallet/keys/src/derivation/gen1/hd.rs`
   (`hunt bitter … silk`, index 1 → `kaspatest:qrc2959g…ave6wyg`) cocok; estimate/sign/sweep berhasil;
   penandatanganan sebagian ditolak SDK.
-- `bridge*.js` / `bridge.html` adalah kode DRACK (penghubung aplikasi ⇄ SDK), bukan bagian SDK.
+- `boot.js`, `bridge*.js` / `bridge.html` adalah kode DRACK (penghubung aplikasi ⇄ SDK), bukan bagian SDK.
 - Lisensi SDK: ISC (lihat LICENSE-rusty-kaspa.txt).

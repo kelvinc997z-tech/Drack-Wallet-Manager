@@ -133,6 +133,7 @@ internal fun DefiHome(
     onReveal: () -> Unit,
     onDelete: () -> Unit,
     onActivateKaspa: () -> Unit,
+    kaspaStatus: String? = null,
 ) {
     val context = LocalContext.current
     val ch = c.chain
@@ -181,7 +182,7 @@ internal fun DefiHome(
     val bal = c.balances[ch.id]
     Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (ch.kind == ChainKind.KASPA && c.kaspa == null) {
-            KaspaActivateCard(busy, onActivateKaspa)
+            KaspaActivateCard(busy, kaspaStatus, onActivateKaspa)
         } else {
             Text(
                 when {
@@ -330,7 +331,7 @@ private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
 }
 
 @Composable
-private fun KaspaActivateCard(busy: Boolean, onActivate: () -> Unit) {
+private fun KaspaActivateCard(busy: Boolean, status: String?, onActivate: () -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
         Text("Aktifkan Kaspa", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(
@@ -339,6 +340,7 @@ private fun KaspaActivateCard(busy: Boolean, onActivate: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         DefiButton("Aktifkan dengan sidik jari / PIN", onClick = onActivate, enabled = !busy, loading = busy)
+        if (status != null) Text(status, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
