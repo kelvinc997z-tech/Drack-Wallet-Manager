@@ -131,6 +131,8 @@ fun DefiWalletScreen(onBack: () -> Unit) {
     var unlocked by remember { mutableStateOf(false) }
     // SDK resmi Kaspa berjalan di proses terpisah (:kaspa) agar kehabisan memori tidak menutup aplikasi
     var kaspaEngine by remember { mutableStateOf<KaspaClient?>(null) }
+    // Status pemuatan SDK Kaspa (ditampilkan di kartu "Aktifkan Kaspa")
+    var kaspaStatus by remember { mutableStateOf<String?>(null) }
     fun engine(): KaspaClient = kaspaEngine?.takeIf { !it.isDestroyed }
         ?: KaspaClient(context, onDestroyed = { kaspaEngine = null }).also { kaspaEngine = it }
     DisposableEffect(Unit) { onDispose { kaspaEngine?.destroy() } }
@@ -239,12 +241,25 @@ fun DefiWalletScreen(onBack: () -> Unit) {
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
                         onDelete = { confirmDelete = true },
+                        kaspaStatus = kaspaStatus,
                         onActivateKaspa = {
                             runBusy {
                                 // Muat SDK dulu (langkah terberat) sebelum meminta sidik jari, agar jendela autentikasi tidak habis
-                                GooseyCenter.toast("Memuat SDK resmi Kaspa…", "DeFi Wallet")
+                                kaspaStatus = "Memuat SDK resmi Kaspa…"
+                                val ticker = scope.launch {
+                                    var sec = 0
+                                    while (true) { kotlinx.coroutines.delay(1000); sec++; kaspaStatus = "Memuat SDK resmi Kaspa… $sec dtk" }
+                                }
+                                val sdkVersion = try {
+                                    engine().version()
+                                } catch (e: KaspaException) {
+                                    GooseyCenter.toast(e.message ?: "SDK Kaspa gagal dimuat", "Kaspa")
+                                    throw e
+                                } finally {
+                                    ticker.cancel()
+                                    kaspaStatus = null
+                                }
                                 val eng = engine()
-                                val sdkVersion = eng.version()
                                 if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
                                 val lists = c.vault.withPhraseSuspend { phrase ->
                                     (0..1).map { chain ->

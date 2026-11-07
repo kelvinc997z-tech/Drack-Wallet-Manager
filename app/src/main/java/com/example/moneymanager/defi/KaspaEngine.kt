@@ -43,11 +43,15 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     @Volatile var failure: String? = null
         private set
     @Volatile private var destroyed = false
+    /** Tahap pemuatan terakhir yang dilaporkan halaman SDK (untuk pesan error yang jelas). */
+    @Volatile var stage: String? = null
+        private set
 
     val webView: WebView = WebView(context)
 
     init {
-        val missing = FILES.firstOrNull { name -> runCatching { app.assets.open("kaspa/$name").close() }.isFailure }
+        val missing = FILES.filter { it != WASM }.firstOrNull { name -> runCatching { app.assets.open("kaspa/$name").close() }.isFailure }
+            ?: WASM.takeIf { !wasmAvailable(app) }
         if (missing != null) {
             fail("File SDK Kaspa ($missing) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
         } else if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -63,6 +67,11 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
                 setGeolocationEnabled(false)
                 cacheMode = WebSettings.LOAD_NO_CACHE
             }
+            // WebView di proses :kaspa tidak terlihat; jangan biarkan sistem menurunkan prioritas renderernya
+            if (android.os.Build.VERSION.SDK_INT >= 26) {
+                runCatching { webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false) }
+            }
+            runCatching { webView.resumeTimers(); webView.onResume() }
             webView.webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse = serve(request.url)
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
@@ -96,7 +105,11 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         }
         // Dipanggil di thread IO WebView: pengecualian di sini menutup paksa proses, jadi wajib ditangkap.
         return try {
-            WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", app.assets.open("kaspa/$name"))
+            val stream = if (name == WASM) ByteArrayInputStream(wasmBytes(app)) else app.assets.open("kaspa/$name")
+            WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", stream)
+        } catch (e: KaspaException) {
+            fail(e.message ?: "File SDK Kaspa rusak.")
+            WebResourceResponse("text/plain", "utf-8", 500, "Corrupt", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         } catch (e: Exception) {
             fail("File SDK Kaspa ($name) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
             WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
@@ -115,7 +128,8 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         if (!isMainFrame || origin.host != HOST || data == null) return
         val o = try { JSONObject(data) } catch (_: Exception) { return }
         when (o.optString("type")) {
-            "ready" -> { reply = proxy; ready.complete(o.optString("version")) }
+            "stage" -> stage = o.optString("stage")
+            "ready" -> { stage = "ready"; reply = proxy; ready.complete(o.optString("version")) }
             "fatal" -> ready.completeExceptionally(KaspaException("SDK Kaspa gagal dimuat: " + o.optString("error")))
             else -> pending.remove(o.optString("id"))?.complete(o)
         }
@@ -125,9 +139,16 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     suspend fun version(): String = awaitReady()
 
     private suspend fun awaitReady(): String = try {
-        withTimeout(30_000) { ready.await() }
+        withTimeout(40_000) { ready.await() }
     } catch (_: TimeoutCancellationException) {
-        throw KaspaException("SDK Kaspa tidak merespons. Coba buka ulang DeFi Wallet.")
+        val where = when (stage) {
+            null -> "halaman SDK tidak terbuka di WebView"
+            "page" -> "memuat file SDK (kaspa.js)"
+            "module" -> "menyiapkan SDK"
+            "wasm" -> "mengompilasi WASM (HP lambat / memori kurang)"
+            else -> stage
+        }
+        throw KaspaException("SDK Kaspa tidak merespons (tahap terakhir: $where). Perbarui \"Android System WebView\" dan Chrome di Play Store, lalu coba lagi.")
     }
 
     /** Memanggil metode di bridge SDK; mengembalikan objek `data`. */
@@ -172,7 +193,47 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
     companion object {
         private const val HOST = "appassets.androidplatform.net"
         private const val CHANNEL = "DrackKaspa"
-        private val FILES = setOf("bridge.html", "bridge.js", "bridge-core.js", "kaspa.js", "kaspa_bg.wasm")
+        private const val WASM = "kaspa_bg.wasm"
+        private val FILES = setOf("bridge.html", "boot.js", "bridge.js", "bridge-core.js", "kaspa.js", WASM)
+
+        /** SHA-256 kaspa_bg.wasm resmi (rusty-kaspa v2.1.0, wasm32-core) — lihat assets/kaspa/BUILD-INFO.md. */
+        private const val WASM_SHA256 = "d6045d94969fb5c7d90a77e185d89ed6b73896ea7e5f4ff078ddeb88bfc0fac9"
+        private const val WASM_PART = "kaspa/kaspa_wasm_part%02d.txt"
+        @Volatile private var wasmCache: ByteArray? = null
+
+        private fun assetExists(c: Context, path: String) = runCatching { c.assets.open(path).close() }.isSuccess
+
+        private fun wasmAvailable(c: Context) = assetExists(c, "kaspa/$WASM") || assetExists(c, String.format(java.util.Locale.US, WASM_PART, 0))
+
+        /**
+         * Isi kaspa_bg.wasm. Disimpan sebagai potongan teks (gzip + base64, < 1 MB per file) karena GitHub Sync
+         * AI Studio tidak membawa file biner besar; disatukan di sini lalu SHA-256-nya WAJIB sama dengan build resmi.
+         * Bila APK berisi file biner aslinya, file itu yang dipakai (juga diverifikasi).
+         */
+        @Synchronized
+        private fun wasmBytes(c: Context): ByteArray {
+            wasmCache?.let { return it }
+            val bytes = if (assetExists(c, "kaspa/$WASM")) {
+                c.assets.open("kaspa/$WASM").use { it.readBytes() }
+            } else {
+                // Setiap potongan berisi kelipatan 4 karakter base64, jadi bisa didekode satu per satu (hemat memori)
+                val gz = java.io.ByteArrayOutputStream(5 * 1024 * 1024)
+                var i = 0
+                while (true) {
+                    val path = String.format(java.util.Locale.US, WASM_PART, i)
+                    if (!assetExists(c, path)) break
+                    val part = c.assets.open(path).use { it.readBytes() }
+                    gz.write(android.util.Base64.decode(part, android.util.Base64.NO_WRAP))
+                    i++
+                }
+                if (i == 0) throw KaspaException("File SDK Kaspa ($WASM) tidak ada di aplikasi.")
+                java.util.zip.GZIPInputStream(ByteArrayInputStream(gz.toByteArray())).use { it.readBytes() }
+            }
+            val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+            if (digest != WASM_SHA256) throw KaspaException("File SDK Kaspa tidak cocok dengan SDK resmi (checksum). Build ulang aplikasi dari GitHub.")
+            wasmCache = bytes
+            return bytes
+        }
 
         fun friendly(e: String): String = when {
             e.contains("Insufficient funds", true) -> "Saldo KAS tidak cukup untuk nominal + biaya jaringan."

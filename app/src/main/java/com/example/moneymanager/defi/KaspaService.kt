@@ -1,6 +1,12 @@
 package com.example.moneymanager.defi
 
 import android.app.Service
+import android.app.Presentation
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.ImageReader
+import android.view.ViewGroup
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -40,7 +46,48 @@ class KaspaService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var engine: KaspaEngine? = null
 
-    private fun engine(): KaspaEngine = engine?.takeIf { !it.isDestroyed } ?: KaspaEngine(this).also { engine = it }
+    // Jendela tersembunyi untuk WebView: layar virtual pribadi milik aplikasi (tanpa izin tambahan).
+    // WebView yang tidak pernah terpasang ke jendela bisa tidak dijalankan oleh sebagian HP.
+    private var reader: ImageReader? = null
+    private var display: VirtualDisplay? = null
+    private var host: Presentation? = null
+
+    private fun hostWindow(): Presentation? {
+        host?.let { return it }
+        return try {
+            val r = ImageReader.newInstance(HOST_W, HOST_H, PixelFormat.RGBA_8888, 2)
+            val dm = getSystemService(Context.DISPLAY_SERVICE) as DisplayManager
+            val vd = dm.createVirtualDisplay("drack-kaspa", HOST_W, HOST_H, HOST_DPI, r.surface, 0)
+            val p = Presentation(this, vd.display)
+            p.show()
+            reader = r; display = vd; host = p
+            p
+        } catch (e: Exception) {
+            android.util.Log.w("KaspaService", "Layar virtual tidak tersedia, WebView berjalan tanpa jendela", e)
+            releaseHost()
+            null
+        }
+    }
+
+    private fun releaseHost() {
+        runCatching { host?.dismiss() }
+        runCatching { display?.release() }
+        runCatching { reader?.close() }
+        host = null; display = null; reader = null
+    }
+
+    private fun engine(): KaspaEngine {
+        engine?.takeIf { !it.isDestroyed }?.let { return it }
+        val window = hostWindow()
+        val e = KaspaEngine(window?.context ?: this)
+        if (window != null) {
+            runCatching {
+                window.setContentView(e.webView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            }.onFailure { android.util.Log.w("KaspaService", "Gagal memasang WebView ke layar virtual", it) }
+        }
+        engine = e
+        return e
+    }
 
     private val messenger by lazy { Messenger(Handler(Looper.getMainLooper()) { msg -> handle(msg); true }) }
 
@@ -82,6 +129,7 @@ class KaspaService : Service() {
         scope.cancel()
         engine?.destroy()
         engine = null
+        releaseHost()
         super.onDestroy()
         // Proses ini hanya untuk SDK Kaspa: bebaskan memorinya sepenuhnya
         android.os.Process.killProcess(android.os.Process.myPid())
@@ -98,6 +146,9 @@ class KaspaService : Service() {
         const val K_DATA = "data"
         const val K_ERROR = "error"
         const val METHOD_VERSION = "__version"
+        private const val HOST_W = 360
+        private const val HOST_H = 640
+        private const val HOST_DPI = 160
     }
 }
 
@@ -178,7 +229,7 @@ class KaspaClient(context: Context, private val onDestroyed: (() -> Unit)? = nul
         }
         // Memuat SDK (~30 dtk di HP lambat) + waktu metode
         val res = try {
-            withTimeout(timeoutMs + 45_000) { result.await() }
+            withTimeout(timeoutMs + 15_000) { result.await() }
         } catch (_: TimeoutCancellationException) {
             pending.remove(id)
             throw KaspaException("SDK Kaspa terlalu lama merespons")

@@ -3,8 +3,10 @@ import { createHandlers, stringify } from './bridge-core.js';
 
 // Kanal pesan dari aplikasi (WebViewCompat.addWebMessageListener, hanya untuk origin aset lokal)
 const ch = globalThis.DrackKaspa;
+ch.postMessage(stringify({ type: 'stage', stage: 'module' }));
 
 (async () => {
+  ch.postMessage(stringify({ type: 'stage', stage: 'wasm' }));
   try {
     await init({ module_or_path: new URL('./kaspa_bg.wasm', import.meta.url) });
   } catch (e) {
