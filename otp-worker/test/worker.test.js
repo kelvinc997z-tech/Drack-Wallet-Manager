@@ -175,7 +175,8 @@ test('FIREBASE_SERVICE_ACCOUNT: toleran terhadap format tempelan umum', () => {
     assert.equal(sa.client_email, SA.client_email, name)
     assert.ok(sa.private_key.includes('-----BEGIN PRIVATE KEY-----\n'), name)
   }
-  assert.throws(() => parseServiceAccount({}), /tidak ditemukan/)
+  assert.throws(() => parseServiceAccount({ MAIL_FROM: 'x' }), /tidak ditemukan.*MAIL_FROM/)
+  assert.equal(parseServiceAccount({ ' firebase_service_account_key ': JSON.stringify(SA) }).client_email, SA.client_email)
   assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: 'bukan json' }), /bukan JSON/)
   assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: '{"type":"service_account"}' }), /client_email/)
   assert.equal(parseServiceAccount({ FIREBASE_CLIENT_EMAIL: 'a@b', FIREBASE_PRIVATE_KEY: 'X\\nY' }).private_key, 'X\nY')
