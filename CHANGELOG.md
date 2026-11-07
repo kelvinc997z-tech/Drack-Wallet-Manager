@@ -13,6 +13,9 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
   - **Kantong**: saat membuat kantong, atau ketuk ikon di kartu kantong.
   Ikon ikut tersimpan di akun (database), tampil di HP dan website, dan ikut cadangan. Database HP diperbarui
   otomatis (versi 9) tanpa kehilangan data.
+- Pemeriksaan keamanan & bug: aturan Firestore 91 tes lulus; website `npm audit` 0 kerentanan; tidak ada kunci rahasia
+  di repo; kolom ikon hanya dikirim bila diisi sehingga sinkronisasi rekening/kantong tetap jalan walau aturan baru
+  belum di-deploy.
 - **Tekan lama kategori** (di Catat Transaksi atau Kelola Kategori) → menu **Hapus** / **Arsipkan**.
   - Kategori yang tidak dipakai bisa dihapus (dengan konfirmasi) beserta subkategori & batas pengeluarannya,
     juga dari akun di database.

@@ -60,6 +60,6 @@ export const txDoc = (t: Tx) => ({
   pocketId: t.pocketId, isTransfer: t.isTransfer, transferId: t.transferId, isRecurring: t.isRecurring,
   recurringFrequency: t.recurringFrequency, nextRecurringDate: t.nextRecurringDate, isUnlimitedRecurring: t.isUnlimitedRecurring,
 })
-export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type, icon: a.icon ?? '' })
-export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color, icon: p.icon ?? '' })
+export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type, ...(a.icon ? { icon: a.icon } : {}) })
+export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color, ...(p.icon ? { icon: p.icon } : {}) })
 export const limitDoc = (l: SpendLimit) => ({ id: l.id, categoryId: l.categoryId, monthlyLimit: l.monthlyLimit, periodMonth: l.periodMonth })

@@ -301,7 +301,8 @@ class CloudSync(
             name = "accounts",
             local = dao.accounts(),
             idOf = { it.id.toString() },
-            toMap = { mapOf("id" to it.id, "name" to it.name, "initialBalance" to it.initialBalance, "isArchived" to it.isArchived, "type" to it.type, "icon" to it.icon) },
+            // "icon" hanya dikirim bila diisi: tetap kompatibel dengan aturan Firestore lama sebelum di-deploy ulang
+            toMap = { buildMap<String, Any?> { put("id", it.id); put("name", it.name); put("initialBalance", it.initialBalance); put("isArchived", it.isArchived); put("type", it.type); if (it.icon.isNotBlank()) put("icon", it.icon) } },
             fromDoc = { id, d ->
                 id.toLongOrNull()?.let { key ->
                     AccountEntity(id = key, name = d.str("name", "Rekening"), initialBalance = d.long("initialBalance"), isArchived = d.bool("isArchived"), type = d.str("type", "BANK"), icon = d.str("icon", ""))
@@ -336,7 +337,7 @@ class CloudSync(
             name = "pockets",
             local = dao.pockets(),
             idOf = { it.id.toString() },
-            toMap = { mapOf("id" to it.id, "name" to it.name, "goal" to it.goal, "color" to it.color, "icon" to it.icon) },
+            toMap = { buildMap<String, Any?> { put("id", it.id); put("name", it.name); put("goal", it.goal); put("color", it.color); if (it.icon.isNotBlank()) put("icon", it.icon) } },
             fromDoc = { id, d ->
                 id.toLongOrNull()?.let { key ->
                     PocketEntity(id = key, name = d.str("name", "Kantong"), goal = d.long("goal"), color = d.long("color", 0xFF2E9BEAL), icon = d.str("icon", ""))
