@@ -6,7 +6,12 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya — Widget Android, perbaikan Kaspa, logo jaringan · 7 Nov 2026
+## Berikutnya · 7 Nov 2026
+- Ganti mode siang/malam tidak lagi memunculkan notifikasi.
+
+---
+
+## PR #12 — Widget Android, perbaikan Kaspa, logo jaringan · 7 Nov 2026
 - **Widget layar utama**: total saldo (sama dengan Beranda), pemasukan & pengeluaran bulan ini, tombol cepat
   **＋ Pemasukan** / **－ Pengeluaran** yang langsung membuka layar Catat Transaksi. Diperbarui otomatis setiap data
   berubah. Nominal disembunyikan bila kunci aplikasi (PIN/sidik jari) atau "Sembunyikan saldo" aktif.
