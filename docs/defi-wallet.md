@@ -59,3 +59,11 @@ transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim
 - RPC memakai node publik (publicnode.com). Belum diaudit pihak ketiga — **uji dulu di Sepolia**
   dengan nominal kecil sebelum memakai dana besar.
 - Bila kunci layar HP diganti/dihapus, kunci Keystore ikut hilang → impor ulang dengan seed phrase.
+
+## Logo jaringan
+
+Logo Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Solana, dan Kaspa ada di
+`app/src/main/res/drawable-nodpi/ic_net_*.png`. Gambar ini dibuat dari SVG paket
+[`@web3icons/core`](https://github.com/0xa3k5/web3icons) v4.0.58 (lisensi MIT, © 0xa3k5)
+dan dipakai hanya untuk menandai jaringan. Merek dan logo tetap milik pemilik masing-masing.
+Jaringan uji (Sepolia, Solana Devnet) memakai logo jaringan utamanya dalam warna abu-abu.

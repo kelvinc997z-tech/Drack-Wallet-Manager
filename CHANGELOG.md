@@ -6,7 +6,14 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
-## Berikutnya (di PR #11) — DeFi Wallet v2 + Solana, perbaikan Kaspa, edit subkategori · 7 Nov 2026
+## Berikutnya — Logo jaringan di DeFi Wallet · 7 Nov 2026
+- Setiap jaringan kini tampil dengan **logo resminya**: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, Solana,
+  Kaspa (di pill jaringan, pemilih jaringan, daftar token, aset di jaringan lain, dan halaman kirim).
+- Jaringan uji (Sepolia, Solana Devnet) memakai logo abu-abu agar tidak tertukar dengan jaringan utama.
+
+---
+
+## PR #11 (lanjutan) — DeFi Wallet v2 + Solana, perbaikan Kaspa, edit subkategori · 7 Nov 2026
 - **DeFi Wallet v2** bergaya dompet Solana: header akun + identicon, pill jaringan, saldo besar + total semua
   jaringan, tombol bulat, tab Token/Aktivitas, aset di jaringan lain (pindah sekali ketuk).
 - **Pemilih jaringan baru**: pencarian, saldo & nilai Rupiah tiap jaringan, label EVM/Solana/Kaspa, sakelar jaringan uji.
