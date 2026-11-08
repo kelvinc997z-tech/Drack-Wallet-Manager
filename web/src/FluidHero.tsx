@@ -22,6 +22,8 @@ function Words({ text, base, stagger, cls }: { text: string; base: number; stagg
 /** Hero layar penuh: simulasi fluida WebGL + judul per kata + formulir daftar kaca. */
 export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
+  const lightRef = useRef(!dark)
+  lightRef.current = !dark
   const [shown, setShown] = useState(false)
   const [webgl, setWebgl] = useState(true)
   const [email, setEmail] = useState('')
@@ -30,7 +32,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     let stop: (() => void) | null = null
     if (canvas.current && !reduce) {
-      try { stop = fluidSimulation(canvas.current) } catch (e) { console.warn('WebGL fluida tidak tersedia', e) }
+      try { stop = fluidSimulation(canvas.current, { light: () => lightRef.current }) } catch (e) { console.warn('WebGL fluida tidak tersedia', e) }
     }
     if (!stop) setWebgl(false)
     const r = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)))
@@ -45,7 +47,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
   }
 
   return (
-    <section className={'fs' + (shown ? ' in' : '') + (webgl ? '' : ' no-gl')} aria-label="DRACK Wallet">
+    <section className={'fs' + (shown ? ' in' : '') + (webgl ? '' : ' no-gl') + (dark ? '' : ' light')} aria-label="DRACK Wallet">
       <canvas ref={canvas} className="fs-canvas" aria-hidden="true" />
       <div className="fs-scrim" aria-hidden="true" />
 

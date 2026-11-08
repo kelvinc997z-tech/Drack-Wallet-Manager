@@ -117,3 +117,20 @@
 .fs .fs-sub { margin:calc(var(--u)*1) 0 0; color:var(--body-muted); }
 @media (min-width:640px) { .fs .fs-sub { margin-top:calc(var(--u)*1.25); } }
 .fs .fs-badge { margin:0; }
+
+/* ---------- mode terang hero ---------- */
+.fs.light {
+  --hero-base:#F4F7FD; --heading:#0B1020; --body-muted:#47526A; --on-media:#0B1020;
+  --action-inverse:#0B1530; --action-inverse-fg:#ffffff;
+  --glass-fill:rgba(255,255,255,0.62); --glass-border:rgba(11,21,48,0.12);
+  --scrim:rgba(244,247,253,0.55); --scrim-strong:rgba(244,247,253,0.78); --scrim-soft:rgba(244,247,253,0.10);
+  transition:background-color .4s ease;
+}
+.fs.light .fs-pill:hover { background:#1F2D55; }
+.fs.light .fs-pill:focus-visible { box-shadow:0 0 0 2px rgba(31,91,255,.6); }
+.fs.light .fs-theme:hover { background:rgba(255,255,255,.9); }
+.fs.light .fs-bar { box-shadow:0 10px 30px -18px rgba(11,21,48,.35); }
+.fs.light.no-gl { background:
+  radial-gradient(40% 50% at 30% 40%, rgba(0,170,255,.22), transparent 70%),
+  radial-gradient(40% 50% at 70% 55%, rgba(140,60,255,.2), transparent 70%),
+  radial-gradient(35% 45% at 55% 30%, rgba(255,60,200,.14), transparent 70%), var(--hero-base); }
