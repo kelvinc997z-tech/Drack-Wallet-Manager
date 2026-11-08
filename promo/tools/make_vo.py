@@ -19,8 +19,12 @@ import urllib.error
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCRIPT = json.loads((ROOT / "vo-script.json").read_text(encoding="utf-8"))
-OUT = ROOT / "public" / "vo"
+# Mode: "python3 tools/make_vo.py" (video 90 dtk) atau "python3 tools/make_vo.py reel" (reel 60 dtk, suara perempuan)
+MODE = sys.argv[1] if len(sys.argv) > 1 else "promo"
+SCRIPT_FILE = ROOT / ("reel-vo-script.json" if MODE == "reel" else "vo-script.json")
+SCRIPT = json.loads(SCRIPT_FILE.read_text(encoding="utf-8"))
+OUT = ROOT / "public" / ("vo-reel" if MODE == "reel" else "vo")
+MANIFEST = ROOT / "src" / ("reel" if MODE == "reel" else "") / "vo-manifest.json"
 PROVIDER = os.environ.get("VO_PROVIDER", "elevenlabs").lower()
 
 
@@ -59,7 +63,7 @@ def main() -> None:
         dest = OUT / f"{line['id']}.mp3"
         if dest.exists() and not force:
             # Sudah ada: lewati agar tidak menghabiskan kuota (FORCE=1 untuk membuat ulang)
-            files[line["id"]] = f"vo/{line['id']}.mp3"
+            files[line["id"]] = f"{OUT.name}/{line['id']}.mp3"
             durations[line["id"]] = round(duration(dest), 3)
             print(f"{line['id']}: sudah ada ({durations[line['id']]:.2f} dtk)")
             continue
@@ -77,10 +81,11 @@ def main() -> None:
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(dest), "-filter:a", f"atempo={tempo:.3f}", str(tmp)], check=True)
             tmp.replace(dest)
             print(f"  {line['id']}: {d:.2f} dtk > {line['max']} dtk → dipercepat ×{tempo:.2f}")
-        files[line["id"]] = f"vo/{line['id']}.mp3"
+        files[line["id"]] = f"{OUT.name}/{line['id']}.mp3"
         durations[line["id"]] = round(duration(dest), 3)
         print(f"{line['id']}: {durations[line['id']]:.2f} dtk")
-    (ROOT / "src" / "vo-manifest.json").write_text(json.dumps({"enabled": True, "files": files, "durations": durations}, indent=2) + "\n", encoding="utf-8")
+    MANIFEST.parent.mkdir(parents=True, exist_ok=True)
+    MANIFEST.write_text(json.dumps({"enabled": bool(files), "files": files, "durations": durations}, indent=2) + "\n", encoding="utf-8")
     if failed:
         print("Belum dibuat (kuota/izin):", ", ".join(failed), "— jalankan lagi setelah kuota tersedia.")
     print("Voice over aktif. Render ulang: npm run render")

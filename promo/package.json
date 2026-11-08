@@ -5,7 +5,9 @@
   "scripts": {
     "studio": "remotion studio",
     "render": "remotion render DrackPromo out/drack-promo.mp4",
-    "still": "remotion still DrackPromo out/frame.png --frame=600"
+    "still": "remotion still DrackPromo out/frame.png --frame=600",
+    "render:reel": "remotion render DrackReel out/drack-reel.mp4 --codec h264 --crf 18",
+    "still:reel": "remotion still DrackReel out/reel-frame.png --frame=900"
   },
   "dependencies": {
     "@remotion/cli": "4.0.541",

@@ -60,3 +60,16 @@ REMOTION_CHROME=/path/ke/chrome npm run render
 - Logo jaringan: `@web3icons/core` (MIT) — merek milik pemilik masing-masing.
 - Remotion gratis untuk individu & perusahaan kecil (≤ 3 karyawan); perusahaan lebih besar perlu lisensi
   perusahaan Remotion (lihat remotion.dev/license).
+
+## Reel 60 detik (efek institusional, suara perempuan)
+
+Komposisi `DrackReel` — 1080×1920, 60 fps, 60 detik, 9 adegan dengan tangkapan layar asli aplikasi
+(`public/shots/`), takarir di layar (bisa ditonton tanpa suara), musik & efek suara.
+
+```bash
+python3 tools/make_vo.py reel   # voice over perempuan ElevenLabs "Sarah" → public/vo-reel/, src/reel/vo-manifest.json
+npm run render:reel             # → out/drack-reel.mp4
+```
+
+Naskah VO: `reel-vo-script.json` (± 530 karakter). Bila Chrome Remotion tidak bisa diunduh, set
+`REMOTION_CHROME` ke Chromium yang terpasang.
