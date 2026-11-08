@@ -134,3 +134,9 @@
   radial-gradient(40% 50% at 30% 40%, rgba(0,170,255,.22), transparent 70%),
   radial-gradient(40% 50% at 70% 55%, rgba(140,60,255,.2), transparent 70%),
   radial-gradient(35% 45% at 55% 30%, rgba(255,60,200,.14), transparent 70%), var(--hero-base); }
+
+/* jaga jarak isi hero dari menu atas (tidak saling menimpa di layar pendek/menengah) */
+.fs { padding-top:calc(var(--u) * 6.5); padding-bottom:calc(var(--u) * 4.5); }
+@media (max-width:640px) { .fs { padding-top:calc(var(--u) * 5.5); padding-bottom:calc(var(--u) * 4); } }
+/* menu kaca tengah hanya di layar lebar; di tablet cukup logo + tombol */
+@media (min-width:640px) and (max-width:1023.98px) { .fs-links { display:none; } }
