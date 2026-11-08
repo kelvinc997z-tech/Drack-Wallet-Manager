@@ -27,7 +27,8 @@ export function Analysis() {
   })
   // Anggaran subkategori + anggaran kategori yang belum ada pengeluarannya bulan ini
   const extraLimits = sortLimits(
-    scopedLimits(data.limits).filter((l) => isSubId(l.categoryId) || !slices.some((s) => s.id === l.categoryId)),
+    // Batas subkategori yang tidak dikenal diabaikan (sama dengan HP)
+    scopedLimits(data.limits).filter((l) => isSubId(l.categoryId) ? data.subcategories.some((x) => x.id === l.categoryId) : !slices.some((s) => s.id === l.categoryId)),
     (id) => { const i = categories.findIndex((c) => c.id === limitTarget(id, categoryOf, data.subcategories).category.id); return i < 0 ? 999 : i },
   )
   const mx = Math.max(1, ...six.map((s) => Math.max(s.inc, s.exp)))

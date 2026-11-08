@@ -88,7 +88,7 @@ function SubModal({ parent, edit, onClose }: { parent: Category; edit?: Subcateg
           <div className="si" style={{ width: 44, height: 44, borderRadius: 12, display: 'grid', placeItems: 'center', background: hex + '26', flex: 'none' }}><EmojiIcon emoji={icon || parent.icon} color={hex} size={22} /></div>
           <input id="sn" autoFocus maxLength={60} placeholder="mis. Jajanan & Kopi" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }} />
         </div>
-        <div className="hint">Tanda kurung siku [ ] tidak dipakai karena menjadi penanda di catatan transaksi.</div>
+        <div className="hint">Tanpa tanda [ atau ] — dipakai sebagai penanda di catatan transaksi. Ganti nama ikut memperbarui catatan transaksi lama.</div>
       </div>
       <div className="field"><label>Ikon</label>
         <IconPicker value={icon} onChange={setIcon} color={hex} fallback={parent.icon} fallbackLabel="Ikon induk" />

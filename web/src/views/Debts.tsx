@@ -142,7 +142,7 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
     const accountId = acc ? acc : null
     const input = {
       type, personName: name, amount: parseAmount(amount), accountId, date: fromDateTimeInput(date, time),
-      dueDate: due ? fromDateTimeInput(due, '00:00') : null, note, recordToBalance: record && accountId != null,
+      dueDate: due ? fromDateTimeInput(due, '23:59') : null, note, recordToBalance: record && accountId != null,
     }
     const r = edit ? actions.updateDebt(edit, input) : actions.addDebt(input)
     if (!r.ok) { setError(r.message); return }

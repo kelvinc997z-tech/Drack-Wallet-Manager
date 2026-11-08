@@ -60,9 +60,9 @@ export function demoData(): WalletData {
     }
     debts.push(row)
   }
-  debt({ type: 'LEND', personName: 'Rina', amount: 300_000, accountId: 1, date: day(6, 13, 15), dueDate: day(-10, 0), note: 'Pinjam untuk servis motor', recordToBalance: true })
+  debt({ type: 'LEND', personName: 'Rina', amount: 300_000, accountId: 1, date: day(6, 13, 15), dueDate: day(-10, 23, 59), note: 'Pinjam untuk servis motor', recordToBalance: true })
   debt({ type: 'DEBT', personName: 'Budi', amount: 150_000, accountId: 2, date: day(3, 19, 40), note: 'Patungan makan malam' })
-  debt({ type: 'LEND', personName: 'Andi', amount: 500_000, accountId: 3, date: day(30, 10, 5), dueDate: day(16, 0), recordToBalance: true, isSettled: true, settledAt: day(14, 17, 30) })
+  debt({ type: 'LEND', personName: 'Andi', amount: 500_000, accountId: 3, date: day(30, 10, 5), dueDate: day(16, 23, 59), recordToBalance: true, isSettled: true, settledAt: day(14, 17, 30) })
 
   return {
     walletName: 'Dompet DRACK',

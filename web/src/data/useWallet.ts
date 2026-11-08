@@ -209,22 +209,36 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
 
       // ---------------- Subkategori (sama dengan MainViewModel.add/update/deleteSubcategory) ----------------
       addSubcategory(parentId: string, name: string, icon: string): Result {
-        const n = name.trim().replace(/[[\]]/g, '').slice(0, 60)
+        const n = name.trim().slice(0, 60)
         if (!n) return fail('Nama subkategori tidak boleh kosong')
-        const siblings = dataRef.current.subcategories.filter((s) => s.parentCategoryId === parentId)
+        if (/[[\]]/.test(n)) return fail('Nama subkategori tidak boleh memuat tanda [ atau ]')
+        const all = dataRef.current.subcategories
+        const siblings = all.filter((s) => s.parentCategoryId === parentId)
         if (siblings.some((s) => s.name.toLowerCase() === n.toLowerCase())) return fail(`Subkategori '${n}' sudah ada`)
-        const sub: Subcategory = { id: newSubcategoryId(parentId), parentCategoryId: parentId, name: n, isArchived: false, sortOrder: siblings.length, icon: icon.trim() }
+        let id = newSubcategoryId(parentId)
+        while (all.some((s) => s.id === id)) id = newSubcategoryId(parentId)
+        const sortOrder = siblings.reduce((m, s) => Math.max(m, s.sortOrder), -1) + 1
+        const sub: Subcategory = { id, parentCategoryId: parentId, name: n, isArchived: false, sortOrder, icon: icon.trim().slice(0, 16) }
         write([{ kind: 'set', col: 'subcategories', id: sub.id, data: subcategoryDoc(sub) }])
         return OK
       },
 
       updateSubcategory(old: Subcategory, name: string, icon: string): Result {
-        const n = name.trim().replace(/[[\]]/g, '').slice(0, 60)
+        const n = name.trim().slice(0, 60)
         if (!n) return fail('Nama subkategori tidak boleh kosong')
+        if (/[[\]]/.test(n)) return fail('Nama subkategori tidak boleh memuat tanda [ atau ]')
         if (dataRef.current.subcategories.some((s) => s.id !== old.id && s.parentCategoryId === old.parentCategoryId && s.name.toLowerCase() === n.toLowerCase()))
           return fail(`Subkategori '${n}' sudah ada`)
-        const sub: Subcategory = { ...old, name: n, icon: icon.trim() }
-        write([{ kind: 'set', col: 'subcategories', id: sub.id, data: subcategoryDoc(sub) }])
+        const sub: Subcategory = { ...old, name: n, icon: icon.trim().slice(0, 16) }
+        const ops: Op[] = [{ kind: 'set', col: 'subcategories', id: sub.id, data: subcategoryDoc(sub) }]
+        // Ganti nama juga mengganti penanda "[Lama]" → "[Baru]" di catatan transaksi kategori induknya (sama dengan HP)
+        if (n !== old.name) {
+          const oldTag = `[${old.name}]`, newTag = `[${n}]`
+          for (const t of dataRef.current.txs)
+            if (t.categoryId === old.parentCategoryId && t.note.includes(oldTag))
+              ops.push({ kind: 'set', col: 'transactions', id: t.id, data: txDoc({ ...t, note: t.note.split(oldTag).join(newTag) }) })
+        }
+        write(ops)
         return OK
       },
 

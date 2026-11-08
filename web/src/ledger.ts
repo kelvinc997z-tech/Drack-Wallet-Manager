@@ -122,8 +122,8 @@ export const checkName = (label: string, name: string, others: string[]): Check 
 export const isSubId = (id: string | null | undefined) => !!id && id.startsWith('sub_')
 export const subTag = (s: Pick<Subcategory, 'name'>) => `[${s.name}]`
 
-/** ID subkategori baru: sub_<induk>_<waktu><acak>. */
-export const newSubcategoryId = (parentId: string) => `sub_${parentId}_${Date.now()}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`
+/** ID subkategori baru: sub_<induk (maks. 40)>_<acak 8> — sama dengan MainViewModel.addSubcategory. */
+export const newSubcategoryId = (parentId: string) => `sub_${parentId.slice(0, 40)}_${crypto.randomUUID().replace(/-/g, '').slice(0, 8)}`
 
 /** Ikon subkategori: pilihan pengguna, atau ikon kategori induk (displayIcon di Data.kt). */
 export const subIcon = (s: Subcategory, categoryOf: (id: string) => Category) => s.icon?.trim() || categoryOf(s.parentCategoryId).icon
