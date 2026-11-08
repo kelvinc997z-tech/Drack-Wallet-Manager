@@ -28,10 +28,14 @@ class VaultException(message: String, val needsAuth: Boolean = false, val invali
  * - Kunci hanya bisa dipakai saat perangkat tidak terkunci, dan hilang bila kunci layar dihapus.
  * - Ciphertext diikat ke alamat dompet lewat AAD; file dikecualikan dari backup/transfer perangkat.
  * - Tidak ada yang dikirim ke server, Firestore, maupun website.
+ * - Satu brankas per akun DRACK ([uid]): data & kunci Keystore akun lain tidak bisa dipakai.
  */
-class SecureVault(context: Context) {
+class SecureVault(context: Context, private val uid: String) {
     private val app = context.applicationContext
-    private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private val prefs = ScopedPrefs(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE), DefiAccounts.prefix(uid))
+    /** Kunci Keystore akun ini (dompet hasil migrasi tetap memakai kunci lama). */
+    private val alias: String get() = prefs.getString(KEY_ALIAS, null) ?: newAlias
+    private val newAlias: String get() = "drack_defi_vault_v2_$uid"
 
     val hasWallet: Boolean get() = prefs.contains(KEY_CT) && prefs.contains(KEY_ADDRESS)
     val address: String? get() = prefs.getString(KEY_ADDRESS, null)
@@ -42,10 +46,10 @@ class SecureVault(context: Context) {
 
     private fun keyStore() = KeyStore.getInstance(KEYSTORE).apply { load(null) }
 
-    private fun existingKey(): SecretKey? = keyStore().getKey(ALIAS, null) as? SecretKey
+    private fun existingKey(): SecretKey? = keyStore().getKey(alias, null) as? SecretKey
 
     private fun newKey(): SecretKey {
-        fun spec(strongBox: Boolean) = KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+        fun spec(strongBox: Boolean) = KeyGenParameterSpec.Builder(newAlias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
@@ -89,8 +93,8 @@ class SecureVault(context: Context) {
 
     /** Menyimpan seed phrase terenkripsi. Panggil SETELAH autentikasi berhasil. */
     fun save(phrase: String, index: Int, address: String) = keystoreOp {
-        // Kunci baru untuk setiap dompet baru
-        keyStore().deleteEntry(ALIAS)
+        // Kunci baru untuk setiap dompet baru (hapus kunci lama akun ini, termasuk kunci hasil migrasi)
+        keyStore().apply { deleteEntry(alias); deleteEntry(newAlias) }
         val key = newKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.ENCRYPT_MODE, key)
@@ -103,6 +107,7 @@ class SecureVault(context: Context) {
             .putString(KEY_ADDRESS, address)
             .putInt(KEY_INDEX, index)
             .putLong(KEY_CREATED, System.currentTimeMillis())
+            .putString(KEY_ALIAS, newAlias)
             .commit()
         if (!ok) throw VaultException("Gagal menyimpan dompet ke penyimpanan perangkat.")
     }
@@ -139,14 +144,17 @@ class SecureVault(context: Context) {
 
     /** Menghapus dompet dari perangkat (kunci Keystore + ciphertext). Tidak bisa dibatalkan. */
     fun delete() {
-        prefs.edit().clear().commit()
-        try { keyStore().deleteEntry(ALIAS) } catch (_: Exception) { }
+        val a = alias
+        prefs.edit().clear().commit() // hanya data akun ini
+        try { keyStore().deleteEntry(a) } catch (_: Exception) { }
     }
 
     companion object {
         const val AUTH_VALIDITY_SECONDS = 30
         private const val KEYSTORE = "AndroidKeyStore"
-        private const val ALIAS = "drack_defi_vault_v1"
+        /** Kunci Keystore dompet sebelum dompet per akun (dipakai dompet hasil migrasi). */
+        const val LEGACY_ALIAS = "drack_defi_vault_v1"
+        const val KEY_ALIAS = "alias"
         private const val TRANSFORMATION = "AES/GCM/NoPadding"
         const val PREFS = "drack_defi_vault"
         private const val KEY_CT = "ct"
