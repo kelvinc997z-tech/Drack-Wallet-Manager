@@ -24,7 +24,7 @@ export function Defi() {
   const parts = CHAINS.map(idrOf).filter((v): v is number => v != null)
   const total = parts.length ? parts.reduce((x, y) => x + y, 0) : null
 
-  if (!s.loaded) return <div className="empty"><span className="spinner" style={{ margin: '0 auto 12px', display: 'block', borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />Memuat DeFi Wallet…</div>
+  if (!s.loaded) return <div className="empty loading" role="status"><span className="spinner lg" />Memuat DeFi Wallet…</div>
 
   const header = (
     <div className="title-row">

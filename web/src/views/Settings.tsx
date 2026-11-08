@@ -8,7 +8,7 @@ import { EMAIL_OTP_ENABLED } from '../firebase'
 
 function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; onClick?: () => void }) {
   return (
-    <div className="srow" style={{ cursor: onClick ? 'pointer' : undefined }} onClick={onClick} role={onClick ? 'button' : undefined}>
+    <div className="srow" style={{ cursor: onClick ? 'pointer' : undefined }} onClick={onClick} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}>
       <div className="si" style={{ background: color + '26' }}><Icon name={icon} color={color} size={19} /></div>
       <div><b>{title}</b>{sub && <small>{sub}</small>}</div>
       {right}
@@ -30,9 +30,7 @@ export function Settings() {
       <div className="title-row"><div><h1>Akun</h1><div className="sub">Profil, tampilan, dan sinkronisasi</div></div></div>
       <div className="grid">
         <div className="card c12" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ width: 64, height: 64, borderRadius: '50%', padding: 2.5, background: 'linear-gradient(135deg,#1E3A8A,#2E9BEA,#34D3A0)', flex: 'none' }}>
-            <div style={{ width: '100%', height: '100%', borderRadius: '50%', background: 'var(--side)', display: 'grid', placeItems: 'center', fontSize: 26, fontWeight: 800 }}>{initial}</div>
-          </div>
+          <div className="profile-av"><div>{initial}</div></div>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b style={{ fontSize: 18 }}>{data.walletName}</b><button className="iconbtn" style={{ width: 28, height: 28 }} onClick={() => { setName(data.walletName); setRename(true) }} aria-label="Ubah nama dompet"><Icon name="edit" size={14} /></button></div>
             <div className="muted">{user.demo ? 'Mode demo · data hanya di peramban ini' : user.email}</div>
@@ -41,7 +39,7 @@ export function Settings() {
           </div>
         </div>
         <div className="card c6">
-          <h3 style={{ marginBottom: 8 }}>Tampilan &amp; Data</h3>
+          <h3 className="card-title">Tampilan &amp; Data</h3>
           <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title="Mode malam" sub={dark ? 'Aktif · latar hitam' : 'Nonaktif'} right={<button className="toggle" onClick={toggleTheme} aria-label="Ganti mode"><i /></button>} />
           <div className="sdiv" />
           <Row icon="lock" color="#FFD166" title="Batas pengeluaran bulanan" sub={gl ? rp(gl.monthlyLimit) : 'Belum diatur'} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
@@ -49,7 +47,7 @@ export function Settings() {
           <Row icon="download" color="#5BE6A8" title="Ekspor transaksi" sub="Excel, PDF, atau CSV" onClick={() => openExport()} right={<Icon name="chevron" color="var(--dim)" />} />
         </div>
         <div className="card c6">
-          <h3 style={{ marginBottom: 8 }}>Sinkronisasi</h3>
+          <h3 className="card-title">Sinkronisasi</h3>
           <Row icon="cloud" color="#5BE6A8" title={si.title} sub={si.text} right={<span className="vchip" style={{ color: si.color, background: 'var(--card2)' }}>{sync.kind === 'synced' ? 'Aktif' : sync.kind === 'demo' ? 'Demo' : '…'}</span>} />
           <div className="muted" style={{ lineHeight: 1.6, margin: '8px 4px 12px', fontSize: 12 }}>
             Website dan aplikasi HP memakai <b style={{ color: 'var(--ink)' }}>database yang sama</b>. Masuk di HP dengan akun yang sama, buka Profil → Data → Sinkronisasi Cloud untuk memastikan statusnya “Tersinkron dengan website”.

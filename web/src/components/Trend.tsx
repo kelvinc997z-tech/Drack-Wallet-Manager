@@ -10,6 +10,7 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
   const [reveal, setReveal] = useState(0)
   const ref = useRef<HTMLCanvasElement>(null)
   const [w, setW] = useState(600)
+  const [h, setH] = useState(240)
   const days = dailyExpense(txs, range).map((d) => ({ ...d, l: `${new Date(d.date).getDate()} ${MONTHS_SHORT[new Date(d.date).getMonth()]}` }))
   const total = days.reduce((s, d) => s + d.amount, 0)
   const peak = Math.max(0, ...days.map((d) => d.amount))
@@ -17,7 +18,7 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
   useEffect(() => {
     const el = ref.current
     if (!el) return
-    const ro = new ResizeObserver(() => setW(el.clientWidth))
+    const ro = new ResizeObserver(() => { setW(el.clientWidth); setH(el.clientHeight) })
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
@@ -33,13 +34,13 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
     const tc = ref.current
     if (!tc) return
     const css = (v: string) => getComputedStyle(document.body).getPropertyValue(v).trim()
-    const dpr = window.devicePixelRatio || 1, W = tc.clientWidth || w, H = 240
+    const dpr = window.devicePixelRatio || 1, W = tc.clientWidth || w, H = Math.max(200, tc.clientHeight || h)
     tc.width = W * dpr; tc.height = H * dpr
     const c = tc.getContext('2d')!
     c.scale(dpr, dpr)
     const n = days.length, axis = 56, top = 28, pw = W - axis, ph = H - top - 24
     const mx = Math.max(peak, 100000) * 1.12, y = (v: number) => top + ph - (v / mx) * ph, step = pw / (n - 1)
-    const sky = css('--sky') || '#8AB4F8', dim = css('--dim') || '#9AA3B2', hair = dark ? '255,255,255' : '15,23,42'
+    const sky = css('--sky') || '#8AB4F8', dim = css('--dim') || '#9AA3B2', amber = css('--amber') || '#FFD166', mint = css('--mint') || '#5BE6A8', coral = css('--coral') || '#FF9B9B', hair = dark ? '255,255,255' : '15,23,42'
     c.font = '11px Inter, system-ui'; c.textBaseline = 'middle'
     ;[0, 0.5, 1].forEach((f) => {
       const v = (mx / 1.12) * f, yy = y(v)
@@ -58,23 +59,23 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
     c.strokeStyle = sky + '30'; c.lineWidth = 10; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(path)
     const lg = c.createLinearGradient(0, 0, pw, 0); lg.addColorStop(0, sky); lg.addColorStop(1, '#A78BFA'); c.strokeStyle = lg; c.lineWidth = 2.6; c.stroke(path); c.restore()
     const avg = total / n, ay = y(avg)
-    c.strokeStyle = 'rgba(255,209,102,.6)'; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(0, ay); c.lineTo(pw * reveal, ay); c.stroke(); c.setLineDash([])
-    c.fillStyle = '#FFD166'; c.font = '600 11px Inter, system-ui'; if (reveal > 0.95 && avg > 0) c.fillText('rata-rata', 6, ay - 10)
+    c.strokeStyle = amber + '99'; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(0, ay); c.lineTo(pw * reveal, ay); c.stroke(); c.setLineDash([])
+    c.fillStyle = amber; c.font = '600 11px Inter, system-ui'; if (reveal > 0.95 && avg > 0) c.fillText('rata-rata', 6, ay - 10)
     c.fillStyle = dim; c.font = '11px Inter, system-ui'; c.textBaseline = 'alphabetic'; c.fillText(days[0].l, 0, H - 4)
     c.textAlign = 'center'; c.fillText(days[Math.floor(n / 2)].l, pw / 2, H - 4); c.textAlign = 'right'; c.fillStyle = sky; c.fillText('Hari ini', pw, H - 4); c.textAlign = 'left'; c.textBaseline = 'middle'
     if (hover !== null && pts[hover]) {
       const p = pts[hover], d = days[hover]
       c.strokeStyle = sky + '99'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(p[0], top); c.lineTo(p[0], base); c.stroke(); c.setLineDash([])
-      c.fillStyle = css('--side'); c.beginPath(); c.arc(p[0], p[1], 6, 0, 7); c.fill(); c.fillStyle = d.amount ? '#FF9B9B' : '#5BE6A8'; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill()
+      c.fillStyle = css('--side'); c.beginPath(); c.arc(p[0], p[1], 6, 0, 7); c.fill(); c.fillStyle = d.amount ? coral : mint; c.beginPath(); c.arc(p[0], p[1], 4, 0, 7); c.fill()
       const t1 = d.l, t2 = rp(d.amount); c.font = '11px Inter'; const w1 = c.measureText(t1).width; c.font = 'bold 13px Inter'; const w2 = c.measureText(t2).width
       const bw = Math.max(w1, w2) + 20, bh = 42, bx = Math.max(0, Math.min(W - bw, p[0] - bw / 2)), by = Math.max(0, p[1] - bh - 14)
       c.fillStyle = css('--side'); c.strokeStyle = sky + '66'; c.beginPath(); c.roundRect(bx, by, bw, bh, 10); c.fill(); c.stroke()
-      c.fillStyle = dim; c.font = '11px Inter'; c.fillText(t1, bx + 10, by + 13); c.fillStyle = d.amount ? '#FF9B9B' : '#5BE6A8'; c.font = 'bold 13px Inter'; c.fillText(t2, bx + 10, by + 29)
+      c.fillStyle = dim; c.font = '11px Inter'; c.fillText(t1, bx + 10, by + 13); c.fillStyle = d.amount ? coral : mint; c.font = 'bold 13px Inter'; c.fillText(t2, bx + 10, by + 29)
     }
   })
 
   return (
-    <div className="card c8">
+    <div className="card c8 flexcol">
       <div className="hd">
         <div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="trend" color="var(--sky)" /></div>
         <div><h3>Tren Pengeluaran</h3><div className="muted">{range} hari terakhir</div></div>
@@ -82,14 +83,14 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
           {[7, 14, 30].map((r) => <button key={r} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>{r}H</button>)}
         </div>
       </div>
-      <div style={{ display: 'flex', gap: 28, marginBottom: 6, flexWrap: 'wrap' }}>
-        <div><div className="muted">Total</div><b style={{ fontSize: 20 }}>{rp(total)}</b></div>
-        <div><div className="muted">Rata-rata/hari</div><b style={{ fontSize: 20, color: 'var(--sky)' }}>{rpShort(Math.round(total / range))}</b></div>
-        <div><div className="muted">Puncak</div><b style={{ fontSize: 20, color: 'var(--amber)' }}>{rpShort(peak)}</b></div>
+      <div className="trend-kpi">
+        <div><div className="muted">Total</div><b>{rp(total)}</b></div>
+        <div><div className="muted">Rata-rata/hari</div><b style={{ color: 'var(--sky)' }}>{rpShort(Math.round(total / range))}</b></div>
+        <div><div className="muted">Puncak</div><b style={{ color: 'var(--amber)' }}>{rpShort(peak)}</b></div>
       </div>
-      <canvas ref={ref} style={{ width: '100%', height: 240, display: 'block', cursor: 'crosshair' }}
+      <div className="trend-plot"><canvas ref={ref} aria-label={`Grafik tren pengeluaran ${range} hari terakhir`} role="img"
         onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - b.left) / (b.width - 56)) * (range - 1)); setHover(Math.max(0, Math.min(range - 1, i))) }}
-        onMouseLeave={() => setHover(null)} />
+        onMouseLeave={() => setHover(null)} /></div>
     </div>
   )
 }

@@ -13,7 +13,7 @@ export function Assets() {
       </div>
       <div className="grid"><div className="card c8"><AssetsPanel full /></div>
         <div className="card c4">
-          <h3 style={{ marginBottom: 10 }}>Cara kerja</h3>
+          <h3 className="card-title">Cara kerja</h3>
           <div className="muted" style={{ lineHeight: 1.7, fontSize: 13 }}>
             <p style={{ margin: '0 0 8px' }}><b style={{ color: 'var(--ink)' }}>Rekening</b> menyimpan uang yang siap dipakai. Saldo = saldo awal + pemasukan − pengeluaran.</p>
             <p style={{ margin: '0 0 8px' }}><b style={{ color: 'var(--ink)' }}>Kantong</b> menyisihkan uang dari rekening untuk tujuan tertentu. Setor/tarik tidak dihitung sebagai pengeluaran.</p>
