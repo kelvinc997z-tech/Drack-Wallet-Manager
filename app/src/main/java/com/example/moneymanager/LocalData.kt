@@ -21,6 +21,7 @@ object LocalData {
     /** HP "masih baru": belum ada transaksi/kantong/pengingat dan hanya rekening bawaan yang belum diubah. */
     suspend fun isPristine(dao: AppDao): Boolean =
         dao.txCount() == 0 && dao.pocketCount() == 0 && dao.spendLimitCount() == 0 && dao.reminderCount() == 0 &&
+            dao.debtCount() == 0 &&
             dao.accountsOnce().all { it.name in SEED_ACCOUNT_NAMES && it.initialBalance == 0L && !it.isArchived }
 
     /** Menghapus semua data keuangan lokal (beserta alarm pengingat) dan nama dompet. */
@@ -31,6 +32,7 @@ object LocalData {
             dao.clearPockets()
             dao.clearSpendLimits()
             dao.clearReminders()
+            dao.clearDebts()
             dao.clearAccounts()
             dao.clearSubcategories()
             dao.clearCategories()
