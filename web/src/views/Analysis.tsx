@@ -6,10 +6,11 @@ import { KleponCard } from '../components/Klepon'
 import { buildStats } from '../data/klepon'
 import { Empty, MonthNav } from '../components/ui'
 import { argbToHex, MONTHS, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
-import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, monthRange } from '../ledger'
+import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, isSubId, limitSpent, limitTarget, monthRange, scopedLimits } from '../ledger'
+import { BudgetRow, sortLimits } from '../components/BudgetManager'
 
 export function Analysis() {
-  const { data, categoryOf, openExport } = useApp()
+  const { data, categories, categoryOf, openExport, setView } = useApp()
   const now = new Date()
   const [ym, setYm] = useState<[number, number]>([now.getFullYear(), now.getMonth()])
   const [a, b] = monthRange(ym[0], ym[1])
@@ -24,6 +25,11 @@ export function Analysis() {
     const t = inRange(data.txs, x, y)
     return { l: MONTHS_SHORT[d.getMonth()], inc: income(t), exp: expense(t) }
   })
+  // Anggaran subkategori + anggaran kategori yang belum ada pengeluarannya bulan ini
+  const extraLimits = sortLimits(
+    scopedLimits(data.limits).filter((l) => isSubId(l.categoryId) || !slices.some((s) => s.id === l.categoryId)),
+    (id) => { const i = categories.findIndex((c) => c.id === limitTarget(id, categoryOf, data.subcategories).category.id); return i < 0 ? 999 : i },
+  )
   const mx = Math.max(1, ...six.map((s) => Math.max(s.inc, s.exp)))
   const kStats = useMemo(() => buildStats(data.txs, ym[0], ym[1], categoryOf, `${MONTHS[ym[1]]} ${ym[0]}`, gl?.monthlyLimit ?? null), [data.txs, ym, categoryOf, gl?.monthlyLimit])
 
@@ -63,7 +69,8 @@ export function Analysis() {
           </div>
         </div>
         <div className="card c12">
-          <div className="hd"><div className="ico" style={{ background: 'rgba(255,209,102,.14)' }}><Icon name="lock" color="var(--amber)" /></div><div><h3>Anggaran per Kategori</h3><div className="muted">{gl ? 'Batas bulanan keseluruhan ' + rp(gl.monthlyLimit) + ` · terpakai ${Math.round((exp / gl.monthlyLimit) * 100)}%` : 'Atur batas di menu Akun atau di aplikasi HP'}</div></div></div>
+          <div className="hd"><div className="ico" style={{ background: 'rgba(255,209,102,.14)' }}><Icon name="lock" color="var(--amber)" /></div><div style={{ flex: 1, minWidth: 0 }}><h3>Anggaran per Kategori</h3><div className="muted">{gl ? 'Batas bulanan keseluruhan ' + rp(gl.monthlyLimit) + ` · terpakai ${Math.round((exp / gl.monthlyLimit) * 100)}%` : 'Atur batas di menu Akun atau di aplikasi HP'}</div></div>
+            <button className="btn ghost sm" onClick={() => setView('settings')}>Atur anggaran<Icon name="chevron" size={16} /></button></div>
           {slices.length ? slices.map((s) => {
             const lim = categoryLimit(data.limits, s.id)
             const hex = argbToHex(s.color)
@@ -80,6 +87,10 @@ export function Analysis() {
               </div>
             )
           }) : <div className="muted">Belum ada pengeluaran.</div>}
+          {extraLimits.length > 0 && (<>
+            <div className="muted" style={{ fontSize: 12, fontWeight: 700, margin: '14px 4px 4px', textTransform: 'uppercase', letterSpacing: '.04em' }}>Anggaran rinci</div>
+            {extraLimits.map((l) => <BudgetRow key={l.id} limit={l} spent={limitSpent(month, l.categoryId!, data.subcategories)} />)}
+          </>)}
         </div>
       </div>
     </>

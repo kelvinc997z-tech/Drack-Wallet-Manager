@@ -65,3 +65,15 @@ export const greeting = (d = new Date()) => {
   const h = d.getHours()
   return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
 }
+
+/** "14:05" untuk <input type="time"> (zona waktu lokal). */
+export const toTimeInput = (ms: number) => {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+/** Tanggal + jam dari input → epoch millis lokal. Jam kosong/tidak valid = 00:00. */
+export const fromDateTimeInput = (date: string, time: string) => {
+  const [y, m, d] = date.split('-').map(Number)
+  const [h, min] = (time || '').split(':').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1, Number.isFinite(h) ? h : 0, Number.isFinite(min) ? min : 0).getTime()
+}

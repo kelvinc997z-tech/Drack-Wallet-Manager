@@ -4,7 +4,7 @@
  *  - Saldo kantong  = Σ OUT berpocketId − Σ IN berpocketId.
  *  - Pemasukan/pengeluaran bulan = IN/OUT yang BUKAN transfer.
  */
-import type { Account, Category, Pocket, SpendLimit, Tx, WalletData } from './types'
+import type { Account, Category, Debt, Pocket, SpendLimit, Subcategory, Tx, WalletData } from './types'
 import { DEFAULT_CATEGORIES, TRANSFER_CATEGORY } from './types'
 
 export const MAX_AMOUNT = 100_000_000_000_000
@@ -114,4 +114,75 @@ export const checkName = (label: string, name: string, others: string[]): Check 
   if (!n) return err(`${label} wajib diisi`)
   if (others.some((o) => o.toLowerCase() === n.toLowerCase())) return err(`${label} sudah dipakai`)
   return ok
+}
+
+// ---------------- Subkategori ----------------
+// Subkategori transaksi disimpan sebagai awalan catatan "[Nama Sub] sisa catatan" (sama dengan aplikasi HP).
+
+export const isSubId = (id: string | null | undefined) => !!id && id.startsWith('sub_')
+export const subTag = (s: Pick<Subcategory, 'name'>) => `[${s.name}]`
+
+/** ID subkategori baru: sub_<induk>_<waktu><acak>. */
+export const newSubcategoryId = (parentId: string) => `sub_${parentId}_${Date.now()}${Math.floor(Math.random() * 1000).toString().padStart(3, '0')}`
+
+/** Ikon subkategori: pilihan pengguna, atau ikon kategori induk (displayIcon di Data.kt). */
+export const subIcon = (s: Subcategory, categoryOf: (id: string) => Category) => s.icon?.trim() || categoryOf(s.parentCategoryId).icon
+
+/** Subkategori yang ditandai di catatan transaksi (hanya dari kategori transaksi tsb.) + catatan tanpa penanda. */
+export const splitSubNote = (t: Pick<Tx, 'categoryId' | 'note'>, subs: Subcategory[]): { sub: Subcategory | null; rest: string } => {
+  const own = subs.filter((s) => s.parentCategoryId === t.categoryId && t.note.includes(subTag(s)))
+  // Nama terpanjang dulu agar "[Kopi Susu]" tidak tertukar dengan "[Kopi]"
+  const sub = own.sort((a, b) => b.name.length - a.name.length)[0] ?? null
+  if (!sub) return { sub: null, rest: t.note }
+  return { sub, rest: t.note.replace(subTag(sub), '').replace(/\s{2,}/g, ' ').trim() }
+}
+
+/** Catatan akhir dengan penanda subkategori di depan (ManualAddTxScreen.kt). */
+export const joinSubNote = (sub: Subcategory | null | undefined, rest: string) => {
+  const clean = rest.trim()
+  if (!sub) return clean
+  return clean ? `${subTag(sub)} ${clean}` : subTag(sub)
+}
+
+/** Pengeluaran subkategori: OUT non-transfer kategori induk yang catatannya memuat "[Nama Sub]". */
+export const subExpense = (txs: Tx[], sub: Subcategory) => {
+  const tag = subTag(sub)
+  return txs.reduce((s, t) => (t.type === 'OUT' && !t.isTransfer && t.categoryId === sub.parentCategoryId && t.note.includes(tag) ? s + t.amount : s), 0)
+}
+
+/** Batas per kategori / subkategori (bukan batas keseluruhan). */
+export const scopedLimits = (limits: SpendLimit[]) => limits.filter((l) => l.categoryId != null && l.monthlyLimit > 0)
+
+// ---------------- Utang & Piutang ----------------
+export const debtLabel = (d: Pick<Debt, 'type'>) => (d.type === 'LEND' ? 'Piutang' : 'Utang')
+/** Catatan transaksi saldo utang/piutang — sama dengan debtTxNote() di MainViewModel.kt. */
+export const debtTxNote = (d: Pick<Debt, 'type' | 'personName' | 'note'>, settle: boolean) => {
+  const label = d.type === 'DEBT' ? (settle ? '[Bayar Utang]' : '[Utang]') : settle ? '[Piutang Lunas]' : '[Piutang]'
+  return (label + ' ' + d.personName + (d.note.trim() ? ' · ' + d.note.trim() : '')).slice(0, 1000)
+}
+
+export interface LimitTarget { name: string; icon: string; color: number; category: Category; sub: Subcategory | null; missing: boolean }
+
+/** Tampilan target batas: "Kategori" atau "Kategori › Subkategori" beserta ikon. */
+export const limitTarget = (catId: string, categoryOf: (id: string) => Category, subs: Subcategory[]): LimitTarget => {
+  if (isSubId(catId)) {
+    const sub = subs.find((s) => s.id === catId) ?? null
+    if (!sub) {
+      const cat = categoryOf(catId.split('_')[1] ?? 'other')
+      return { name: `${cat.name} › (subkategori terhapus)`, icon: cat.icon, color: cat.color, category: cat, sub: null, missing: true }
+    }
+    const cat = categoryOf(sub.parentCategoryId)
+    return { name: `${cat.name} › ${sub.name}`, icon: subIcon(sub, categoryOf), color: cat.color, category: cat, sub, missing: false }
+  }
+  const cat = categoryOf(catId)
+  return { name: cat.name, icon: cat.icon, color: cat.color, category: cat, sub: null, missing: false }
+}
+
+/** Terpakai untuk sebuah batas kategori / subkategori pada daftar transaksi (biasanya satu bulan). */
+export const limitSpent = (txs: Tx[], catId: string, subs: Subcategory[]) => {
+  if (isSubId(catId)) {
+    const sub = subs.find((s) => s.id === catId)
+    return sub ? subExpense(txs, sub) : 0
+  }
+  return txs.reduce((s, t) => (t.type === 'OUT' && !t.isTransfer && t.categoryId === catId ? s + t.amount : s), 0)
 }

@@ -4,7 +4,7 @@ import type { SyncState } from './data/backend'
 import type { WalletActions } from './data/useWallet'
 import type { Wealth } from './ledger'
 
-export type View = 'home' | 'list' | 'pie' | 'wallet' | 'defi' | 'settings'
+export type View = 'home' | 'list' | 'pie' | 'wallet' | 'debts' | 'defi' | 'settings'
 
 export interface Notice { id: number; message: string; tone: 'ok' | 'err' | 'info'; action?: { label: string; run: () => void } }
 

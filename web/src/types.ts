@@ -29,6 +29,32 @@ export interface Subcategory {
   name: string
   isArchived: boolean
   sortOrder: number
+  /** Ikon pilihan pengguna (emoji); kosong = ikon kategori induk. */
+  icon: string
+}
+
+export type DebtType = 'DEBT' | 'LEND'
+
+/**
+ * Utang & Piutang — sama dengan DebtEntity di Data.kt (koleksi "debts").
+ * DEBT = saya berutang (uang masuk), LEND = saya meminjamkan (uang keluar).
+ * Bila recordToBalance & accountId diisi, perpindahan uang dicatat sebagai transaksi
+ * isTransfer = true (linkedTxId), dan saat lunas dibuat transaksi kebalikannya (settleTxId).
+ */
+export interface Debt {
+  id: number
+  type: DebtType
+  personName: string
+  amount: number
+  accountId: number | null
+  date: number // epoch millis (tanggal + jam)
+  dueDate: number | null
+  note: string
+  isSettled: boolean
+  settledAt: number | null
+  recordToBalance: boolean
+  linkedTxId: number | null
+  settleTxId: number | null
 }
 
 export interface Pocket {
@@ -58,7 +84,7 @@ export interface Tx {
 
 export interface SpendLimit {
   id: number
-  categoryId: string | null // null = batas bulanan keseluruhan
+  categoryId: string | null // null = batas bulanan keseluruhan; "sub_…" = subkategori
   monthlyLimit: number
   periodMonth: string
 }
@@ -70,10 +96,11 @@ export interface WalletData {
   pockets: Pocket[]
   txs: Tx[]
   limits: SpendLimit[]
+  debts: Debt[]
   walletName: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits'
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts'
 
 export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
   { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },
@@ -106,3 +133,18 @@ export const TRANSFER_CATEGORY: Category = {
 }
 
 export const DEFAULT_WALLET_NAME = 'Dompet DRACK'
+
+/** Subkategori bawaan — sama dengan DEFAULT_SUBCATEGORIES di Data.kt. */
+export const DEFAULT_SUBCATEGORIES: Subcategory[] = ([
+  ['sub_food_1', 'food', 'Restoran & Cafe', '🍜'], ['sub_food_2', 'food', 'Bahan Makanan / Pasar', '🛒'], ['sub_food_3', 'food', 'Jajanan & Kopi', '☕'], ['sub_food_4', 'food', 'Delivery Online', '🛵'],
+  ['sub_trans_1', 'trans', 'Bensin / BBM', '⛽'], ['sub_trans_2', 'trans', 'Ojek & Taksi Online', '🚕'], ['sub_trans_3', 'trans', 'Parkir & Tol', '🅿️'], ['sub_trans_4', 'trans', 'Servis Kendaraan', '🛠️'],
+  ['sub_shop_1', 'shop', 'Pakaian & Fashion', '👗'], ['sub_shop_2', 'shop', 'Elektronik & Gadget', '📱'], ['sub_shop_3', 'shop', 'Kebutuhan Rumah', '🛋️'], ['sub_shop_4', 'shop', 'Skincare & Perawatan', '🧴'],
+  ['sub_bill_1', 'bill', 'Listrik & Air (PLN/PDAM)', '💡'], ['sub_bill_2', 'bill', 'Internet & Pulsa', '🌐'], ['sub_bill_3', 'bill', 'Sewa Rumah / Kos', '🏠'], ['sub_bill_4', 'bill', 'Pajak & Asuransi', '🛡️'],
+  ['sub_fun_1', 'fun', 'Bioskop & Nonton', '🎬'], ['sub_fun_2', 'fun', 'Game & Hobi', '🎮'], ['sub_fun_3', 'fun', 'Liburan & Wisata', '🏖️'], ['sub_fun_4', 'fun', 'Langganan Streaming', '📺'],
+  ['sub_health_1', 'health', 'Obat & Apotek', '💊'], ['sub_health_2', 'health', 'Dokter & Klinik', '🩺'], ['sub_health_3', 'health', 'Gym & Olahraga', '🏋️'],
+  ['sub_sal_1', 'sal', 'Gaji Pokok', '💵'], ['sub_sal_2', 'sal', 'Tunjangan', '💼'], ['sub_sal_3', 'sal', 'Bonus / THR', '🎁'], ['sub_sal_4', 'sal', 'Freelance / Sampingan', '💻'],
+  ['sub_bonus_1', 'bonus', 'Bonus Prestasi', '🏆'], ['sub_bonus_2', 'bonus', 'Dividen & Hadiah', '📈'],
+] as const).map(([id, parentCategoryId, name, icon]) => {
+  const siblings = id.split('_')
+  return { id, parentCategoryId, name, icon, isArchived: false, sortOrder: Number(siblings[siblings.length - 1]) - 1 }
+})
