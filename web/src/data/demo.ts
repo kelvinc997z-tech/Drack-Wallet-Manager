@@ -1,5 +1,6 @@
-import type { Tx, WalletData } from '../types'
-import { DEFAULT_CATEGORIES } from '../types'
+import type { Debt, Tx, WalletData } from '../types'
+import { DEFAULT_CATEGORIES, DEFAULT_SUBCATEGORIES } from '../types'
+import { debtTxNote } from '../ledger'
 
 /** Data contoh untuk mode demo (dibuat relatif terhadap hari ini). */
 export function demoData(): WalletData {
@@ -13,8 +14,8 @@ export function demoData(): WalletData {
   const add = (t: Partial<Tx> & Pick<Tx, 'accountId' | 'categoryId' | 'amount' | 'type' | 'date'>) => txs.push({ ...base, note: '', id: id++, ...t })
 
   const spend: [string, string, number, number][] = [
-    ['food', 'Makan siang', 25000, 70000], ['food', 'Kopi', 18000, 45000], ['trans', 'Grab ke kantor', 15000, 60000],
-    ['shop', 'Belanja bulanan', 120000, 450000], ['fun', 'Nonton bioskop', 50000, 120000], ['health', 'Apotek', 30000, 150000],
+    ['food', '[Restoran & Cafe] Makan siang', 25000, 70000], ['food', '[Jajanan & Kopi] Kopi', 18000, 45000], ['trans', '[Ojek & Taksi Online] Grab ke kantor', 15000, 60000],
+    ['shop', '[Kebutuhan Rumah] Belanja bulanan', 120000, 450000], ['fun', '[Bioskop & Nonton] Nonton bioskop', 50000, 120000], ['health', '[Obat & Apotek] Apotek', 30000, 150000],
   ]
   for (let back = 75; back >= 0; back--) {
     const n = rnd() < 0.18 ? 0 : 1 + Math.floor(rnd() * 2.4)
@@ -44,6 +45,25 @@ export function demoData(): WalletData {
   pocketMove(2, 'Liburan Bali', 450_000, 9)
   pocketMove(3, 'Gadget Baru', 150_000, 2)
 
+  // Utang & Piutang (dua di antaranya dicatat ke saldo rekening)
+  const debtBase = { dueDate: null, note: '', isSettled: false, settledAt: null, recordToBalance: false, linkedTxId: null, settleTxId: null }
+  const debts: Debt[] = []
+  const debt = (d: Partial<Debt> & Pick<Debt, 'type' | 'personName' | 'amount' | 'date'>) => {
+    const row: Debt = { ...debtBase, accountId: null, id: 5000 + debts.length, ...d }
+    if (row.recordToBalance && row.accountId != null) {
+      row.linkedTxId = id
+      add({ accountId: row.accountId, categoryId: 'tf', amount: row.amount, type: row.type === 'DEBT' ? 'IN' : 'OUT', note: debtTxNote(row, false), date: row.date, isTransfer: true })
+      if (row.isSettled && row.settledAt != null) {
+        row.settleTxId = id
+        add({ accountId: row.accountId, categoryId: 'tf', amount: row.amount, type: row.type === 'DEBT' ? 'OUT' : 'IN', note: debtTxNote(row, true), date: row.settledAt, isTransfer: true })
+      }
+    }
+    debts.push(row)
+  }
+  debt({ type: 'LEND', personName: 'Rina', amount: 300_000, accountId: 1, date: day(6, 13, 15), dueDate: day(-10, 23, 59), note: 'Pinjam untuk servis motor', recordToBalance: true })
+  debt({ type: 'DEBT', personName: 'Budi', amount: 150_000, accountId: 2, date: day(3, 19, 40), note: 'Patungan makan malam' })
+  debt({ type: 'LEND', personName: 'Andi', amount: 500_000, accountId: 3, date: day(30, 10, 5), dueDate: day(16, 23, 59), recordToBalance: true, isSettled: true, settledAt: day(14, 17, 30) })
+
   return {
     walletName: 'Dompet DRACK',
     accounts: [
@@ -52,13 +72,18 @@ export function demoData(): WalletData {
       { id: 3, name: 'GoPay', initialBalance: 3_500_000, isArchived: false, type: 'EWALLET' },
     ],
     categories: DEFAULT_CATEGORIES,
-    subcategories: [],
+    subcategories: DEFAULT_SUBCATEGORIES,
     pockets: [
       { id: 1, name: 'Dana Darurat', goal: 3_000_000, color: 0xff2dd4bf },
       { id: 2, name: 'Liburan Bali', goal: 2_500_000, color: 0xfffbbf24 },
       { id: 3, name: 'Gadget Baru', goal: 1_500_000, color: 0xffa78bfa },
     ],
     txs: txs.sort((a, b) => b.date - a.date),
-    limits: [{ id: 1, categoryId: null, monthlyLimit: 4_000_000, periodMonth: '' }],
+    limits: [
+      { id: 1, categoryId: null, monthlyLimit: 4_000_000, periodMonth: '' },
+      { id: 2, categoryId: 'food', monthlyLimit: 1_500_000, periodMonth: '' },
+      { id: 3, categoryId: 'sub_food_3', monthlyLimit: 400_000, periodMonth: '' },
+    ],
+    debts,
   }
 }

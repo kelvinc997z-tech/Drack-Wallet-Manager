@@ -61,6 +61,7 @@ object GoogleDriveBackupManager {
         val txs = dao.txsOnce()
         val spendLimits = dao.spendLimitsOnce()
         val subcategories = dao.subcategoriesOnce()
+        val debts = dao.debtsOnce()
 
         val root = JSONObject().apply {
             put("app", "DRACK_WALLET")
@@ -119,6 +120,7 @@ object GoogleDriveBackupManager {
                     put("name", s.name)
                     put("isArchived", s.isArchived)
                     put("sortOrder", s.sortOrder)
+                    put("icon", s.icon)
                 })
             }
             put("subcategories", subcategoriesArr)
@@ -156,6 +158,27 @@ object GoogleDriveBackupManager {
                 })
             }
             put("spend_limits", limitsArr)
+
+            // Utang & Piutang
+            val debtsArr = JSONArray()
+            debts.forEach { d ->
+                debtsArr.put(JSONObject().apply {
+                    put("id", d.id)
+                    put("type", d.type)
+                    put("personName", d.personName)
+                    put("amount", d.amount)
+                    d.accountId?.let { put("accountId", it) }
+                    put("date", d.date)
+                    d.dueDate?.let { put("dueDate", it) }
+                    put("note", d.note)
+                    put("isSettled", d.isSettled)
+                    d.settledAt?.let { put("settledAt", it) }
+                    put("recordToBalance", d.recordToBalance)
+                    d.linkedTxId?.let { put("linkedTxId", it) }
+                    d.settleTxId?.let { put("settleTxId", it) }
+                })
+            }
+            put("debts", debtsArr)
         }
 
         root.toString(2)
@@ -235,7 +258,8 @@ object GoogleDriveBackupManager {
                         parentCategoryId = o.getString("parentCategoryId"),
                         name = o.getString("name"),
                         isArchived = o.optBoolean("isArchived", false),
-                        sortOrder = o.optInt("sortOrder", i)
+                        sortOrder = o.optInt("sortOrder", i),
+                        icon = o.optString("icon", "")
                     )
                 )
             }
@@ -282,6 +306,31 @@ object GoogleDriveBackupManager {
                 )
             }
 
+            // Parse Utang & Piutang (cadangan lama tidak memilikinya)
+            val debtsArr = root.optJSONArray("debts") ?: JSONArray()
+            val debts = mutableListOf<DebtEntity>()
+            fun JSONObject.longOrNull(key: String): Long? = if (has(key) && !isNull(key)) optLong(key) else null
+            for (i in 0 until debtsArr.length()) {
+                val o = debtsArr.getJSONObject(i)
+                debts.add(
+                    DebtEntity(
+                        id = o.optLong("id", LocalIds.next()),
+                        type = if (o.optString("type", DEBT_TYPE_DEBT).equals(DEBT_TYPE_LEND, ignoreCase = true)) DEBT_TYPE_LEND else DEBT_TYPE_DEBT,
+                        personName = o.optString("personName", "Tanpa nama"),
+                        amount = o.optLong("amount", 0),
+                        accountId = o.longOrNull("accountId"),
+                        date = o.optLong("date", System.currentTimeMillis()),
+                        dueDate = o.longOrNull("dueDate"),
+                        note = o.optString("note", ""),
+                        isSettled = o.optBoolean("isSettled", false),
+                        settledAt = o.longOrNull("settledAt"),
+                        recordToBalance = o.optBoolean("recordToBalance", false),
+                        linkedTxId = o.longOrNull("linkedTxId"),
+                        settleTxId = o.longOrNull("settleTxId")
+                    )
+                )
+            }
+
             // Tulis ke database dalam satu transaksi (semua masuk, atau tidak sama sekali).
             // Memakai instance database yang sama dengan ViewModel, jadi layar langsung diperbarui.
             db.withTransaction {
@@ -292,6 +341,7 @@ object GoogleDriveBackupManager {
                 if (subcategories.isNotEmpty()) dao.insertSubcategories(subcategories)
                 if (txs.isNotEmpty()) dao.insertTxs(txs)
                 limits.forEach { dao.upsertSpendLimit(it) }
+                if (debts.isNotEmpty()) dao.insertDebts(debts)
             }
 
             val stats = BackupStats(

@@ -326,9 +326,10 @@ class CloudSync(
             name = "subcategories",
             local = dao.subcategoriesAll(),
             idOf = { it.id },
-            toMap = { mapOf("id" to it.id, "parentCategoryId" to it.parentCategoryId, "name" to it.name, "isArchived" to it.isArchived, "sortOrder" to it.sortOrder) },
+            // "icon" hanya dikirim bila diisi: tetap kompatibel dengan aturan Firestore lama sebelum di-deploy ulang
+            toMap = { buildMap<String, Any?> { put("id", it.id); put("parentCategoryId", it.parentCategoryId); put("name", it.name); put("isArchived", it.isArchived); put("sortOrder", it.sortOrder); if (it.icon.isNotBlank()) put("icon", it.icon) } },
             fromDoc = { id, d ->
-                SubcategoryEntity(id = id, parentCategoryId = d.str("parentCategoryId", "other"), name = d.str("name", id), isArchived = d.bool("isArchived"), sortOrder = d.long("sortOrder").toInt())
+                SubcategoryEntity(id = id, parentCategoryId = d.str("parentCategoryId", "other"), name = d.str("name", id), isArchived = d.bool("isArchived"), sortOrder = d.long("sortOrder").toInt(), icon = d.str("icon", ""))
             },
             upsert = { dao.insertSubcategories(it) },
             delete = { ids -> ids.forEach { dao.deleteSubcategoryById(it) } }
@@ -424,6 +425,38 @@ class CloudSync(
             },
             upsert = { list -> list.forEach { dao.upsertSpendLimit(it) } },
             delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteSpendLimitById(it) } }
+        ),
+        Spec(
+            name = "debts",
+            local = dao.debts(),
+            idOf = { it.id.toString() },
+            toMap = {
+                mapOf(
+                    "id" to it.id, "type" to it.type, "personName" to it.personName, "amount" to it.amount,
+                    "accountId" to it.accountId, "date" to it.date, "dueDate" to it.dueDate, "note" to it.note,
+                    "isSettled" to it.isSettled, "settledAt" to it.settledAt, "recordToBalance" to it.recordToBalance,
+                    "linkedTxId" to it.linkedTxId, "settleTxId" to it.settleTxId
+                )
+            },
+            fromDoc = { id, d ->
+                id.toLongOrNull()?.let { key -> DebtEntity(
+                    id = key,
+                    type = if (d.str("type", DEBT_TYPE_DEBT).equals(DEBT_TYPE_LEND, ignoreCase = true)) DEBT_TYPE_LEND else DEBT_TYPE_DEBT,
+                    personName = d.str("personName", "Tanpa nama"),
+                    amount = d.long("amount"),
+                    accountId = d.longOrNull("accountId"),
+                    date = d.long("date", System.currentTimeMillis()),
+                    dueDate = d.longOrNull("dueDate"),
+                    note = d.str("note", ""),
+                    isSettled = d.bool("isSettled"),
+                    settledAt = d.longOrNull("settledAt"),
+                    recordToBalance = d.bool("recordToBalance"),
+                    linkedTxId = d.longOrNull("linkedTxId"),
+                    settleTxId = d.longOrNull("settleTxId")
+                ) }
+            },
+            upsert = { dao.insertDebts(it) },
+            delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteDebtById(it) } }
         )
     )
 

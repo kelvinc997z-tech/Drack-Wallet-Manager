@@ -43,7 +43,11 @@ fun EmailAuthScreen(
     isDark: Boolean = true,
     onToggleTheme: ((Boolean) -> Unit)? = null,
     onNavigateToSignUp: (() -> Unit)? = null,
-    onGooseyNotify: ((GooseyNotification) -> Unit)? = null
+    onGooseyNotify: ((GooseyNotification) -> Unit)? = null,
+    /** Buka Kategori & Subkategori (nama + ikon). */
+    onOpenManageCategories: (() -> Unit)? = null,
+    /** Buka layar Utang & Piutang. */
+    onOpenDebts: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val currentUser by vm.user.collectAsState()
@@ -520,6 +524,40 @@ fun EmailAuthScreen(
                     subtitle = if (isDark) "Mode malam · latar hitam" else "Mode siang · terang & kontras",
                     trailing = { FlipKnopDayNight(isDark = isDark, onToggle = onToggleTheme) }
                 )
+            }
+        }
+
+        if (onOpenManageCategories != null || onOpenDebts != null) {
+            val subCount by vm.subcategories.collectAsState()
+            val debtList by vm.debts.collectAsState()
+            SettingsSection("Keuangan", Modifier.testTag("finance_settings_card")) {
+                if (onOpenManageCategories != null) {
+                    SettingsRow(
+                        icon = "🏷️",
+                        accent = Color(0xFFF472B6),
+                        title = "Kategori & Subkategori",
+                        subtitle = "Tambah subkategori dengan nama & ikon sendiri · ${subCount.size} subkategori",
+                        onClick = onOpenManageCategories,
+                        modifier = Modifier.testTag("btn_settings_categories"),
+                        trailing = { Text("›", color = Dim, fontSize = 22.sp) }
+                    )
+                }
+                if (onOpenManageCategories != null && onOpenDebts != null) SettingsDivider()
+                if (onOpenDebts != null) {
+                    val activeCount = debtList.count { !it.isSettled }
+                    SettingsRow(
+                        icon = "🤝",
+                        accent = Color(0xFFA78BFA),
+                        title = "Utang & Piutang",
+                        subtitle = "Catat pinjaman: nama, rekening, tanggal & jam",
+                        onClick = onOpenDebts,
+                        modifier = Modifier.testTag("btn_settings_debts"),
+                        trailing = {
+                            if (activeCount > 0) SettingsValueChip("$activeCount aktif", Amber)
+                            else Text("›", color = Dim, fontSize = 22.sp)
+                        }
+                    )
+                }
             }
         }
 

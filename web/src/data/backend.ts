@@ -1,7 +1,7 @@
 import { collection, doc, onSnapshot, writeBatch, type Firestore } from 'firebase/firestore'
 import type { CollectionName, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
-import { parseAccount, parseCategory, parseLimit, parsePocket, parseSubcategory, parseTx } from './parse'
+import { parseAccount, parseCategory, parseDebt, parseLimit, parsePocket, parseSubcategory, parseTx } from './parse'
 import { demoData } from './demo'
 
 export type SyncState =
@@ -23,14 +23,20 @@ export interface Backend {
   write(ops: Op[]): Promise<void>
 }
 
-const COLLECTIONS: CollectionName[] = ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits']
+const COLLECTIONS: CollectionName[] = ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits', 'debts']
+
+/**
+ * Koleksi baru yang mungkin belum diizinkan oleh firestore.rules lama di server.
+ * Bila ditolak, fitur terkait kosong saja — sinkronisasi data lain tetap berjalan normal.
+ */
+const OPTIONAL: ReadonlySet<CollectionName> = new Set(['debts'])
 
 const KEY_OF: Record<CollectionName, keyof WalletData> = {
-  accounts: 'accounts', categories: 'categories', subcategories: 'subcategories', pockets: 'pockets', transactions: 'txs', spend_limits: 'limits',
+  accounts: 'accounts', categories: 'categories', subcategories: 'subcategories', pockets: 'pockets', transactions: 'txs', spend_limits: 'limits', debts: 'debts',
 }
 
 const PARSER: Record<CollectionName, (id: string, d: Record<string, unknown>) => unknown> = {
-  accounts: parseAccount, categories: parseCategory, subcategories: parseSubcategory, pockets: parsePocket, transactions: parseTx, spend_limits: parseLimit,
+  accounts: parseAccount, categories: parseCategory, subcategories: parseSubcategory, pockets: parsePocket, transactions: parseTx, spend_limits: parseLimit, debts: parseDebt,
 }
 
 export const friendlyFirestoreError = (e: unknown) => {
@@ -87,7 +93,16 @@ export function firestoreBackend(db: Firestore, uid: string): Backend {
             markLoaded(name)
             report()
           },
-          onErr(name),
+          (e) => {
+            if (OPTIONAL.has(name) && String((e as { code?: string })?.code ?? '').includes('permission-denied')) {
+              console.warn('Koleksi ' + name + ' belum diizinkan aturan Firestore; fitur ini dilewati.', e)
+              onData({ [KEY_OF[name]]: [] } as Partial<WalletData>)
+              markLoaded(name)
+              report()
+              return
+            }
+            onErr(name)(e)
+          },
         ),
       )
       unsubs.push(
@@ -137,6 +152,11 @@ export function demoBackend(): Backend {
   try {
     data = JSON.parse(localStorage.getItem(KEY) ?? '') as WalletData
     if (!Array.isArray(data.txs)) throw new Error('rusak')
+    // Data demo lama (sebelum fitur baru) dilengkapi agar tampilan tidak rusak
+    const fresh = demoData()
+    if (!Array.isArray(data.debts)) data.debts = fresh.debts
+    if (!Array.isArray(data.subcategories) || !data.subcategories.length) data.subcategories = fresh.subcategories
+    data.subcategories = data.subcategories.map((x) => ({ ...x, icon: typeof x.icon === 'string' ? x.icon : '' }))
   } catch {
     data = demoData()
   }
@@ -161,7 +181,7 @@ export function demoBackend(): Backend {
           continue
         }
         const key = KEY_OF[op.col]
-        const list = [...(next[key] as { id: string | number }[])]
+        const list = [...((next[key] as { id: string | number }[] | undefined) ?? [])]
         const idx = list.findIndex((x) => String(x.id) === String(op.id))
         if (op.kind === 'del') {
           if (idx >= 0) list.splice(idx, 1)

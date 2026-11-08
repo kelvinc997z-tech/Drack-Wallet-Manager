@@ -739,13 +739,19 @@ fun ManualAddTxScreen(
                                         }
                                     }
                                 ) {
-                                    Text(
-                                        text = (if (isPicked) "✓ " else "") + sub.name,
-                                        color = if (isPicked) Sky else Ink,
-                                        fontSize = 11.sp,
-                                        fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Normal,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AppIcon(sub.displayIcon, tint = if (isPicked) Sky else categoryOf(sub.parentCategoryId).color, size = 13.dp)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text(
+                                            text = (if (isPicked) "✓ " else "") + sub.name,
+                                            color = if (isPicked) Sky else Ink,
+                                            fontSize = 11.sp,
+                                            fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Normal
+                                        )
+                                    }
                                 }
                             }
                         }

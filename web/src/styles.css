@@ -392,3 +392,17 @@ select.fchip option { background:var(--side); color:var(--ink); }
 .k-obs { margin:0; padding-left:18px; display:grid; gap:6px; font-size:13px; line-height:1.55; }
 @media (max-width:640px) { .k-head .klepon-summary { min-width:0; } .k-inc { grid-template-columns:90px 1fr auto; } .kbub { max-width:88%; } }
 @media (max-width:1100px) { .k-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .k-grid { grid-template-columns:1fr; } }
+
+/* Subkategori, pemilih ikon, Utang & Piutang */
+.subchips { display:flex; flex-wrap:wrap; gap:6px; max-height:132px; overflow:auto; padding:2px; }
+.subchips .fchip { display:inline-flex; align-items:center; gap:6px; }
+.catgrid.iconpick { grid-template-columns:repeat(6,1fr); max-height:180px; }
+.catgrid.iconpick button { padding:10px 2px; }
+.checkrow { display:flex; align-items:flex-start; gap:10px; margin-top:12px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:var(--field); cursor:pointer; }
+.checkrow input { margin-top:2px; width:16px; height:16px; accent-color:#2F6BFF; flex:none; }
+.checkrow b { display:block; font-size:13px; } .checkrow small { display:block; font-size:11px; color:var(--dim); margin-top:2px; line-height:1.45; }
+.debt-stats { grid-template-columns:repeat(3,1fr); }
+@media (max-width:640px) { .debt-stats { grid-template-columns:1fr 1fr; } .debt-stats > :last-child { grid-column:span 2; } .catgrid.iconpick { grid-template-columns:repeat(5,1fr); } }
+.sublist { margin:2px 0 6px 50px; }
+.sublist .srow { padding:6px 8px; }
+.sublist .si { width:30px; height:30px; border-radius:9px; }

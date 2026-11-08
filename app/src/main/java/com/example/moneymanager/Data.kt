@@ -76,8 +76,16 @@ data class SubcategoryEntity(
     val parentCategoryId: String,
     val name: String,
     @ColumnInfo(defaultValue = "0") val isArchived: Boolean = false,
-    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0
+    @ColumnInfo(defaultValue = "0") val sortOrder: Int = 0,
+    /** Ikon pilihan pengguna; kosong = ikon kategori induk. */
+    @ColumnInfo(defaultValue = "''") val icon: String = ""
 )
+
+/** Ikon subkategori: pilihan pengguna, atau ikon kategori induknya. */
+val SubcategoryEntity.displayIcon: String get() = icon.ifBlank { categoryOf(parentCategoryId).icon }
+
+/** Penanda subkategori di catatan transaksi, mis. "[Jajanan & Kopi] Es kopi". */
+val SubcategoryEntity.noteTag: String get() = "[$name]"
 
 @Entity(tableName = "pockets")
 data class PocketEntity(
@@ -136,6 +144,38 @@ data class SpendLimitEntity(
     val monthlyLimit: Long,
     val periodMonth: String = ""    // e.g. "2026-11" atau kosong untuk limit bulanan terus-menerus
 )
+
+/**
+ * Utang & Piutang.
+ * - type "DEBT" = saya berutang (uang masuk dari orang lain), "LEND" = saya meminjamkan (uang keluar).
+ * - [date] = waktu kejadian (tanggal + jam pilihan pengguna, epoch ms).
+ * - Bila [recordToBalance] aktif dan [accountId] diisi, perpindahan uangnya dicatat sebagai transaksi
+ *   (isTransfer = true agar tidak dihitung sebagai pemasukan/pengeluaran, tapi mengubah saldo rekening):
+ *   DEBT → IN ke rekening, LEND → OUT dari rekening ([linkedTxId]). Saat ditandai lunas dibuat transaksi
+ *   kebalikannya ([settleTxId]). Menghapus utang/piutang ikut menghapus kedua transaksi tersebut.
+ */
+@Entity(tableName = "debts")
+data class DebtEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
+    val type: String = DEBT_TYPE_DEBT,
+    val personName: String,
+    val amount: Long,
+    val accountId: Long? = null,
+    val date: Long,
+    val dueDate: Long? = null,
+    val note: String = "",
+    val isSettled: Boolean = false,
+    val settledAt: Long? = null,
+    val recordToBalance: Boolean = false,
+    val linkedTxId: Long? = null,
+    val settleTxId: Long? = null
+)
+
+const val DEBT_TYPE_DEBT = "DEBT"
+const val DEBT_TYPE_LEND = "LEND"
+
+/** true = saya yang berutang (uang masuk ke saya saat dicatat). */
+val DebtEntity.isDebt: Boolean get() = !type.equals(DEBT_TYPE_LEND, ignoreCase = true)
 
 /**
  * ID baris baru yang unik antar perangkat (HP lain & website memakai skema yang sama):
@@ -230,11 +270,22 @@ interface AppDao {
     @Query("DELETE FROM subcategories WHERE id = :id") suspend fun deleteSubcategoryById(id: String)
     @Query("DELETE FROM subcategories WHERE parentCategoryId = :parentId") suspend fun deleteSubcategoriesOf(parentId: String)
     @Query("SELECT * FROM subcategories WHERE parentCategoryId = :parentId AND isArchived = 0 ORDER BY sortOrder, name") fun subcategoriesForCategory(parentId: String): Flow<List<SubcategoryEntity>>
+    @Query("DELETE FROM spend_limits WHERE categoryId IN (:ids)") suspend fun deleteSpendLimitsFor(ids: List<String>)
+    @Query("SELECT * FROM transactions WHERE id = :id LIMIT 1") suspend fun txById(id: Long): TxEntity?
+
+    // Utang & Piutang
+    @Query("SELECT * FROM debts ORDER BY date DESC") fun debts(): Flow<List<DebtEntity>>
+    @Query("SELECT * FROM debts") suspend fun debtsOnce(): List<DebtEntity>
+    @Query("SELECT COUNT(*) FROM debts") suspend fun debtCount(): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertDebt(d: DebtEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDebts(list: List<DebtEntity>)
+    @Query("DELETE FROM debts WHERE id = :id") suspend fun deleteDebtById(id: Long)
+    @Query("DELETE FROM debts") suspend fun clearDebts()
 }
 
 @Database(
-    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class],
-    version = 9,
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class],
+    version = 10,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -293,6 +344,14 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        // v10: ikon subkategori + tabel Utang & Piutang (kolom & NOT NULL sama persis dengan DebtEntity, tanpa DEFAULT)
+        val MIGRATION_9_10 = object : Migration(9, 10) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE subcategories ADD COLUMN icon TEXT NOT NULL DEFAULT ''")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `debts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `type` TEXT NOT NULL, `personName` TEXT NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER, `date` INTEGER NOT NULL, `dueDate` INTEGER, `note` TEXT NOT NULL, `isSettled` INTEGER NOT NULL, `settledAt` INTEGER, `recordToBalance` INTEGER NOT NULL, `linkedTxId` INTEGER, `settleTxId` INTEGER)")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -303,7 +362,7 @@ abstract class AppDb : RoomDatabase() {
          */
         fun build(c: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .build()
                 .also { instance = it }
         }
@@ -311,42 +370,42 @@ abstract class AppDb : RoomDatabase() {
 }
 
 val DEFAULT_SUBCATEGORIES = listOf(
-    SubcategoryEntity("sub_food_1", "food", "Restoran & Cafe", false, 0),
-    SubcategoryEntity("sub_food_2", "food", "Bahan Makanan / Pasar", false, 1),
-    SubcategoryEntity("sub_food_3", "food", "Jajanan & Kopi", false, 2),
-    SubcategoryEntity("sub_food_4", "food", "Delivery Online", false, 3),
+    SubcategoryEntity("sub_food_1", "food", "Restoran & Cafe", false, 0, icon = "🍜"),
+    SubcategoryEntity("sub_food_2", "food", "Bahan Makanan / Pasar", false, 1, icon = "🛒"),
+    SubcategoryEntity("sub_food_3", "food", "Jajanan & Kopi", false, 2, icon = "☕"),
+    SubcategoryEntity("sub_food_4", "food", "Delivery Online", false, 3, icon = "🛵"),
 
-    SubcategoryEntity("sub_trans_1", "trans", "Bensin / BBM", false, 0),
-    SubcategoryEntity("sub_trans_2", "trans", "Ojek & Taksi Online", false, 1),
-    SubcategoryEntity("sub_trans_3", "trans", "Parkir & Tol", false, 2),
-    SubcategoryEntity("sub_trans_4", "trans", "Servis Kendaraan", false, 3),
+    SubcategoryEntity("sub_trans_1", "trans", "Bensin / BBM", false, 0, icon = "⛽"),
+    SubcategoryEntity("sub_trans_2", "trans", "Ojek & Taksi Online", false, 1, icon = "🚕"),
+    SubcategoryEntity("sub_trans_3", "trans", "Parkir & Tol", false, 2, icon = "🅿️"),
+    SubcategoryEntity("sub_trans_4", "trans", "Servis Kendaraan", false, 3, icon = "🛠️"),
 
-    SubcategoryEntity("sub_shop_1", "shop", "Pakaian & Fashion", false, 0),
-    SubcategoryEntity("sub_shop_2", "shop", "Elektronik & Gadget", false, 1),
-    SubcategoryEntity("sub_shop_3", "shop", "Kebutuhan Rumah", false, 2),
-    SubcategoryEntity("sub_shop_4", "shop", "Skincare & Perawatan", false, 3),
+    SubcategoryEntity("sub_shop_1", "shop", "Pakaian & Fashion", false, 0, icon = "👗"),
+    SubcategoryEntity("sub_shop_2", "shop", "Elektronik & Gadget", false, 1, icon = "📱"),
+    SubcategoryEntity("sub_shop_3", "shop", "Kebutuhan Rumah", false, 2, icon = "🛋️"),
+    SubcategoryEntity("sub_shop_4", "shop", "Skincare & Perawatan", false, 3, icon = "🧴"),
 
-    SubcategoryEntity("sub_bill_1", "bill", "Listrik & Air (PLN/PDAM)", false, 0),
-    SubcategoryEntity("sub_bill_2", "bill", "Internet & Pulsa", false, 1),
-    SubcategoryEntity("sub_bill_3", "bill", "Sewa Rumah / Kos", false, 2),
-    SubcategoryEntity("sub_bill_4", "bill", "Pajak & Asuransi", false, 3),
+    SubcategoryEntity("sub_bill_1", "bill", "Listrik & Air (PLN/PDAM)", false, 0, icon = "💡"),
+    SubcategoryEntity("sub_bill_2", "bill", "Internet & Pulsa", false, 1, icon = "🌐"),
+    SubcategoryEntity("sub_bill_3", "bill", "Sewa Rumah / Kos", false, 2, icon = "🏠"),
+    SubcategoryEntity("sub_bill_4", "bill", "Pajak & Asuransi", false, 3, icon = "🛡️"),
 
-    SubcategoryEntity("sub_fun_1", "fun", "Bioskop & Nonton", false, 0),
-    SubcategoryEntity("sub_fun_2", "fun", "Game & Hobi", false, 1),
-    SubcategoryEntity("sub_fun_3", "fun", "Liburan & Wisata", false, 2),
-    SubcategoryEntity("sub_fun_4", "fun", "Langganan Streaming", false, 3),
+    SubcategoryEntity("sub_fun_1", "fun", "Bioskop & Nonton", false, 0, icon = "🎬"),
+    SubcategoryEntity("sub_fun_2", "fun", "Game & Hobi", false, 1, icon = "🎮"),
+    SubcategoryEntity("sub_fun_3", "fun", "Liburan & Wisata", false, 2, icon = "🏖️"),
+    SubcategoryEntity("sub_fun_4", "fun", "Langganan Streaming", false, 3, icon = "📺"),
 
-    SubcategoryEntity("sub_health_1", "health", "Obat & Apotek", false, 0),
-    SubcategoryEntity("sub_health_2", "health", "Dokter & Klinik", false, 1),
-    SubcategoryEntity("sub_health_3", "health", "Gym & Olahraga", false, 2),
+    SubcategoryEntity("sub_health_1", "health", "Obat & Apotek", false, 0, icon = "💊"),
+    SubcategoryEntity("sub_health_2", "health", "Dokter & Klinik", false, 1, icon = "🩺"),
+    SubcategoryEntity("sub_health_3", "health", "Gym & Olahraga", false, 2, icon = "🏋️"),
 
-    SubcategoryEntity("sub_sal_1", "sal", "Gaji Pokok", false, 0),
-    SubcategoryEntity("sub_sal_2", "sal", "Tunjangan", false, 1),
-    SubcategoryEntity("sub_sal_3", "sal", "Bonus / THR", false, 2),
-    SubcategoryEntity("sub_sal_4", "sal", "Freelance / Sampingan", false, 3),
+    SubcategoryEntity("sub_sal_1", "sal", "Gaji Pokok", false, 0, icon = "💵"),
+    SubcategoryEntity("sub_sal_2", "sal", "Tunjangan", false, 1, icon = "💼"),
+    SubcategoryEntity("sub_sal_3", "sal", "Bonus / THR", false, 2, icon = "🎁"),
+    SubcategoryEntity("sub_sal_4", "sal", "Freelance / Sampingan", false, 3, icon = "💻"),
 
-    SubcategoryEntity("sub_bonus_1", "bonus", "Bonus Prestasi", false, 0),
-    SubcategoryEntity("sub_bonus_2", "bonus", "Dividen & Hadiah", false, 1)
+    SubcategoryEntity("sub_bonus_1", "bonus", "Bonus Prestasi", false, 0, icon = "🏆"),
+    SubcategoryEntity("sub_bonus_2", "bonus", "Dividen & Hadiah", false, 1, icon = "📈")
 )
 
 data class Category(

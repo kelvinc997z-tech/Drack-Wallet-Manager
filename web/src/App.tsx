@@ -19,6 +19,7 @@ import { Analysis } from './views/Analysis'
 import { Assets } from './views/Assets'
 import { Settings } from './views/Settings'
 import { Defi } from './views/Defi'
+import { Debts } from './views/Debts'
 import { rp } from './format'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
@@ -26,6 +27,7 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
   { v: 'list', icon: 'list', label: 'Transaksi', short: 'Transaksi' },
   { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis' },
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
+  { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang' },
   { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi' },
   { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun' },
 ]
@@ -133,7 +135,17 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
 
   const ctx: AppCtxValue = {
     user, data, ready, sync, actions, categories, categoryOf, wealth, view, setView, search, setSearch, notify,
-    openTx: (o) => setTxModal(o ?? {}), openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true),
+    openTx: (o) => {
+      const e = o?.edit
+      if (e && (e.isTransfer || e.transferId || e.pocketId != null)) {
+        const linkedDebt = data.debts.some((d) => d.linkedTxId === e.id || d.settleTxId === e.id)
+        notify(linkedDebt ? 'Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.'
+          : e.pocketId != null ? 'Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.'
+          : 'Transfer tidak bisa diubah. Hapus lalu catat ulang.', 'err')
+        return
+      }
+      setTxModal(o ?? {})
+    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true),
     dark, toggleTheme: () => setDark(!dark), signOut,
   }
   const si = syncInfo(sync)
@@ -181,6 +193,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
                 {view === 'list' && <Transactions />}
                 {view === 'pie' && <Analysis />}
                 {view === 'wallet' && <Assets />}
+                {view === 'debts' && <Debts />}
                 {view === 'defi' && <Defi />}
                 {view === 'settings' && <Settings />}
               </>
@@ -202,7 +215,8 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         <Modal title="Hapus transaksi?" small onClose={() => setDel(null)}>
           <div className="muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>
             {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
-            {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
+            {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}
+            {data.debts.some((d) => d.linkedTxId === del.id || d.settleTxId === del.id) && <><br />Transaksi ini milik Utang &amp; Piutang; catatan utang/piutangnya tidak ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
           </div>
           <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDel(null)}>Batal</button><button className="btn danger" style={{ flex: 1, justifyContent: 'center' }} onClick={doDelete} id="btn-confirm-delete">Hapus</button></div>
         </Modal>

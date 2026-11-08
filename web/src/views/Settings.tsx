@@ -5,6 +5,8 @@ import { Modal, syncInfo } from '../components/ui'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { globalLimit } from '../ledger'
 import { EMAIL_OTP_ENABLED } from '../firebase'
+import { CategoryManager } from '../components/CategoryManager'
+import { BudgetManager } from '../components/BudgetManager'
 
 function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; onClick?: () => void }) {
   return (
@@ -27,7 +29,7 @@ export function Settings() {
   const initial = (data.walletName.match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
   return (
     <>
-      <div className="title-row"><div><h1>Akun</h1><div className="sub">Profil, tampilan, dan sinkronisasi</div></div></div>
+      <div className="title-row"><div><h1>Akun</h1><div className="sub">Profil, tampilan, anggaran, kategori, dan sinkronisasi</div></div></div>
       <div className="grid">
         <div className="card c12" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           <div className="profile-av"><div>{initial}</div></div>
@@ -55,6 +57,8 @@ export function Settings() {
           <div className="sdiv" style={{ marginLeft: 0 }} />
           <Row icon="logout" color="#FF9B9B" title="Keluar" sub={user.demo ? 'Tutup mode demo' : 'Keluar dari akun di peramban ini'} onClick={signOut} />
         </div>
+        <BudgetManager />
+        <CategoryManager />
       </div>
       {rename && (
         <Modal title="Ubah nama dompet" onClose={() => setRename(false)} small>

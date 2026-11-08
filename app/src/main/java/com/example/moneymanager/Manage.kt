@@ -335,14 +335,19 @@ fun CategoryFoldDownRow(
     category: Category,
     subcategories: List<SubcategoryEntity>,
     onEditCategory: () -> Unit,
-    onAddSubcategory: (String) -> Unit,
+    /** (nama, ikon) — ikon kosong = ikon kategori induk. */
+    onAddSubcategory: (String, String) -> Unit,
     onDeleteSubcategory: (String) -> Unit,
-    onRenameSubcategory: (String, String) -> Unit = { _, _ -> },
-    onLongPress: () -> Unit = {}
+    /** (id, nama, ikon) — ikon kosong = ikon kategori induk. */
+    onEditSubcategory: (String, String, String) -> Unit = { _, _, _ -> },
+    onLongPress: () -> Unit = {},
+    initiallyExpanded: Boolean = false
 ) {
-    var expanded by remember { mutableStateOf(false) }
+    var expanded by remember { mutableStateOf(initiallyExpanded) }
     var renaming by remember { mutableStateOf<SubcategoryEntity?>(null) }
     var newSubName by remember { mutableStateOf("") }
+    var newSubIcon by remember { mutableStateOf("") }
+    var pickingNewIcon by remember { mutableStateOf(false) }
     val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, tween(260), label = "arrowRot")
 
     Column(
@@ -465,6 +470,13 @@ fun CategoryFoldDownRow(
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.SpaceBetween
                                     ) {
+                                        AppIcon(
+                                            sub.icon.ifBlank { category.icon.ifBlank { "🏷️" } },
+                                            tint = category.color.copy(alpha = if (sub.icon.isBlank()) 0.55f else 1f),
+                                            size = 14.dp,
+                                            modifier = Modifier.clickable { renaming = sub }
+                                        )
+                                        Spacer(Modifier.width(5.dp))
                                         Text(
                                             text = sub.name,
                                             color = Ink,
@@ -475,7 +487,7 @@ fun CategoryFoldDownRow(
                                         )
                                         Icon(
                                             imageVector = Icons.Default.Edit,
-                                            contentDescription = "Ganti nama ${sub.name}",
+                                            contentDescription = "Ubah ${sub.name}",
                                             tint = Sky,
                                             modifier = Modifier
                                                 .size(16.dp)
@@ -510,6 +522,24 @@ fun CategoryFoldDownRow(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Ikon subkategori baru (kosong = ikon kategori induk)
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(category.color.copy(alpha = 0.16f))
+                            .border(1.dp, category.color.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                            .clickable { pickingNewIcon = true }
+                            .testTag("btn_pick_sub_icon_${category.id}"),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        AppIcon(
+                            newSubIcon.ifBlank { category.icon.ifBlank { "🏷️" } },
+                            tint = category.color.copy(alpha = if (newSubIcon.isBlank()) 0.55f else 1f),
+                            size = 20.dp,
+                            contentDescription = "Pilih ikon subkategori"
+                        )
+                    }
                     OutlinedTextField(
                         value = newSubName,
                         onValueChange = { newSubName = it },
@@ -521,8 +551,9 @@ fun CategoryFoldDownRow(
                     Button(
                         onClick = {
                             if (newSubName.isNotBlank()) {
-                                onAddSubcategory(newSubName.trim())
+                                onAddSubcategory(newSubName.trim(), newSubIcon)
                                 newSubName = ""
+                                newSubIcon = ""
                             }
                         },
                         enabled = newSubName.isNotBlank(),
@@ -537,27 +568,103 @@ fun CategoryFoldDownRow(
             }
         }
     }
+    if (pickingNewIcon) {
+        CategoryIconPickerSheet(
+            selectedIcon = newSubIcon.ifBlank { category.icon },
+            onSelectIcon = { newSubIcon = it; pickingNewIcon = false },
+            onDismiss = { pickingNewIcon = false }
+        )
+    }
     renaming?.let { sub ->
-        var name by remember(sub.id) { mutableStateOf(sub.name) }
-        AlertDialog(
-            onDismissRequest = { renaming = null },
-            containerColor = DialogSurface,
-            title = { Text("Ganti nama subkategori", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
-            text = {
+        SubcategoryEditDialog(
+            sub = sub,
+            category = category,
+            onDismiss = { renaming = null },
+            onSave = { name, icon -> onEditSubcategory(sub.id, name, icon); renaming = null }
+        )
+    }
+}
+
+/** Dialog ubah subkategori: nama + ikon (kosong = ikon kategori induk). */
+@Composable
+private fun SubcategoryEditDialog(
+    sub: SubcategoryEntity,
+    category: Category,
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit
+) {
+    var name by remember(sub.id) { mutableStateOf(sub.name) }
+    var icon by remember(sub.id) { mutableStateOf(sub.icon) }
+    var pickingIcon by remember { mutableStateOf(false) }
+    val shownIcon = icon.ifBlank { category.icon.ifBlank { "🏷️" } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogSurface,
+        title = { Text("Ubah subkategori", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                // Pratinjau
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = category.color.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, category.color.copy(alpha = 0.45f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(category.color.copy(alpha = 0.22f)),
+                            contentAlignment = Alignment.Center
+                        ) { AppIcon(shownIcon, tint = category.color, size = 21.dp) }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(name.ifBlank { "Nama subkategori" }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text("di dalam ${category.name}", color = Dim, fontSize = 11.sp)
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(60) },
                     singleLine = true,
                     label = { Text("Nama subkategori") },
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
                 )
-            },
-            confirmButton = {
-                TextButton(onClick = { onRenameSubcategory(sub.id, name.trim()); renaming = null }, enabled = name.isNotBlank()) {
-                    Text("Simpan", color = Sky, fontWeight = FontWeight.Bold)
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Ikon", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (icon.isNotBlank()) {
+                            TextButton(onClick = { icon = "" }) { Text("Pakai ikon kategori", fontSize = 11.sp, color = Dim) }
+                        }
+                        OutlinedButton(
+                            onClick = { pickingIcon = true },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                        ) {
+                            AppIcon(shownIcon, tint = Sky, size = 18.dp)
+                            Spacer(Modifier.width(6.dp))
+                            Text("Pilih", fontSize = 12.sp, color = Sky)
+                        }
+                    }
                 }
-            },
-            dismissButton = { TextButton(onClick = { renaming = null }) { Text("Batal", color = Dim) } }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(name.trim(), icon) }, enabled = name.isNotBlank()) {
+                Text("Simpan", color = Sky, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
+    )
+    if (pickingIcon) {
+        CategoryIconPickerSheet(
+            selectedIcon = shownIcon,
+            onSelectIcon = { icon = it; pickingIcon = false },
+            onDismiss = { pickingIcon = false }
         )
     }
 }
@@ -581,14 +688,14 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Kelola Kategori", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Kategori & Subkategori", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(!income, { income = false }, label = { Text("Pengeluaran") })
             FilterChip(income, { income = true }, label = { Text("Pemasukan") })
         }
-        Text("Ketuk kategori untuk melihat atau menambah subkategori. Tekan lama untuk mengganti ikon, menghapus, atau mengarsipkan.", color = Dim, fontSize = 12.sp)
+        Text("Ketuk kategori untuk melihat atau menambah subkategori beserta ikonnya. Ketuk subkategori untuk mengubah nama & ikon. Tekan lama kategori untuk mengganti ikon, menghapus, atau mengarsipkan.", color = Dim, fontSize = 12.sp)
 
         val allSubs by vm.subcategories.collectAsState()
 
@@ -598,9 +705,9 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
                 category = c,
                 subcategories = subs,
                 onEditCategory = { editing = c },
-                onAddSubcategory = { subName -> vm.addSubcategory(c.id, subName) },
+                onAddSubcategory = { subName, subIcon -> vm.addSubcategory(c.id, subName, subIcon) },
                 onDeleteSubcategory = { subId -> vm.deleteSubcategory(subId) },
-                onRenameSubcategory = { subId, newName -> vm.updateSubcategory(subId, newName) },
+                onEditSubcategory = { subId, newName, newIcon -> vm.updateSubcategory(subId, newName, newIcon) },
                 onLongPress = { longPressed = c }
             )
         }
