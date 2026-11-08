@@ -25,8 +25,9 @@ object WalletAddressSync {
         try {
             val app = context.applicationContext
             val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-            val vault = SecureVault(app)
-            val store = DefiStore(app)
+            DefiAccounts.claimLegacy(app, uid)
+            val vault = SecureVault(app, uid)
+            val store = DefiStore(app, uid)
             val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val ref = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
                 .collection("users").document(uid).collection("wallet").document("public")

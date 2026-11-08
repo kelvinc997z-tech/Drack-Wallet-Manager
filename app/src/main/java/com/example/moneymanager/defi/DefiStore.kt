@@ -10,8 +10,10 @@ const val KASPA_ID = "kaspa"
 /** Penanda riwayat transaksi Kaspa (bukan chain EVM). */
 const val KASPA_CHAIN_ID = -111111L
 
-class DefiStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("drack_defi_prefs", Context.MODE_PRIVATE)
+/** Data publik DeFi Wallet milik satu akun DRACK ([uid]). */
+class DefiStore(context: Context, uid: String) {
+    private val prefs = ScopedPrefs(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE), DefiAccounts.prefix(uid))
+    companion object { const val PREFS = "drack_defi_prefs" }
 
     var networkId: String
         get() = prefs.getString("network", EvmNetworks.all.first().id) ?: EvmNetworks.all.first().id

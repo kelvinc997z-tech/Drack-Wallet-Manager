@@ -232,6 +232,25 @@ fun AppRoot(
 
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    // Riwayat layar: tombol Back kembali ke layar SEBELUMNYA (bukan langsung ke Beranda). Beranda = akar.
+    var tabHistory by rememberSaveable { mutableStateOf("") }
+    fun go(t: Int) {
+        if (t == tab) return
+        val hist = tabHistory.split(',').filter { it.isNotBlank() }.map { it.toInt() }.toMutableList()
+        if (t == 0) hist.clear() else {
+            val at = hist.indexOf(t)
+            if (at >= 0) { while (hist.size > at) hist.removeAt(hist.size - 1) } // kembali ke layar yang sudah ada di riwayat
+            else hist.add(tab)
+        }
+        tabHistory = hist.takeLast(20).joinToString(",")
+        tab = t
+    }
+    fun goBack() {
+        val hist = tabHistory.split(',').filter { it.isNotBlank() }.map { it.toInt() }
+        if (hist.isEmpty()) { go(0); return }
+        tab = hist.last()
+        tabHistory = hist.dropLast(1).joinToString(",")
+    }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
     // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
@@ -242,17 +261,17 @@ fun AppRoot(
     val widgetAction = DrackWidget.pendingAction
     LaunchedEffect(widgetAction) {
         when (widgetAction) {
-            DrackWidget.ACTION_ADD_INCOME -> { addTxType = 1; tab = 4 }
-            DrackWidget.ACTION_ADD_EXPENSE -> { addTxType = 0; tab = 4 }
-            DrackWidget.ACTION_ADD_TRANSFER -> { addTxType = 2; tab = 4 }
-            DrackWidget.ACTION_OPEN_REMINDERS -> tab = 6
+            DrackWidget.ACTION_ADD_INCOME -> { addTxType = 1; go(4) }
+            DrackWidget.ACTION_ADD_EXPENSE -> { addTxType = 0; go(4) }
+            DrackWidget.ACTION_ADD_TRANSFER -> { addTxType = 2; go(4) }
+            DrackWidget.ACTION_OPEN_REMINDERS -> go(6)
         }
         if (widgetAction != null) DrackWidget.pendingAction = null
     }
 
-    // Intercept back button to return to Home tab
+    // Tombol Back: kembali ke layar sebelumnya (riwayat), Beranda bila riwayat habis
     BackHandler(enabled = tab != 0 && !isAppLocked) {
-        tab = 0
+        goBack()
     }
 
     GlassBackground {
@@ -270,7 +289,7 @@ fun AppRoot(
                     com.example.security.BiometricAuthManager.setBiometricLockEnabled(context, false)
                     AppLockState.refresh(context)
                     isAppLocked = false
-                    tab = 5
+                    go(5)
                 }
             )
         } else {
@@ -289,14 +308,14 @@ fun AppRoot(
                         0 -> HomeScreen(
                             s = s,
                             vm = vm,
-                            onNavigateToAuth = { tab = 5 },
-                            onNavigateToAddTx = { addTxType = 0; tab = 4 },
-                            onNavigateToAddTxType = { type -> addTxType = type; tab = 4 },
-                            onNavigateToAnalytics = { tab = 2 },
-                            onNavigateToReminders = { tab = 6 },
-                            onNavigateToCoupleSpace = { tab = 7 },
-                            onNavigateToMutasi = { tab = 1 },
-                            onNavigateToAssets = { tab = 3 },
+                            onNavigateToAuth = { go(5) },
+                            onNavigateToAddTx = { addTxType = 0; go(4) },
+                            onNavigateToAddTxType = { type -> addTxType = type; go(4) },
+                            onNavigateToAnalytics = { go(2) },
+                            onNavigateToReminders = { go(6) },
+                            onNavigateToCoupleSpace = { go(7) },
+                            onNavigateToMutasi = { go(1) },
+                            onNavigateToAssets = { go(3) },
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
@@ -308,7 +327,7 @@ fun AppRoot(
                         2 -> ExpenseAnalyticsScreen(
                             s = s,
                             vm = vm,
-                            onNavigateToAddTx = { addTxType = 0; tab = 4 }
+                            onNavigateToAddTx = { addTxType = 0; go(4) }
                         )
                         3 -> AssetsScreen(
                             s = s,
@@ -321,33 +340,33 @@ fun AppRoot(
                         4 -> ManualAddTxScreen(
                             s = s,
                             vm = vm,
-                            onBack = { tab = 0 },
-                            onSuccessSaved = { tab = 0 },
+                            onBack = { goBack() },
+                            onSuccessSaved = { goBack() },
                             onManageCategories = { sheet = Sheet.ManageCategories },
                             initialType = addTxType
                         )
                         5 -> EmailAuthScreen(
                             vm = vm,
-                            onBack = { tab = 0 },
-                            onSuccessLogin = { tab = 0 },
+                            onBack = { goBack() },
+                            onSuccessLogin = { if (tabHistory.split(',').lastOrNull() == "9") goBack() else go(0) }, // login dari DeFi → kembali ke DeFi
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme,
-                            onNavigateToSignUp = { tab = 8 },
+                            onNavigateToSignUp = { go(8) },
                             onGooseyNotify = notify
                         )
                         6 -> ReminderSchedulerScreen(
                             s = s,
                             vm = vm,
-                            onBack = { tab = 0 }
+                            onBack = { goBack() }
                         )
                         7 -> CoupleSpaceRootScreen(
-                            onBack = { tab = 0 }
+                            onBack = { goBack() }
                         )
-                        9 -> com.example.moneymanager.defi.DefiWalletScreen(onBack = { tab = 0 })
+                        9 -> com.example.moneymanager.defi.DefiWalletGate(onBack = { goBack() }, onLogin = { go(5) })
                         8 -> SignUpFlowScreen(
                             vm = vm,
-                            onBack = { tab = 5 },
-                            onSuccessSignUp = { tab = 0 },
+                            onBack = { goBack() },
+                            onSuccessSignUp = { if (tabHistory.split(',').contains("9")) go(9) else go(0) },
                             onGooseyNotify = notify,
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme
@@ -360,16 +379,16 @@ fun AppRoot(
                     QuickAccentBar(
                         visible = quickBarOpen && tab == 0,
                         onDismiss = { quickBarOpen = false },
-                        onExpense = { quickBarOpen = false; addTxType = 0; tab = 4 },
-                        onIncome = { quickBarOpen = false; addTxType = 1; tab = 4 },
-                        onTransfer = { quickBarOpen = false; addTxType = 2; tab = 4 },
-                        onDefi = { quickBarOpen = false; tab = 9 }
+                        onExpense = { quickBarOpen = false; addTxType = 0; go(4) },
+                        onIncome = { quickBarOpen = false; addTxType = 1; go(4) },
+                        onTransfer = { quickBarOpen = false; addTxType = 2; go(4) },
+                        onDefi = { quickBarOpen = false; go(9) }
                     )
                     LiquidBulgeBottomBar(
                         currentTab = tab,
-                        onTabSelected = { quickBarOpen = false; tab = it },
+                        onTabSelected = { quickBarOpen = false; go(it) },
                         // Di Beranda tombol + membuka accent bar; di tab lain langsung catat transaksi
-                        onFabClick = { if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; tab = 4 } },
+                        onFabClick = { if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; go(4) } },
                         fabOpen = quickBarOpen && tab == 0,
                         modifier = Modifier
                             .align(Alignment.BottomCenter)

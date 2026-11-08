@@ -22,12 +22,13 @@ import java.util.Locale
  * saldo semua jaringan, harga Rupiah, dan riwayat kirim.
  */
 @Stable
-internal class DefiController(context: Context, private val scope: CoroutineScope) {
+internal class DefiController(context: Context, private val scope: CoroutineScope, val uid: String) {
     private val appContext = context.applicationContext
     /** Perbarui alamat publik di akun (untuk dasbor web, mode pantau). Tidak pernah menyertakan kunci. */
     private fun syncPublic() = WalletAddressSync.push(appContext)
-    val vault = SecureVault(context)
-    val store = DefiStore(context)
+    init { DefiAccounts.claimLegacy(context, uid) }
+    val vault = SecureVault(context, uid)
+    val store = DefiStore(context, uid)
     var hasWallet by mutableStateOf(vault.hasWallet)
     /** Alamat EVM (sama untuk semua jaringan EVM). */
     var address by mutableStateOf(vault.address)

@@ -35,6 +35,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
@@ -117,12 +119,55 @@ internal tailrec fun Context.findActivity(): FragmentActivity? = when (this) {
  * DeFi Wallet — dompet kripto non-kustodian (EVM) di dalam DRACK Wallet.
  * Dibuka dari tombol + di Beranda. Seed phrase tidak pernah keluar dari perangkat.
  */
+/**
+ * DeFi Wallet terikat ke akun DRACK yang sedang login: tanpa login layar ini tidak bisa dibuka,
+ * dan setiap akun punya dompet (seed phrase & kunci Keystore) sendiri.
+ */
 @Composable
-fun DefiWalletScreen(onBack: () -> Unit) {
+fun DefiWalletGate(onBack: () -> Unit, onLogin: () -> Unit) {
+    var uid by remember { mutableStateOf(runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()) }
+    DisposableEffect(Unit) {
+        val auth = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance() }.getOrNull()
+        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener { uid = it.currentUser?.uid }
+        auth?.addAuthStateListener(l)
+        onDispose { auth?.removeAuthStateListener(l) }
+    }
+    val u = uid
+    if (u == null) DefiLoginRequired(onBack = onBack, onLogin = onLogin)
+    else key(u) { DefiWalletScreen(uid = u, onBack = onBack) }
+}
+
+@Composable
+private fun DefiLoginRequired(onBack: () -> Unit, onLogin: () -> Unit) {
+    BackHandler { onBack() }
+    Column(
+        Modifier.fillMaxSize().padding(28.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("\uD83D\uDD12", fontSize = 44.sp)
+        Spacer(Modifier.height(16.dp))
+        Text("Masuk untuk membuka DeFi Wallet", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "DeFi Wallet terhubung ke akun DRACK Anda. Setiap akun punya dompet sendiri, dan dompet tidak bisa dibuka saat Anda keluar dari akun.",
+            color = Dim, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 20.sp
+        )
+        Spacer(Modifier.height(22.dp))
+        Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp).testTag("btn_defi_login"), shape = RoundedCornerShape(16.dp)) {
+            Text("Masuk ke akun DRACK", fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onBack) { Text("Kembali", color = Dim) }
+    }
+}
+
+@Composable
+fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val scope = rememberCoroutineScope()
-    val c = remember { DefiController(context, scope) }
+    val c = remember(uid) { DefiController(context, scope, uid) }
     var page by remember { mutableStateOf<Page>(Page.Home) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
