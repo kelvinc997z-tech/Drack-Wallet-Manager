@@ -1,5 +1,26 @@
 {
-  "enabled": false,
-  "files": {},
-  "durations": {}
+  "enabled": true,
+  "files": {
+    "r01": "vo-reel/r01.mp3",
+    "r02": "vo-reel/r02.mp3",
+    "r03": "vo-reel/r03.mp3",
+    "r04": "vo-reel/r04.mp3",
+    "r05": "vo-reel/r05.mp3",
+    "r06": "vo-reel/r06.mp3",
+    "r07": "vo-reel/r07.mp3",
+    "r08": "vo-reel/r08.mp3",
+    "r09": "vo-reel/r09.mp3"
+  },
+  "durations": {
+    "r01": 3.264,
+    "r02": 1.536,
+    "r03": 5.088,
+    "r04": 5.616,
+    "r05": 4.488,
+    "r06": 6.336,
+    "r07": 6.072,
+    "r08": 3.408,
+    "r09": 3.0
+  },
+  "engine": "VoxCPM2 (Apache-2.0)"
 }
