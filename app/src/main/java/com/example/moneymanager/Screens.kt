@@ -86,16 +86,16 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
 }
 
 @Composable
-fun TxRow(t: TxEntity, accountName: String? = null, onDelete: () -> Unit) {
+fun TxRow(t: TxEntity, accountName: String? = null, onEdit: (() -> Unit)? = null, onDelete: () -> Unit) {
     // key(t.id): state animasi Liquid Delete melekat pada transaksi, bukan pada posisi baris.
     // Tanpa ini, setelah satu baris terhapus, baris berikutnya mewarisi state "terhapus" dan ikut hilang.
     key(t.id) {
-        TxRowContent(t = t, accountName = accountName, onDelete = onDelete)
+        TxRowContent(t = t, accountName = accountName, onEdit = onEdit, onDelete = onDelete)
     }
 }
 
 @Composable
-private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit) {
+private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     var isDeleting by remember { mutableStateOf(false) }
     val c = categoryOf(t.categoryId)
     val out = t.type == TxType.OUT
@@ -105,11 +105,12 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onDelete: () -> Unit
         isDeleting = isDeleting,
         onDeleted = onDelete
     ) {
-      // Geser ke kiri untuk menghapus → efek Liquid Delete
+      // Geser ke kiri untuk menghapus → efek Liquid Delete; geser ke kanan untuk mengubah
       SwipeToDeleteRow(
           onDeleteRequest = { isDeleting = true },
           enabled = !isDeleting,
           label = "Hapus",
+          onEditRequest = onEdit,
           modifier = Modifier.testTag("tx_row_${t.id}")
       ) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -158,7 +159,7 @@ fun SwipeDeleteHint(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         AppIcon("↙", tint = appTextDim(), size = 12.dp, modifier = Modifier.graphicsLayer { rotationZ = 45f })
         Spacer(Modifier.width(4.dp))
-        Text("Geser transaksi ke kiri untuk menghapus", color = appTextDim(), fontSize = 11.sp)
+        Text("Geser kiri untuk menghapus · kanan untuk mengubah", color = appTextDim(), fontSize = 11.sp)
     }
 }
 
@@ -177,6 +178,8 @@ fun HomeScreen(
     onNavigateToMutasi: () -> Unit = {},
     /** Buka menu Rekening & Kantong. */
     onNavigateToAssets: () -> Unit = {},
+    /** Buka layar Utang & Piutang. */
+    onNavigateToDebts: () -> Unit = {},
     onOpenManageAccounts: () -> Unit = {},
     onOpenManageCategories: () -> Unit = {},
     onOpenAccountDetail: (AccountEntity, Long) -> Unit = { _, _ -> },
@@ -195,6 +198,12 @@ fun HomeScreen(
     remember { WalletProfile.init(walletCtx) }
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
     var selectedCategoryForEdit by remember { mutableStateOf<Category?>(null) }
+    var selectedSubForEdit by remember { mutableStateOf<String?>(null) }
+    var editingTx by remember { mutableStateOf<TxEntity?>(null) }
+    val budgetSubs by vm.subcategories.collectAsState()
+    val debtList by vm.debts.collectAsState()
+
+    editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
 
 
     LazyColumn(
@@ -406,6 +415,44 @@ fun HomeScreen(
             }
         }
         item {
+            // Utang & Piutang: ringkasan aktif + pintasan ke layar lengkap
+            val activeDebts = debtList.filter { !it.isSettled }
+            val owe = activeDebts.filter { it.isDebt }.sumOf { it.amount }
+            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.amount }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Hairline.copy(alpha = 0.05f))
+                    .border(1.dp, Hairline.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
+                    .pressScale(onClick = onNavigateToDebts)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .testTag("shortcut_debts"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(34.dp).clip(CircleShape).background(Color(0xFFA78BFA).copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) { AppIcon("🤝", tint = Color(0xFFA78BFA), size = 18.dp) }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Utang & Piutang", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (activeDebts.isEmpty()) "Catat pinjaman ke/dari teman dengan rekening, tanggal & jam"
+                        else "Utang ${h(owe)} · Piutang ${h(owed)}",
+                        color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (activeDebts.isNotEmpty()) {
+                    Box(
+                        Modifier.clip(RoundedCornerShape(8.dp)).background(Amber.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 2.dp)
+                    ) { Text("${activeDebts.size} aktif", color = Amber, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text("›", color = appTextDim(), fontSize = 20.sp)
+            }
+        }
+        item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
             GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {
                 MonthNav(s, vm)
@@ -450,7 +497,7 @@ fun HomeScreen(
                     }
                     s.recent.forEach { t ->
                         val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
-                        TxRow(t = t, accountName = accName) { vm.deleteTx(t) }
+                        TxRow(t = t, accountName = accName, onEdit = { editingTx = t }) { vm.deleteTx(t) }
                     }
                     Box(
                         modifier = Modifier
@@ -588,8 +635,8 @@ fun HomeScreen(
 
                 // Visual Progress Bars per Category in the Budget Section
                 val allLimits by vm.allSpendLimits.collectAsState()
-                val categoryBreakdown = remember(s.monthTx, limitAmount, allLimits) {
-                    vm.getCategoryBudgetBreakdown(s.monthTx, limitAmount, allLimits)
+                val categoryBreakdown = remember(s.monthTx, limitAmount, allLimits, budgetSubs) {
+                    vm.getCategoryBudgetBreakdown(s.monthTx, limitAmount, allLimits, budgetSubs)
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -616,7 +663,7 @@ fun HomeScreen(
                                     .padding(horizontal = 6.dp, vertical = 1.dp)
                             ) {
                                 Text(
-                                    text = "${categoryBreakdown.size} kategori",
+                                    text = "${categoryBreakdown.count { it.subcategory == null }} kategori",
                                     color = Sky,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -655,6 +702,7 @@ fun HomeScreen(
                                 hideBalance = hide,
                                 onEditLimit = {
                                     selectedCategoryForEdit = item.category
+                                    selectedSubForEdit = item.subcategory?.id
                                     showCategoryLimitDialog = true
                                 }
                             )
@@ -909,20 +957,28 @@ fun HomeScreen(
         var selectedCat by remember {
             mutableStateOf(selectedCategoryForEdit ?: CATEGORIES.firstOrNull { it.income.not() } ?: CATEGORIES.first())
         }
+        // null = batas untuk seluruh kategori; selain itu ID subkategori (disimpan di SpendLimitEntity.categoryId)
+        var selectedSubId by remember { mutableStateOf(selectedSubForEdit) }
+        val catSubs = budgetSubs.filter { it.parentCategoryId == selectedCat.id }
+        val selectedSub = catSubs.firstOrNull { it.id == selectedSubId }
+        val targetId = selectedSub?.id ?: selectedCat.id
+        val targetName = selectedSub?.let { "${selectedCat.name} › ${it.name}" } ?: selectedCat.name
         val allLimits by vm.allSpendLimits.collectAsState()
-        val existingLimit = remember(selectedCat, allLimits) {
-            allLimits.firstOrNull { it.categoryId == selectedCat.id }?.monthlyLimit ?: 0L
+        val existingLimit = remember(targetId, allLimits) {
+            allLimits.firstOrNull { it.categoryId == targetId }?.monthlyLimit ?: 0L
         }
-        var limitInput by remember(selectedCat, existingLimit) {
+        val closeLimitDialog = {
+            showCategoryLimitDialog = false
+            selectedCategoryForEdit = null
+            selectedSubForEdit = null
+        }
+        var limitInput by remember(targetId, existingLimit) {
             mutableStateOf(if (existingLimit > 0) existingLimit.toString() else "")
         }
         val limitParsed = limitInput.toLongOrNull() ?: 0L
 
         AlertDialog(
-            onDismissRequest = {
-                showCategoryLimitDialog = false
-                selectedCategoryForEdit = null
-            },
+            onDismissRequest = closeLimitDialog,
             containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -933,7 +989,7 @@ fun HomeScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Pilih kategori dan tentukan batas maksimal pengeluaran bulanan khusus untuk kategori tersebut.",
+                        "Pilih kategori (atau salah satu subkategorinya) lalu tentukan batas maksimal pengeluaran bulanannya.",
                         color = appTextDim(),
                         fontSize = 12.sp
                     )
@@ -956,7 +1012,7 @@ fun HomeScreen(
                                         if (isSel) c.color else Color.Transparent,
                                         RoundedCornerShape(8.dp)
                                     )
-                                    .clickable { selectedCat = c }
+                                    .clickable { if (c.id != selectedCat.id) { selectedCat = c; selectedSubId = null } }
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
@@ -966,6 +1022,68 @@ fun HomeScreen(
                                     fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
                                 )
                             }
+                        }
+                    }
+
+                    if (catSubs.isNotEmpty()) {
+                        Text("Berlaku untuk", color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .testTag("category_limit_sub_chips"),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val chipBg = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
+                            val allSel = selectedSubId == null
+                            Row(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(if (allSel) selectedCat.color.copy(alpha = 0.25f) else chipBg)
+                                    .border(1.dp, if (allSel) selectedCat.color else Color.Transparent, RoundedCornerShape(8.dp))
+                                    .clickable { selectedSubId = null }
+                                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (selectedCat.icon.isNotBlank()) {
+                                    AppIcon(selectedCat.icon, tint = selectedCat.color, size = 13.dp)
+                                    Spacer(Modifier.width(4.dp))
+                                }
+                                Text(
+                                    "Semua ${selectedCat.name}",
+                                    color = if (allSel) appTextPrimary() else appTextDim(),
+                                    fontSize = 11.sp,
+                                    fontWeight = if (allSel) FontWeight.Bold else FontWeight.Normal
+                                )
+                            }
+                            catSubs.forEach { sub ->
+                                val isSel = sub.id == selectedSubId
+                                val hasLimit = allLimits.any { it.categoryId == sub.id && it.monthlyLimit > 0 }
+                                Row(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (isSel) selectedCat.color.copy(alpha = 0.25f) else chipBg)
+                                        .border(1.dp, if (isSel) selectedCat.color else Color.Transparent, RoundedCornerShape(8.dp))
+                                        .clickable { selectedSubId = sub.id }
+                                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AppIcon(sub.displayIcon, tint = selectedCat.color, size = 13.dp)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        sub.name + if (hasLimit) " •" else "",
+                                        color = if (isSel) appTextPrimary() else appTextDim(),
+                                        fontSize = 11.sp,
+                                        fontWeight = if (isSel) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                        if (selectedSub != null) {
+                            Text(
+                                "Dihitung dari transaksi ${selectedCat.name} yang memakai subkategori ${selectedSub.name}.",
+                                color = appTextDim(), fontSize = 10.sp
+                            )
                         }
                     }
 
@@ -1019,16 +1137,15 @@ fun HomeScreen(
             confirmButton = {
                 Button(
                     onClick = {
-                        vm.setCategorySpendLimit(selectedCat.id, limitParsed)
-                        showCategoryLimitDialog = false
-                        selectedCategoryForEdit = null
+                        vm.setCategorySpendLimit(targetId, limitParsed)
+                        closeLimitDialog()
                     },
                     enabled = limitParsed > 0,
                     colors = ButtonDefaults.buttonColors(containerColor = selectedCat.color, contentColor = Color(0xFF04213B)),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.testTag("btn_save_category_limit")
                 ) {
-                    Text("Simpan Limit ${selectedCat.name}", fontWeight = FontWeight.Bold)
+                    Text("Simpan Limit ${selectedSub?.name ?: selectedCat.name}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             dismissButton = {
@@ -1036,20 +1153,14 @@ fun HomeScreen(
                     if (existingLimit > 0) {
                         TextButton(
                             onClick = {
-                                vm.removeCategorySpendLimit(selectedCat.id)
-                                showCategoryLimitDialog = false
-                                selectedCategoryForEdit = null
+                                vm.removeCategorySpendLimit(targetId)
+                                closeLimitDialog()
                             }
                         ) {
                             Text("Hapus", color = Coral)
                         }
                     }
-                    TextButton(
-                        onClick = {
-                            showCategoryLimitDialog = false
-                            selectedCategoryForEdit = null
-                        }
-                    ) {
+                    TextButton(onClick = closeLimitDialog) {
                         Text("Batal", color = appTextDim())
                     }
                 }
@@ -1082,8 +1193,8 @@ fun CategoryBudgetProgressRow(
                 RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onEditLimit)
-            .padding(10.dp)
-            .testTag("budget_category_${cat.id}"),
+            .padding(start = if (item.subcategory != null) 22.dp else 10.dp, top = 10.dp, end = 10.dp, bottom = 10.dp)
+            .testTag("budget_category_${item.limitTargetId}"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Row(
@@ -1103,21 +1214,29 @@ fun CategoryBudgetProgressRow(
                         .background(cat.color.copy(alpha = 0.22f)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = cat.name.take(1),
-                        color = cat.color,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp
-                    )
+                    val rowIcon = item.displayIcon
+                    if (rowIcon.isNotBlank()) {
+                        AppIcon(rowIcon, tint = cat.color, size = 15.dp)
+                    } else {
+                        Text(
+                            text = cat.name.take(1),
+                            color = cat.color,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
+                    }
                 }
 
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = cat.name,
+                            text = item.displayName,
                             color = appTextPrimary(),
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         if (item.customLimit != null) {
                             Box(
@@ -1126,7 +1245,7 @@ fun CategoryBudgetProgressRow(
                                     .background(Sky.copy(alpha = 0.18f))
                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
-                                Text("Limit Khusus", color = Sky, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (item.subcategory != null) "Subkategori" else "Limit Khusus", color = Sky, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1185,7 +1304,7 @@ fun CategoryBudgetProgressRow(
             Text(
                 text = if (item.remaining != null) {
                     if (item.isOverLimit) "Melebihi limit: + ${(item.spent - item.customLimit!!).rp()}"
-                    else "Sisa kategori: ${item.remaining.rp()}"
+                    else "Sisa ${if (item.subcategory != null) "subkategori" else "kategori"}: ${item.remaining.rp()}"
                 } else {
                     "${item.txCount} transaksi"
                 },
@@ -1207,6 +1326,8 @@ fun CategoryBudgetProgressRow(
 @Composable
 fun MutasiScreen(s: UiState, vm: MainViewModel) {
     val allDbTxs by vm.allTransactions.collectAsState()
+    var editingTx by remember { mutableStateOf<TxEntity?>(null) }
+    editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
     var selectedAccountId by remember { mutableStateOf<Long?>(null) }
     var showAllTimeHistory by remember { mutableStateOf(false) }
 
@@ -1341,7 +1462,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                 GlassCard(Modifier.fillMaxWidth()) {
                     list.forEach { t ->
                         val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
-                        TxRow(t = t, accountName = accName) { vm.deleteTx(t) }
+                        TxRow(t = t, accountName = accName, onEdit = { editingTx = t }) { vm.deleteTx(t) }
                     }
                 }
             }

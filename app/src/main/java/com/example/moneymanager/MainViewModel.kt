@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.example.notification.ReminderScheduler
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
@@ -79,7 +80,8 @@ data class UiState(
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
-    private val dao = AppDb.build(app).dao()
+    private val appDb = AppDb.build(app)
+    private val dao = appDb.dao()
     private val offset = MutableStateFlow(0)
     private val allTime = MutableStateFlow(false)
     private val zone = ZoneId.systemDefault()
@@ -404,11 +406,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val allSpendLimits: StateFlow<List<SpendLimitEntity>> = dao.spendLimits()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    /** Nama target batas anggaran: kategori, atau "Kategori › Subkategori" bila ID-nya subkategori. */
+    private suspend fun budgetTargetName(id: String): String {
+        val sub = dao.subcategoriesOnce().firstOrNull { it.id == id }
+        return if (sub != null) "${categoryOf(sub.parentCategoryId).name} › ${sub.name}" else categoryOf(id).name
+    }
+
+    /** [catId] boleh berupa ID kategori atau ID subkategori (batas khusus subkategori). */
     fun setCategorySpendLimit(catId: String, limitAmount: Long) = viewModelScope.launch {
         writeLock.withLock {
             if (limitAmount <= 0) {
                 dao.deleteCategorySpendLimit(catId)
-                val catName = categoryOf(catId).name
+                val catName = budgetTargetName(catId)
                 _events.tryEmit(UiEvent.Message("Batas kategori $catName dinonaktifkan"))
             } else {
                 val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == catId }
@@ -417,7 +426,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     dao.upsertSpendLimit(SpendLimitEntity(categoryId = catId, monthlyLimit = limitAmount))
                 }
-                val catName = categoryOf(catId).name
+                val catName = budgetTargetName(catId)
                 _events.tryEmit(UiEvent.Message("Batas $catName diatur ke ${limitAmount.rp()}/bulan"))
             }
         }
@@ -426,7 +435,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun removeCategorySpendLimit(catId: String) = viewModelScope.launch {
         writeLock.withLock {
             dao.deleteCategorySpendLimit(catId)
-            val catName = categoryOf(catId).name
+            val catName = budgetTargetName(catId)
             _events.tryEmit(UiEvent.Message("Batas kategori $catName dihapus"))
         }
     }
@@ -440,25 +449,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val isOverLimit: Boolean,
         val isNearLimit: Boolean,
         val remaining: Long?,
-        val txCount: Int
-    )
+        val txCount: Int,
+        /** Diisi bila baris ini batas khusus sebuah subkategori (category = kategori induknya). */
+        val subcategory: SubcategoryEntity? = null
+    ) {
+        /** ID yang dipakai di SpendLimitEntity.categoryId (kategori atau subkategori). */
+        val limitTargetId: String get() = subcategory?.id ?: category.id
+        val displayName: String get() = subcategory?.let { "${category.name} › ${it.name}" } ?: category.name
+        val displayIcon: String get() = subcategory?.icon?.takeIf { it.isNotBlank() } ?: category.icon
+    }
 
+    /**
+     * Rincian anggaran per kategori, ditambah baris untuk subkategori yang punya batas khusus.
+     * Pengeluaran subkategori = transaksi OUT (bukan transfer) di kategori induknya yang catatannya memuat "[Nama Sub]".
+     * Total per kategori tidak berubah (subkategori hanya rincian di dalamnya).
+     */
     fun getCategoryBudgetBreakdown(
         monthTx: List<TxEntity>,
         globalLimit: Long?,
-        limits: List<SpendLimitEntity>
+        limits: List<SpendLimitEntity>,
+        subcategories: List<SubcategoryEntity> = emptyList()
     ): List<CategoryBudgetProgressItem> {
         val expenses = monthTx.filter { it.type == TxType.OUT && !it.isTransfer }
         val categoryExpensesMap = expenses.groupBy { it.categoryId }
-        val customLimitsMap = limits.filter { it.categoryId != null && it.monthlyLimit > 0 }
+        val subById = subcategories.associateBy { it.id }
+        val knownCategoryIds = CategoryRegistry.all.map { it.id }.toSet()
+        val activeLimits = limits.filter { it.categoryId != null && it.monthlyLimit > 0 }
+        // Batas subkategori disimpan dengan ID subkategori; jangan sampai terbaca sebagai kategori "Transfer"
+        val isSubLimitId: (String) -> Boolean = { id -> id in subById || (id !in knownCategoryIds && id.startsWith("sub_")) }
+        val customLimitsMap = activeLimits.filter { !isSubLimitId(it.categoryId!!) }
             .associate { it.categoryId!! to it.monthlyLimit }
+        val subLimits = activeLimits.mapNotNull { l -> subById[l.categoryId!!]?.let { it to l.monthlyLimit } }
 
         val relevantCategoryIds = (categoryExpensesMap.keys + customLimitsMap.keys).toSet()
-        if (relevantCategoryIds.isEmpty()) return emptyList()
+        if (relevantCategoryIds.isEmpty() && subLimits.isEmpty()) return emptyList()
 
         val gLimit = globalLimit ?: 0L
 
-        return relevantCategoryIds.mapNotNull { catId ->
+        val categoryItems = relevantCategoryIds.mapNotNull { catId ->
             val cat = categoryOf(catId)
             val txList = categoryExpensesMap[catId] ?: emptyList()
             val spent = txList.sumOf { it.amount }
@@ -514,6 +542,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 .thenByDescending { it.customLimit != null }
                 .thenByDescending { it.spent }
         )
+
+        val subItemsByParent = subLimits.map { (sub, limit) ->
+            val tag = sub.noteTag
+            val txList = (categoryExpensesMap[sub.parentCategoryId] ?: emptyList()).filter { it.note.contains(tag) }
+            val spent = txList.sumOf { it.amount }
+            val ratio = spent.toFloat() / limit
+            val isOver = spent > limit
+            CategoryBudgetProgressItem(
+                category = categoryOf(sub.parentCategoryId),
+                spent = spent,
+                customLimit = limit,
+                progress = ratio.coerceIn(0f, 1f),
+                percentFormatted = "${(ratio * 100).toInt()}%",
+                isOverLimit = isOver,
+                isNearLimit = !isOver && ratio >= 0.85f,
+                remaining = (limit - spent).coerceAtLeast(0L),
+                txCount = txList.size,
+                subcategory = sub
+            )
+        }.sortedWith(
+            compareByDescending<CategoryBudgetProgressItem> { it.isOverLimit }.thenByDescending { it.spent }
+        ).groupBy { it.category.id }
+
+        // Baris subkategori ditempatkan tepat di bawah kategori induknya
+        val result = ArrayList<CategoryBudgetProgressItem>(categoryItems.size + subLimits.size)
+        val placed = HashSet<String>()
+        categoryItems.forEach { item ->
+            result += item
+            subItemsByParent[item.category.id]?.let { result += it; placed += item.category.id }
+        }
+        subItemsByParent.forEach { (parentId, items) -> if (parentId !in placed) result += items }
+        return result
     }
 
     fun transfer(
@@ -596,6 +656,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val victims = Ledger.deletionGroup(dao.txsOnce(), t).filterIsInstance<TxEntity>()
             dao.deleteByIds(victims.map { it.id })
             _events.tryEmit(UiEvent.Deleted(victims))
+        }
+    }
+
+    /**
+     * Mengubah transaksi biasa (nominal, jenis, kategori, rekening, catatan, tanggal & jam).
+     * Transfer antar rekening, gerakan kantong, dan transaksi milik Utang & Piutang tidak bisa diubah di sini
+     * (pasangannya bisa tidak sinkron) — hapus lalu catat ulang.
+     */
+    fun updateTx(t: TxEntity) = viewModelScope.launch {
+        writeLock.withLock {
+            val old = dao.txById(t.id)
+            if (old == null) { _events.tryEmit(UiEvent.Message("Transaksi tidak ditemukan")); return@withLock }
+            if (old.isTransfer || old.transferId != null || old.pocketId != null) {
+                _events.tryEmit(UiEvent.Message("Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang"))
+                return@withLock
+            }
+            if (dao.debtsOnce().any { it.linkedTxId == old.id || it.settleTxId == old.id }) {
+                _events.tryEmit(UiEvent.Message("Transaksi ini milik Utang & Piutang. Ubah dari menu Utang & Piutang."))
+                return@withLock
+            }
+            // Rekening harus ada dan aktif (rekening lama yang sudah diarsipkan tetap boleh dipertahankan)
+            val exists = dao.accountsOnce().any { it.id == t.accountId && (!it.isArchived || it.id == old.accountId) }
+            if (reject(Ledger.checkTransaction(t.amount, exists))) return@withLock
+            val resolvedType = if (categoryOf(t.categoryId).income) TxType.IN else t.type
+            dao.updateTx(
+                old.copy(
+                    accountId = t.accountId,
+                    categoryId = t.categoryId,
+                    amount = t.amount,
+                    type = resolvedType,
+                    note = t.note.trim().take(1000),
+                    date = t.date
+                )
+            )
+            _events.tryEmit(UiEvent.Message("Transaksi diperbarui"))
         }
     }
 
@@ -712,6 +807,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val c = cats.firstOrNull { it.id == id } ?: return@withLock false
             if (reject(Ledger.checkDeleteCategory(dao.txCountForCategory(id), dao.reminderCountForCategory(id)))) return@withLock false
             if (!c.isArchived && reject(Ledger.checkArchiveCategory(cats.count { it.isIncome == c.isIncome && !it.isArchived }))) return@withLock false
+            val subIds = dao.subcategoriesOnce().filter { it.parentCategoryId == id }.map { it.id }
+            if (subIds.isNotEmpty()) dao.deleteSpendLimitsFor(subIds)
             dao.deleteSubcategoriesOf(id)
             dao.deleteCategorySpendLimit(id)
             dao.deleteCategoryById(id)
@@ -725,30 +822,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val subcategories: StateFlow<List<SubcategoryEntity>> = dao.subcategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun addSubcategory(parentId: String, name: String) = viewModelScope.launch {
+    fun addSubcategory(parentId: String, name: String, icon: String = "") = viewModelScope.launch {
         writeLock.withLock {
-            val clean = Ledger.cleanName(name)
+            val clean = Ledger.cleanName(name).take(60)
             if (clean.isBlank()) {
                 _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
                 return@withLock
             }
-            val existing = dao.subcategoriesOnce().filter { it.parentCategoryId == parentId }
+            if (clean.contains('[') || clean.contains(']')) {
+                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh memuat tanda [ atau ]"))
+                return@withLock
+            }
+            val all = dao.subcategoriesOnce()
+            val existing = all.filter { it.parentCategoryId == parentId }
             if (existing.any { it.name.equals(clean, ignoreCase = true) }) {
                 _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
                 return@withLock
             }
-            val id = "sub_${parentId}_${System.currentTimeMillis() % 100000}"
-            dao.upsertSubcategory(SubcategoryEntity(id, parentId, clean, false, existing.size))
+            // ID unik antar perangkat (sebelumnya millis % 100000 bisa bentrok)
+            var id: String
+            do { id = "sub_${parentId.take(40)}_${Ledger.shortId()}" } while (all.any { it.id == id })
+            dao.upsertSubcategory(
+                SubcategoryEntity(id, parentId, clean, false, (existing.maxOfOrNull { it.sortOrder } ?: -1) + 1, icon = icon.take(16))
+            )
             _events.tryEmit(UiEvent.Message("Subkategori '$clean' berhasil ditambahkan"))
         }
     }
 
-    /** Mengganti nama subkategori (nama unik di dalam kategori induknya). */
-    fun updateSubcategory(id: String, name: String) = viewModelScope.launch {
+    /**
+     * Mengubah nama dan/atau ikon subkategori (nama unik di dalam kategori induknya).
+     * [icon] null = ikon tidak diubah, "" = kembali ke ikon kategori induk.
+     * Bila nama berubah, penanda "[Nama Lama]" di catatan transaksi kategori induk ikut diganti
+     * agar riwayat & batas anggaran subkategori tetap terhitung.
+     */
+    fun updateSubcategory(id: String, name: String, icon: String? = null) = viewModelScope.launch {
         writeLock.withLock {
-            val clean = Ledger.cleanName(name)
+            val clean = Ledger.cleanName(name).take(60)
             if (clean.isBlank()) {
                 _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                return@withLock
+            }
+            if (clean.contains('[') || clean.contains(']')) {
+                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh memuat tanda [ atau ]"))
                 return@withLock
             }
             val all = dao.subcategoriesOnce()
@@ -757,15 +872,169 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
                 return@withLock
             }
-            dao.upsertSubcategory(old.copy(name = clean.take(60)))
-            _events.tryEmit(UiEvent.Message("Subkategori diganti menjadi '$clean'"))
+            val renamed = clean != old.name
+            appDb.withTransaction {
+                dao.upsertSubcategory(old.copy(name = clean, icon = icon?.take(16) ?: old.icon))
+                if (renamed) {
+                    val oldTag = old.noteTag
+                    val newTag = "[$clean]"
+                    val touched = dao.txsOnce()
+                        .filter { it.categoryId == old.parentCategoryId && it.note.contains(oldTag) }
+                        .map { it.copy(note = it.note.replace(oldTag, newTag)) }
+                    if (touched.isNotEmpty()) dao.insertTxs(touched)
+                }
+            }
+            _events.tryEmit(UiEvent.Message(if (renamed) "Subkategori diganti menjadi '$clean'" else "Subkategori '$clean' diperbarui"))
         }
     }
 
+    /** Menghapus subkategori beserta batas anggaran khususnya. Catatan transaksi lama tidak diubah. */
     fun deleteSubcategory(id: String) = viewModelScope.launch {
         writeLock.withLock {
+            dao.deleteCategorySpendLimit(id)
             dao.deleteSubcategoryById(id)
             _events.tryEmit(UiEvent.Message("Subkategori dihapus"))
+        }
+    }
+
+    // ---------------- Utang & Piutang ----------------
+    val debts: StateFlow<List<DebtEntity>> = dao.debts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private fun debtTxNote(d: DebtEntity, settle: Boolean): String {
+        val label = when {
+            d.isDebt && !settle -> "[Utang]"
+            d.isDebt -> "[Bayar Utang]"
+            !settle -> "[Piutang]"
+            else -> "[Piutang Lunas]"
+        }
+        return (label + " " + d.personName + (if (d.note.isNotBlank()) " · ${d.note}" else "")).take(1000)
+    }
+
+    /** Transaksi pembukaan: DEBT = uang masuk ke rekening, LEND = uang keluar dari rekening. */
+    private fun debtOpeningTx(d: DebtEntity, accountId: Long, existingId: Long?): TxEntity = TxEntity(
+        id = existingId ?: LocalIds.next(),
+        accountId = accountId,
+        categoryId = "tf",
+        amount = d.amount,
+        type = if (d.isDebt) TxType.IN else TxType.OUT,
+        note = debtTxNote(d, settle = false),
+        date = d.date,
+        isTransfer = true // perpindahan uang, bukan pemasukan/pengeluaran
+    )
+
+    /** Transaksi pelunasan: kebalikan transaksi pembukaan. */
+    private fun debtSettleTx(d: DebtEntity, accountId: Long, existingId: Long?, at: Long): TxEntity = TxEntity(
+        id = existingId ?: LocalIds.next(),
+        accountId = accountId,
+        categoryId = "tf",
+        amount = d.amount,
+        type = if (d.isDebt) TxType.OUT else TxType.IN,
+        note = debtTxNote(d, settle = true),
+        date = at,
+        isTransfer = true
+    )
+
+    /**
+     * Menambah ([existingId] null) atau mengubah utang/piutang. Bila [recordToBalance] aktif, transaksi saldo
+     * rekening ikut dibuat/diperbarui; bila dimatikan, transaksi yang pernah dibuat dihapus.
+     */
+    fun saveDebt(
+        existingId: Long?,
+        type: String,
+        personName: String,
+        amount: Long,
+        accountId: Long?,
+        date: Long,
+        dueDate: Long?,
+        note: String,
+        recordToBalance: Boolean,
+        onSaved: () -> Unit = {}
+    ) = viewModelScope.launch {
+        val ok = writeLock.withLock {
+            val name = Ledger.cleanName(personName).take(100)
+            if (name.isEmpty()) { _events.tryEmit(UiEvent.Message("Nama wajib diisi")); return@withLock false }
+            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message("Nominal tidak valid")); return@withLock false }
+            val old = existingId?.let { id -> dao.debtsOnce().firstOrNull { it.id == id } }
+            if (existingId != null && old == null) { _events.tryEmit(UiEvent.Message("Data utang/piutang tidak ditemukan")); return@withLock false }
+            val accs = dao.accountsOnce()
+            val accValid = accountId != null && accs.any { it.id == accountId && (!it.isArchived || it.id == old?.accountId) }
+            if (accountId != null && !accValid) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock false }
+            if (recordToBalance && accountId == null) {
+                _events.tryEmit(UiEvent.Message("Pilih rekening untuk mencatat ke saldo")); return@withLock false
+            }
+            val base = (old ?: DebtEntity(personName = name, amount = amount, date = date)).copy(
+                type = if (type.equals(DEBT_TYPE_LEND, ignoreCase = true)) DEBT_TYPE_LEND else DEBT_TYPE_DEBT,
+                personName = name,
+                amount = amount,
+                accountId = accountId,
+                date = date,
+                dueDate = dueDate,
+                note = note.trim().take(1000),
+                recordToBalance = recordToBalance
+            )
+            appDb.withTransaction {
+                var updated = base
+                if (recordToBalance && accountId != null) {
+                    val opening = debtOpeningTx(updated, accountId, updated.linkedTxId)
+                    dao.insertTxs(listOf(opening))
+                    updated = updated.copy(linkedTxId = opening.id)
+                    if (updated.isSettled) {
+                        val at = updated.settledAt ?: System.currentTimeMillis()
+                        val settle = debtSettleTx(updated, accountId, updated.settleTxId, at)
+                        dao.insertTxs(listOf(settle))
+                        updated = updated.copy(settleTxId = settle.id)
+                    }
+                } else {
+                    val stale = listOfNotNull(updated.linkedTxId, updated.settleTxId)
+                    if (stale.isNotEmpty()) dao.deleteByIds(stale)
+                    updated = updated.copy(linkedTxId = null, settleTxId = null)
+                }
+                dao.upsertDebt(updated)
+            }
+            val label = if (base.isDebt) "Utang" else "Piutang"
+            _events.tryEmit(UiEvent.Message(if (old == null) "$label ke $name ${amount.rp()} dicatat" else "$label $name diperbarui"))
+            true
+        }
+        if (ok) onSaved()
+    }
+
+    /** Tandai lunas / batalkan lunas. Bila dicatat ke saldo, transaksi pelunasan dibuat / dihapus. */
+    fun setDebtSettled(id: Long, settled: Boolean) = viewModelScope.launch {
+        writeLock.withLock {
+            val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
+            if (d.isSettled == settled) return@withLock
+            appDb.withTransaction {
+                if (settled) {
+                    val now = System.currentTimeMillis()
+                    var updated = d.copy(isSettled = true, settledAt = now)
+                    val acc = d.accountId
+                    if (d.recordToBalance && acc != null && dao.accountsOnce().any { it.id == acc }) {
+                        val settle = debtSettleTx(updated, acc, d.settleTxId, now)
+                        dao.insertTxs(listOf(settle))
+                        updated = updated.copy(settleTxId = settle.id)
+                    }
+                    dao.upsertDebt(updated)
+                } else {
+                    d.settleTxId?.let { dao.deleteByIds(listOf(it)) }
+                    dao.upsertDebt(d.copy(isSettled = false, settledAt = null, settleTxId = null))
+                }
+            }
+            val label = if (d.isDebt) "Utang" else "Piutang"
+            _events.tryEmit(UiEvent.Message(if (settled) "$label ${d.personName} ditandai lunas" else "$label ${d.personName} aktif kembali"))
+        }
+    }
+
+    /** Menghapus utang/piutang beserta transaksi saldo yang dibuat untuknya. */
+    fun deleteDebt(id: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
+            appDb.withTransaction {
+                val linked = listOfNotNull(d.linkedTxId, d.settleTxId)
+                if (linked.isNotEmpty()) dao.deleteByIds(linked)
+                dao.deleteDebtById(id)
+            }
+            _events.tryEmit(UiEvent.Message("${if (d.isDebt) "Utang" else "Piutang"} ${d.personName} dihapus"))
         }
     }
 

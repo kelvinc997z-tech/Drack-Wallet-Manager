@@ -230,7 +230,8 @@ fun AppRoot(
         }
     }
 
-    // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat
+    // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat,
+    // 7: Ruang Pasangan, 8: Daftar, 9: DeFi, 10: Utang & Piutang
     var tab by rememberSaveable { mutableIntStateOf(0) }
     // Riwayat layar: tombol Back kembali ke layar SEBELUMNYA (bukan langsung ke Beranda). Beranda = akar.
     var tabHistory by rememberSaveable { mutableStateOf("") }
@@ -316,6 +317,7 @@ fun AppRoot(
                             onNavigateToCoupleSpace = { go(7) },
                             onNavigateToMutasi = { go(1) },
                             onNavigateToAssets = { go(3) },
+                            onNavigateToDebts = { go(10) },
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
@@ -352,7 +354,9 @@ fun AppRoot(
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme,
                             onNavigateToSignUp = { go(8) },
-                            onGooseyNotify = notify
+                            onGooseyNotify = notify,
+                            onOpenManageCategories = { sheet = Sheet.ManageCategories },
+                            onOpenDebts = { go(10) }
                         )
                         6 -> ReminderSchedulerScreen(
                             s = s,
@@ -360,6 +364,11 @@ fun AppRoot(
                             onBack = { goBack() }
                         )
                         7 -> CoupleSpaceRootScreen(
+                            onBack = { goBack() }
+                        )
+                        10 -> DebtScreen(
+                            s = s,
+                            vm = vm,
                             onBack = { goBack() }
                         )
                         9 -> com.example.moneymanager.defi.DefiWalletGate(onBack = { goBack() }, onLogin = { go(5) })

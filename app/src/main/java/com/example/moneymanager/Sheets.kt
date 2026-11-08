@@ -180,6 +180,8 @@ fun AccountDetailSheet(
 ) {
     val allDbTxs by vm.allTransactions.collectAsState()
     var viewAllTime by remember { mutableStateOf(false) } // false: bulan terpilih, true: semua di database
+    var editingTx by remember { mutableStateOf<TxEntity?>(null) }
+    editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
 
     val accountTxs = remember(viewAllTime, s.monthTx, allDbTxs, account.id) {
         val baseList = if (viewAllTime) allDbTxs else s.monthTx
@@ -312,7 +314,7 @@ fun AccountDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 accountTxs.take(30).forEach { t ->
-                    TxRow(t = t, accountName = account.name) {
+                    TxRow(t = t, accountName = account.name, onEdit = { editingTx = t }) {
                         vm.deleteTx(t)
                     }
                 }

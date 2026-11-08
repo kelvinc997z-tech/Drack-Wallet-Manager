@@ -44,10 +44,11 @@ service cloud.firestore {
 
     function validSubcategory(docId) {
       let d = incoming();
-      return d.keys().hasOnly(['id', 'parentCategoryId', 'name', 'isArchived', 'sortOrder'])
+      return d.keys().hasOnly(['id', 'parentCategoryId', 'name', 'isArchived', 'sortOrder', 'icon'])
         && d.keys().hasAll(['id', 'parentCategoryId', 'name'])
         && d.id == docId && str(d.id, 64) && str(d.parentCategoryId, 64) && str(d.name, 100)
-        && d.get('isArchived', false) is bool && d.get('sortOrder', 0) is int;
+        && d.get('isArchived', false) is bool && d.get('sortOrder', 0) is int
+        && str(d.get('icon', ''), 16);
     }
 
     function validPocket(docId) {
@@ -79,6 +80,21 @@ service cloud.firestore {
         && d.keys().hasAll(['id', 'monthlyLimit'])
         && numericIdMatches(docId) && optStr(d.get('categoryId', null), 64)
         && money(d.monthlyLimit) && str(d.get('periodMonth', ''), 16);
+    }
+
+    // Utang & Piutang: DEBT = saya berutang, LEND = saya meminjamkan
+    function validDebt(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'type', 'personName', 'amount', 'accountId', 'date', 'dueDate', 'note',
+                               'isSettled', 'settledAt', 'recordToBalance', 'linkedTxId', 'settleTxId'])
+        && d.keys().hasAll(['id', 'type', 'personName', 'amount', 'date'])
+        && numericIdMatches(docId)
+        && d.type in ['DEBT', 'LEND'] && str(d.personName, 100) && d.personName.size() > 0
+        && intIn(d.amount, 1, 100000000000000) && d.date is int
+        && optInt(d.get('accountId', null)) && optInt(d.get('dueDate', null))
+        && str(d.get('note', ''), 1000) && d.get('isSettled', false) is bool
+        && optInt(d.get('settledAt', null)) && d.get('recordToBalance', false) is bool
+        && optInt(d.get('linkedTxId', null)) && optInt(d.get('settleTxId', null));
     }
 
     function validReminder(docId) {
@@ -178,6 +194,10 @@ service cloud.firestore {
       match /spend_limits/{docId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && validSpendLimit(docId);
+      }
+      match /debts/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validDebt(docId);
       }
       match /payment_reminders/{docId} {
         allow read, delete: if isOwner(userId);
