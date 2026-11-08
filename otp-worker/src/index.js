@@ -4,10 +4,13 @@
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
+// POST /klepon        Authorization: Bearer <Firebase ID token>   body { mode: 'analyze'|'chat', stats, question?, history? }
+//   → Klepon 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
 //   → bila benar: akun ditandai emailVerified = true (Firebase Auth admin) + profil users/{uid}.
 //     200 { verified: true } | { verified: false, reason: 'wrong'|'locked'|'expired', attemptsLeft? }
 // Error: { error: { code, message, retryAfterS? } } dengan status HTTP yang sesuai.
 import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './google.js'
+import { klepon } from './klepon.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -162,14 +165,16 @@ export async function handle(req, env, fetchImpl = fetch) {
   if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp' }, 200, cors)
-  if (req.method !== 'POST' || !['/otp/request', '/otp/verify'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
+  if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
   try {
     const raw = await req.text()
-    if (raw.length > 1024) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
+    if (raw.length > (url.pathname === '/klepon' ? 16384 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
     let body = {}
     if (raw) { try { body = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'Format permintaan tidak valid.') } }
     const ctx = await context(req, env, fetchImpl)
-    const out = url.pathname === '/otp/request' ? await requestOtp(ctx, env, fetchImpl) : await verifyOtp(ctx, body)
+    const out = url.pathname === '/otp/request' ? await requestOtp(ctx, env, fetchImpl)
+      : url.pathname === '/klepon' ? await klepon(ctx, env, body, fetchImpl)
+      : await verifyOtp(ctx, body)
     return json(out, 200, cors)
   } catch (e) {
     if (e instanceof HttpError) {
