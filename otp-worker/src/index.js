@@ -59,11 +59,20 @@ export function parseServiceAccount(env) {
     let t = String(raw).trim().replace(/^\uFEFF/, '')
     if ((t.startsWith("'") && t.endsWith("'")) || (t.startsWith('`') && t.endsWith('`'))) t = t.slice(1, -1).trim()
     if (!t.startsWith('{') && !t.startsWith('"')) { try { t = atob(t).trim() } catch { /* bukan base64 */ } }
-    for (const cand of [t, escapeNewlinesInStrings(t)]) {
+    // Keyboard HP sering mengganti kutip lurus dengan kutip miring (smart punctuation)
+    const straight = t.replace(/[\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB]/g, '"').replace(/[\u2018\u2019\u201A\u201B\u2032]/g, "'").replace(/\u00A0/g, ' ')
+    for (const cand of [t, escapeNewlinesInStrings(t), straight, escapeNewlinesInStrings(straight)]) {
       try { let v = JSON.parse(cand); if (typeof v === 'string') v = JSON.parse(v); sa = v; break } catch { /* coba perbaikan berikutnya */ }
     }
   }
-  if (!sa) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: isi FIREBASE_SERVICE_ACCOUNT bukan JSON yang valid. Tempel ulang seluruh isi file JSON service account.')
+  if (!sa) {
+    // Diagnosa tanpa membuka rahasia: hanya panjang, karakter pembuka/penutup, dan ada/tidaknya kunci penting
+    const t = String(raw).trim()
+    const hint = `panjang ${t.length} karakter, diawali "${t.slice(0, 1)}" dan diakhiri "${t.slice(-1)}"`
+      + `${/client_email/.test(t) ? '' : ', tanpa "client_email"'}${/BEGIN PRIVATE KEY/.test(t) ? '' : ', tanpa "BEGIN PRIVATE KEY"'}`
+      + `${/[\u201C\u201D]/.test(t) ? ', berisi kutip miring' : ''}`
+    throw new HttpError(500, 'internal', `Server belum dikonfigurasi: isi FIREBASE_SERVICE_ACCOUNT bukan JSON yang valid (${hint}). Isi file utuh biasanya sekitar 2.300 karakter, diawali "{" dan diakhiri "}".`)
+  }
   if (!sa.client_email || !sa.private_key) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi: FIREBASE_SERVICE_ACCOUNT tidak memuat client_email/private_key.')
   return { ...sa, private_key: String(sa.private_key).replace(/\\n/g, '\n') }
 }

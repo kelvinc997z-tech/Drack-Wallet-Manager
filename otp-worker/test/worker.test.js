@@ -169,6 +169,7 @@ test('FIREBASE_SERVICE_ACCOUNT: toleran terhadap format tempelan umum', () => {
     base64: Buffer.from(good).toString('base64'),
     string_ganda: JSON.stringify(good),
     crlf: JSON.stringify(SA, null, 2).replace(/\n/g, '\r\n'),
+    kutip_miring: good.replace(/"/g, (_, i) => (i % 2 ? '\u201D' : '\u201C')),
   }
   for (const [name, v] of Object.entries(variants)) {
     const sa = parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: v })
@@ -177,7 +178,7 @@ test('FIREBASE_SERVICE_ACCOUNT: toleran terhadap format tempelan umum', () => {
   }
   assert.throws(() => parseServiceAccount({ MAIL_FROM: 'x' }), /tidak ditemukan.*MAIL_FROM/)
   assert.equal(parseServiceAccount({ ' firebase_service_account_key ': JSON.stringify(SA) }).client_email, SA.client_email)
-  assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: 'bukan json' }), /bukan JSON/)
+  assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: 'bukan json' }), /bukan JSON yang valid \(panjang 10 karakter/)
   assert.throws(() => parseServiceAccount({ FIREBASE_SERVICE_ACCOUNT: '{"type":"service_account"}' }), /client_email/)
   assert.equal(parseServiceAccount({ FIREBASE_CLIENT_EMAIL: 'a@b', FIREBASE_PRIVATE_KEY: 'X\\nY' }).private_key, 'X\nY')
 })
