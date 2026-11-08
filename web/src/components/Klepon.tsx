@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import type { ChatSession } from 'firebase/ai'
-import { analyze, ask, localReport, startChat, type KleponReport, type MonthStats, type Priority, type Verdict } from '../data/klepon'
+import { analyze, ask, KleponError, kleponAiAvailable, localReport, startChat, type KleponChat, type KleponReport, type MonthStats, type Priority, type Verdict } from '../data/klepon'
 import { useApp } from '../ctx'
-import { hasAppCheck } from '../firebase'
 import { rp, rpShort } from '../format'
 
 const Spark = ({ size = 18 }: { size?: number }) => (
@@ -40,7 +38,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [q, setQ] = useState('')
   const [thinking, setThinking] = useState(false)
-  const chat = useRef<ChatSession | null>(null)
+  const chat = useRef<KleponChat | null>(null)
   const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => { setReport(load()); setMsgs([]); chat.current = null }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -63,9 +61,9 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
       if (!chat.current) throw new Error('AI tidak tersedia')
       const a = await ask(chat.current, t)
       setMsgs((m) => [...m, { who: 'ai', text: a || 'Maaf, saya belum bisa menjawab itu.' }])
-    } catch {
+    } catch (e) {
       chat.current = null
-      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? 'Tanya jawab Klepon tersedia setelah masuk dengan akun Anda.' : !hasAppCheck ? 'Tanya jawab Klepon di website sedang disiapkan. Sementara itu, gunakan analisis di atas atau Klepon di aplikasi HP.' : 'Klepon sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.' }])
+      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? 'Tanya jawab Klepon tersedia setelah masuk dengan akun Anda.' : e instanceof KleponError ? e.message : !kleponAiAvailable() ? 'Tanya jawab Klepon di website sedang disiapkan. Sementara itu, gunakan analisis di atas atau Klepon di aplikasi HP.' : 'Klepon sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.' }])
     } finally { setThinking(false) }
   }
 

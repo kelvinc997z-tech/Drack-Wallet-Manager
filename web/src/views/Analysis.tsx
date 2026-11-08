@@ -42,16 +42,16 @@ export function Analysis() {
           <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="pie" color="var(--sky)" /></div><div><h3>Proporsi Pengeluaran</h3><div className="muted">Persentase tertulis di dalam diagram</div></div></div>
           {slices.length ? <Donut slices={slices} size={260} /> : <Empty icon="pie" title="Belum ada pengeluaran" text="Tidak ada pengeluaran di bulan ini." />}
         </div>
-        <div className="c7" style={{ display: 'grid', gap: 18, alignContent: 'start' }}>
+        <div className="c7" style={{ display: 'grid', gap: 'var(--gap)', gridTemplateRows: 'auto 1fr' }}>
           <div className="stats">
             <div className="card stat"><span className="muted">Pemasukan</span><div className="v" style={{ color: 'var(--mint)' }}>{rp(inc)}</div></div>
             <div className="card stat"><span className="muted">Pengeluaran</span><div className="v" style={{ color: 'var(--coral)' }}>{rp(exp)}</div></div>
             <div className="card stat"><span className="muted">Selisih</span><div className="v" style={{ color: inc - exp >= 0 ? 'var(--mint)' : 'var(--coral)' }}>{rp(inc - exp)}</div></div>
             <div className="card stat"><span className="muted">Rata-rata harian</span><div className="v">{rp(Math.round(exp / days))}</div></div>
           </div>
-          <div className="card">
+          <div className="card flexcol">
             <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="chart" color="var(--sky)" /></div><div><h3>6 Bulan Terakhir</h3><div className="muted">Pemasukan vs pengeluaran</div></div>
-              <div style={{ marginLeft: 'auto', display: 'flex', gap: 12, fontSize: 12 }}><span><i style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 3, background: '#5BE6A8', marginRight: 6 }} />Masuk</span><span><i style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 3, background: '#FF9B9B', marginRight: 6 }} />Keluar</span></div></div>
+              <div className="legend-inline"><span><i style={{ background: '#5BE6A8' }} />Masuk</span><span><i style={{ background: '#FF9B9B' }} />Keluar</span></div></div>
             <div className="bars">
               {six.map((s, i) => (
                 <div className="col" key={i} title={`${s.l}: masuk ${rp(s.inc)}, keluar ${rp(s.exp)}`}>

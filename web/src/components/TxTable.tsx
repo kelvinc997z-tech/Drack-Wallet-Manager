@@ -22,7 +22,7 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
     <div style={{ overflowX: 'auto' }}>
       <table>
         <thead>
-          <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th style={{ textAlign: 'right' }}>Nominal</th><th /></tr>
+          <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th className="num">Nominal</th><th aria-label="Aksi" /></tr>
         </thead>
         <tbody>
           {shown.map((t) => {
@@ -49,9 +49,9 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
                     <div><b title={title}>{title}</b><small>{isMove ? kind : c.name}{t.isRecurring ? ' · berulang' : ''}<span className="show-sm"> · {dateLabel(t.date)}</span></small></div>
                   </div>
                 </td>
-                <td className="hide-sm" style={{ color: 'var(--dim)' }}>{accountText}</td>
-                <td className="hide-sm" style={{ color: 'var(--dim)', whiteSpace: 'nowrap' }}>{dateLabel(t.date)}<div style={{ fontSize: 11 }}>{timeLabel(t.date)}</div></td>
-                {!compact && <td className="hide-sm"><span className="pill" style={{ color: hex, background: hex + '1f' }}>{isMove ? kind : c.name}</span></td>}
+                <td className="hide-sm sub2">{accountText}</td>
+                <td className="hide-sm sub2" style={{ whiteSpace: 'nowrap' }}>{dateLabel(t.date)}<div className="time">{timeLabel(t.date)}</div></td>
+                {!compact && <td className="hide-sm"><span className="pill tone" style={{ ['--c' as string]: hex }}>{isMove ? kind : c.name}</span></td>}
                 <td className="amt" style={{ color: col }}>{sign}{rp(t.amount)}</td>
                 <td className="rowact">
                   {!isMove && <button title="Ubah" aria-label="Ubah transaksi" onClick={() => openTx({ edit: t })}><Icon name="edit" size={17} /></button>}

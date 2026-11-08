@@ -1,0 +1,17 @@
+{
+  "_catatan": "Naskah voice over REEL 60 dtk (suara perempuan). Jalankan: python3 tools/make_vo.py reel — lalu render: npm run render:reel",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs) — narator perempuan, profesional & tenang",
+  "settings": { "stability": 0.62, "similarity_boost": 0.82, "style": 0.12, "use_speaker_boost": true, "speed": 1.0 },
+  "lines": [
+    { "id": "r01", "max": 3.9, "text": "Keuangan Anda layak dikelola dengan standar institusi." },
+    { "id": "r02", "max": 3.6, "text": "Perkenalkan, DRACK Wallet." },
+    { "id": "r03", "max": 6.8, "text": "Catat pengeluaran, pemasukan, dan transfer hanya dalam hitungan detik." },
+    { "id": "r04", "max": 7.3, "text": "Klepon AI menilai kesehatan keuangan Anda, lalu memberi rekomendasi yang terukur." },
+    { "id": "r05", "max": 6.3, "text": "Anggaran bulanan, pengingat tagihan, dan widget di layar utama." },
+    { "id": "r06", "max": 8.3, "text": "DeFi Wallet non-kustodian di delapan jaringan. Kunci privat tetap di perangkat Anda." },
+    { "id": "r07", "max": 6.3, "text": "Dilindungi PIN, biometrik, enkripsi Keystore, dan verifikasi email." },
+    { "id": "r08", "max": 5.3, "text": "Satu akun, tersinkron di ponsel dan web." },
+    { "id": "r09", "max": 5.8, "text": "DRACK Wallet. Kendali penuh atas keuangan Anda." }
+  ]
+}

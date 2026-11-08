@@ -6,7 +6,8 @@
  * ledakan warna saat dimuat, warna cyan→biru→ungu→magenta, dan kursor tak terlihat yang mengorbit pusat.
  * Tambahan: berhenti saat tidak terlihat / tab tersembunyi, dan mengembalikan fungsi pembersih.
  */
-export function fluidSimulation(canvas: HTMLCanvasElement): (() => void) | null {
+/** opts.light(): true = latar terang (mode terang landing); dibaca setiap frame agar bisa berganti langsung. */
+export function fluidSimulation(canvas: HTMLCanvasElement, opts: { light?: () => boolean } = {}): (() => void) | null {
   const config = {
     SIM_RESOLUTION: 200,
     DYE_RESOLUTION: 512,
@@ -494,7 +495,7 @@ export function fluidSimulation(canvas: HTMLCanvasElement): (() => void) | null 
     gl.viewport(0, 0, width, height)
     // latar hampir hitam
     colorProgram.bind()
-    const bc = config.BACK_COLOR
+    const bc = opts.light?.() ? { r: 244, g: 247, b: 253 } : config.BACK_COLOR
     gl.uniform4f(colorProgram.uniforms.color, bc.r / 255, bc.g / 255, bc.b / 255, 1)
     blit(null)
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

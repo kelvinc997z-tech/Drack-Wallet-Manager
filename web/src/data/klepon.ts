@@ -1,5 +1,5 @@
-import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type ChatSession, type GenerativeModel } from 'firebase/ai'
-import { app, hasAppCheck } from '../firebase'
+import { getAI, getGenerativeModel, GoogleAIBackend, Schema, type GenerativeModel } from 'firebase/ai'
+import { app, auth, hasAppCheck, OTP_API_URL } from '../firebase'
 import type { Slice } from '../ledger'
 import type { Category, Tx } from '../types'
 
@@ -230,10 +230,46 @@ function model(json: boolean, system?: string): GenerativeModel | null {
 
 const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))])
 
+/** Jalur cadangan tanpa App Check: Klepon lewat Worker DRACK (Gemini di server, khusus pengguna login). */
+const workerReady = () => !hasAppCheck && !!OTP_API_URL && !!auth?.currentUser
+export class KleponError extends Error {}
+
+async function callWorker<T>(body: Record<string, unknown>): Promise<T> {
+  const u = auth?.currentUser
+  if (!u) throw new KleponError('Masuk untuk memakai Klepon.')
+  const res = await withTimeout(fetch(OTP_API_URL + '/klepon', {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
+    headers: { Authorization: `Bearer ${await u.getIdToken()}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }), 45_000)
+  const j = await res.json().catch(() => ({})) as { error?: { message?: string } } & T
+  if (!res.ok) throw new KleponError(j.error?.message || 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  return j
+}
+
+type AiJson = { summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]; categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[] }
+function mergeAi(local: KleponReport, j: AiJson): KleponReport {
+  const verdicts = new Map((j.categoryVerdicts ?? []).map((v) => [String(v.name).toLowerCase(), v]))
+  const recs = (j.recommendations ?? []).filter((r) => r?.title && r?.action).slice(0, 5)
+    .map((r) => ({ ...r, impactRp: Math.max(0, Math.round(Number(r.impactRp) || 0)) }))
+    .sort((a, b) => ['Tinggi', 'Sedang', 'Rendah'].indexOf(a.priority) - ['Tinggi', 'Sedang', 'Rendah'].indexOf(b.priority))
+  return {
+    ...local, source: 'ai',
+    summary: j.summary || local.summary, incomeNote: j.incomeNote || local.incomeNote, expenseNote: j.expenseNote || local.expenseNote,
+    observations: j.observations?.length ? j.observations.slice(0, 4) : local.observations,
+    categories: local.categories.map((c) => { const v = verdicts.get(c.name.toLowerCase()); return v ? { ...c, verdict: v.verdict, note: v.note || c.note } : c }),
+    recommendations: recs.length ? recs : local.recommendations,
+  }
+}
+
 export async function analyze(s: MonthStats): Promise<KleponReport> {
   const local = localReport(s)
+  if (s.income === 0 && s.expense === 0) return local
+  if (workerReady()) {
+    try { return mergeAi(local, (await callWorker<{ report: AiJson }>({ mode: 'analyze', stats: statsText(s, local.metrics) })).report) }
+    catch (e) { console.warn('Klepon (Worker) tidak tersedia, memakai analisis lokal', e); return local }
+  }
   const m = model(true)
-  if (!m || (s.income === 0 && s.expense === 0)) return local
+  if (!m) return local
   try {
     const prompt = `Anda Klepon 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data berikut dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi.
 
@@ -247,37 +283,37 @@ Kembalikan:
 - recommendations: 3-5 rekomendasi terurut prioritas; tiap butir punya area (Pengeluaran/Pemasukan/Tabungan/Anggaran), title singkat, action berupa langkah konkret dengan angka Rupiah, dan impactRp = estimasi rupiah yang dihemat/ditambah per bulan (0 bila tidak relevan).
 - observations: 3-4 temuan penting berbasis angka.`
     const res = await withTimeout(m.generateContent(prompt), 30_000)
-    const j = JSON.parse(res.response.text()) as {
-      summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]
-      categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[]
-    }
-    const verdicts = new Map((j.categoryVerdicts ?? []).map((v) => [v.name.toLowerCase(), v]))
-    const recs = (j.recommendations ?? []).filter((r) => r?.title && r?.action).slice(0, 5)
-      .map((r) => ({ ...r, impactRp: Math.max(0, Math.round(Number(r.impactRp) || 0)) }))
-      .sort((a, b) => ['Tinggi', 'Sedang', 'Rendah'].indexOf(a.priority) - ['Tinggi', 'Sedang', 'Rendah'].indexOf(b.priority))
-    return {
-      ...local,
-      source: 'ai',
-      summary: j.summary || local.summary,
-      incomeNote: j.incomeNote || local.incomeNote,
-      expenseNote: j.expenseNote || local.expenseNote,
-      observations: j.observations?.length ? j.observations.slice(0, 4) : local.observations,
-      categories: local.categories.map((c) => { const v = verdicts.get(c.name.toLowerCase()); return v ? { ...c, verdict: v.verdict, note: v.note || c.note } : c }),
-      recommendations: recs.length ? recs : local.recommendations,
-    }
+    return mergeAi(local, JSON.parse(res.response.text()) as AiJson)
   } catch (e) {
     console.warn('Klepon AI tidak tersedia, memakai analisis lokal', e)
     return local
   }
 }
 
-/** Sesi tanya-jawab lanjutan dengan konteks data bulan terpilih. */
-export function startChat(s: MonthStats): ChatSession | null {
+/** Sesi tanya-jawab lanjutan dengan konteks data bulan terpilih (Firebase AI Logic, atau Worker bila tanpa App Check). */
+export interface KleponChat { send(q: string): Promise<string> }
+
+export function startChat(s: MonthStats): KleponChat | null {
+  if (workerReady()) {
+    const stats = statsText(s)
+    const history: { role: 'user' | 'model'; text: string }[] = []
+    return {
+      async send(q) {
+        const r = await callWorker<{ answer: string }>({ mode: 'chat', stats, question: q, history })
+        history.push({ role: 'user', text: q }, { role: 'model', text: r.answer })
+        return r.answer
+      },
+    }
+  }
   const m = model(false, `Anda Klepon 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna berikut. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi tertentu.\n\n${statsText(s)}`)
-  return m ? m.startChat() : null
+  if (!m) return null
+  const chat = m.startChat()
+  return { async send(q) { const res = await withTimeout(chat.sendMessage(q), 30_000); return res.response.text().trim() } }
 }
 
-export async function ask(chat: ChatSession, q: string): Promise<string> {
-  const res = await withTimeout(chat.sendMessage(q), 30_000)
-  return res.response.text().trim()
+export async function ask(chat: KleponChat, q: string): Promise<string> {
+  return (await chat.send(q)).trim()
 }
+
+/** true bila Klepon AI (bukan analisis lokal) bisa dipakai di website. */
+export const kleponAiAvailable = () => hasAppCheck || workerReady()

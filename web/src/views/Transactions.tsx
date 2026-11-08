@@ -51,7 +51,7 @@ export function Transactions() {
             <select className="fchip" value={acc} onChange={(e) => setAcc(Number(e.target.value))} aria-label="Filter rekening"><option value={0}>Semua rekening</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap', margin: '0 0 12px 4px', fontSize: 13 }}>
+        <div className="txsum">
           <span>Pemasukan <b style={{ color: 'var(--mint)' }}>{rp(income(list))}</b></span>
           <span>Pengeluaran <b style={{ color: 'var(--coral)' }}>{rp(expense(list))}</b></span>
           {q && <span className="muted">Pencarian: “{search.trim()}” <a onClick={() => setSearch('')}>hapus</a></span>}

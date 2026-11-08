@@ -41,3 +41,12 @@ Pengirim email default `DRACK Wallet <no-reply@drack.site>` (variabel `MAIL_FROM
 ```bash
 cd otp-worker && npm test
 ```
+
+## Klepon AI di website (lewat Worker yang sama)
+
+Tanya jawab & analisis Klepon di dasbor web memakai endpoint `POST /klepon` di Worker ini (Gemini dipanggil
+di server, hanya untuk pengguna yang login, maks. 60 permintaan/akun/hari). Tambahkan Secret di Cloudflare:
+
+- `GEMINI_API_KEY` = API key dari Google AI Studio (aistudio.google.com → Get API key; paket gratis)
+
+Opsional: variabel `KLEPON_MODEL` (bawaan `gemini-3.5-flash-lite`).

@@ -1,0 +1,97 @@
+// Klepon 1.0 di website lewat Worker: memanggil Gemini (Google AI Studio API key, paket gratis) di server,
+// hanya untuk pengguna DRACK yang login, dengan batas harian per akun. Prompt sistem tetap di server
+// sehingga endpoint ini tidak bisa dipakai sebagai proxy AI umum.
+import { HttpError } from './google.js'
+
+export const KLEPON_MODEL = 'gemini-3.5-flash-lite'
+export const DAILY_LIMIT = 60 // permintaan per akun per hari (WIB)
+
+const SYSTEM_CHAT = 'Anda Klepon 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi atau aplikasi DRACK, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
+const SYSTEM_ANALYZE = 'Anda Klepon 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data keuangan pengguna dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi. Jangan memberi saran membeli aset investasi tertentu.'
+
+const ANALYZE_INSTRUCTIONS = `Kembalikan JSON:
+- summary: 2-3 kalimat ringkasan eksekutif (sebut skor & status dari data).
+- incomeNote: 1-2 kalimat analisis pemasukan.
+- expenseNote: 1-2 kalimat analisis pengeluaran (kebutuhan vs keinginan, tren).
+- categoryVerdicts: tiap kategori pengeluaran di data: verdict "Wajar" | "Perlu dikurangi" | "Boros" + note singkat berbasis angka.
+- recommendations: 3-5 rekomendasi terurut prioritas, tiap butir: priority ("Tinggi"|"Sedang"|"Rendah"), area ("Pengeluaran"|"Pemasukan"|"Tabungan"|"Anggaran"), title singkat, action langkah konkret dengan angka Rupiah, impactRp (estimasi rupiah per bulan, 0 bila tidak relevan).
+- observations: 3-4 temuan penting berbasis angka.`
+
+const RESPONSE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    summary: { type: 'STRING' }, incomeNote: { type: 'STRING' }, expenseNote: { type: 'STRING' },
+    observations: { type: 'ARRAY', items: { type: 'STRING' } },
+    categoryVerdicts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { name: { type: 'STRING' }, verdict: { type: 'STRING', enum: ['Wajar', 'Perlu dikurangi', 'Boros'] }, note: { type: 'STRING' } } } },
+    recommendations: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
+      priority: { type: 'STRING', enum: ['Tinggi', 'Sedang', 'Rendah'] }, area: { type: 'STRING', enum: ['Pengeluaran', 'Pemasukan', 'Tabungan', 'Anggaran'] },
+      title: { type: 'STRING' }, action: { type: 'STRING' }, impactRp: { type: 'INTEGER' } } } },
+  },
+}
+
+const clip = (v, n) => String(v ?? '').slice(0, n)
+
+/** Validasi & normalisasi permintaan dari website. */
+export function parseKleponBody(body) {
+  const mode = body?.mode
+  if (mode !== 'analyze' && mode !== 'chat') throw new HttpError(400, 'invalid-argument', 'Mode tidak dikenal.')
+  const stats = clip(body.stats, 6000)
+  if (!stats.trim()) throw new HttpError(400, 'invalid-argument', 'Data keuangan kosong.')
+  if (mode === 'analyze') return { mode, stats }
+  const question = clip(body.question, 400).trim()
+  if (!question) throw new HttpError(400, 'invalid-argument', 'Pertanyaan kosong.')
+  const history = (Array.isArray(body.history) ? body.history : []).slice(-10)
+    .filter((m) => m && (m.role === 'user' || m.role === 'model') && typeof m.text === 'string')
+    .map((m) => ({ role: m.role, text: clip(m.text, 800) }))
+  return { mode, stats, question, history }
+}
+
+const todayKey = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) // tanggal WIB
+
+/** Batas harian per akun (Firestore klepon_usage/{uid}, tidak bisa diakses klien). */
+async function consumeQuota(ctx) {
+  const path = `klepon_usage/${ctx.uid}`
+  const day = todayKey()
+  const cur = await ctx.db.get(path)
+  const count = cur?.data?.day === day ? (cur.data.count ?? 0) : 0
+  if (count >= DAILY_LIMIT) throw new HttpError(429, 'resource-exhausted', `Batas harian Klepon (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
+  await ctx.db.set(path, { day, count: count + 1 }, { precondition: cur ? { updateTime: cur.updateTime } : { exists: false } })
+  return DAILY_LIMIT - count - 1
+}
+
+export async function klepon(ctx, env, body, fetchImpl = fetch) {
+  if (!env.GEMINI_API_KEY) throw new HttpError(503, 'unavailable', 'Klepon AI di website belum dikonfigurasi (GEMINI_API_KEY).')
+  const req = parseKleponBody(body)
+  const remaining = await consumeQuota(ctx)
+  const model = env.KLEPON_MODEL || KLEPON_MODEL
+  const contents = req.mode === 'analyze'
+    ? [{ role: 'user', parts: [{ text: `${req.stats}\n\n${ANALYZE_INSTRUCTIONS}` }] }]
+    : [
+      { role: 'user', parts: [{ text: `Data keuangan saya bulan ini:\n${req.stats}` }] },
+      { role: 'model', parts: [{ text: 'Baik, saya sudah membaca data keuangan Anda. Silakan bertanya.' }] },
+      ...req.history.map((m) => ({ role: m.role, parts: [{ text: m.text }] })),
+      { role: 'user', parts: [{ text: req.question }] },
+    ]
+  const payload = {
+    systemInstruction: { parts: [{ text: req.mode === 'analyze' ? SYSTEM_ANALYZE : SYSTEM_CHAT }] },
+    contents,
+    generationConfig: req.mode === 'analyze'
+      ? { temperature: 0.35, responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, maxOutputTokens: 2048 }
+      : { temperature: 0.6, maxOutputTokens: 800 },
+  }
+  const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    console.error('Gemini menolak', res.status, (await res.text()).slice(0, 400))
+    throw new HttpError(res.status === 429 ? 429 : 503, res.status === 429 ? 'resource-exhausted' : 'unavailable',
+      res.status === 429 ? 'Klepon sedang ramai. Coba lagi sebentar lagi.' : 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  }
+  const j = await res.json()
+  const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
+  if (!text) throw new HttpError(503, 'unavailable', 'Klepon tidak memberi jawaban. Coba ubah pertanyaan Anda.')
+  if (req.mode === 'analyze') {
+    try { return { mode: 'analyze', report: JSON.parse(text), remaining } } catch { throw new HttpError(503, 'unavailable', 'Jawaban Klepon tidak valid. Coba lagi.') }
+  }
+  return { mode: 'chat', answer: text, remaining }
+}

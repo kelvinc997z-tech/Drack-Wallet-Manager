@@ -149,20 +149,21 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
     <AppCtx.Provider value={ctx}>
       <div className="glow" />
       <div className="app">
-        <aside>
+        <aside aria-label="Navigasi utama">
           <div className="brand"><Logo size={36} /><div style={{ minWidth: 0 }}><b>DRACK Wallet</b><small>{data.walletName}</small></div></div>
-          {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} title={n.label}><Icon name={n.icon} /><span>{n.label}</span></button>)}
+          {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} title={n.label} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span>{n.label}</span></button>)}
           <div className="side-sep" />
           <div className="sync" title={si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><div style={{ minWidth: 0 }}><b>{si.title}</b><span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si.text}</span></div></div>
           <button className="nav" onClick={signOut} title="Keluar"><Icon name="logout" /><span>Keluar</span></button>
         </aside>
         <main>
           <header>
+            <div className="hdr-brand"><Logo size={28} /><b>DRACK</b></div>
             <div className="search"><Icon name="search" /><input placeholder="Cari transaksi, kategori, rekening…" value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label="Cari transaksi" /></div>
             <div className="hdr-right">
               <button className="toggle" onClick={() => setDark(!dark)} title="Mode siang / malam" aria-label="Ganti mode siang/malam"><i /></button>
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label="Cari"><Icon name="search" /></button>
-              <button className="user" onClick={() => setView('settings')}><span className="avatar">{initial}</span><div><b>{user.displayName || data.walletName}</b><small>{user.email}</small></div></button>
+              <button className="user" onClick={() => setView('settings')} aria-label="Buka pengaturan akun"><span className="avatar">{initial}</span><div><b>{user.displayName || data.walletName}</b><small>{user.email}</small></div></button>
             </div>
           </header>
           <div className="content">
@@ -174,7 +175,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
                 <button className="iconbtn sm" aria-label="Sembunyikan" onClick={() => { sessionStorage.setItem('drack_verify_banner', '0'); setVerifyBannerHidden(true) }}><Icon name="close" size={16} /></button>
               </div>
             )}
-            {!ready ? <div className="empty"><span className="spinner" style={{ margin: '0 auto 12px', display: 'block', borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />Memuat data dari database…</div> : (
+            {!ready ? <div className="empty loading" role="status"><span className="spinner lg" />Memuat data dari database…</div> : (
               <>
                 {view === 'home' && <Overview />}
                 {view === 'list' && <Transactions />}
@@ -187,7 +188,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
           </div>
         </main>
       </div>
-      <nav className="mnav">{NAV.map((n) => <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)}><Icon name={n.icon} />{n.short}</button>)}</nav>
+      <nav className="mnav" aria-label="Navigasi utama">{NAV.map((n) => <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} />{n.short}</button>)}</nav>
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
       {verifyOpen && user.email && (
