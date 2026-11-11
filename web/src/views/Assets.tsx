@@ -5,10 +5,11 @@ import { CardHead, PageHead } from '../components/ui'
 import { AssetsPanel } from './AssetsPanel'
 
 export function Assets() {
-  const { wealth, openTx } = useApp()
+  const { wealth, openTx, setView } = useApp()
   return (
     <>
       <PageHead title={<>Rekening &amp; Kantong</>} sub={`Total aset ${rp(wealth.total)} · Rekening ${rp(wealth.accounts)} · Kantong ${rp(wealth.pockets)}`}>
+        <button className="btn ghost" onClick={() => setView('debts')}><Icon name="cash" />Utang &amp; Piutang</button>
         <button className="btn primary" onClick={() => openTx({ type: 'TF' })}><Icon name="swap" />Transfer</button>
       </PageHead>
       <div className="grid">
