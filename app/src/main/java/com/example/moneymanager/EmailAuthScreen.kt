@@ -940,6 +940,8 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                     selected = selectedType == fType,
                     onClick = { selectedType = fType },
                     label = { Text(fType.label, fontSize = 11.sp) },
+                    colors = appFilterChipColors(),
+                    border = appFilterChipBorder(selectedType == fType),
                     modifier = Modifier.testTag("export_type_${fType.name.lowercase()}")
                 )
             }
@@ -958,14 +960,18 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             FilterChip(
                 selected = selectedCategoryId == "ALL",
                 onClick = { selectedCategoryId = "ALL" },
-                label = { Text("Semua Kategori", fontSize = 11.sp) }
+                label = { Text("Semua Kategori", fontSize = 11.sp) },
+                colors = appFilterChipColors(),
+                border = appFilterChipBorder(selectedCategoryId == "ALL")
             )
             allCategories.forEach { cat ->
                 val labelText = if (cat.icon.isNotBlank()) "${cat.icon} ${cat.name}" else cat.name
                 FilterChip(
                     selected = selectedCategoryId == cat.id,
                     onClick = { selectedCategoryId = cat.id },
-                    label = { Text(labelText, fontSize = 11.sp) }
+                    label = { Text(labelText, fontSize = 11.sp) },
+                    colors = appFilterChipColors(),
+                    border = appFilterChipBorder(selectedCategoryId == cat.id)
                 )
             }
         }

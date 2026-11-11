@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
@@ -149,6 +150,22 @@ fun appSwitchColors(track: Color = Sky, thumb: Color = OnSky) = SwitchDefaults.c
     checkedTrackColor = track,
     uncheckedThumbColor = Dim,
     uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
+)
+
+/** Warna FilterChip baku (Material) agar semua chip filter tampak sama. */
+@Composable
+fun appFilterChipColors(accent: Color = Sky) = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = accent.copy(alpha = 0.22f),
+    selectedLabelColor = accent,
+    labelColor = Ink
+)
+
+/** Garis tepi FilterChip baku. */
+@Composable
+fun appFilterChipBorder(selected: Boolean, accent: Color = Sky) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = if (selected) accent else Hairline.copy(alpha = 0.15f)
 )
 
 // ---------------------------------------------------------------------------------------------

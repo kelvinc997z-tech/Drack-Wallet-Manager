@@ -283,7 +283,9 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
                             }
                         }
                     },
-                    label = { Text(label) }
+                    label = { Text(label) },
+                    colors = appFilterChipColors(),
+                    border = appFilterChipBorder(isIncome == inc)
                 )
             }
         }

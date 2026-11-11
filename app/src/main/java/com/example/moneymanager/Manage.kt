@@ -692,8 +692,8 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!income, { income = false }, label = { Text("Pengeluaran") })
-            FilterChip(income, { income = true }, label = { Text("Pemasukan") })
+            FilterChip(!income, { income = false }, label = { Text("Pengeluaran") }, colors = appFilterChipColors(), border = appFilterChipBorder(!income))
+            FilterChip(income, { income = true }, label = { Text("Pemasukan") }, colors = appFilterChipColors(), border = appFilterChipBorder(income))
         }
         Text("Ketuk kategori untuk melihat atau menambah subkategori beserta ikonnya. Ketuk subkategori untuk mengubah nama & ikon. Tekan lama kategori untuk mengganti ikon, menghapus, atau mengarsipkan.", color = Dim, fontSize = 12.sp)
 

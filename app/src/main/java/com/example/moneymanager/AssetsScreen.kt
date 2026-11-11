@@ -65,10 +65,7 @@ fun AssetsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(Modifier.padding(start = 4.dp, top = 4.dp)) {
-                Text("Rekening & Kantong", color = appTextPrimary(), fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Semua aset Anda dalam satu tempat", color = appTextDim(), fontSize = 12.sp)
-            }
+            ScreenHeader(title = "Rekening & Kantong", subtitle = "Semua aset Anda dalam satu tempat")
         }
 
         item { AssetSummaryCard(accountTotal = s.accountTotal, pocketTotal = s.pocketAllTime, wealth = s.wealth) }
@@ -132,8 +129,8 @@ fun AssetsScreen(
             item { MonthNav(s, vm) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !s.allTime, onClick = { vm.setAllTime(false) }, label = { Text("Sampai akhir $month") })
-                    FilterChip(selected = s.allTime, onClick = { vm.setAllTime(true) }, label = { Text("Total keseluruhan") })
+                    AppChip(text = "Sampai akhir $month", selected = !s.allTime) { vm.setAllTime(false) }
+                    AppChip(text = "Total keseluruhan", selected = s.allTime) { vm.setAllTime(true) }
                 }
             }
             item {
@@ -259,9 +256,9 @@ private fun AssetPillButton(text: String, icon: String, color: Color, modifier: 
     Row(
         modifier
             .height(42.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(AppButtonShape)
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.3f), RoundedCornerShape(14.dp))
+            .border(1.dp, color.copy(alpha = 0.3f), AppButtonShape)
             .pressScale(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
@@ -277,10 +274,10 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
     Row(
         Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .height(AppButtonHeight)
+            .clip(AppButtonShape)
             .background(Sky.copy(alpha = 0.10f))
-            .border(1.dp, Sky.copy(alpha = 0.25f), RoundedCornerShape(16.dp))
+            .border(1.dp, Sky.copy(alpha = 0.25f), AppButtonShape)
             .pressScale(onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,
@@ -294,13 +291,5 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 
 @Composable
 private fun AssetEmptyState(icon: String, title: String, subtitle: String) {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        AppIcon(icon, tint = appTextDim(), size = 30.dp)
-        Text(title, color = appTextPrimary(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-        Text(subtitle, color = appTextDim(), fontSize = 12.sp)
-    }
+    EmptyState(icon = icon, title = title, subtitle = subtitle)
 }

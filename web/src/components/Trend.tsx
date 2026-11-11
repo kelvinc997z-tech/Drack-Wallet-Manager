@@ -3,6 +3,7 @@ import type { Tx } from '../types'
 import { dailyExpense } from '../ledger'
 import { MONTHS_SHORT, rp, rpShort } from '../format'
 import { Icon } from '../icons'
+import { CardHead } from './ui'
 
 export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
   const [range, setRange] = useState(30)

@@ -77,19 +77,11 @@ fun ExpenseAnalyticsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Column {
-                    Text(
-                        text = "Analisis Pengeluaran",
-                        color = appTextPrimary(),
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Visualisasi Kategori & AI Insights",
-                        color = appTextDim(),
-                        fontSize = 12.sp
-                    )
-                }
+                ScreenTitle(
+                    title = "Analisis Pengeluaran",
+                    subtitle = "Visualisasi Kategori & AI Insights",
+                    modifier = Modifier.weight(1f)
+                )
 
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
@@ -526,7 +518,7 @@ fun ExpenseAnalyticsScreen(
                         PdfReportGenerator.openPdf(context, result.file)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
-                    shape = RoundedCornerShape(10.dp)
+                    shape = AppButtonShape
                 ) {
                     Text("Buka PDF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
@@ -538,7 +530,7 @@ fun ExpenseAnalyticsScreen(
                             PdfReportGenerator.sharePdf(context, result.file)
                         },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
-                        shape = RoundedCornerShape(10.dp)
+                        shape = AppButtonShape
                     ) {
                         Text("Bagikan", fontSize = 12.sp)
                     }
@@ -824,13 +816,13 @@ fun AiFinancialAnalysisCard(
                             onClick = onAnalyze,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .height(AppButtonHeight)
                                 .testTag("btn_ai_analyze"),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = Sky,
                                 contentColor = OnSky
                             ),
-                            shape = RoundedCornerShape(14.dp)
+                            shape = AppButtonShape
                         ) {
                             Icon(
                                 imageVector = Icons.Default.AutoAwesome,
@@ -877,7 +869,7 @@ fun AiFinancialAnalysisCard(
                             val statusColor = when {
                                 aiState.healthStatus.contains("Sangat", true) || aiState.healthStatus.contains("Baik", true) -> Mint
                                 aiState.healthStatus.contains("Sehat", true) -> Mint
-                                aiState.healthStatus.contains("Perlu", true) || aiState.healthStatus.contains("Stabil", true) -> Color(0xFFFBBF24)
+                                aiState.healthStatus.contains("Perlu", true) || aiState.healthStatus.contains("Stabil", true) -> Warn
                                 else -> Coral
                             }
 
@@ -1027,7 +1019,7 @@ fun AiFinancialAnalysisCard(
                         ) {
                             OutlinedButton(
                                 onClick = onAnalyze,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = AppButtonShape,
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1035,7 +1027,7 @@ fun AiFinancialAnalysisCard(
                             }
                             OutlinedButton(
                                 onClick = onReset,
-                                shape = RoundedCornerShape(10.dp),
+                                shape = AppButtonShape,
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim),
                                 modifier = Modifier.weight(1f)
                             ) {
@@ -1065,7 +1057,7 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
         label = "ai_shimmer_alpha"
     )
 
-    val shimmerColor = Color.White.copy(alpha = alpha)
+    val shimmerColor = Hairline.copy(alpha = alpha)
     val highlightColor = Sky.copy(alpha = alpha * 0.9f)
 
     Column(

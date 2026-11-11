@@ -136,46 +136,11 @@ fun ManualAddTxScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Top Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Hairline.copy(alpha = 0.10f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali",
-                            tint = Ink
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                }
-                Column {
-                    Text(
-                        text = "Input Transaksi",
-                        color = Ink,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Tersimpan di HP & tersinkron ke akun Anda",
-                        color = Dim,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-        }
+        ScreenHeader(
+            title = "Input Transaksi",
+            subtitle = "Tersimpan di HP & tersinkron ke akun Anda",
+            onBack = onBack
+        )
 
         // Success notice if recently saved
         if (successNotice != null) {
@@ -508,16 +473,8 @@ fun ManualAddTxScreen(
                             Text("${acc.name} (${bal.rp()})")
                         },
                         leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim, size = 16.dp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = if (txTypeIndex == 1) Mint.copy(alpha = 0.25f) else Sky.copy(alpha = 0.25f),
-                            selectedLabelColor = if (txTypeIndex == 1) Mint else Sky,
-                            labelColor = Ink
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Hairline.copy(alpha = 0.15f)
-                        )
+                        colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
+                        border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
                     )
                 }
             }
@@ -546,16 +503,8 @@ fun ManualAddTxScreen(
                                 Text("${acc.name} (${bal.rp()})")
                             },
                             leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) Mint else Dim, size = 16.dp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Mint.copy(alpha = 0.25f),
-                                selectedLabelColor = Mint,
-                                labelColor = Ink
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = if (isSelected) Mint else Hairline.copy(alpha = 0.15f)
-                            )
+                            colors = appFilterChipColors(Mint),
+                            border = appFilterChipBorder(isSelected, Mint)
                         )
                     }
                 }

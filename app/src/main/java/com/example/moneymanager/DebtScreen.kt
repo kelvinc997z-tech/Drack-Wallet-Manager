@@ -133,6 +133,8 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
                         selected = filter == f,
                         onClick = { filter = f },
                         label = { Text("${f.label} ($count)") },
+                        colors = appFilterChipColors(),
+                        border = appFilterChipBorder(filter == f),
                         modifier = Modifier.testTag("debt_filter_${f.name.lowercase()}")
                     )
                 }

@@ -26,7 +26,9 @@ private fun AccChips(s: UiState, selected: Long?, onPick: (Long) -> Unit) {
                 selected = selected == a.id,
                 onClick = { onPick(a.id) },
                 label = { Text(a.name) },
-                leadingIcon = { AppIcon(a.displayIcon, tint = if (selected == a.id) Sky else Dim, size = 16.dp) }
+                leadingIcon = { AppIcon(a.displayIcon, tint = if (selected == a.id) Sky else Dim, size = 16.dp) },
+                colors = appFilterChipColors(),
+                border = appFilterChipBorder(selected == a.id)
             )
         }
     }
@@ -65,7 +67,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         Text("Tambah Transaksi", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Pengeluaran", "Pemasukan", "Transfer").forEachIndexed { i, l ->
-                FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) })
+                FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) }, colors = appFilterChipColors(), border = appFilterChipBorder(type == i))
             }
         }
         AmountField(amount, "Nominal (Rp)") { amount = it }
@@ -79,7 +81,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             Text("Kategori", color = Dim, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(CATEGORIES.filter { it.income == (type == 1) }) { c ->
-                    FilterChip(selected = cat == c.id, onClick = { cat = c.id }, label = { Text(c.name) })
+                    FilterChip(selected = cat == c.id, onClick = { cat = c.id }, label = { Text(c.name) }, colors = appFilterChipColors(), border = appFilterChipBorder(cat == c.id))
                 }
             }
             OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
