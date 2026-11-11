@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Account, Debt, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
+import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
 import { friendlyFirestoreError } from './backend'
-import { accountDoc, debtDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
+import { accountDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
-  accountBalance, allCategories, checkAmount, checkName, debtTxNote, deletionGroup, makeCategoryOf, newNumericId,
+  accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
+  makeCategoryOf, newNumericId,
   newSubcategoryId, newTransferId, pocketBalance, type Check,
 } from '../ledger'
 
-const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], walletName: DEFAULT_WALLET_NAME }
+const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], walletName: DEFAULT_WALLET_NAME }
 
 export interface TxInput { accountId: number; categoryId: string; amount: number; type: TxType; note: string; date: number }
 
@@ -17,8 +18,13 @@ export interface DebtInput {
   type: DebtType; personName: string; amount: number; accountId: number | null; date: number; dueDate: number | null; note: string; recordToBalance: boolean
 }
 
+/** Pembayaran sebagian (PAY) atau penambahan pokok (ADD) pada sebuah utang/piutang. */
+export interface DebtEntryInput { kind: DebtEntryKind; amount: number; accountId: number | null; date: number; note: string }
+
 /** Data yang dihapus bersama utang/piutang (untuk Urungkan). */
-export interface DebtSnapshot { debt: Debt; txs: Tx[] }
+export interface DebtSnapshot { debt: Debt; txs: Tx[]; entries: DebtEntry[] }
+/** Entri riwayat yang dihapus beserta transaksi saldonya dan keadaan utang sebelumnya (untuk Urungkan). */
+export interface DebtEntrySnapshot { entry: DebtEntry; tx: Tx | null; debt: Debt | null }
 
 export type Result = Check
 
@@ -79,6 +85,36 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         note: debtTxNote(d, settle), date, pocketId: null, isTransfer: true, transferId: null,
         isRecurring: false, recurringFrequency: null, nextRecurringDate: null, isUnlimitedRecurring: true,
       }
+    }
+
+    const latestDebt = (d: Debt) => dataRef.current.debts.find((x) => x.id === d.id) ?? d
+    const accountExists = (id: number | null) => id != null && dataRef.current.accounts.some((a) => a.id === id)
+
+    /** Transaksi saldo untuk entri riwayat (cicilan/penambahan): isTransfer = true, kategori "tf". */
+    const entryTx = (id: number, d: Debt, e: Pick<DebtEntry, 'kind' | 'amount' | 'accountId' | 'date' | 'note'>): Tx => ({
+      id, accountId: e.accountId ?? 0, categoryId: 'tf', amount: e.amount, type: debtEntryIncoming(d.type, e.kind) ? 'IN' : 'OUT',
+      note: debtEntryTxNote(d, e.kind, e.note), date: e.date, pocketId: null, isTransfer: true, transferId: null,
+      isRecurring: false, recurringFrequency: null, nextRecurringDate: null, isUnlimitedRecurring: true,
+    })
+
+    /** Entri baru + transaksi saldonya (bila utang dicatat ke saldo dan entri punya rekening). */
+    const buildEntry = (d: Debt, input: DebtEntryInput, ops: Op[]): DebtEntry => {
+      const id = newNumericId()
+      const e: DebtEntry = { id, debtId: d.id, kind: input.kind, amount: Math.round(input.amount), accountId: input.accountId, date: input.date, note: input.note.trim().slice(0, 1000), txId: null }
+      if (d.recordToBalance && accountExists(e.accountId)) {
+        const tx = entryTx(id + 1, d, e)
+        e.txId = tx.id
+        ops.push({ kind: 'set', col: 'transactions', id: tx.id, data: txDoc(tx) })
+      }
+      ops.push({ kind: 'set', col: 'debt_entries', id: e.id, data: debtEntryDoc(e) })
+      return e
+    }
+
+    /** Hapus transaksi pelunasan model lama (sebelum ada riwayat cicilan), bila ada. */
+    const dropLegacySettle = (d: Debt, ops: Op[]): Debt => {
+      if (d.settleTxId == null) return d
+      ops.push({ kind: 'del', col: 'transactions', id: d.settleTxId })
+      return { ...d, settleTxId: null }
     }
 
     return {
@@ -284,59 +320,137 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
           const opening = debtTx(next.linkedTxId ?? newNumericId(), next, false, next.date)
           ops.push({ kind: 'set', col: 'transactions', id: opening.id, data: txDoc(opening) })
           next.linkedTxId = opening.id
-          if (next.isSettled) {
-            let sid = next.settleTxId ?? newNumericId()
-            if (sid === opening.id) sid++
-            const settle = debtTx(sid, next, true, next.settledAt ?? Date.now())
+          // Pelunasan model lama (settleTxId) tetap diperbarui; pelunasan baru tercatat sebagai entri riwayat (PAY)
+          if (next.isSettled && next.settleTxId != null) {
+            const settle = debtTx(next.settleTxId, next, true, next.settledAt ?? Date.now())
             ops.push({ kind: 'set', col: 'transactions', id: settle.id, data: txDoc(settle) })
-            next.settleTxId = settle.id
           }
         } else {
           for (const id of [next.linkedTxId, next.settleTxId]) if (id != null) ops.push({ kind: 'del', col: 'transactions', id })
           next.linkedTxId = null
           next.settleTxId = null
         }
-        ops.push({ kind: 'set', col: 'debts', id: next.id, data: debtDoc(next) })
-        write(ops)
-        return OK
-      },
-
-      /** Tandai lunas / belum lunas. Bila dicatat ke saldo, dibuat/dihapus transaksi pelunasan. */
-      setDebtSettled(given: Debt, settled: boolean): Result {
-        // Pakai versi terbaru (mis. saat Urungkan, transaksi pelunasan baru sudah tercatat)
-        const d = dataRef.current.debts.find((x) => x.id === given.id) ?? given
-        if (d.isSettled === settled) return OK
-        const ops: Op[] = []
-        const next: Debt = { ...d, isSettled: settled, settledAt: settled ? Date.now() : null }
-        if (settled) {
-          if (d.recordToBalance && d.accountId != null && dataRef.current.accounts.some((a) => a.id === d.accountId)) {
-            const tx = debtTx(d.settleTxId ?? newNumericId(), next, true, next.settledAt!)
-            next.settleTxId = tx.id
+        // Transaksi saldo milik entri riwayat mengikuti nama/jenis dan pilihan "catat ke saldo"
+        let seq = newNumericId() + 1000
+        for (const e of entriesOf(old.id, dataRef.current.debtEntries)) {
+          if (next.recordToBalance && accountExists(e.accountId)) {
+            const tx = entryTx(e.txId ?? ++seq, next, e)
             ops.push({ kind: 'set', col: 'transactions', id: tx.id, data: txDoc(tx) })
+            if (e.txId == null) ops.push({ kind: 'set', col: 'debt_entries', id: e.id, data: debtEntryDoc({ ...e, txId: tx.id }) })
+          } else if (e.txId != null) {
+            ops.push({ kind: 'del', col: 'transactions', id: e.txId })
+            ops.push({ kind: 'set', col: 'debt_entries', id: e.id, data: debtEntryDoc({ ...e, txId: null }) })
           }
-        } else if (d.settleTxId != null) {
-          ops.push({ kind: 'del', col: 'transactions', id: d.settleTxId })
-          next.settleTxId = null
         }
         ops.push({ kind: 'set', col: 'debts', id: next.id, data: debtDoc(next) })
         write(ops)
         return OK
       },
 
-      /** Hapus utang/piutang beserta transaksi saldo yang terkait. */
+      /**
+       * Bayar sebagian (PAY, 1..sisa) atau tambah pokok (ADD). Bila utang dicatat ke saldo dan entri punya rekening,
+       * dibuat transaksi saldo (txId). Pembayaran yang menghabiskan sisa menandai lunas (settledAt = tanggal entri).
+       */
+      addDebtEntry(given: Debt, input: DebtEntryInput): Result {
+        const d = latestDebt(given)
+        const c = checkAmount(input.amount)
+        if (!c.ok) return c
+        if (!Number.isFinite(input.date)) return fail('Tanggal tidak valid')
+        if (input.accountId != null && !activeAccount(input.accountId)) return fail('Rekening tidak ditemukan')
+        const entries = dataRef.current.debtEntries
+        const before = debtOutstanding(d, entries)
+        const amount = Math.round(input.amount)
+        if (input.kind === 'PAY') {
+          if (d.isSettled || before <= 0) return fail('Sudah lunas')
+          if (amount > before) return fail('Nominal melebihi sisa')
+        }
+        const ops: Op[] = []
+        const e = buildEntry(d, input, ops)
+        const after = debtOutstanding(d, [...entries, e])
+        if (e.kind === 'PAY' && after === 0) {
+          ops.push({ kind: 'set', col: 'debts', id: d.id, data: debtDoc({ ...d, isSettled: true, settledAt: e.date }) })
+        } else if (e.kind === 'ADD' && d.isSettled && after > 0) {
+          const reopened = dropLegacySettle({ ...d, isSettled: false, settledAt: null }, ops)
+          ops.push({ kind: 'set', col: 'debts', id: d.id, data: debtDoc(reopened) })
+        }
+        write(ops)
+        return OK
+      },
+
+      /** Hapus entri riwayat beserta transaksi saldonya. Utang lunas yang jadi punya sisa dibuka kembali. */
+      deleteDebtEntry(entry: DebtEntry): DebtEntrySnapshot {
+        const cur = dataRef.current
+        const ops: Op[] = [{ kind: 'del', col: 'debt_entries', id: entry.id }]
+        const tx = entry.txId != null ? cur.txs.find((t) => t.id === entry.txId) ?? null : null
+        if (entry.txId != null) ops.push({ kind: 'del', col: 'transactions', id: entry.txId })
+        const d = cur.debts.find((x) => x.id === entry.debtId) ?? null
+        if (d?.isSettled && debtOutstanding(d, cur.debtEntries.filter((e) => e.id !== entry.id)) > 0) {
+          const reopened = dropLegacySettle({ ...d, isSettled: false, settledAt: null }, ops)
+          ops.push({ kind: 'set', col: 'debts', id: d.id, data: debtDoc(reopened) })
+        }
+        write(ops)
+        return { entry, tx, debt: d }
+      },
+
+      restoreDebtEntry(snap: DebtEntrySnapshot) {
+        const ops: Op[] = []
+        if (snap.tx) ops.push({ kind: 'set', col: 'transactions', id: snap.tx.id, data: txDoc(snap.tx) })
+        ops.push({ kind: 'set', col: 'debt_entries', id: snap.entry.id, data: debtEntryDoc(snap.entry) })
+        // Status lunas dikembalikan hanya bila utangnya masih ada dan belum berubah lagi
+        const now = snap.debt ? dataRef.current.debts.find((x) => x.id === snap.debt!.id) : null
+        if (snap.debt && now && snap.debt.isSettled && !now.isSettled && snap.debt.settleTxId == null)
+          ops.push({ kind: 'set', col: 'debts', id: now.id, data: debtDoc({ ...now, isSettled: true, settledAt: snap.debt.settledAt }) })
+        write(ops)
+      },
+
+      /**
+       * Tandai lunas: sisa dicatat sebagai satu pembayaran (PAY) — dengan transaksi saldo bila dicatat ke saldo.
+       * Batalkan lunas: status dibuka; transaksi pelunasan model lama dihapus; bila menurut riwayat sisanya 0,
+       * pembayaran terakhir (beserta transaksinya) ikut dihapus.
+       */
+      setDebtSettled(given: Debt, settled: boolean): Result {
+        // Pakai versi terbaru (mis. saat Urungkan, pembayaran pelunasan baru sudah tercatat)
+        const d = latestDebt(given)
+        if (d.isSettled === settled) return OK
+        const entries = dataRef.current.debtEntries
+        const ops: Op[] = []
+        if (settled) {
+          const now = Date.now()
+          const rest = debtOutstanding(d, entries)
+          if (rest > 0) buildEntry(d, { kind: 'PAY', amount: rest, accountId: accountExists(d.accountId) ? d.accountId : null, date: now, note: '' }, ops)
+          ops.push({ kind: 'set', col: 'debts', id: d.id, data: debtDoc({ ...d, isSettled: true, settledAt: now }) })
+        } else {
+          const next = dropLegacySettle({ ...d, isSettled: false, settledAt: null }, ops)
+          if (debtOutstanding(d, entries) === 0) {
+            const last = entriesOf(d.id, entries).find((e) => e.kind === 'PAY')
+            if (last) {
+              ops.push({ kind: 'del', col: 'debt_entries', id: last.id })
+              if (last.txId != null) ops.push({ kind: 'del', col: 'transactions', id: last.txId })
+            }
+          }
+          ops.push({ kind: 'set', col: 'debts', id: next.id, data: debtDoc(next) })
+        }
+        write(ops)
+        return OK
+      },
+
+      /** Hapus utang/piutang beserta riwayat dan semua transaksi saldo yang terkait. */
       deleteDebt(d: Debt): DebtSnapshot {
-        const ids = [d.linkedTxId, d.settleTxId].filter((x): x is number => x != null)
+        const entries = dataRef.current.debtEntries.filter((e) => e.debtId === d.id)
+        const ids = [d.linkedTxId, d.settleTxId, ...entries.map((e) => e.txId)].filter((x): x is number => x != null)
         const txs = dataRef.current.txs.filter((t) => ids.includes(t.id))
         write([
           ...ids.map((id) => ({ kind: 'del', col: 'transactions', id }) as Op),
+          ...entries.map((e) => ({ kind: 'del', col: 'debt_entries', id: e.id }) as Op),
           { kind: 'del', col: 'debts', id: d.id },
         ])
-        return { debt: d, txs }
+        return { debt: d, txs, entries }
       },
 
       restoreDebt(snap: DebtSnapshot) {
         write([
           ...snap.txs.map((t) => ({ kind: 'set', col: 'transactions', id: t.id, data: txDoc(t) }) as Op),
+          ...snap.entries.map((e) => ({ kind: 'set', col: 'debt_entries', id: e.id, data: debtEntryDoc(e) }) as Op),
           { kind: 'set', col: 'debts', id: snap.debt.id, data: debtDoc(snap.debt) },
         ])
       },

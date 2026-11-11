@@ -5,10 +5,10 @@ import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'fire
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
 import { demoBackend, firestoreBackend } from './data/backend'
 import { useWallet } from './data/useWallet'
-import { allCategories, deletionGroup, makeCategoryOf, wealth as calcWealth } from './ledger'
+import { allCategories, debtOwnedTxIds, deletionGroup, makeCategoryOf, wealth as calcWealth } from './ledger'
 import type { Tx, TxType } from './types'
 import { Icon, Logo, type UiIcon } from './icons'
-import { Island, Modal, syncInfo } from './components/ui'
+import { Confirm, Island, Modal, syncInfo } from './components/ui'
 import { TxModal } from './components/TxModal'
 import { ExportModal } from './components/ExportModal'
 import { Login } from './views/Login'
@@ -110,7 +110,7 @@ export default function App() {
 }
 
 function Splash({ text }: { text: string }) {
-  return <div className="splash"><div><Logo size={56} /><span className="spinner" style={{ borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} />{text}</div></div>
+  return <div className="splash"><div><Logo size={56} /><span className="spinner tint" />{text}</div></div>
 }
 
 type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions' | 'notify' | 'dark' | 'signOut'> & {
@@ -132,13 +132,14 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   const categories = useMemo(() => allCategories(data), [data])
   const categoryOf = useMemo(() => makeCategoryOf(categories), [categories])
   const wealth = useMemo(() => calcWealth(data.accounts, data.pockets, data.txs), [data.accounts, data.pockets, data.txs])
+  const debtTxIds = useMemo(() => debtOwnedTxIds(data), [data.debts, data.debtEntries]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const ctx: AppCtxValue = {
     user, data, ready, sync, actions, categories, categoryOf, wealth, view, setView, search, setSearch, notify,
     openTx: (o) => {
       const e = o?.edit
       if (e && (e.isTransfer || e.transferId || e.pocketId != null)) {
-        const linkedDebt = data.debts.some((d) => d.linkedTxId === e.id || d.settleTxId === e.id)
+        const linkedDebt = debtTxIds.has(e.id)
         notify(linkedDebt ? 'Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.'
           : e.pocketId != null ? 'Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.'
           : 'Transfer tidak bisa diubah. Hapus lalu catat ulang.', 'err')
@@ -162,10 +163,10 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       <div className="glow" />
       <div className="app">
         <aside aria-label="Navigasi utama">
-          <div className="brand"><Logo size={36} /><div style={{ minWidth: 0 }}><b>DRACK Wallet</b><small>{data.walletName}</small></div></div>
+          <div className="brand"><Logo size={36} /><div><b>DRACK Wallet</b><small>{data.walletName}</small></div></div>
           {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} title={n.label} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span>{n.label}</span></button>)}
           <div className="side-sep" />
-          <div className="sync" title={si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><div style={{ minWidth: 0 }}><b>{si.title}</b><span style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis' }}>{si.text}</span></div></div>
+          <div className="sync" title={si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><div><b>{si.title}</b><span>{si.text}</span></div></div>
           <button className="nav" onClick={signOut} title="Keluar"><Icon name="logout" /><span>Keluar</span></button>
         </aside>
         <main>
@@ -179,7 +180,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
             </div>
           </header>
           <div className="content">
-            {sync.kind === 'error' && <div className="err" style={{ marginBottom: 16 }}>{sync.message}</div>}
+            {sync.kind === 'error' && <div className="err" role="alert">{sync.message}</div>}
             {showVerifyBanner && (
               <div className="verify-banner" role="status">
                 <span><b>Email belum terverifikasi.</b> Verifikasi {user.email} dengan kode OTP untuk mengamankan akun Anda.</span>
@@ -212,14 +213,11 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         </Modal>
       )}
       {del && (
-        <Modal title="Hapus transaksi?" small onClose={() => setDel(null)}>
-          <div className="muted" style={{ marginTop: 8, fontSize: 13, lineHeight: 1.6 }}>
-            {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
-            {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}
-            {data.debts.some((d) => d.linkedTxId === del.id || d.settleTxId === del.id) && <><br />Transaksi ini milik Utang &amp; Piutang; catatan utang/piutangnya tidak ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
-          </div>
-          <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setDel(null)}>Batal</button><button className="btn danger" style={{ flex: 1, justifyContent: 'center' }} onClick={doDelete} id="btn-confirm-delete">Hapus</button></div>
-        </Modal>
+        <Confirm title="Hapus transaksi?" onClose={() => setDel(null)} onConfirm={doDelete} confirmId="btn-confirm-delete">
+          {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
+          {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}
+          {debtTxIds.has(del.id) && <><br />Transaksi ini milik Utang &amp; Piutang; catatan utang/piutangnya tidak ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
+        </Confirm>
       )}
       <Island notice={notice} onDone={() => setNotice(null)} />
     </AppCtx.Provider>
