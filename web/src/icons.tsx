@@ -57,8 +57,8 @@ export function TxIcon({ kind, size = 22, color = '#fff' }: { kind: 'out' | 'in'
   const ln = (x1: number, y1: number, x2: number, y2: number) => <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={2.6} strokeLinecap="round" />
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      {kind === 'out' && <>{ln(12, 4.5, 12, 13)}{head('7,12.5 17,12.5 12,18.8')}</>}
-      {kind === 'in' && <>{ln(12, 19.5, 12, 11)}{head('7,11.5 17,11.5 12,5.2')}</>}
+      {kind === 'out' && <>{ln(12, 19.5, 12, 11)}{head('7,11.5 17,11.5 12,5.2')}</>}
+      {kind === 'in' && <>{ln(12, 4.5, 12, 13)}{head('7,12.5 17,12.5 12,18.8')}</>}
       {kind === 'swap' && <>{ln(5, 10, 18.5, 10)}{head('13.2,5.6 18.8,10 13.2,10')}{ln(19, 14, 5.5, 14)}{head('10.8,18.4 5.2,14 10.8,14')}</>}
     </svg>
   )

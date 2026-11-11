@@ -127,7 +127,7 @@
   transition:background-color .4s ease;
 }
 .fs.light .fs-pill:hover { background:#1F2D55; }
-.fs.light .fs-pill:focus-visible { box-shadow:0 0 0 2px rgba(31,91,255,.6); }
+.fs.light .fs-pill:focus-visible { box-shadow:0 0 0 2px rgba(109,74,232,.6); }
 .fs.light .fs-theme:hover { background:rgba(255,255,255,.9); }
 .fs.light .fs-bar { box-shadow:0 10px 30px -18px rgba(11,21,48,.35); }
 .fs.light.no-gl { background:
