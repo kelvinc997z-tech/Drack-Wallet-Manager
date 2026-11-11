@@ -97,6 +97,18 @@ service cloud.firestore {
         && optInt(d.get('linkedTxId', null)) && optInt(d.get('settleTxId', null));
     }
 
+    // Riwayat utang-piutang: PAY = pembayaran sebagian, ADD = penambahan pokok
+    function validDebtEntry(docId) {
+      let d = incoming();
+      return d.keys().hasOnly(['id', 'debtId', 'kind', 'amount', 'accountId', 'date', 'note', 'txId'])
+        && d.keys().hasAll(['id', 'debtId', 'kind', 'amount', 'date'])
+        && numericIdMatches(docId)
+        && d.debtId is int && d.kind in ['PAY', 'ADD']
+        && intIn(d.amount, 1, 100000000000000) && d.date is int
+        && optInt(d.get('accountId', null)) && str(d.get('note', ''), 1000)
+        && optInt(d.get('txId', null));
+    }
+
     function validReminder(docId) {
       let d = incoming();
       return d.keys().hasOnly(['id', 'title', 'amount', 'categoryId', 'frequency', 'dayOfWeek', 'dayOfMonth',
@@ -198,6 +210,10 @@ service cloud.firestore {
       match /debts/{docId} {
         allow read, delete: if isOwner(userId);
         allow create, update: if isOwner(userId) && validDebt(docId);
+      }
+      match /debt_entries/{docId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && validDebtEntry(docId);
       }
       match /payment_reminders/{docId} {
         allow read, delete: if isOwner(userId);

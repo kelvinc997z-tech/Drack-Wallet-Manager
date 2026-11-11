@@ -202,6 +202,7 @@ fun HomeScreen(
     var editingTx by remember { mutableStateOf<TxEntity?>(null) }
     val budgetSubs by vm.subcategories.collectAsState()
     val debtList by vm.debts.collectAsState()
+    val debtEntryList by vm.debtEntries.collectAsState()
 
     editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
 
@@ -417,8 +418,8 @@ fun HomeScreen(
         item {
             // Utang & Piutang: ringkasan aktif + pintasan ke layar lengkap
             val activeDebts = debtList.filter { !it.isSettled }
-            val owe = activeDebts.filter { it.isDebt }.sumOf { it.amount }
-            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.amount }
+            val owe = activeDebts.filter { it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
+            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
             Row(
                 Modifier
                     .fillMaxWidth()

@@ -457,6 +457,31 @@ class CloudSync(
             },
             upsert = { dao.insertDebts(it) },
             delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteDebtById(it) } }
+        ),
+        Spec(
+            name = "debt_entries",
+            local = dao.debtEntries(),
+            idOf = { it.id.toString() },
+            toMap = {
+                mapOf(
+                    "id" to it.id, "debtId" to it.debtId, "kind" to it.kind, "amount" to it.amount,
+                    "accountId" to it.accountId, "date" to it.date, "note" to it.note, "txId" to it.txId
+                )
+            },
+            fromDoc = { id, d ->
+                id.toLongOrNull()?.let { key -> DebtEntryEntity(
+                    id = key,
+                    debtId = d.long("debtId"),
+                    kind = if (d.str("kind", DEBT_ENTRY_PAY).equals(DEBT_ENTRY_ADD, ignoreCase = true)) DEBT_ENTRY_ADD else DEBT_ENTRY_PAY,
+                    amount = d.long("amount"),
+                    accountId = d.longOrNull("accountId"),
+                    date = d.long("date", System.currentTimeMillis()),
+                    note = d.str("note", ""),
+                    txId = d.longOrNull("txId")
+                ) }
+            },
+            upsert = { dao.insertDebtEntries(it) },
+            delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteDebtEntryById(it) } }
         )
     )
 

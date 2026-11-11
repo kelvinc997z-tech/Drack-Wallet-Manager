@@ -62,6 +62,7 @@ object GoogleDriveBackupManager {
         val spendLimits = dao.spendLimitsOnce()
         val subcategories = dao.subcategoriesOnce()
         val debts = dao.debtsOnce()
+        val debtEntries = dao.debtEntriesOnce()
 
         val root = JSONObject().apply {
             put("app", "DRACK_WALLET")
@@ -179,6 +180,22 @@ object GoogleDriveBackupManager {
                 })
             }
             put("debts", debtsArr)
+
+            // Riwayat cicilan & penambahan utang-piutang
+            val debtEntriesArr = JSONArray()
+            debtEntries.forEach { e ->
+                debtEntriesArr.put(JSONObject().apply {
+                    put("id", e.id)
+                    put("debtId", e.debtId)
+                    put("kind", e.kind)
+                    put("amount", e.amount)
+                    e.accountId?.let { put("accountId", it) }
+                    put("date", e.date)
+                    put("note", e.note)
+                    e.txId?.let { put("txId", it) }
+                })
+            }
+            put("debt_entries", debtEntriesArr)
         }
 
         root.toString(2)
@@ -331,6 +348,24 @@ object GoogleDriveBackupManager {
                 )
             }
 
+            val debtEntriesArr = root.optJSONArray("debt_entries") ?: JSONArray()
+            val debtEntries = mutableListOf<DebtEntryEntity>()
+            for (i in 0 until debtEntriesArr.length()) {
+                val o = debtEntriesArr.getJSONObject(i)
+                debtEntries.add(
+                    DebtEntryEntity(
+                        id = o.optLong("id", LocalIds.next()),
+                        debtId = o.optLong("debtId", 0),
+                        kind = if (o.optString("kind", DEBT_ENTRY_PAY).equals(DEBT_ENTRY_ADD, ignoreCase = true)) DEBT_ENTRY_ADD else DEBT_ENTRY_PAY,
+                        amount = o.optLong("amount", 0),
+                        accountId = o.longOrNull("accountId"),
+                        date = o.optLong("date", System.currentTimeMillis()),
+                        note = o.optString("note", ""),
+                        txId = o.longOrNull("txId")
+                    )
+                )
+            }
+
             // Tulis ke database dalam satu transaksi (semua masuk, atau tidak sama sekali).
             // Memakai instance database yang sama dengan ViewModel, jadi layar langsung diperbarui.
             db.withTransaction {
@@ -342,6 +377,7 @@ object GoogleDriveBackupManager {
                 if (txs.isNotEmpty()) dao.insertTxs(txs)
                 limits.forEach { dao.upsertSpendLimit(it) }
                 if (debts.isNotEmpty()) dao.insertDebts(debts)
+                if (debtEntries.isNotEmpty()) dao.insertDebtEntries(debtEntries)
             }
 
             val stats = BackupStats(
