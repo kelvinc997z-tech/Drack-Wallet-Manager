@@ -5,6 +5,7 @@ import {
 } from 'firebase/auth'
 import { auth, EMAIL_OTP_ENABLED, isFirebaseConfigured } from '../firebase'
 import { Logo } from '../icons'
+import { LinkBtn } from '../components/ui'
 
 type Mode = 'in' | 'up' | 'reset'
 
@@ -144,7 +145,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
             <div className="field">
               <div className="auth-label-row">
                 <label htmlFor="pw">Kata sandi</label>
-                {mode === 'in' && <a onClick={() => switchMode('reset')}>Lupa kata sandi?</a>}
+                {mode === 'in' && <LinkBtn onClick={() => switchMode('reset')}>Lupa kata sandi?</LinkBtn>}
               </div>
               <div className="auth-pass">
                 <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
@@ -171,20 +172,20 @@ export function Login({ onDemo }: { onDemo: () => void }) {
           {error && (
             <div className="err" role="alert">
               {error.text}
-              {error.hint === 'reset' && mode !== 'reset' && <> <a onClick={() => switchMode('reset')}>Atur ulang kata sandi</a></>}
+              {error.hint === 'reset' && mode !== 'reset' && <> <LinkBtn onClick={() => switchMode('reset')}>Atur ulang kata sandi</LinkBtn></>}
             </div>
           )}
           {info && <div className="okmsg" role="status">{info}</div>}
 
-          <button className="btn primary block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
+          <button className="btn primary lg block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
             {busy && <span className="spinner" />}
             {lockLeft > 0 ? `Coba lagi dalam ${lockLeft} dtk` : mode === 'in' ? (isFirebaseConfigured ? 'Masuk' : 'Masuk ke demo') : mode === 'up' ? 'Buat akun' : 'Kirim tautan'}
           </button>
 
           <div className="auth-switch">
-            {mode === 'in' && <>Belum punya akun? <a onClick={() => switchMode('up')}>Daftar</a></>}
-            {mode === 'up' && <>Sudah punya akun? <a onClick={() => switchMode('in')}>Masuk</a></>}
-            {mode === 'reset' && <>Ingat kata sandi? <a onClick={() => switchMode('in')}>Kembali ke halaman masuk</a></>}
+            {mode === 'in' && <>Belum punya akun? <LinkBtn onClick={() => switchMode('up')}>Daftar</LinkBtn></>}
+            {mode === 'up' && <>Sudah punya akun? <LinkBtn onClick={() => switchMode('in')}>Masuk</LinkBtn></>}
+            {mode === 'reset' && <>Ingat kata sandi? <LinkBtn onClick={() => switchMode('in')}>Kembali ke halaman masuk</LinkBtn></>}
           </div>
 
           <div className="auth-secure"><Lock /> Koneksi aman · data hanya dapat diakses oleh pemilik akun</div>

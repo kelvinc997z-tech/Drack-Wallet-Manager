@@ -26,8 +26,8 @@ export function AccountModal({ edit, onClose }: { edit?: Account; onClose: () =>
       </div>
       <div className="field"><label htmlFor="ai">Saldo awal</label><input id="ai" inputMode="numeric" value={initial ? 'Rp ' + initial : ''} placeholder="Rp 0" onChange={(e) => setInitial(formatAmountInput(e.target.value))} />
         <div className="hint">Saldo saat ini = saldo awal + pemasukan − pengeluaran.</div></div>
-      {error && <div className="err">{error}</div>}
-      <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button><button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={save}>Simpan</button></div>
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="mfoot"><button className="btn ghost" onClick={onClose}>Batal</button><button className="btn primary" onClick={save}>Simpan</button></div>
     </Modal>
   )
 }
@@ -47,8 +47,8 @@ export function PocketModal({ onClose }: { onClose: () => void }) {
     <Modal title="Kantong Baru" sub="Sisihkan uang untuk tujuan tertentu." onClose={onClose} small>
       <div className="field"><label htmlFor="pn">Nama kantong</label><input id="pn" autoFocus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder="mis. Dana Darurat" /></div>
       <div className="field"><label htmlFor="pg">Target (opsional)</label><input id="pg" inputMode="numeric" value={goal ? 'Rp ' + goal : ''} placeholder="Rp 0" onChange={(e) => setGoal(formatAmountInput(e.target.value))} /></div>
-      {error && <div className="err">{error}</div>}
-      <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button><button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={save}>Buat Kantong</button></div>
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="mfoot"><button className="btn ghost" onClick={onClose}>Batal</button><button className="btn primary" onClick={save}>Buat Kantong</button></div>
     </Modal>
   )
 }
@@ -69,13 +69,13 @@ export function PocketMoveModal({ pocket, initialDeposit, onClose }: { pocket: P
   }
   return (
     <Modal title={pocket.name} sub={`Saldo kantong ${rp(avail)}`} onClose={onClose} small>
-      <div style={{ marginTop: 16 }}><Seg value={deposit ? 1 : 0} onChange={(v) => setDeposit(v === 1)} options={[{ v: 1, label: 'Setor' }, { v: 0, label: 'Tarik' }]} /></div>
+      <Seg label="Arah" value={deposit ? 1 : 0} onChange={(v) => setDeposit(v === 1)} options={[{ v: 1, label: 'Setor' }, { v: 0, label: 'Tarik' }]} />
       <div className="field"><label htmlFor="pma">Nominal</label><input id="pma" className="bigamt" autoFocus inputMode="numeric" value={amount ? 'Rp ' + amount : ''} placeholder="Rp 0" onChange={(e) => setAmount(formatAmountInput(e.target.value))} /></div>
       <div className="field"><label htmlFor="pmr">{deposit ? 'Dari rekening' : 'Ke rekening'}</label>
         <select id="pmr" value={acc} onChange={(e) => setAcc(Number(e.target.value))}>{active.map((a) => <option key={a.id} value={a.id}>{a.name} · {rp(wealth.balances.get(a.id) ?? 0)}</option>)}</select>
       </div>
-      {error && <div className="err">{error}</div>}
-      <div className="mfoot"><button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button><button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={save}>{deposit ? 'Setor' : 'Tarik'}</button></div>
+      {error && <div className="err" role="alert">{error}</div>}
+      <div className="mfoot"><button className="btn ghost" onClick={onClose}>Batal</button><button className="btn primary" onClick={save}>{deposit ? 'Setor' : 'Tarik'}</button></div>
     </Modal>
   )
 }

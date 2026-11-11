@@ -39,7 +39,7 @@ export function Donut({ slices, size = 220, legend = true }: { slices: Slice[]; 
   const selected = parts.find((p) => p.s.id === sel)
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'center', position: 'relative' }}>
+      <div className="donut">
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} data-testid="donut" role="img" aria-label="Proporsi pengeluaran">
           {parts.map(({ s, f, start, hex }) => {
             const on = sel === s.id
@@ -65,28 +65,29 @@ export function Donut({ slices, size = 220, legend = true }: { slices: Slice[]; 
             )
           })}
         </svg>
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+        <div className="donut-mid">
           {selected ? (
             <>
-              <b style={{ fontSize: 24 }}>{selected.pct}%</b>
-              <span style={{ fontSize: 12, fontWeight: 700, color: selected.hex }}>{selected.s.name}</span>
+              <b className="big">{selected.pct}%</b>
+              <span className="name" style={{ color: selected.hex }}>{selected.s.name}</span>
             </>
           ) : (
             <>
-              <span style={{ fontSize: 11, color: 'var(--dim)' }}>Total</span>
-              <b style={{ fontSize: 18 }}>{rpShort(total)}</b>
+              <span>Total</span>
+              <b>{rpShort(total)}</b>
             </>
           )}
         </div>
       </div>
       {legend && (
-        <div className="legend" style={{ marginTop: 10 }}>
+        <div className="legend">
           {parts.map(({ s, pct, hex }) => (
-            <div key={s.id} onClick={() => setSel(sel === s.id ? null : s.id)} style={{ opacity: !sel || sel === s.id ? 1 : 0.45 }}>
+            <div key={s.id} role="button" tabIndex={0} aria-pressed={sel === s.id} className={!sel || sel === s.id ? undefined : 'off'} onClick={() => setSel(sel === s.id ? null : s.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(sel === s.id ? null : s.id) } }}>
               <i style={{ background: hex }} />
-              <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{s.name}</span>
+              <span>{s.name}</span>
               <b>{rp(s.amount)}</b>
-              <span style={{ color: 'var(--dim)', width: 36, textAlign: 'right' }}>{pct}%</span>
+              <span>{pct}%</span>
             </div>
           ))}
         </div>

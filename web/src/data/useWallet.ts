@@ -417,7 +417,7 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         if (settled) {
           const now = Date.now()
           const rest = debtOutstanding(d, entries)
-          if (rest > 0) buildEntry(d, { kind: 'PAY', amount: rest, accountId: accountExists(d.accountId) ? d.accountId : null, date: now, note: '' }, ops)
+          if (rest > 0) buildEntry(d, { kind: 'PAY', amount: rest, accountId: accountExists(d.accountId) ? d.accountId : null, date: now, note: 'Pelunasan' }, ops)
           ops.push({ kind: 'set', col: 'debts', id: d.id, data: debtDoc({ ...d, isSettled: true, settledAt: now }) })
         } else {
           const next = dropLegacySettle({ ...d, isSettled: false, settledAt: null }, ops)
