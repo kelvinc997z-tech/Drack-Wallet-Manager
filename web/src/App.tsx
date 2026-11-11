@@ -202,7 +202,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
           </div>
         </main>
       </div>
-      <nav className="mnav" aria-label="Navigasi utama">{NAV.map((n) => <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} />{n.short}</button>)}</nav>
+      <nav className="mnav" aria-label="Navigasi utama">{NAV.filter((n) => n.v !== 'debts').map((n) => <button key={n.v} className={view === n.v || (n.v === 'wallet' && view === 'debts') ? 'on' : ''} onClick={() => setView(n.v)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} />{n.short}</button>)}</nav>
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
       {verifyOpen && user.email && (
