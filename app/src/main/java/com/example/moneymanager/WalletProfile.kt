@@ -89,7 +89,7 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("Ubah Nama Dompet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp) },
+        title = { Text("Ubah Nama Dompet", color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Nama ini tampil di Beranda dan hanya tersimpan di perangkat ini.", color = Dim, fontSize = 12.sp)
@@ -106,14 +106,8 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
                         imeAction = ImeAction.Done
                     ),
                     keyboardActions = KeyboardActions(onDone = { save() }),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Ink,
-                        unfocusedTextColor = Ink,
-                        focusedBorderColor = Sky,
-                        unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
-                        cursorColor = Sky
-                    ),
+                    shape = AppFieldShape,
+                    colors = appFieldColors(),
                     modifier = Modifier.fillMaxWidth().testTag("input_wallet_name")
                 )
                 TextButton(
@@ -127,7 +121,7 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
         confirmButton = {
             Button(
                 onClick = { save() },
-                shape = RoundedCornerShape(14.dp),
+                shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
                 modifier = Modifier.testTag("btn_save_wallet_name")
             ) { Text("Simpan", fontWeight = FontWeight.Bold) }

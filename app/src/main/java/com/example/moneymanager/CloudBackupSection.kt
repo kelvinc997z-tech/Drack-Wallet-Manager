@@ -170,17 +170,17 @@ fun CloudBackupSection(
                         },
                         enabled = busy == null,
                         modifier = Modifier.weight(1f).height(48.dp).testTag("btn_backup_cloud"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = AppButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = BankOnPrimary)
                     ) { Text("Backup sekarang", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                     Button(
                         onClick = { runOp("list") { backups = CloudBackup.list(context) } },
                         enabled = busy == null,
                         modifier = Modifier.weight(1f).height(48.dp).testTag("btn_restore_cloud"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = AppButtonShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = if (isDark) Color(0xFF232A36) else Color(0xFFE2E8F0),
-                            contentColor = if (isDark) Sky else Color(0xFF0369A1)
+                            containerColor = appControlFill(),
+                            contentColor = Sky
                         )
                     ) { Text("Pulihkan…", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
@@ -193,10 +193,7 @@ fun CloudBackupSection(
                         checked = auto,
                         onCheckedChange = { auto = it; CloudBackup.setAutoEnabled(context, it) },
                         modifier = Modifier.testTag("switch_auto_cloud"),
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF04213B), checkedTrackColor = Mint,
-                            uncheckedThumbColor = Dim, uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
-                        )
+                        colors = appSwitchColors(Mint, OnBright)
                     )
                 }
             }
@@ -233,7 +230,7 @@ fun CloudBackupSection(
         AlertDialog(
             onDismissRequest = { backups = null },
             containerColor = DialogSurface,
-            title = { Text("Pilih Cadangan", color = Ink) },
+            title = { DialogTitle("Pilih Cadangan") },
             text = {
                 if (list.isEmpty()) {
                     Text("Belum ada cadangan untuk akun ini. Ketuk \"Backup sekarang\" dulu.", color = Dim, fontSize = 13.sp)
@@ -267,7 +264,7 @@ fun CloudBackupSection(
         AlertDialog(
             onDismissRequest = { if (busy == null) confirmFor = null },
             containerColor = DialogSurface,
-            title = { Text("Pulihkan cadangan?", color = Ink) },
+            title = { DialogTitle("Pulihkan cadangan?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
@@ -276,6 +273,8 @@ fun CloudBackupSection(
                         color = Dim, fontSize = 13.sp
                     )
                     OutlinedTextField(
+                        colors = appFieldColors(),
+                        shape = AppFieldShape,
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it; confirmError = null },
                         singleLine = true,

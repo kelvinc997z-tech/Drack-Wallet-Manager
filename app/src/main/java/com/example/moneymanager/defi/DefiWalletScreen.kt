@@ -64,10 +64,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import com.example.moneymanager.Amber
+import com.example.moneymanager.AppBackButton
 import com.example.moneymanager.AppIcon
+import com.example.moneymanager.appFieldColors
 import com.example.moneymanager.BankBlue
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.DialogTitle
 import com.example.moneymanager.Dim
 import com.example.moneymanager.GlassCard
 import com.example.moneymanager.GooseyCenter
@@ -978,7 +981,7 @@ internal fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { Text("Hapus dompet dari HP ini?", color = Ink, fontWeight = FontWeight.Bold) },
+        title = { DialogTitle("Hapus dompet dari HP ini?") },
         text = {
             Column {
                 Text("Dana TIDAK hilang dari blockchain, tetapi Anda hanya bisa mengaksesnya lagi dengan seed phrase. Pastikan seed phrase sudah dicatat.", color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
@@ -1093,9 +1096,7 @@ internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boole
 internal fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable ColumnScope.(dismiss: () -> Unit) -> Unit)?) {
     var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.06f)).pressScale(onClick = onBack), contentAlignment = Alignment.Center) {
-            Text("‹", color = Ink, fontSize = 26.sp, modifier = Modifier.padding(bottom = 3.dp))
-        }
+        AppBackButton(onClick = onBack)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -1243,11 +1244,7 @@ internal fun ErrorBox(text: String) {
 }
 
 @Composable
-internal fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    focusedTextColor = Ink, unfocusedTextColor = Ink,
-    focusedBorderColor = DefiPurple, unfocusedBorderColor = Hairline.copy(alpha = 0.16f),
-    focusedLabelColor = DefiPurple, unfocusedLabelColor = Dim, cursorColor = DefiPurple
-)
+internal fun fieldColors() = appFieldColors(DefiPurple)
 
 // ---------------------------------------------------------------------------------------------
 // Utilitas

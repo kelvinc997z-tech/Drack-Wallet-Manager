@@ -225,7 +225,7 @@ fun AppLockScreen(
         AlertDialog(
             onDismissRequest = { showForgot = false },
             containerColor = DialogSurface,
-            title = { Text("Atur ulang kunci aplikasi?", color = Ink, fontWeight = FontWeight.Bold) },
+            title = { DialogTitle("Atur ulang kunci aplikasi?") },
             text = {
                 Text(
                     "Demi keamanan, PIN tidak bisa dilihat atau dipulihkan. Anda akan keluar dari akun dan data di HP ini dihapus. " +

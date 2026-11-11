@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.moneymanager.Amber
+import com.example.moneymanager.AppBackButton
 import com.example.moneymanager.AppIcon
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
@@ -144,9 +145,7 @@ internal fun DefiHome(
 
     // ---------- bar atas: akun · jaringan · menu
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(38.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.06f)).pressScale(onClick = onBack), contentAlignment = Alignment.Center) {
-            Text("‹", color = Ink, fontSize = 24.sp, modifier = Modifier.padding(bottom = 3.dp))
-        }
+        AppBackButton(onClick = onBack)
         Spacer(Modifier.width(10.dp))
         Identicon(c.address ?: "drack", 34.dp)
         Spacer(Modifier.width(8.dp))

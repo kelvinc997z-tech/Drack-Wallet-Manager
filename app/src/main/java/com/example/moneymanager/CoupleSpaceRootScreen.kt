@@ -83,22 +83,16 @@ fun CoupleSpaceRootScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                IconButton(
+                AppBackButton(
                     onClick = onBack,
                     modifier = Modifier.testTag("btn_back_couple_space")
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Kembali",
-                        tint = Ink
-                    )
-                }
+                )
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "Ruang Suami - Istri",
                             color = Ink,
-                            fontSize = 17.sp,
+                            fontSize = AppType.screenTitle,
                             fontWeight = FontWeight.Bold
                         )
                         Box(

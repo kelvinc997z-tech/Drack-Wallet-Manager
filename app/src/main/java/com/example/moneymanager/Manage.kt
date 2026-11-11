@@ -174,7 +174,7 @@ private fun AccountDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { Text(if (existing == null) "Rekening Baru" else "Ubah Rekening", color = Ink) },
+        title = { DialogTitle(if (existing == null) "Rekening Baru" else "Ubah Rekening") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -235,6 +235,8 @@ private fun AccountDialog(
                 }
 
                 OutlinedTextField(
+                    colors = appFieldColors(),
+                    shape = AppFieldShape,
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Nama rekening") },
@@ -243,6 +245,8 @@ private fun AccountDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
+                    colors = appFieldColors(),
+                    shape = AppFieldShape,
                     value = initial,
                     onValueChange = { initial = it.filter(Char::isDigit).take(12) },
                     label = { Text("Saldo awal (Rp)") },
@@ -288,7 +292,7 @@ fun CategoryLongPressDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { Text(if (confirm) "Hapus \"${category.name}\"?" else category.name, color = Ink) },
+        title = { DialogTitle(if (confirm) "Hapus \"${category.name}\"?" else category.name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
@@ -541,12 +545,13 @@ fun CategoryFoldDownRow(
                         )
                     }
                     OutlinedTextField(
+                        colors = appFieldColors(),
                         value = newSubName,
                         onValueChange = { newSubName = it },
                         placeholder = { Text("Nama subkategori baru...", fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp)
+                        shape = AppFieldShape
                     )
                     Button(
                         onClick = {
@@ -557,7 +562,7 @@ fun CategoryFoldDownRow(
                             }
                         },
                         enabled = newSubName.isNotBlank(),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AppButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = category.color)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -600,7 +605,7 @@ private fun SubcategoryEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { Text("Ubah subkategori", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp) },
+        title = { DialogTitle("Ubah subkategori") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Pratinjau
@@ -623,11 +628,12 @@ private fun SubcategoryEditDialog(
                     }
                 }
                 OutlinedTextField(
+                    colors = appFieldColors(),
                     value = name,
                     onValueChange = { name = it.take(60) },
                     singleLine = true,
                     label = { Text("Nama subkategori") },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppFieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(
@@ -642,7 +648,7 @@ private fun SubcategoryEditDialog(
                         }
                         OutlinedButton(
                             onClick = { pickingIcon = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = AppButtonShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
                             AppIcon(shownIcon, tint = Sky, size = 18.dp)
@@ -808,13 +814,14 @@ private fun CategoryDialog(
 
                 // Name Input
                 OutlinedTextField(
+                    colors = appFieldColors(),
                     value = name,
                     onValueChange = { name = it },
                     label = { Text("Nama kategori") },
                     placeholder = { Text("Contoh: Kopi & Cafe, Asuransi, dll") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = AppFieldShape
                 )
                 if (err != null && name.isNotEmpty()) {
                     Text(err, color = Coral, fontSize = 12.sp)
@@ -829,7 +836,7 @@ private fun CategoryDialog(
                     Text("Logo & Ikon Kategori", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     OutlinedButton(
                         onClick = { showIconPicker = true },
-                        shape = RoundedCornerShape(10.dp),
+                        shape = AppButtonShape,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
                         AppIcon(icon, tint = Sky, size = 18.dp)

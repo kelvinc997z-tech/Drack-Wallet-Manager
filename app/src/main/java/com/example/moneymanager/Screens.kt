@@ -400,7 +400,7 @@ fun HomeScreen(
                 HomeShortcut(
                     icon = "⏰", title = "Pengingat",
                     subtitle = if (activeRemindersCount > 0) "$activeRemindersCount aktif" else "Atur jadwal",
-                    accent = Amber, onClick = onNavigateToReminders,
+                    accent = Warn, onClick = onNavigateToReminders,
                     modifier = Modifier.weight(1f).testTag("shortcut_reminders")
                 )
                 HomeShortcut(
@@ -859,7 +859,7 @@ fun HomeScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("🛡️", size = 21.dp)
-                    Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
@@ -977,7 +977,7 @@ fun HomeScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("📊", size = 21.dp)
-                    Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {

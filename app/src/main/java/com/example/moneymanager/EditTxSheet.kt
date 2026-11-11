@@ -192,7 +192,7 @@ fun EditTransactionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (LocalIsDark.current) BankSurface else Color.White
+        containerColor = DialogSurface
     ) {
         if (tx.isLockedForEdit) {
             Column(
@@ -294,6 +294,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
         FormLabel("Jumlah")
         Text(amount.rp(), color = accent, fontSize = 26.sp, fontWeight = FontWeight.Black)
         OutlinedTextField(
+            colors = appFieldColors(),
             value = amountText,
             onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(15).trimStart('0') },
             singleLine = true,
@@ -301,7 +302,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
             leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             modifier = Modifier.fillMaxWidth().testTag("edit_tx_amount"),
-            shape = RoundedCornerShape(12.dp)
+            shape = AppFieldShape
         )
 
         // Kategori
@@ -376,16 +377,17 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
 
         // Catatan
         OutlinedTextField(
+            colors = appFieldColors(),
             value = noteText,
             onValueChange = { noteText = it.take(900) },
             label = { Text("Catatan") },
             placeholder = { Text("Contoh: Makan siang kantor") },
             modifier = Modifier.fillMaxWidth().testTag("edit_tx_note"),
-            shape = RoundedCornerShape(12.dp)
+            shape = AppFieldShape
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+            OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
                 Text("Batal", color = appTextDim())
             }
             Button(
@@ -406,7 +408,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
                 },
                 enabled = valid,
                 modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_edit_tx"),
-                shape = RoundedCornerShape(14.dp),
+                shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
             ) { Text("Simpan Perubahan", fontWeight = FontWeight.Bold) }
         }

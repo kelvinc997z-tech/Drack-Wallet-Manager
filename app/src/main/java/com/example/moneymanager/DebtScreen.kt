@@ -68,14 +68,11 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         item {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton("←") { onBack() }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Utang & Piutang", color = appTextPrimary(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Catat pinjaman lengkap dengan rekening, tanggal & jam", color = appTextDim(), fontSize = 11.sp)
-                }
-            }
+            ScreenHeader(
+                title = "Utang & Piutang",
+                subtitle = "Catat pinjaman lengkap dengan rekening, tanggal & jam",
+                onBack = onBack
+            )
         }
 
         // Ringkasan
@@ -218,7 +215,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             containerColor = DialogSurface,
-            title = { Text("Hapus ${if (d.isDebt) "utang" else "piutang"}?", color = appTextPrimary(), fontWeight = FontWeight.Bold) },
+            title = { DialogTitle("Hapus ${if (d.isDebt) "utang" else "piutang"}?") },
             text = {
                 Text(
                     "${d.personName} · ${d.totalOf(entries).rp()}" +
@@ -334,7 +331,7 @@ private fun DebtRow(
                 d.isSettled -> Text("Lunas ${d.settledAt?.fmtDate() ?: ""}".trim(), color = appIncomeColor(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 d.dueDate != null -> Text(
                     (if (overdue) "Lewat jatuh tempo · " else "Jatuh tempo ") + d.dueDate.fmtDate(),
-                    color = if (overdue) Coral else Amber, fontSize = 10.sp, fontWeight = FontWeight.SemiBold
+                    color = if (overdue) Coral else Warn, fontSize = 10.sp, fontWeight = FontWeight.SemiBold
                 )
                 d.note.isNotBlank() -> Text(d.note, color = appTextDim(), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -368,10 +365,10 @@ private fun DebtRow(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!d.isSettled) {
             DebtActionChip(if (d.isDebt) "Bayar" else "Terima", Sky, Modifier.weight(1f).testTag("btn_pay_${d.id}"), onPay)
-            DebtActionChip("+ Tambah", Amber, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
+            DebtActionChip("+ Tambah", Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
             DebtActionChip("✓ Lunas", appIncomeColor(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
         } else {
-            DebtActionChip("+ Tambah", Amber, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
+            DebtActionChip("+ Tambah", Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
             DebtActionChip("Batalkan lunas", appTextDim(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
         }
     }
@@ -438,7 +435,7 @@ private fun DebtEntrySheet(
     var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var note by remember { mutableStateOf("") }
     val amount = amountText.toLongOrNull() ?: 0L
-    val accent = if (pay) Sky else Amber
+    val accent = if (pay) Sky else Warn
     val tooMuch = pay && amount > remaining
     val valid = amount in 1..Ledger.MAX_AMOUNT && !tooMuch && (!debt.recordToBalance || accountId != null)
     val title = when {
@@ -450,7 +447,7 @@ private fun DebtEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = if (LocalIsDark.current) BankSurface else Color.White
+        containerColor = DialogSurface
     ) {
         Column(
             Modifier
@@ -470,6 +467,7 @@ private fun DebtEntrySheet(
             FormLabel("Jumlah")
             Text(amount.rp(), color = if (tooMuch) Coral else accent, fontSize = 24.sp, fontWeight = FontWeight.Black)
             OutlinedTextField(
+                colors = appFieldColors(),
                 value = amountText,
                 onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(15).trimStart('0') },
                 singleLine = true,
@@ -479,7 +477,7 @@ private fun DebtEntrySheet(
                 isError = tooMuch,
                 supportingText = if (tooMuch) ({ Text("Melebihi sisa ${remaining.rp()}", color = Coral) }) else null,
                 modifier = Modifier.fillMaxWidth().testTag("debt_entry_amount_input"),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppFieldShape
             )
             if (pay && remaining > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -511,15 +509,16 @@ private fun DebtEntrySheet(
             DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
 
             OutlinedTextField(
+                colors = appFieldColors(),
                 value = note,
                 onValueChange = { note = it.take(500) },
                 label = { Text("Catatan") },
                 modifier = Modifier.fillMaxWidth().testTag("debt_entry_note_input"),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppFieldShape
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
                     Text("Batal", color = appTextDim())
                 }
                 Button(
@@ -531,7 +530,7 @@ private fun DebtEntrySheet(
                     },
                     enabled = valid,
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt_entry"),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
                 ) { Text("Simpan", fontWeight = FontWeight.Bold) }
             }
@@ -580,7 +579,7 @@ private fun DebtEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = if (LocalIsDark.current) BankSurface else Color.White
+        containerColor = DialogSurface
     ) {
         Column(
             Modifier
@@ -617,6 +616,7 @@ private fun DebtEditorSheet(
             }
 
             OutlinedTextField(
+                colors = appFieldColors(),
                 value = name,
                 onValueChange = { name = it.take(100) },
                 label = { Text(if (isDebt) "Nama pemberi pinjaman" else "Nama peminjam") },
@@ -624,12 +624,13 @@ private fun DebtEditorSheet(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().testTag("debt_name_input"),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppFieldShape
             )
 
             FormLabel("Jumlah")
             Text(amount.rp(), color = accent, fontSize = 24.sp, fontWeight = FontWeight.Black)
             OutlinedTextField(
+                colors = appFieldColors(),
                 value = amountText,
                 onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(15).trimStart('0') },
                 singleLine = true,
@@ -637,7 +638,7 @@ private fun DebtEditorSheet(
                 leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth().testTag("debt_amount_input"),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppFieldShape
             )
 
             FormLabel("Rekening")
@@ -672,26 +673,27 @@ private fun DebtEditorSheet(
 
             FormLabel("Jatuh tempo (opsional)")
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickerChip("📅", dueDate?.fmtDayDate() ?: "Tanpa jatuh tempo", accent = Amber) { pickingDue = true }
+                PickerChip("📅", dueDate?.fmtDayDate() ?: "Tanpa jatuh tempo", accent = Warn) { pickingDue = true }
                 if (dueDate != null) {
                     TextButton(onClick = { dueDate = null }) { Text("Hapus", color = Dim, fontSize = 12.sp) }
                 }
             }
 
             OutlinedTextField(
+                colors = appFieldColors(),
                 value = note,
                 onValueChange = { note = it.take(500) },
                 label = { Text("Catatan") },
                 placeholder = { Text("Contoh: Patungan tiket konser") },
                 modifier = Modifier.fillMaxWidth().testTag("debt_note_input"),
-                shape = RoundedCornerShape(12.dp)
+                shape = AppFieldShape
             )
 
             if (existing != null && entries.isNotEmpty()) {
                 FormLabel("Riwayat pembayaran & penambahan")
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     entries.forEach { e ->
-                        val c = if (e.isPayment) Sky else Amber
+                        val c = if (e.isPayment) Sky else Warn
                         Row(
                             Modifier
                                 .fillMaxWidth()
@@ -723,7 +725,7 @@ private fun DebtEditorSheet(
                 OutlinedButton(
                     onClick = { vm.setDebtSettled(existing.id, !existing.isSettled); onDismiss() },
                     modifier = Modifier.fillMaxWidth().height(46.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = AppButtonShape
                 ) {
                     Text(
                         if (existing.isSettled) "Tandai belum lunas" else "✓ Tandai lunas",
@@ -734,7 +736,7 @@ private fun DebtEditorSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
                     Text("Batal", color = appTextDim())
                 }
                 Button(
@@ -754,7 +756,7 @@ private fun DebtEditorSheet(
                     },
                     enabled = valid,
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt"),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
                 ) { Text("Simpan", fontWeight = FontWeight.Bold) }
             }

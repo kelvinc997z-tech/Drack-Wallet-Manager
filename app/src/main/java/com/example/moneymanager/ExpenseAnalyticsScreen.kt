@@ -256,7 +256,7 @@ fun ExpenseAnalyticsScreen(
                             containerColor = Sky,
                             contentColor = OnSky
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = AppButtonShape,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         if (isGeneratingPdf) {
@@ -485,7 +485,7 @@ fun ExpenseAnalyticsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppIcon("📄", size = 23.dp)
-                    Text("Laporan PDF Selesai", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Laporan PDF Selesai", color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
@@ -549,7 +549,7 @@ fun ExpenseAnalyticsScreen(
         AlertDialog(
             onDismissRequest = { pdfError = null },
             containerColor = DialogSurface,
-            title = { Text("Gagal Membuat PDF", color = Coral, fontWeight = FontWeight.Bold) },
+            title = { DialogTitle("Gagal Membuat PDF", color = Coral) },
             text = { Text(err, color = Ink) },
             confirmButton = {
                 TextButton(onClick = { pdfError = null }) {

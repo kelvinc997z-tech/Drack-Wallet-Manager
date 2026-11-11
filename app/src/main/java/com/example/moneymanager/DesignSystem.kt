@@ -87,6 +87,7 @@ object AppType {
     val caption = 11.sp
     val badge = 10.sp
     val button = 14.sp
+    val dialogTitle = 17.sp
 }
 
 /** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
@@ -244,6 +245,12 @@ fun HeaderActionChip(text: String, icon: String, modifier: Modifier = Modifier, 
 // ---------------------------------------------------------------------------------------------
 // Judul bagian
 // ---------------------------------------------------------------------------------------------
+
+/** Judul dialog baku (17sp tebal). */
+@Composable
+fun DialogTitle(text: String, color: Color = Ink) {
+    Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle)
+}
 
 /** Judul bagian di dalam layar/kartu (15sp semi-tebal), dengan aksi opsional di kanan. */
 @Composable
