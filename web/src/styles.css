@@ -698,3 +698,15 @@ table.tx td.sub2 { min-width:84px; }
   .minibars { min-height:110px; }
 }
 @media (prefers-reduced-motion: reduce) { .modal, .scrim, .island { animation:none; } }
+
+/* ---------- 16. Menu kartu (efek card deal) di tab bawah HP ---------- */
+.mdeal-bg { position:fixed; inset:0; z-index:28; background:color-mix(in srgb, var(--bg) 72%, transparent); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.mdeal { position:fixed; left:16px; right:16px; bottom:calc(92px + env(safe-area-inset-bottom, 0px)); z-index:29; display:grid; grid-template-columns:1fr 1fr; gap:12px; pointer-events:none; }
+.mdeal-card { pointer-events:auto; display:flex; flex-direction:column; align-items:flex-start; gap:6px; min-height:112px; padding:16px; text-align:left; font-family:inherit; color:var(--ink); cursor:pointer;
+  border-radius:22px; border:1px solid var(--line2); background:var(--side); box-shadow:var(--e-2); transform-origin:50% 100%; will-change:transform; }
+.mdeal-card b { font-size:15px; font-weight:700; letter-spacing:-.01em; } .mdeal-card small { font-size:12px; color:var(--dim); line-height:1.35; }
+.mdeal-ic { width:40px; height:40px; border-radius:14px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); margin-bottom:4px; }
+.mdeal-card.on { border-color:var(--accent); } .mdeal-card.on .mdeal-ic { background:var(--cta); color:var(--cta-ink); }
+.mdeal-card:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+body.light .mdeal-card { background:#fff; } body.light .mdeal-ic { color:#6D4AE8; }
+@media (min-width:641px) { .mdeal, .mdeal-bg { display:none; } }
