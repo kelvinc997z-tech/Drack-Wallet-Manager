@@ -4,7 +4,7 @@ import { accountType } from '../types'
 import { useApp } from '../ctx'
 import { EmojiIcon, Icon } from '../icons'
 import { argbToHex, rp } from '../format'
-import { Seg } from '../components/ui'
+import { Empty, Seg } from '../components/ui'
 import { AccountModal, PocketModal, PocketMoveModal } from '../components/AssetModals'
 
 /** Rekening & Kantong dalam satu panel (sama seperti menu "Aset" di aplikasi). */
@@ -21,19 +21,19 @@ export function AssetsPanel({ full }: { full?: boolean }) {
 
   return (
     <div>
-      <Seg value={tab} onChange={setTab} options={[{ v: 0, label: `Rekening (${data.accounts.filter((a) => !a.isArchived).length})` }, { v: 1, label: `Kantong (${data.pockets.length})` }]} />
+      <Seg label="Jenis aset" value={tab} onChange={setTab} options={[{ v: 0, label: `Rekening (${data.accounts.filter((a) => !a.isArchived).length})` }, { v: 1, label: `Kantong (${data.pockets.length})` }]} />
       {tab === 0 ? (
         <>
           {accounts.map((a) => {
             const t = accountType(a.type)
             const b = wealth.balances.get(a.id) ?? 0
             return (
-              <div className="acc" key={a.id} style={{ opacity: a.isArchived ? 0.55 : 1 }}>
+              <div className={'acc' + (a.isArchived ? ' off' : '')} key={a.id}>
                 <div className="ai"><EmojiIcon emoji={a.icon || t.icon} color="var(--sky)" size={19} /></div>
                 <div><b>{a.name}</b><small>{t.title}{a.isArchived ? ' · diarsipkan' : ''}</small></div>
-                <div className="r" style={{ color: b < 0 ? 'var(--coral)' : undefined }}>{rp(b)}<div className="muted" style={{ fontSize: 11, fontWeight: 500 }}>{Math.max(0, Math.round((b / total) * 100))}% aset</div></div>
+                <div className={'r' + (b < 0 ? ' neg' : '')}>{rp(b)}<small>{Math.max(0, Math.round((b / total) * 100))}% aset</small></div>
                 {full && (
-                  <div className="rowact" style={{ marginLeft: 4 }}>
+                  <div className="rowact">
                     <button title="Ubah" aria-label={'Ubah ' + a.name} onClick={() => setAccModal({ edit: a })}><Icon name="edit" size={17} /></button>
                     <button title={a.isArchived ? 'Pulihkan' : 'Arsipkan'} aria-label={(a.isArchived ? 'Pulihkan ' : 'Arsipkan ') + a.name} onClick={() => {
                       const r = actions.setAccountArchived(a, !a.isArchived)
@@ -44,8 +44,8 @@ export function AssetsPanel({ full }: { full?: boolean }) {
               </div>
             )
           })}
-          {full && archivedCount > 0 && <button className="fchip" style={{ marginTop: 6 }} onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Sembunyikan arsip' : `Tampilkan arsip (${archivedCount})`}</button>}
-          <button className="btn ghost block" style={{ marginTop: 8 }} onClick={() => setAccModal({})}><Icon name="add" color="var(--sky)" size={17} />Tambah Rekening</button>
+          {full && archivedCount > 0 && <button className="btn quiet sm" onClick={() => setShowArchived(!showArchived)}>{showArchived ? 'Sembunyikan arsip' : `Tampilkan arsip (${archivedCount})`}</button>}
+          <button className="btn ghost block more" onClick={() => setAccModal({})}><Icon name="add" size={17} />Tambah Rekening</button>
         </>
       ) : (
         <>
@@ -54,20 +54,20 @@ export function AssetsPanel({ full }: { full?: boolean }) {
             const hex = argbToHex(p.color)
             const pct = p.goal > 0 ? Math.min(100, (b / p.goal) * 100) : 0
             return (
-              <div className="acc" key={p.id} style={{ flexWrap: 'wrap' }}>
+              <div className="acc wrap" key={p.id}>
                 <div className="ai" style={{ background: hex + '22' }}>{p.icon ? <EmojiIcon emoji={p.icon} color={hex} size={19} /> : <Icon name="savings" color={hex} size={19} />}</div>
                 <div><b>{p.name}</b><small>{p.goal > 0 ? 'Target ' + rp(p.goal) : 'Tanpa target'}</small></div>
-                <div className="r">{rp(b)}{p.goal > 0 && <div style={{ fontSize: 11, color: hex }}>{Math.round(pct)}%</div>}</div>
-                {p.goal > 0 && <div className="bar" style={{ width: '100%', margin: '6px 0 2px' }}><i style={{ width: pct + '%', background: hex }} /></div>}
-                <div style={{ display: 'flex', gap: 8, width: '100%', marginTop: 6 }}>
-                  <button className="btn ghost sm" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setMove({ p, dep: true })}><Icon name="ne" size={15} />Setor</button>
-                  <button className="btn ghost sm" style={{ flex: 1, justifyContent: 'center' }} onClick={() => setMove({ p, dep: false })} disabled={b <= 0}><Icon name="sw" size={15} />Tarik</button>
+                <div className="r">{rp(b)}{p.goal > 0 && <small style={{ color: hex }}>{Math.round(pct)}%</small>}</div>
+                {p.goal > 0 && <div className="bar"><i style={{ width: pct + '%', background: hex }} /></div>}
+                <div className="acts2">
+                  <button className="btn ghost sm" onClick={() => setMove({ p, dep: true })}><Icon name="ne" size={15} />Setor</button>
+                  <button className="btn ghost sm" onClick={() => setMove({ p, dep: false })} disabled={b <= 0}><Icon name="sw" size={15} />Tarik</button>
                 </div>
               </div>
             )
           })}
-          {!data.pockets.length && <div className="muted" style={{ textAlign: 'center', padding: 16 }}>Belum ada kantong.</div>}
-          <button className="btn ghost block" style={{ marginTop: 8 }} onClick={() => setPocketNew(true)}><Icon name="add" color="var(--sky)" size={17} />Kantong Baru</button>
+          {!data.pockets.length && <Empty compact icon="savings" title="Belum ada kantong." />}
+          <button className="btn ghost block more" onClick={() => setPocketNew(true)}><Icon name="add" size={17} />Kantong Baru</button>
         </>
       )}
       {accModal && <AccountModal edit={accModal.edit} onClose={() => setAccModal(null)} />}

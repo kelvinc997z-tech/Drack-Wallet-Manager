@@ -1,0 +1,431 @@
+package com.example.moneymanager
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/*
+ * DRACK Wallet — sistem desain bersama.
+ *
+ * Satu sumber untuk jarak, radius, ukuran teks, warna adaptif Day/Night, dan komponen kecil
+ * (header layar, judul bagian, tombol, chip, lencana, keadaan kosong) supaya semua layar seragam.
+ * Dibangun di atas token yang sudah ada di Glass.kt (Sky, Ink, Dim, Hairline, Mint, Coral, Amber,
+ * OnSky, DialogSurface) — tidak ada merek/warna baru.
+ */
+
+// ---------------------------------------------------------------------------------------------
+// Token ukuran
+// ---------------------------------------------------------------------------------------------
+
+/** Jarak baku. */
+object AppSpace {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 12.dp
+    val lg = 16.dp
+    val xl = 24.dp
+    /** Padding kiri/kanan konten layar. */
+    val screen = 16.dp
+    /** Ruang kosong di bawah daftar agar tidak tertutup tab bar. */
+    val bottomBar = 120.dp
+}
+
+/** Radius sudut baku. */
+object AppRadius {
+    val badge = 8.dp
+    val chip = 10.dp
+    val tile = 12.dp
+    val field = 14.dp
+    val button = 14.dp
+    val panel = 16.dp
+    val card = 22.dp
+    val dialog = 24.dp
+}
+
+/** Ukuran teks baku. */
+object AppType {
+    val screenTitle = 20.sp
+    val screenSubtitle = 12.sp
+    val sectionTitle = 15.sp
+    val body = 14.sp
+    val label = 12.sp
+    val caption = 11.sp
+    val badge = 10.sp
+    val button = 14.sp
+    val dialogTitle = 17.sp
+}
+
+/** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
+val AppButtonShape = RoundedCornerShape(14.dp)
+val AppFieldShape = RoundedCornerShape(14.dp)
+val AppChipShape = RoundedCornerShape(10.dp)
+val AppBadgeShape = RoundedCornerShape(8.dp)
+val AppTileShape = RoundedCornerShape(12.dp)
+val AppPanelShape = RoundedCornerShape(16.dp)
+
+/** Tinggi tombol utama/sekunder. */
+val AppButtonHeight = 48.dp
+
+// ---------------------------------------------------------------------------------------------
+// Warna adaptif Day/Night (membaca ThemeState seperti Sky/Ink/Hairline, aman dipanggil di mana saja)
+// ---------------------------------------------------------------------------------------------
+
+/** Peringatan: kuning di malam, jingga tua di siang agar terbaca di atas putih. */
+val Warn: Color get() = if (ThemeState.isDark) Amber else Color(0xFFD97706)
+
+/** Teks/ikon di atas latar aksen terang (Mint, Amber, Coral, warna kategori). */
+val OnBright = Color(0xFF04213B)
+
+/** Isian halus untuk chip tak terpilih, kotak info, baris bertumpuk. */
+fun appSubtleFill(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
+
+/** Isian kontrol bulat (tombol ikon, avatar, pil). */
+fun appControlFill(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+
+/** Garis tepi kartu/baris. */
+fun appCardBorder(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
+
+/** Garis tepi kontrol (kolom isian, tombol garis, chip tak terpilih). */
+fun appOutline(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFFCBD5E1)
+
+/** Lintasan progress bar / slider. */
+fun appTrackColor(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+
+/** Pemisah tipis. */
+fun appDivider(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0)
+
+/** Teks petunjuk/nonaktif. */
+fun appTextMuted(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF94A3B8)
+
+/** Warna kolom isian baku. [accent] = warna garis saat fokus. */
+@Composable
+fun appFieldColors(accent: Color = Sky) = OutlinedTextFieldDefaults.colors(
+    focusedBorderColor = accent,
+    unfocusedBorderColor = appOutline(),
+    focusedTextColor = Ink,
+    unfocusedTextColor = Ink,
+    focusedLabelColor = accent,
+    unfocusedLabelColor = Dim,
+    cursorColor = accent
+)
+
+/** Warna saklar baku. [track] = warna lintasan saat aktif, [thumb] = warna tombol geser saat aktif. */
+@Composable
+fun appSwitchColors(track: Color = Sky, thumb: Color = OnSky) = SwitchDefaults.colors(
+    checkedThumbColor = thumb,
+    checkedTrackColor = track,
+    uncheckedThumbColor = Dim,
+    uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
+)
+
+/** Warna FilterChip baku (Material) agar semua chip filter tampak sama. */
+@Composable
+fun appFilterChipColors(accent: Color = Sky) = FilterChipDefaults.filterChipColors(
+    selectedContainerColor = accent.copy(alpha = 0.22f),
+    selectedLabelColor = accent,
+    labelColor = Ink
+)
+
+/** Garis tepi FilterChip baku. */
+@Composable
+fun appFilterChipBorder(selected: Boolean, accent: Color = Sky) = FilterChipDefaults.filterChipBorder(
+    enabled = true,
+    selected = selected,
+    borderColor = if (selected) accent else Hairline.copy(alpha = 0.15f)
+)
+
+// ---------------------------------------------------------------------------------------------
+// Header layar
+// ---------------------------------------------------------------------------------------------
+
+/** Tombol kembali bulat 40dp — sama di semua layar. */
+@Composable
+fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDescription: String = "Kembali") {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(Hairline.copy(alpha = 0.10f))
+    ) {
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+            contentDescription = contentDescription,
+            tint = Ink
+        )
+    }
+}
+
+/** Judul layar + keterangan (20sp tebal / 12sp redup). */
+@Composable
+fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
+        if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
+    }
+}
+
+/** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
+@Composable
+fun ScreenHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (onBack != null) {
+            AppBackButton(onClick = onBack)
+            Spacer(Modifier.width(12.dp))
+        }
+        ScreenTitle(title = title, subtitle = subtitle, modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** Aksi kecil di kanan header (mis. "PDF", "Uji Coba"): pil bernuansa aksen. */
+@Composable
+fun HeaderActionChip(text: String, icon: String, modifier: Modifier = Modifier, accent: Color = Sky, onClick: () -> Unit) {
+    Row(
+        modifier
+            .clip(AppTileShape)
+            .background(accent.copy(alpha = 0.15f))
+            .border(1.dp, accent.copy(alpha = 0.4f), AppTileShape)
+            .pressScale(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        AppIcon(icon, size = 14.dp)
+        Text(text, color = accent, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Judul bagian
+// ---------------------------------------------------------------------------------------------
+
+/** Judul dialog baku (17sp tebal). */
+@Composable
+fun DialogTitle(text: String, color: Color = Ink) {
+    Text(text, color = color, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle)
+}
+
+/** Judul bagian di dalam layar/kartu (15sp semi-tebal), dengan aksi opsional di kanan. */
+@Composable
+fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+    if (action == null) {
+        Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = modifier)
+    } else {
+        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            action()
+        }
+    }
+}
+
+/** Label kelompok huruf besar kecil (dipakai di atas kartu pengaturan). */
+@Composable
+fun SectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text.uppercase(), color = Dim, fontSize = AppType.caption, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
+        modifier = modifier
+    )
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tombol
+// ---------------------------------------------------------------------------------------------
+
+/** Tombol utama: latar aksen solid, tinggi 48dp, radius 14dp. */
+@Composable
+fun AppPrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    loading: Boolean = false,
+    containerColor: Color = Sky,
+    contentColor: Color = OnSky
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !loading,
+        modifier = modifier.height(AppButtonHeight),
+        shape = AppButtonShape,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = Hairline.copy(alpha = 0.12f),
+            disabledContentColor = Dim
+        )
+    ) {
+        if (loading) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Dim, strokeWidth = 2.dp)
+        } else {
+            Text(text, fontWeight = FontWeight.Bold, fontSize = AppType.button, maxLines = 1)
+        }
+    }
+}
+
+/** Tombol sekunder: garis tepi tipis, tinggi & radius sama dengan tombol utama. */
+@Composable
+fun AppSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = Ink
+) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.height(AppButtonHeight),
+        shape = AppButtonShape,
+        border = BorderStroke(1.dp, appOutline())
+    ) {
+        Text(text, color = if (enabled) contentColor else Dim, fontWeight = FontWeight.SemiBold, fontSize = AppType.button, maxLines = 1)
+    }
+}
+
+/** Tombol teks untuk aksi berbahaya (hapus, keluar). */
+@Composable
+fun AppDangerTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TextButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        Text(text, color = if (enabled) Coral else Dim, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Tombol teks netral (Batal, Tutup). */
+@Composable
+fun AppTextButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Dim) {
+    TextButton(onClick = onClick, modifier = modifier) {
+        Text(text, color = color, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Tombol bernuansa (tonal): latar aksen tipis + garis aksen, untuk aksi sekunder berikon. */
+@Composable
+fun AppTonalButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: String? = null,
+    accent: Color = Sky,
+    height: androidx.compose.ui.unit.Dp = AppButtonHeight
+) {
+    Row(
+        modifier
+            .height(height)
+            .clip(AppButtonShape)
+            .background(accent.copy(alpha = 0.12f))
+            .border(1.dp, accent.copy(alpha = 0.30f), AppButtonShape)
+            .pressScale(onClick = onClick),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            AppIcon(icon, tint = accent, size = 16.dp)
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(text, color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chip, lencana, keadaan kosong
+// ---------------------------------------------------------------------------------------------
+
+/** Chip pilihan (filter/segmen kecil): terpilih = aksen, tidak terpilih = isian halus. */
+@Composable
+fun AppChip(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    accent: Color = Sky,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier
+            .clip(AppChipShape)
+            .background(if (selected) accent.copy(alpha = 0.18f) else appSubtleFill())
+            .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
+            .pressScale(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 7.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text, color = if (selected) accent else Dim, fontSize = AppType.label,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+        )
+    }
+}
+
+/** Lencana status kecil (Lunas, Jatuh tempo, Aktif…). */
+@Composable
+fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .clip(AppBadgeShape)
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.25f), AppBadgeShape)
+            .padding(horizontal = 8.dp, vertical = 3.dp)
+    ) { Text(text, color = color, fontSize = AppType.badge, fontWeight = FontWeight.Bold) }
+}
+
+/** Keadaan kosong: ikon, judul, keterangan — rata tengah. */
+@Composable
+fun EmptyState(icon: String, title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        AppIcon(icon, tint = Dim, size = 30.dp)
+        Text(title, color = Ink, fontSize = AppType.body, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.label, textAlign = TextAlign.Center)
+    }
+}

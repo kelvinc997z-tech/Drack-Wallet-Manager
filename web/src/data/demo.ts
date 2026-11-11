@@ -1,6 +1,6 @@
-import type { Debt, Tx, WalletData } from '../types'
+import type { Debt, DebtEntry, Tx, WalletData } from '../types'
 import { DEFAULT_CATEGORIES, DEFAULT_SUBCATEGORIES } from '../types'
-import { debtTxNote } from '../ledger'
+import { debtEntryIncoming, debtEntryTxNote, debtTxNote } from '../ledger'
 
 /** Data contoh untuk mode demo (dibuat relatif terhadap hari ini). */
 export function demoData(): WalletData {
@@ -64,6 +64,19 @@ export function demoData(): WalletData {
   debt({ type: 'DEBT', personName: 'Budi', amount: 150_000, accountId: 2, date: day(3, 19, 40), note: 'Patungan makan malam' })
   debt({ type: 'LEND', personName: 'Andi', amount: 500_000, accountId: 3, date: day(30, 10, 5), dueDate: day(16, 23, 59), recordToBalance: true, isSettled: true, settledAt: day(14, 17, 30) })
 
+  // Riwayat cicilan & penambahan pada piutang Rina (dicatat ke saldo Bank Utama)
+  const debtEntries: DebtEntry[] = []
+  const entry = (d: Debt, kind: DebtEntry['kind'], amount: number, date: number, note = '') => {
+    const e: DebtEntry = { id: 7000 + debtEntries.length, debtId: d.id, kind, amount, accountId: d.accountId, date, note, txId: null }
+    if (d.recordToBalance && d.accountId != null) {
+      e.txId = id
+      add({ accountId: d.accountId, categoryId: 'tf', amount, type: debtEntryIncoming(d.type, kind) ? 'IN' : 'OUT', note: debtEntryTxNote(d, kind, note), date, isTransfer: true })
+    }
+    debtEntries.push(e)
+  }
+  entry(debts[0], 'ADD', 50_000, day(4, 9, 20), 'Tambahan ongkos')
+  entry(debts[0], 'PAY', 100_000, day(1, 18, 5), 'Cicilan pertama')
+
   return {
     walletName: 'Dompet DRACK',
     accounts: [
@@ -85,5 +98,6 @@ export function demoData(): WalletData {
       { id: 3, categoryId: 'sub_food_3', monthlyLimit: 400_000, periodMonth: '' },
     ],
     debts,
+    debtEntries,
   }
 }

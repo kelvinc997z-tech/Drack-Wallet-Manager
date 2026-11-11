@@ -3,6 +3,7 @@ import type { Tx } from '../types'
 import { dailyExpense } from '../ledger'
 import { MONTHS_SHORT, rp, rpShort } from '../format'
 import { Icon } from '../icons'
+import { CardHead } from './ui'
 
 export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
   const [range, setRange] = useState(30)
@@ -76,17 +77,15 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
 
   return (
     <div className="card c8 flexcol">
-      <div className="hd">
-        <div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="trend" color="var(--sky)" /></div>
-        <div><h3>Tren Pengeluaran</h3><div className="muted">{range} hari terakhir</div></div>
-        <div className="chips">
-          {[7, 14, 30].map((r) => <button key={r} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>{r}H</button>)}
+      <CardHead icon={<Icon name="trend" />} title="Tren Pengeluaran" sub={`${range} hari terakhir`}>
+        <div className="chips" role="group" aria-label="Rentang hari">
+          {[7, 14, 30].map((r) => <button key={r} type="button" aria-pressed={r === range} aria-label={`${r} hari`} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>{r}H</button>)}
         </div>
-      </div>
+      </CardHead>
       <div className="trend-kpi">
         <div><div className="muted">Total</div><b>{rp(total)}</b></div>
-        <div><div className="muted">Rata-rata/hari</div><b style={{ color: 'var(--sky)' }}>{rpShort(Math.round(total / range))}</b></div>
-        <div><div className="muted">Puncak</div><b style={{ color: 'var(--amber)' }}>{rpShort(peak)}</b></div>
+        <div><div className="muted">Rata-rata/hari</div><b className="c-sky">{rpShort(Math.round(total / range))}</b></div>
+        <div><div className="muted">Puncak</div><b className="c-amber">{rpShort(peak)}</b></div>
       </div>
       <div className="trend-plot"><canvas ref={ref} aria-label={`Grafik tren pengeluaran ${range} hari terakhir`} role="img"
         onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - b.left) / (b.width - 56)) * (range - 1)); setHover(Math.max(0, Math.min(range - 1, i))) }}

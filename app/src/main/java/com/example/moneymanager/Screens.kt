@@ -70,7 +70,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(if (LocalIsDark.current) Color.White.copy(alpha = 0.1f) else Color(0xFFE2E8F0))
+                            .background(appControlFill())
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
                         Text("Riwayat", color = appTextDim(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
@@ -202,6 +202,7 @@ fun HomeScreen(
     var editingTx by remember { mutableStateOf<TxEntity?>(null) }
     val budgetSubs by vm.subcategories.collectAsState()
     val debtList by vm.debts.collectAsState()
+    val debtEntryList by vm.debtEntries.collectAsState()
 
     editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
 
@@ -275,8 +276,8 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (isDarkMode) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0))
-                            .border(1.dp, if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color(0xFFCBD5E1), CircleShape)
+                            .background(appControlFill())
+                            .border(1.dp, appOutline(), CircleShape)
                             .clickable { onNavigateToReminders() }
                             .testTag("btn_top_reminders"),
                         contentAlignment = Alignment.Center
@@ -289,8 +290,8 @@ fun HomeScreen(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(if (isDarkMode) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0))
-                            .border(1.dp, if (activeUser != null) Mint else (if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color(0xFFCBD5E1)), CircleShape)
+                            .background(appControlFill())
+                            .border(1.dp, if (activeUser != null) Mint else (appOutline()), CircleShape)
                             .clickable { onNavigateToAuth() }
                             .testTag("btn_top_profile"),
                         contentAlignment = Alignment.Center
@@ -399,7 +400,7 @@ fun HomeScreen(
                 HomeShortcut(
                     icon = "⏰", title = "Pengingat",
                     subtitle = if (activeRemindersCount > 0) "$activeRemindersCount aktif" else "Atur jadwal",
-                    accent = Amber, onClick = onNavigateToReminders,
+                    accent = Warn, onClick = onNavigateToReminders,
                     modifier = Modifier.weight(1f).testTag("shortcut_reminders")
                 )
                 HomeShortcut(
@@ -417,8 +418,8 @@ fun HomeScreen(
         item {
             // Utang & Piutang: ringkasan aktif + pintasan ke layar lengkap
             val activeDebts = debtList.filter { !it.isSettled }
-            val owe = activeDebts.filter { it.isDebt }.sumOf { it.amount }
-            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.amount }
+            val owe = activeDebts.filter { it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
+            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -444,9 +445,7 @@ fun HomeScreen(
                     )
                 }
                 if (activeDebts.isNotEmpty()) {
-                    Box(
-                        Modifier.clip(RoundedCornerShape(8.dp)).background(Amber.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 2.dp)
-                    ) { Text("${activeDebts.size} aktif", color = Amber, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    StatusBadge(text = "${activeDebts.size} aktif", color = Warn)
                     Spacer(Modifier.width(6.dp))
                 }
                 Text("›", color = appTextDim(), fontSize = 20.sp)
@@ -480,7 +479,7 @@ fun HomeScreen(
         }
         item {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Transaksi Terbaru", color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                SectionTitle("Transaksi Terbaru", modifier = Modifier.weight(1f))
                 Text("Rekening & Kantong ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
         }
@@ -491,7 +490,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (s.recent.isEmpty()) {
-                        Text("Belum ada transaksi di bulan ini", color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(vertical = 8.dp))
+                        EmptyState(icon = "🧾", title = "Belum ada transaksi di bulan ini")
                     } else {
                         SwipeDeleteHint()
                     }
@@ -530,9 +529,9 @@ fun HomeScreen(
                     .border(
                         1.dp,
                         if (isOverLimit) Coral.copy(alpha = 0.7f)
-                        else if (isNearLimit) Color(0xFFFBBF24).copy(alpha = 0.6f)
+                        else if (isNearLimit) Warn.copy(alpha = 0.6f)
                         else if (hasLimit) Sky.copy(alpha = 0.35f)
-                        else Color.White.copy(alpha = 0.10f),
+                        else appCardBorder(),
                         RoundedCornerShape(20.dp)
                     )
                     .testTag("spend_limit_card")
@@ -553,7 +552,7 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(
                                     if (isOverLimit) Coral.copy(alpha = 0.2f)
-                                    else if (isNearLimit) Color(0xFFFBBF24).copy(alpha = 0.2f)
+                                    else if (isNearLimit) Warn.copy(alpha = 0.2f)
                                     else Sky.copy(alpha = 0.2f)
                                 ),
                             contentAlignment = Alignment.Center
@@ -564,7 +563,7 @@ fun HomeScreen(
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("Batas Pengeluaran", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (hasLimit) {
-                                    val badgeColor = if (isOverLimit) Coral else if (isNearLimit) Color(0xFFFBBF24) else Mint
+                                    val badgeColor = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
@@ -609,8 +608,8 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(7.dp)
                             .clip(RoundedCornerShape(3.5.dp)),
-                        color = if (isOverLimit) Coral else if (isNearLimit) Color(0xFFFBBF24) else Mint,
-                        trackColor = Color.White.copy(alpha = 0.1f)
+                        color = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint,
+                        trackColor = appTrackColor()
                     )
                     Spacer(Modifier.height(8.dp))
                     Row(
@@ -640,7 +639,7 @@ fun HomeScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                HorizontalDivider(color = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0), thickness = 1.dp)
+                HorizontalDivider(color = appDivider(), thickness = 1.dp)
                 Spacer(Modifier.height(10.dp))
 
                 Row(
@@ -745,7 +744,7 @@ fun HomeScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                                        .background(if (recurringList.isNotEmpty()) Mint.copy(alpha = 0.2f) else Color.White.copy(alpha = 0.1f))
+                                        .background(if (recurringList.isNotEmpty()) Mint.copy(alpha = 0.2f) else appControlFill())
                                         .padding(horizontal = 6.dp, vertical = 1.dp)
                                 ) {
                                     Text(
@@ -801,7 +800,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
-                                    .background(Color.White.copy(alpha = 0.04f))
+                                    .background(Hairline.copy(alpha = 0.04f))
                                     .padding(horizontal = 10.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -856,11 +855,11 @@ fun HomeScreen(
 
         AlertDialog(
             onDismissRequest = { showSetLimitDialog = false },
-            containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
+            containerColor = DialogSurface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("🛡️", size = 21.dp)
-                    Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
@@ -873,7 +872,7 @@ fun HomeScreen(
 
                     Text(
                         text = limitParsed.rp(),
-                        color = if (limitParsed > 0) Sky else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color(0xFF94A3B8)),
+                        color = if (limitParsed > 0) Sky else (appTextMuted()),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -888,13 +887,8 @@ fun HomeScreen(
                         leadingIcon = {
                             Text("Rp", color = Sky, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Sky,
-                            unfocusedBorderColor = if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color(0xFFCBD5E1),
-                            focusedTextColor = appTextPrimary(),
-                            unfocusedTextColor = appTextPrimary()
-                        ),
-                        shape = RoundedCornerShape(12.dp)
+                        colors = appFieldColors(),
+                        shape = AppFieldShape
                     )
 
                     // Quick buttons
@@ -908,7 +902,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9))
+                                    .background(appSubtleFill())
                                     .clickable { limitInput = amt.toString() }
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -927,7 +921,7 @@ fun HomeScreen(
                     },
                     enabled = limitParsed > 0,
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_save_spend_limit")
                 ) {
                     Text("Simpan Limit", fontWeight = FontWeight.Bold)
@@ -979,11 +973,11 @@ fun HomeScreen(
 
         AlertDialog(
             onDismissRequest = closeLimitDialog,
-            containerColor = if (isDarkMode) Color(0xFF161B24) else Color.White,
+            containerColor = DialogSurface,
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("📊", size = 21.dp)
-                    Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
@@ -1006,7 +1000,7 @@ fun HomeScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSel) c.color.copy(alpha = 0.25f) else (if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)))
+                                    .background(if (isSel) c.color.copy(alpha = 0.25f) else (appSubtleFill()))
                                     .border(
                                         1.dp,
                                         if (isSel) c.color else Color.Transparent,
@@ -1034,7 +1028,7 @@ fun HomeScreen(
                                 .testTag("category_limit_sub_chips"),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            val chipBg = if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
+                            val chipBg = appSubtleFill()
                             val allSel = selectedSubId == null
                             Row(
                                 modifier = Modifier
@@ -1089,7 +1083,7 @@ fun HomeScreen(
 
                     Text(
                         text = limitParsed.rp(),
-                        color = if (limitParsed > 0) selectedCat.color else (if (isDarkMode) Color.White.copy(alpha = 0.4f) else Color(0xFF94A3B8)),
+                        color = if (limitParsed > 0) selectedCat.color else (appTextMuted()),
                         fontSize = 24.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -1104,13 +1098,8 @@ fun HomeScreen(
                         leadingIcon = {
                             Text("Rp", color = selectedCat.color, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 12.dp))
                         },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = selectedCat.color,
-                            unfocusedBorderColor = if (isDarkMode) Color.White.copy(alpha = 0.2f) else Color(0xFFCBD5E1),
-                            focusedTextColor = appTextPrimary(),
-                            unfocusedTextColor = appTextPrimary()
-                        ),
-                        shape = RoundedCornerShape(12.dp)
+                        colors = appFieldColors(selectedCat.color),
+                        shape = AppFieldShape
                     )
 
                     Row(
@@ -1123,7 +1112,7 @@ fun HomeScreen(
                                 modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isDarkMode) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9))
+                                    .background(appSubtleFill())
                                     .clickable { limitInput = amt.toString() }
                                     .padding(vertical = 6.dp),
                                 contentAlignment = Alignment.Center
@@ -1141,8 +1130,8 @@ fun HomeScreen(
                         closeLimitDialog()
                     },
                     enabled = limitParsed > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = selectedCat.color, contentColor = Color(0xFF04213B)),
-                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = selectedCat.color, contentColor = OnBright),
+                    shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_save_category_limit")
                 ) {
                     Text("Simpan Limit ${selectedSub?.name ?: selectedCat.name}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1178,7 +1167,7 @@ fun CategoryBudgetProgressRow(
     val cat = item.category
     val barColor = when {
         item.isOverLimit -> Coral
-        item.isNearLimit -> Color(0xFFFBBF24)
+        item.isNearLimit -> Warn
         else -> cat.color
     }
 
@@ -1186,10 +1175,10 @@ fun CategoryBudgetProgressRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.04f))
+            .background(Hairline.copy(alpha = 0.04f))
             .border(
                 1.dp,
-                if (item.isOverLimit) Coral.copy(alpha = 0.5f) else Color.White.copy(alpha = 0.08f),
+                if (item.isOverLimit) Coral.copy(alpha = 0.5f) else Hairline.copy(alpha = 0.08f),
                 RoundedCornerShape(12.dp)
             )
             .clickable(onClick = onEditLimit)
@@ -1281,7 +1270,7 @@ fun CategoryBudgetProgressRow(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(appTrackColor())
         ) {
             Box(
                 modifier = Modifier
@@ -1344,35 +1333,16 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text("Mutasi Rekening", color = appTextPrimary(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (!showAllTimeHistory) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, if (!showAllTimeHistory) Sky else Color.Transparent, RoundedCornerShape(8.dp))
-                            .clickable { showAllTimeHistory = false }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text("Bulan Ini", color = if (!showAllTimeHistory) Sky else appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (showAllTimeHistory) Sky.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, if (showAllTimeHistory) Sky else Color.Transparent, RoundedCornerShape(8.dp))
-                            .clickable { showAllTimeHistory = true }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text("Semua Database", color = if (showAllTimeHistory) Sky else appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            ScreenHeader(
+                title = "Mutasi Rekening",
+                subtitle = "Riwayat transaksi per rekening",
+                actions = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        AppChip(text = "Bulan Ini", selected = !showAllTimeHistory) { showAllTimeHistory = false }
+                        AppChip(text = "Semua Database", selected = showAllTimeHistory) { showAllTimeHistory = true }
                     }
                 }
-            }
+            )
         }
         if (!showAllTimeHistory) {
             item { MonthNav(s, vm) }
@@ -1388,7 +1358,9 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                 FilterChip(
                     selected = selectedAccountId == null,
                     onClick = { selectedAccountId = null },
-                    label = { Text("Semua Rekening ($totalCount)") }
+                    label = { Text("Semua Rekening ($totalCount)") },
+                    colors = appFilterChipColors(),
+                    border = appFilterChipBorder(selectedAccountId == null)
                 )
                 s.accounts.forEach { (a, _) ->
                     val accType = AccountType.from(a.type)
@@ -1397,7 +1369,9 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                         selected = selectedAccountId == a.id,
                         onClick = { selectedAccountId = a.id },
                         label = { Text("${a.name} ($count)") },
-                        leadingIcon = { AppIcon(a.displayIcon, tint = if (selectedAccountId == a.id) Sky else Dim, size = 16.dp) }
+                        leadingIcon = { AppIcon(a.displayIcon, tint = if (selectedAccountId == a.id) Sky else Dim, size = 16.dp) },
+                        colors = appFilterChipColors(),
+                        border = appFilterChipBorder(selectedAccountId == a.id)
                     )
                 }
             }
@@ -1447,10 +1421,10 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
 
         if (filteredTxs.isEmpty()) {
             item {
-                Text(
-                    text = if (selAcc != null) "Belum ada transaksi tercatat untuk rekening ${selAcc.first.name} pada cakupan ini."
-                           else "Belum ada transaksi pada cakupan ini.",
-                    color = appTextDim()
+                EmptyState(
+                    icon = "🧾",
+                    title = if (selAcc != null) "Belum ada transaksi tercatat untuk rekening ${selAcc.first.name} pada cakupan ini."
+                            else "Belum ada transaksi pada cakupan ini."
                 )
             }
         } else {

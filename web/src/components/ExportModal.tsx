@@ -77,35 +77,35 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
   ]
   return (
     <Modal title="Ekspor Transaksi" sub="Unduh laporan dari data yang sama dengan aplikasi HP." onClose={onClose}>
-      <div className="field"><label>Format</label>
-        <div className="optgrid">
+      <div className="field"><div className="label" id="lbl-fmt">Format</div>
+        <div className="optgrid" role="radiogroup" aria-labelledby="lbl-fmt">
           {formats.map((f) => (
-            <button key={f.v} className={'opt' + (format === f.v ? ' on' : '')} onClick={() => setFormat(f.v)} data-format={f.v}>
+            <button key={f.v} type="button" role="radio" aria-checked={format === f.v} className={'opt' + (format === f.v ? ' on' : '')} onClick={() => setFormat(f.v)} data-format={f.v}>
               <Icon name={f.icon} color={format === f.v ? 'var(--sky)' : 'currentColor'} size={22} /><b>{f.title}</b>{f.text}
             </button>
           ))}
         </div>
       </div>
-      <div className="field"><label>Rentang tanggal</label>
+      <div className="field"><div className="label">Rentang tanggal</div>
         <div className="range-chips" role="group" aria-label="Pilihan cepat rentang tanggal">
-          {preset?.txs && <button type="button" className={range === 'preset' ? 'on' : ''} onClick={() => setRange('preset')}>{preset.label ?? 'Sesuai filter'}</button>}
-          {presets.map((pr) => <button type="button" key={pr.v} className={range === pr.v ? 'on' : ''} onClick={() => choose(pr.v)}>{pr.label}</button>)}
-          <button type="button" className={range === 'custom' ? 'on' : ''} onClick={() => setRange('custom')}>Kustom</button>
+          {preset?.txs && <button type="button" className={'fchip' + (range === 'preset' ? ' on' : '')} aria-pressed={range === 'preset'} onClick={() => setRange('preset')}>{preset.label ?? 'Sesuai filter'}</button>}
+          {presets.map((pr) => <button type="button" key={pr.v} className={'fchip' + (range === pr.v ? ' on' : '')} aria-pressed={range === pr.v} onClick={() => choose(pr.v)}>{pr.label}</button>)}
+          <button type="button" className={'fchip' + (range === 'custom' ? ' on' : '')} aria-pressed={range === 'custom'} onClick={() => setRange('custom')}>Kustom</button>
         </div>
       </div>
-      <div className={'row2' + (range === 'preset' ? ' dimmed' : '')}>
-        <div className="field" style={{ marginTop: 10 }}><label htmlFor="exf">Dari</label><input id="exf" type="date" value={from} max={to || today} min="2000-01-01" onChange={(e) => { setFrom(e.target.value); setRange('custom') }} /></div>
-        <div className="field" style={{ marginTop: 10 }}><label htmlFor="ext">Sampai</label><input id="ext" type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setRange('custom') }} /></div>
+      <div className={'row2 keep' + (range === 'preset' ? ' dimmed' : '')}>
+        <div className="field"><label htmlFor="exf">Dari</label><input id="exf" type="date" value={from} max={to || today} min="2000-01-01" onChange={(e) => { setFrom(e.target.value); setRange('custom') }} /></div>
+        <div className="field"><label htmlFor="ext">Sampai</label><input id="ext" type="date" value={to} min={from} max={today} onChange={(e) => { setTo(e.target.value); setRange('custom') }} /></div>
       </div>
       {rangeError && <div className="err" role="alert">{rangeError}</div>}
-      <div className="field"><label>Jenis</label>
-        <Seg value={kind} onChange={setKind} options={[{ v: 'all', label: 'Semua' }, { v: 'out', label: 'Pengeluaran' }, { v: 'in', label: 'Pemasukan' }, { v: 'tf', label: 'Transfer' }]} />
+      <div className="field"><div className="label">Jenis</div>
+        <Seg label="Jenis transaksi" value={kind} onChange={setKind} options={[{ v: 'all', label: 'Semua' }, { v: 'out', label: 'Pengeluaran' }, { v: 'in', label: 'Pemasukan' }, { v: 'tf', label: 'Transfer' }]} />
       </div>
-      <div className="muted" style={{ marginTop: -4 }}>{txs.length} transaksi · {label}</div>
+      <div className="hint">{txs.length} transaksi · {label}</div>
       <div className="mfoot">
-        <button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button>
-        <button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={go} disabled={busy || !!rangeError} id="do-export">
-          {busy ? <span className="spinner" /> : <Icon name="download" color="#fff" />}Unduh {format.toUpperCase()}
+        <button className="btn ghost" onClick={onClose}>Batal</button>
+        <button className="btn primary" onClick={go} disabled={busy || !!rangeError} id="do-export">
+          {busy ? <span className="spinner" /> : <Icon name="download" />}Unduh {format.toUpperCase()}
         </button>
       </div>
     </Modal>

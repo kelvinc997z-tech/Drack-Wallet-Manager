@@ -3,14 +3,13 @@ import { useApp } from '../ctx'
 import { EmojiIcon, Icon } from '../icons'
 import { argbToHex, dateLabel, rp, timeLabel } from '../format'
 import { kindOf } from '../export'
-import { splitSubNote, subIcon } from '../ledger'
+import { debtOwnedTxIds, splitSubNote, subIcon } from '../ledger'
 
 export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
   const { data, categoryOf, openTx, confirmDelete } = useApp()
   const acc = new Map(data.accounts.map((a) => [a.id, a.name]))
   const pk = new Map(data.pockets.map((p) => [p.id, p.name]))
-  const debtTx = new Set<number>()
-  for (const d of data.debts) { if (d.linkedTxId != null) debtTx.add(d.linkedTxId); if (d.settleTxId != null) debtTx.add(d.settleTxId) }
+  const debtTx = debtOwnedTxIds(data)
   const pairs = new Map<string, Tx[]>()
   for (const t of data.txs) if (t.transferId) pairs.set(t.transferId, [...(pairs.get(t.transferId) ?? []), t])
 
@@ -22,10 +21,10 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
     shown.push(t)
   }
   return (
-    <div style={{ overflowX: 'auto' }}>
-      <table>
+    <div className="table-wrap">
+      <table className="tx">
         <thead>
-          <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th className="num">Nominal</th><th aria-label="Aksi" /></tr>
+          <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th className="num">Nominal</th><th><span className="sr-only">Aksi</span></th></tr>
         </thead>
         <tbody>
           {shown.map((t) => {
@@ -43,7 +42,6 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
               accountText = t.type === 'OUT' ? `${accountText} → ${pk.get(t.pocketId) ?? 'Kantong'}` : `${pk.get(t.pocketId) ?? 'Kantong'} → ${accountText}`
             }
             const isMove = t.isTransfer
-            const col = isMove ? 'var(--ink)' : t.type === 'IN' ? 'var(--mint)' : 'var(--coral)'
             const sign = isMove ? '' : t.type === 'IN' ? '+ ' : '- '
             const title = rest || (isMove ? kind : sub ? sub.name : c.name)
             return (
@@ -55,11 +53,11 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
                   </div>
                 </td>
                 <td className="hide-sm sub2">{accountText}</td>
-                <td className="hide-sm sub2" style={{ whiteSpace: 'nowrap' }}>{dateLabel(t.date)}<div className="time">{timeLabel(t.date)}</div></td>
+                <td className="hide-sm sub2 nowrap">{dateLabel(t.date)}<div className="time">{timeLabel(t.date)}</div></td>
                 {!compact && <td className="hide-sm"><span className="pill tone" style={{ ['--c' as string]: hex }}>{isMove ? kind : catText}</span></td>}
-                <td className="amt" style={{ color: col }}>{sign}{rp(t.amount)}</td>
+                <td className={'amt' + (isMove ? '' : t.type === 'IN' ? ' pos' : ' neg')}>{sign}{rp(t.amount)}</td>
                 <td className="rowact">
-                  <button title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'} aria-label="Ubah transaksi" onClick={() => openTx({ edit: t })} style={isMove ? { opacity: 0.45 } : undefined}><Icon name="edit" size={17} /></button>
+                  <button title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'} aria-label="Ubah transaksi" onClick={() => openTx({ edit: t })} className={isMove ? 'faded' : undefined}><Icon name="edit" size={17} /></button>
                   <button title="Hapus" aria-label="Hapus transaksi" onClick={() => confirmDelete(t)}><Icon name="trash" size={17} /></button>
                 </td>
               </tr>

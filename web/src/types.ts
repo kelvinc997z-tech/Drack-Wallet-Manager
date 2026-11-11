@@ -57,6 +57,25 @@ export interface Debt {
   settleTxId: number | null
 }
 
+export type DebtEntryKind = 'PAY' | 'ADD'
+
+/**
+ * Riwayat utang/piutang — sama dengan DebtEntryEntity di Data.kt (koleksi "debt_entries").
+ * PAY = pembayaran sebagian (nominal bebas), ADD = penambahan pokok.
+ * Total = amount + Σ ADD; sudah dibayar = Σ PAY; sisa = total − dibayar (0 bila lunas).
+ * Bila txId terisi, entri ini juga tercatat ke saldo rekening (transaksi isTransfer = true).
+ */
+export interface DebtEntry {
+  id: number
+  debtId: number
+  kind: DebtEntryKind
+  amount: number
+  accountId: number | null
+  date: number // epoch millis (tanggal + jam)
+  note: string
+  txId: number | null
+}
+
 export interface Pocket {
   id: number
   name: string
@@ -97,10 +116,11 @@ export interface WalletData {
   txs: Tx[]
   limits: SpendLimit[]
   debts: Debt[]
+  debtEntries: DebtEntry[]
   walletName: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts'
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries'
 
 export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
   { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },

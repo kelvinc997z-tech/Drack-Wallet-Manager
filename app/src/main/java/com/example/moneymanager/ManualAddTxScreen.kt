@@ -136,46 +136,11 @@ fun ManualAddTxScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Top Header
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (onBack != null) {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Hairline.copy(alpha = 0.10f))
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Kembali",
-                            tint = Ink
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                }
-                Column {
-                    Text(
-                        text = "Input Transaksi",
-                        color = Ink,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Tersimpan di HP & tersinkron ke akun Anda",
-                        color = Dim,
-                        fontSize = 12.sp
-                    )
-                }
-            }
-
-        }
+        ScreenHeader(
+            title = "Input Transaksi",
+            subtitle = "Tersimpan di HP & tersinkron ke akun Anda",
+            onBack = onBack
+        )
 
         // Success notice if recently saved
         if (successNotice != null) {
@@ -305,13 +270,8 @@ fun ManualAddTxScreen(
                         modifier = Modifier.padding(start = 12.dp)
                     )
                 },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = typeColor,
-                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
-                    focusedTextColor = Ink,
-                    unfocusedTextColor = Ink
-                ),
-                shape = RoundedCornerShape(14.dp)
+                colors = appFieldColors(typeColor),
+                shape = AppFieldShape
             )
 
             // Quick Amount Buttons (+10rb, +50rb, +100rb, +500rb, C)
@@ -366,7 +326,7 @@ fun ManualAddTxScreen(
                     .fillMaxWidth()
                     .border(
                         1.dp,
-                        if (isOverLimit) Coral.copy(alpha = 0.8f) else if (isNearLimit) Color(0xFFFBBF24).copy(alpha = 0.6f) else Hairline.copy(alpha = 0.12f),
+                        if (isOverLimit) Coral.copy(alpha = 0.8f) else if (isNearLimit) Warn.copy(alpha = 0.6f) else Hairline.copy(alpha = 0.12f),
                         RoundedCornerShape(20.dp)
                     )
                     .testTag("spend_limit_warning_card")
@@ -405,7 +365,7 @@ fun ManualAddTxScreen(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = if (isOverLimit) Coral else if (isNearLimit) Color(0xFFFBBF24) else Mint,
+                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint,
                     trackColor = Hairline.copy(alpha = 0.1f)
                 )
 
@@ -444,7 +404,7 @@ fun ManualAddTxScreen(
                     Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Perhatian: Pengeluaran sudah mendekati batas anggaran bulanan (${(progress * 100).toInt()}% terpakai).",
-                        color = Color(0xFFFBBF24),
+                        color = Warn,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
                     )
@@ -508,16 +468,8 @@ fun ManualAddTxScreen(
                             Text("${acc.name} (${bal.rp()})")
                         },
                         leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim, size = 16.dp) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = if (txTypeIndex == 1) Mint.copy(alpha = 0.25f) else Sky.copy(alpha = 0.25f),
-                            selectedLabelColor = if (txTypeIndex == 1) Mint else Sky,
-                            labelColor = Ink
-                        ),
-                        border = FilterChipDefaults.filterChipBorder(
-                            enabled = true,
-                            selected = isSelected,
-                            borderColor = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Hairline.copy(alpha = 0.15f)
-                        )
+                        colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
+                        border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
                     )
                 }
             }
@@ -546,16 +498,8 @@ fun ManualAddTxScreen(
                                 Text("${acc.name} (${bal.rp()})")
                             },
                             leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) Mint else Dim, size = 16.dp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Mint.copy(alpha = 0.25f),
-                                selectedLabelColor = Mint,
-                                labelColor = Ink
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = isSelected,
-                                borderColor = if (isSelected) Mint else Hairline.copy(alpha = 0.15f)
-                            )
+                            colors = appFilterChipColors(Mint),
+                            border = appFilterChipBorder(isSelected, Mint)
                         )
                     }
                 }
@@ -584,6 +528,7 @@ fun ManualAddTxScreen(
 
                 // Ketik kategori sendiri
                 OutlinedTextField(
+                    colors = appFieldColors(),
                     value = categoryQuery,
                     onValueChange = { categoryQuery = it.take(60) },
                     singleLine = true,
@@ -594,7 +539,7 @@ fun ManualAddTxScreen(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { useTypedCategory() }),
                     textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = AppFieldShape,
                     modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
                 )
                 if (typedName.isNotEmpty() && exactMatch == null) {
@@ -926,12 +871,7 @@ fun ManualAddTxScreen(
                         checked = isRecurring,
                         onCheckedChange = { isRecurring = it },
                         modifier = Modifier.testTag("recurring_switch"),
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color(0xFF04213B),
-                            checkedTrackColor = Sky,
-                            uncheckedThumbColor = Dim,
-                            uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
-                        )
+                        colors = appSwitchColors(Sky)
                     )
                 }
 
@@ -1037,10 +977,7 @@ fun ManualAddTxScreen(
                         Switch(
                             checked = isUnlimitedRecurring,
                             onCheckedChange = { isUnlimitedRecurring = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color(0xFF04213B),
-                                checkedTrackColor = Mint
-                            )
+                            colors = appSwitchColors(Mint, OnBright)
                         )
                     }
                 }
@@ -1073,13 +1010,8 @@ fun ManualAddTxScreen(
                         modifier = Modifier.size(18.dp)
                     )
                 },
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = Sky,
-                    unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
-                    focusedTextColor = Ink,
-                    unfocusedTextColor = Ink
-                ),
-                shape = RoundedCornerShape(14.dp)
+                colors = appFieldColors(),
+                shape = AppFieldShape
             )
         }
 
@@ -1142,7 +1074,7 @@ fun ManualAddTxScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(AppButtonShape)
                 .testTag("save_transaction_button"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = Sky,
@@ -1173,9 +1105,9 @@ fun ManualAddTxScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, Hairline.copy(alpha = 0.2f)),
+                    .height(AppButtonHeight),
+                shape = AppButtonShape,
+                border = BorderStroke(1.dp, appOutline()),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim)
             ) {
                 Text("Bersihkan Form", fontSize = 13.sp)
@@ -1243,7 +1175,7 @@ fun ManualAddTxScreen(
             onDismissRequest = { showAddAccountDialog = false },
             containerColor = DialogSurface,
             title = {
-                Text("Tambah Rekening Baru", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Tambah Rekening Baru", color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(
@@ -1304,6 +1236,8 @@ fun ManualAddTxScreen(
                         }
                     }
                     OutlinedTextField(
+                        colors = appFieldColors(),
+                        shape = AppFieldShape,
                         value = newAccName,
                         onValueChange = { newAccName = it },
                         label = { Text("Nama Rekening") },
@@ -1312,6 +1246,8 @@ fun ManualAddTxScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
+                        colors = appFieldColors(),
+                        shape = AppFieldShape,
                         value = newAccInit,
                         onValueChange = { newAccInit = it.filter(Char::isDigit).take(12) },
                         label = { Text("Saldo Awal (Rp)") },

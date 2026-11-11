@@ -4,7 +4,7 @@
  *  - Saldo kantong  = Σ OUT berpocketId − Σ IN berpocketId.
  *  - Pemasukan/pengeluaran bulan = IN/OUT yang BUKAN transfer.
  */
-import type { Account, Category, Debt, Pocket, SpendLimit, Subcategory, Tx, WalletData } from './types'
+import type { Account, Category, Debt, DebtEntry, DebtEntryKind, Pocket, SpendLimit, Subcategory, Tx, WalletData } from './types'
 import { DEFAULT_CATEGORIES, TRANSFER_CATEGORY } from './types'
 
 export const MAX_AMOUNT = 100_000_000_000_000
@@ -159,6 +159,38 @@ export const debtLabel = (d: Pick<Debt, 'type'>) => (d.type === 'LEND' ? 'Piutan
 export const debtTxNote = (d: Pick<Debt, 'type' | 'personName' | 'note'>, settle: boolean) => {
   const label = d.type === 'DEBT' ? (settle ? '[Bayar Utang]' : '[Utang]') : settle ? '[Piutang Lunas]' : '[Piutang]'
   return (label + ' ' + d.personName + (d.note.trim() ? ' · ' + d.note.trim() : '')).slice(0, 1000)
+}
+
+
+// Riwayat cicilan & penambahan (DebtEntry) — sama dengan totalOf/paidOf/remainingOf di Data.kt
+type DebtCore = Pick<Debt, 'id' | 'amount' | 'isSettled'>
+/** Pokok awal + semua penambahan. */
+export const debtTotal = (d: DebtCore, entries: DebtEntry[]) => d.amount + entries.reduce((s, e) => (e.debtId === d.id && e.kind === 'ADD' ? s + e.amount : s), 0)
+/** Total yang sudah dibayar (cicilan). */
+export const debtPaid = (d: DebtCore, entries: DebtEntry[]) => entries.reduce((s, e) => (e.debtId === d.id && e.kind === 'PAY' ? s + e.amount : s), 0)
+/** Sisa menurut riwayat, tanpa melihat status lunas. */
+export const debtOutstanding = (d: DebtCore, entries: DebtEntry[]) => Math.max(0, debtTotal(d, entries) - debtPaid(d, entries))
+/** Sisa yang belum dibayar (0 bila lunas). */
+export const debtRemaining = (d: DebtCore, entries: DebtEntry[]) => (d.isSettled ? 0 : debtOutstanding(d, entries))
+/** Riwayat sebuah utang/piutang, terbaru dulu. */
+export const entriesOf = (debtId: number, entries: DebtEntry[]) => entries.filter((e) => e.debtId === debtId).sort((a, b) => b.date - a.date || b.id - a.id)
+
+/** Label entri: Bayar/Terima pembayaran/Tambah utang/Tambah piutang. */
+export const debtEntryLabel = (type: Debt['type'], kind: DebtEntryKind) =>
+  kind === 'PAY' ? (type === 'DEBT' ? 'Bayar utang' : 'Terima pembayaran') : type === 'DEBT' ? 'Tambah utang' : 'Tambah piutang'
+/** Arah uang entri pada saldo rekening: bayar utang & tambah piutang = keluar; terima piutang & tambah utang = masuk. */
+export const debtEntryIncoming = (type: Debt['type'], kind: DebtEntryKind) => (type === 'DEBT') === (kind === 'ADD')
+/** Catatan transaksi saldo untuk entri riwayat. */
+export const debtEntryTxNote = (d: Pick<Debt, 'type' | 'personName'>, kind: DebtEntryKind, note: string) => {
+  const label = kind === 'PAY' ? (d.type === 'DEBT' ? '[Bayar Utang]' : '[Terima Piutang]') : d.type === 'DEBT' ? '[Tambah Utang]' : '[Tambah Piutang]'
+  return (label + ' ' + d.personName + (note.trim() ? ' · ' + note.trim() : '')).slice(0, 1000)
+}
+/** ID transaksi yang dimiliki Utang & Piutang (pencatatan, pelunasan lama, dan entri riwayat). */
+export const debtOwnedTxIds = (d: Pick<WalletData, 'debts' | 'debtEntries'>) => {
+  const ids = new Set<number>()
+  for (const x of d.debts) { if (x.linkedTxId != null) ids.add(x.linkedTxId); if (x.settleTxId != null) ids.add(x.settleTxId) }
+  for (const e of d.debtEntries) if (e.txId != null) ids.add(e.txId)
+  return ids
 }
 
 export interface LimitTarget { name: string; icon: string; color: number; category: Category; sub: Subcategory | null; missing: boolean }

@@ -49,11 +49,9 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
 
   return (
     <Modal title={edit ? 'Ubah Transaksi' : 'Catat Transaksi'} sub="Tersimpan ke akun Anda dan langsung muncul di HP." onClose={onClose}>
-      <div style={{ marginTop: 16 }}>
-        <Seg value={mode} onChange={(v) => { setMode(v); setSubId(''); setError('') }} options={edit
+      <Seg label="Jenis transaksi" value={mode} onChange={(v) => { setMode(v); setSubId(''); setError('') }} options={edit
           ? [{ v: 'OUT', label: 'Pengeluaran' }, { v: 'IN', label: 'Pemasukan' }]
           : [{ v: 'OUT', label: 'Pengeluaran' }, { v: 'IN', label: 'Pemasukan' }, { v: 'TF', label: 'Transfer' }]} />
-      </div>
       {active.length === 0 ? (
         <div className="err">Belum ada rekening. Tambahkan rekening di menu Aset terlebih dulu.</div>
       ) : (
@@ -62,12 +60,12 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
             <input id="amt" className="bigamt" inputMode="numeric" placeholder="Rp 0" autoFocus value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
           </div>
           {mode !== 'TF' && (
-            <div className="field"><label>Kategori</label>
-              <div className="catgrid">
+            <div className="field"><div className="label" id="lbl-cat">Kategori</div>
+              <div className="catgrid" role="radiogroup" aria-labelledby="lbl-cat">
                 {list.map((c) => {
                   const hex = argbToHex(c.color)
                   return (
-                    <button key={c.id} type="button" className={c.id === chosen ? 'on' : ''} onClick={() => { if (c.id !== chosen) setSubId(''); setCat(c.id) }}>
+                    <button key={c.id} type="button" role="radio" aria-checked={c.id === chosen} className={c.id === chosen ? 'on' : ''} onClick={() => { if (c.id !== chosen) setSubId(''); setCat(c.id) }}>
                       <EmojiIcon emoji={c.icon} color={hex} size={20} /><span>{c.name}</span>
                     </button>
                   )
@@ -78,7 +76,7 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
           {mode !== 'TF' && subs.length > 0 && (() => {
             const hex = argbToHex(categoryOf(chosen).color)
             return (
-              <div className="field"><label>Subkategori <span style={{ fontWeight: 500 }}>(opsional)</span></label>
+              <div className="field"><div className="label">Subkategori <span className="optional">(opsional)</span></div>
                 <div className="subchips" role="radiogroup" aria-label="Subkategori">
                   <button type="button" role="radio" aria-checked={!sub} className={'fchip' + (!sub ? ' on' : '')} onClick={() => setSubId('')}>Tanpa subkategori</button>
                   {subs.map((x) => (
@@ -112,8 +110,8 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
       )}
       {error && <div className="err" role="alert">{error}</div>}
       <div className="mfoot">
-        <button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button>
-        <button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={save} disabled={active.length === 0}>Simpan</button>
+        <button className="btn ghost" onClick={onClose}>Batal</button>
+        <button className="btn primary" onClick={save} disabled={active.length === 0}>Simpan</button>
       </div>
     </Modal>
   )

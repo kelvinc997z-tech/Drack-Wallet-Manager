@@ -3,6 +3,7 @@ import { useApp } from '../ctx'
 import { db } from '../firebase'
 import { Icon } from '../icons'
 import { rp } from '../format'
+import { CardHead, PageHead } from '../components/ui'
 import { addressOf, CHAINS, formatUnits, toNumber, useDefi, type Chain } from '../data/defi'
 
 const short = (a: string) => (a.length > 20 ? `${a.slice(0, a.startsWith('kaspa:') ? 12 : 6)}…${a.slice(-6)}` : a)
@@ -27,15 +28,12 @@ export function Defi() {
   if (!s.loaded) return <div className="empty loading" role="status"><span className="spinner lg" />Memuat DeFi Wallet…</div>
 
   const header = (
-    <div className="title-row">
-      <div><h1>DeFi Wallet</h1><div className="sub">Mode pantau · alamat publik dari aplikasi DRACK di ponsel Anda</div></div>
-      {s.addresses && (
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button className="btn ghost" onClick={toggleHide} aria-label={hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}><Icon name="visibility" />{hide ? 'Tampilkan' : 'Sembunyikan'}</button>
-          <button className="btn ghost" onClick={s.refresh} disabled={s.loading} id="btn-defi-refresh">{s.loading ? <span className="spinner" style={{ borderColor: 'var(--line2)', borderTopColor: 'var(--sky)' }} /> : <Icon name="cloud" />}Muat ulang</button>
-        </div>
-      )}
-    </div>
+    <PageHead title="DeFi Wallet" sub="Mode pantau · alamat publik dari aplikasi DRACK di ponsel Anda">
+      {s.addresses && (<>
+        <button className="btn ghost" onClick={toggleHide} aria-label={hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}><Icon name="visibility" />{hide ? 'Tampilkan' : 'Sembunyikan'}</button>
+        <button className="btn ghost" onClick={s.refresh} disabled={s.loading} id="btn-defi-refresh">{s.loading ? <span className="spinner" /> : <Icon name="cloud" />}Muat ulang</button>
+      </>)}
+    </PageHead>
   )
 
   if (!s.addresses) {
@@ -43,7 +41,7 @@ export function Defi() {
       <>
         {header}
         <div className="card defi-empty">
-          <div className="defi-empty-ic"><Icon name="wallet" size={30} color="var(--sky)" /></div>
+          <div className="ei"><Icon name="wallet" size={26} /></div>
           <h3>DeFi Wallet belum terhubung ke akun ini</h3>
           <p className="muted">{user.demo ? 'Mode demo tidak memiliki dompet kripto.' : 'Alamat dompet akan muncul otomatis setelah langkah berikut.'}</p>
           <ol className="defi-steps">
@@ -67,23 +65,23 @@ export function Defi() {
   return (
     <>
       {header}
-      <div className="grid">
+      <div className="grid defi">
         <div className="card hero c7 defi-hero">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div className="hero-top">
             <span className="lbl">Total aset digital (perkiraan)</span>
-            <span className="chip"><Icon name="visibility" color="#fff" size={14} />Hanya pantau</span>
+            <span className="chip"><Icon name="visibility" size={14} />Hanya pantau</span>
           </div>
           <div className="bal" data-testid="defi-total">{hide ? 'Rp ' + HIDDEN : total == null ? (s.loading ? 'Memuat…' : '—') : rp(Math.round(total))}</div>
           <div className="lbl">Harga CoinGecko dalam Rupiah{s.lastRefresh ? ' · diperbarui ' + new Date(s.lastRefresh).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}</div>
-          <div className="defi-hero-note"><Icon name="lock" color="#fff" size={16} />Untuk mengirim aset, gunakan aplikasi DRACK di ponsel. Kunci privat tidak pernah ada di web.</div>
+          <div className="defi-hero-note"><Icon name="lock" size={16} />Untuk mengirim aset, gunakan aplikasi DRACK di ponsel. Kunci privat tidak pernah ada di web.</div>
         </div>
 
         <div className="card c5">
-          <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="wallet" color="var(--sky)" /></div><div><h3>Alamat penerima</h3><div className="muted">Bagikan untuk menerima aset</div></div></div>
+          <CardHead icon={<Icon name="wallet" />} title="Alamat penerima" sub="Bagikan untuk menerima aset" />
           <div className="defi-addrs">
             {addrRows.map(([label, addr, sub]) => (
               <div className="defi-addr" key={label}>
-                <div style={{ minWidth: 0, flex: 1 }}>
+                <div>
                   <b>{label}</b><small>{sub}</small>
                   <code title={addr}>{addr ? short(addr) : 'Belum dibuat di aplikasi HP'}</code>
                 </div>
@@ -94,7 +92,7 @@ export function Defi() {
         </div>
 
         <div className="card c12">
-          <div className="hd"><div className="ico" style={{ background: 'rgba(138,180,248,.14)' }}><Icon name="chart" color="var(--sky)" /></div><div><h3>Saldo per jaringan</h3><div className="muted">Dibaca langsung dari jaringan blockchain publik</div></div></div>
+          <CardHead icon={<Icon name="chart" />} title="Saldo per jaringan" sub="Dibaca langsung dari jaringan blockchain publik" />
           <div className="defi-nets">
             {CHAINS.map((c) => {
               const addr = addressOf(a, c)
@@ -106,7 +104,7 @@ export function Defi() {
                   <div className="defi-net-name"><b>{c.name}</b><small>{c.symbol}</small></div>
                   <div className="defi-net-bal">
                     {!addr ? <small className="muted">Alamat belum ada</small>
-                      : s.errors[c.id] ? <small style={{ color: 'var(--coral)' }}>{s.errors[c.id]}</small>
+                      : s.errors[c.id] ? <small className="neg">{s.errors[c.id]}</small>
                         : b == null ? <small className="muted">Memuat…</small>
                           : <><b>{hide ? HIDDEN : formatUnits(b, c.decimals)} {c.symbol}</b><small className="muted">{hide ? '' : idr != null ? '≈ ' + rp(Math.round(idr)) : ''}</small></>}
                   </div>

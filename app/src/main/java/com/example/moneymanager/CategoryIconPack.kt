@@ -101,7 +101,7 @@ fun CategoryIconPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (LocalIsDark.current) BankSurface else Color.White
+        containerColor = DialogSurface
     ) {
         Column(
             modifier = Modifier

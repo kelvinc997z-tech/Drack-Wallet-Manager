@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useApp } from '../ctx'
-import { EmojiIcon, Icon } from '../icons'
-import { Modal } from './ui'
+import { Icon } from '../icons'
+import { CardHead, Empty, Modal, ProgressRow } from './ui'
 import { argbToHex, formatAmountInput, parseAmount, rp, rpShort } from '../format'
 import { inRange, isSubId, limitSpent, limitTarget, monthRange, scopedLimits } from '../ledger'
 import type { SpendLimit } from '../types'
@@ -10,22 +10,10 @@ import type { SpendLimit } from '../types'
 export function BudgetRow({ limit, spent, onClick }: { limit: SpendLimit; spent: number; onClick?: () => void }) {
   const { categoryOf, data } = useApp()
   const t = limitTarget(limit.categoryId!, categoryOf, data.subcategories)
-  const hex = argbToHex(t.color)
-  const ratio = limit.monthlyLimit ? spent / limit.monthlyLimit : 0
-  const over = spent > limit.monthlyLimit
   return (
-    <div className="srow" style={{ cursor: onClick ? 'pointer' : undefined }} role={onClick ? 'button' : undefined} tabIndex={onClick ? 0 : undefined} onClick={onClick}
-      onKeyDown={onClick ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick() } } : undefined}>
-      <div className="si" style={{ background: hex + '26' }}><EmojiIcon emoji={t.icon} color={hex} size={19} /></div>
-      <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13 }}>
-          <b style={{ fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: t.missing ? 'var(--dim)' : undefined }}>{t.name}</b>
-          <b style={{ fontSize: 13, whiteSpace: 'nowrap', color: over ? 'var(--coral)' : undefined }}>{rp(spent)}<span className="muted" style={{ fontWeight: 500 }}> / {rpShort(limit.monthlyLimit)}</span></b>
-        </div>
-        <div className="bar" style={{ marginTop: 8 }}><i style={{ width: Math.min(100, ratio * 100) + '%', background: over ? '#FF9B9B' : hex }} /></div>
-      </div>
-      <span style={{ width: 44, textAlign: 'right', fontSize: 12, fontWeight: 700, color: over ? 'var(--coral)' : 'var(--dim)' }}>{Math.round(ratio * 100)}%</span>
-    </div>
+    <ProgressRow emoji={t.icon} hex={argbToHex(t.color)} title={t.name} dim={t.missing} onClick={onClick}
+      ratio={limit.monthlyLimit ? spent / limit.monthlyLimit : 0} over={spent > limit.monthlyLimit}
+      right={<>{rp(spent)}<span className="muted"> / {rpShort(limit.monthlyLimit)}</span></>} />
   )
 }
 
@@ -48,13 +36,11 @@ export function BudgetManager() {
   const limits = sortLimits(scopedLimits(data.limits), order)
   return (
     <div className="card c12">
-      <div className="hd">
-        <div className="ico" style={{ background: 'rgba(255,209,102,.14)' }}><Icon name="lock" color="var(--amber)" /></div>
-        <div style={{ flex: 1, minWidth: 160 }}><h3>Anggaran per Kategori</h3><div className="muted">Batas bulanan untuk kategori atau subkategori · terpakai bulan ini</div></div>
+      <CardHead tone="amber" icon={<Icon name="lock" />} title="Anggaran per Kategori" sub="Batas bulanan untuk kategori atau subkategori · terpakai bulan ini">
         <button className="btn ghost sm" onClick={() => setForm({})}><Icon name="add" size={16} />Tambah anggaran</button>
-      </div>
+      </CardHead>
       {limits.length ? limits.map((l) => <BudgetRow key={l.id} limit={l} spent={limitSpent(month, l.categoryId!, data.subcategories)} onClick={() => setForm({ edit: l })} />)
-        : <div className="muted" style={{ padding: '4px 4px 8px' }}>Belum ada anggaran kategori. Contoh: batasi “Makan › Jajanan &amp; Kopi” Rp 400.000 per bulan.</div>}
+        : <Empty compact icon="lock" title="Belum ada anggaran kategori" text="Contoh: batasi “Makan › Jajanan & Kopi” Rp 400.000 per bulan." />}
       {form && <BudgetModal edit={form.edit} onClose={() => setForm(null)} />}
     </div>
   )
@@ -107,9 +93,9 @@ export function BudgetModal({ edit, onClose }: { edit?: SpendLimit; onClose: () 
         {exists && <div className="hint">Anggaran untuk cakupan ini sudah ada dan akan diganti.</div>}</div>
       {error && <div className="err" role="alert">{error}</div>}
       <div className="mfoot">
-        {edit ? <button className="btn danger" style={{ flex: 1, justifyContent: 'center' }} onClick={remove}>Hapus</button>
-          : <button className="btn ghost" style={{ flex: 1, justifyContent: 'center' }} onClick={onClose}>Batal</button>}
-        <button className="btn primary" style={{ flex: 2, justifyContent: 'center' }} onClick={save} disabled={!expenseCats.length}>Simpan</button>
+        {edit ? <button className="btn danger" onClick={remove}>Hapus</button>
+          : <button className="btn ghost" onClick={onClose}>Batal</button>}
+        <button className="btn primary" onClick={save} disabled={!expenseCats.length}>Simpan</button>
       </div>
     </Modal>
   )

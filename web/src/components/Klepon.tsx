@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { analyze, ask, KleponError, kleponAiAvailable, localReport, startChat, type KleponChat, type KleponReport, type MonthStats, type Priority, type Verdict } from '../data/klepon'
 import { useApp } from '../ctx'
+import { CardHead, Empty } from './ui'
 import { rp, rpShort } from '../format'
 
 const Spark = ({ size = 18 }: { size?: number }) => (
@@ -73,16 +74,12 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
 
   return (
     <div className="card klepon c12">
-      <div className="hd">
-        <div className="ico klepon-ic"><Spark /></div>
-        <div><h3>Klepon 1.0 · Analisis Keuangan</h3><div className="muted">Asisten AI · {stats.monthName}</div></div>
-        <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
-          {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>Lihat analisis lengkap</button>}
-          <button className="btn primary sm" onClick={run} disabled={busy} id="btn-klepon">
-            {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? 'Analisis ulang' : 'Analisis dengan Klepon'}
-          </button>
-        </div>
-      </div>
+      <CardHead tileClass="klepon-ic" icon={<Spark />} title="Klepon 1.0 · Analisis Keuangan" sub={'Asisten AI · ' + stats.monthName}>
+        {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>Lihat analisis lengkap</button>}
+        <button className="btn primary sm" onClick={run} disabled={busy} id="btn-klepon">
+          {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? 'Analisis ulang' : 'Analisis dengan Klepon'}
+        </button>
+      </CardHead>
 
       {busy && <div className="klepon-thinking"><span /><span /><span /><b>Klepon sedang menganalisis pemasukan & pengeluaran…</b></div>}
 
@@ -98,8 +95,8 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
             <p className="klepon-summary">{report.summary}</p>
           </div>
           <div className="k-metrics">
-            <div><small>Arus kas bersih</small><b style={{ color: m.net >= 0 ? 'var(--mint)' : 'var(--coral)' }}>{rp(m.net)}</b><em>{m.savingsRatePct == null ? 'tanpa pemasukan' : `rasio tabungan ${m.savingsRatePct.toFixed(0)}%`}</em></div>
-            <div><small>Pengeluaran vs bulan lalu</small><b style={{ color: (m.expenseChangePct ?? 0) > 0 ? 'var(--coral)' : 'var(--mint)' }}>{pct(m.expenseChangePct)}</b><em>pemasukan {pct(m.incomeChangePct)}</em></div>
+            <div><small>Arus kas bersih</small><b className={m.net >= 0 ? 'pos' : 'neg'}>{rp(m.net)}</b><em>{m.savingsRatePct == null ? 'tanpa pemasukan' : `rasio tabungan ${m.savingsRatePct.toFixed(0)}%`}</em></div>
+            <div><small>Pengeluaran vs bulan lalu</small><b className={(m.expenseChangePct ?? 0) > 0 ? 'neg' : 'pos'}>{pct(m.expenseChangePct)}</b><em>pemasukan {pct(m.incomeChangePct)}</em></div>
             <div><small>{m.remainingDays > 0 ? 'Proyeksi akhir bulan' : 'Total pengeluaran'}</small><b>{rpShort(m.projection)}</b><em>rata-rata {rpShort(m.dailyAvg)}/hari</em></div>
             <div><small>{m.safeDaily != null ? 'Jatah aman per hari' : 'Pemakaian anggaran'}</small><b>{m.safeDaily != null ? rpShort(m.safeDaily) : m.budgetUsagePct != null ? `${m.budgetUsagePct.toFixed(0)}%` : '—'}</b><em>{m.budgetUsagePct != null ? `anggaran terpakai ${m.budgetUsagePct.toFixed(0)}%` : 'batas belum diatur'}</em></div>
           </div>
@@ -133,7 +130,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
                         <div className="k-cat" key={c.name}>
                           <div className="k-cat-top">
                             <b>{c.name}</b><span className="k-kind">{c.kind === 'needs' ? 'Kebutuhan' : 'Keinginan'}</span>
-                            <span className="k-verdict" style={{ color: VERDICT[c.verdict], background: `color-mix(in srgb, ${VERDICT[c.verdict]} 14%, transparent)` }}>{c.verdict}</span>
+                            <span className="k-verdict pill tone" style={{ ['--c' as string]: VERDICT[c.verdict] }}>{c.verdict}</span>
                             <em>{rp(c.amount)}</em>
                           </div>
                           <div className="bar"><i style={{ width: Math.min(100, c.share) + '%', background: VERDICT[c.verdict] }} /></div>
@@ -141,7 +138,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
                         </div>
                       ))}
                     </div>
-                  ) : <div className="muted">Belum ada pengeluaran.</div>}
+                  ) : <Empty compact icon="pie" title="Belum ada pengeluaran" />}
                 </div>
 
                 <div>
@@ -161,7 +158,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
                       const over = label.startsWith('Tabungan') ? ratio < 1 : ratio > 1
                       return (
                         <div className="k-plan" key={label}>
-                          <div className="k-plan-top"><span>{label}</span><em style={{ color: over ? 'var(--coral)' : 'var(--mint)' }}>{rpShort(v.actual)} / {rpShort(v.ideal)}</em></div>
+                          <div className="k-plan-top"><span>{label}</span><em className={over ? 'neg' : 'pos'}>{rpShort(v.actual)} / {rpShort(v.ideal)}</em></div>
                           <div className="bar"><i style={{ width: Math.min(100, ratio * 100) + '%', background: col }} /></div>
                         </div>
                       )
@@ -188,10 +185,10 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
               {thinking && <div className="kbub ai typing"><span /><span /><span /></div>}
             </div>
           )}
-          {msgs.length === 0 && <div className="klepon-chips">{SUGGEST.map((s) => <button key={s} onClick={() => send(s)}>{s}</button>)}</div>}
+          {msgs.length === 0 && <div className="klepon-chips">{SUGGEST.map((s) => <button key={s} type="button" className="fchip" onClick={() => send(s)}>{s}</button>)}</div>}
           <form className="klepon-input" onSubmit={(e) => { e.preventDefault(); void send(q) }}>
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tanya Klepon tentang keuangan bulan ini…" maxLength={300} aria-label="Pertanyaan untuk Klepon" />
-            <button className="btn primary sm" disabled={!q.trim() || thinking} type="submit">Kirim</button>
+            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tanya Klepon tentang keuangan bulan ini…" maxLength={300} aria-label="Pertanyaan untuk Klepon" />
+            <button className="btn primary" disabled={!q.trim() || thinking} type="submit">Kirim</button>
           </form>
         </div>
       )}

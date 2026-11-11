@@ -84,23 +84,15 @@ fun ReminderSchedulerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    GlassIconButton("←") { onBack() }
-                    Column {
-                        Text(
-                            text = "Pengingat Pembayaran",
-                            color = Ink,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Jadwal harian & mingguan dari transaksi",
-                            color = Dim,
-                            fontSize = 12.sp
-                        )
-                    }
+                    AppBackButton(onClick = onBack)
+                    ScreenTitle(
+                        title = "Pengingat Pembayaran",
+                        subtitle = "Jadwal harian & mingguan dari transaksi"
+                    )
                 }
 
                 // Quick Test Notification Button
@@ -143,8 +135,8 @@ fun ReminderSchedulerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFFFBBF24).copy(alpha = 0.12f))
-                        .border(1.dp, Color(0xFFFBBF24).copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                        .background(Warn.copy(alpha = 0.12f))
+                        .border(1.dp, Warn.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
                         .padding(14.dp)
                 ) {
                     Row(
@@ -156,7 +148,7 @@ fun ReminderSchedulerScreen(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "Izin Notifikasi Belum Aktif",
-                                color = Color(0xFFFBBF24),
+                                color = Warn,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
@@ -168,11 +160,11 @@ fun ReminderSchedulerScreen(
                         }
                         Button(
                             onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFBBF24)),
-                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Warn),
+                            shape = AppButtonShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Izinkan", color = Color(0xFF1E293B), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("Izinkan", color = OnBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -189,12 +181,7 @@ fun ReminderSchedulerScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppIcon("✨", size = 16.dp)
-                        Text(
-                            text = "Rekomendasi dari Riwayat Transaksi",
-                            color = Ink,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        SectionTitle("Rekomendasi dari Riwayat Transaksi")
                     }
                 }
                 Text(
@@ -302,7 +289,7 @@ fun ReminderSchedulerScreen(
                                         containerColor = Sky.copy(alpha = 0.2f),
                                         contentColor = Sky
                                     ),
-                                    shape = RoundedCornerShape(8.dp),
+                                    shape = AppChipShape,
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
                                     Text("+ Jadwalkan", fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -323,12 +310,7 @@ fun ReminderSchedulerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = "Daftar Pengingat Aktif (${reminders.size})",
-                    color = Ink,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                SectionTitle("Daftar Pengingat Aktif (${reminders.size})")
 
                 Box(
                     modifier = Modifier
@@ -449,7 +431,7 @@ fun ReminderSchedulerScreen(
                 }
 
                 if (expenses.isEmpty()) {
-                    Text("Belum ada transaksi pengeluaran di bulan ini.", color = Dim, modifier = Modifier.padding(16.dp))
+                    EmptyState(icon = "🧾", title = "Belum ada transaksi pengeluaran di bulan ini.")
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
@@ -610,7 +592,7 @@ fun ReminderItemCard(
                     checked = reminder.isEnabled,
                     onCheckedChange = { onToggle() },
                     colors = SwitchDefaults.colors(
-                        checkedThumbColor = Color(0xFF04213B),
+                        checkedThumbColor = OnSky,
                         checkedTrackColor = Sky,
                         uncheckedThumbColor = Dim,
                         uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
@@ -755,13 +737,8 @@ fun ReminderFormSheet(
             label = { Text("Nama Pengeluaran / Tagihan") },
             placeholder = { Text("Contoh: Listrik PLN, WiFi Indihome, Sewa Kost") },
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_title"),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Sky,
-                unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
-                focusedTextColor = Ink,
-                unfocusedTextColor = Ink
-            ),
-            shape = RoundedCornerShape(14.dp)
+            colors = appFieldColors(),
+            shape = AppFieldShape
         )
 
         // Amount Input
@@ -773,13 +750,8 @@ fun ReminderFormSheet(
             label = { Text("Estimasi Nominal (Rp)") },
             placeholder = { Text("Contoh: 350000") },
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_amount"),
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedBorderColor = Sky,
-                unfocusedBorderColor = Hairline.copy(alpha = 0.2f),
-                focusedTextColor = Ink,
-                unfocusedTextColor = Ink
-            ),
-            shape = RoundedCornerShape(14.dp)
+            colors = appFieldColors(),
+            shape = AppFieldShape
         )
 
         // Frequency Selector (MONTHLY vs WEEKLY vs DAILY)
@@ -1077,7 +1049,7 @@ fun ReminderFormSheet(
                 disabledContainerColor = Hairline.copy(alpha = 0.08f),
                 disabledContentColor = Dim
             ),
-            shape = RoundedCornerShape(14.dp)
+            shape = AppButtonShape
         ) {
             Text(
                 text = "Simpan Jadwal Pengingat",

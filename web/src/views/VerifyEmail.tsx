@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { auth, OTP_API_URL } from '../firebase'
 import { Logo } from '../icons'
+import { LinkBtn } from '../components/ui'
 
 type SendRes = { sent?: boolean; alreadyVerified?: boolean; email?: string }
 type VerifyRes = { verified: boolean; reason?: 'wrong' | 'locked' | 'expired'; attemptsLeft?: number }
@@ -96,10 +97,10 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
   const form = (
     <form className={variant === 'modal' ? 'verify-modal' : 'auth-card'} onSubmit={(e) => { e.preventDefault(); void verify() }} noValidate>
       {variant === 'page' && <>
-        <div className="auth-mobile-logo" style={{ display: 'flex' }}><Logo size={40} /><b>DRACK Wallet</b></div>
+        <div className="auth-mobile-logo"><Logo size={40} /><b>DRACK Wallet</b></div>
         <h1>Verifikasi email Anda</h1>
       </>}
-      <p className={variant === 'page' ? 'auth-sub' : 'muted'} style={variant === 'modal' ? { fontSize: 13, lineHeight: 1.6, marginTop: 6 } : undefined}>
+      <p className={variant === 'page' ? 'auth-sub' : 'mtext'}>
         {variant === 'page' ? 'Satu langkah lagi untuk menyelesaikan pendaftaran. ' : ''}Masukkan 6 digit kode yang kami kirim ke <b>{email}</b>. Kode berlaku 10 menit.
       </p>
 
@@ -114,17 +115,17 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
       {error && <div className="err" role="alert">{error}</div>}
       {info && !error && <div className="okmsg" role="status">{info}</div>}
 
-      <button className="btn primary block auth-submit" style={{ marginTop: 16 }} disabled={busy || code.length !== 6} type="submit" id="btn-verify-otp">
+      <button className="btn primary lg block auth-submit" disabled={busy || code.length !== 6} type="submit" id="btn-verify-otp">
         {busy && <span className="spinner" />}Verifikasi
       </button>
 
-      <div className="auth-switch" style={{ marginTop: 14, textAlign: 'center', fontSize: 13 }}>
+      <div className="auth-switch">
         Tidak menerima kode?{' '}
         {cooldown > 0 ? <span className="muted">Kirim ulang dalam {cooldown} dtk</span>
-          : <a onClick={() => { if (!sending) void send() }}>{sending ? 'Mengirim…' : 'Kirim ulang kode'}</a>}
+          : <LinkBtn onClick={() => { if (!sending) void send() }}>{sending ? 'Mengirim…' : 'Kirim ulang kode'}</LinkBtn>}
       </div>
-      <div className="auth-switch" style={{ marginTop: 8, textAlign: 'center', fontSize: 13 }}>
-        {variant === 'page' ? <>Salah email? <a onClick={onSignOut}>Keluar dan daftar ulang</a></> : <a onClick={onSignOut}>Nanti saja</a>}
+      <div className="auth-switch">
+        {variant === 'page' ? <>Salah email? <LinkBtn onClick={onSignOut}>Keluar dan daftar ulang</LinkBtn></> : <LinkBtn onClick={onSignOut}>Nanti saja</LinkBtn>}
       </div>
       {variant === 'page' && <div className="auth-secure">Kode dikirim dari domain resmi drack.site. Jangan bagikan kode kepada siapa pun.</div>}
     </form>

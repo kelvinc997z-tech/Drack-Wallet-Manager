@@ -130,10 +130,7 @@ fun ProfileHeaderCard(
 @Composable
 fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth()) {
-        Text(
-            title.uppercase(), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
-            modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
-        )
+        SectionLabel(title, Modifier.padding(start = 6.dp, bottom = 6.dp))
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 0.dp), content = content)
         }

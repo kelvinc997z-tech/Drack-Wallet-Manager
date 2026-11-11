@@ -672,7 +672,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _events.tryEmit(UiEvent.Message("Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang"))
                 return@withLock
             }
-            if (dao.debtsOnce().any { it.linkedTxId == old.id || it.settleTxId == old.id }) {
+            if (dao.debtsOnce().any { it.linkedTxId == old.id || it.settleTxId == old.id } || dao.debtEntriesOnce().any { it.txId == old.id }) {
                 _events.tryEmit(UiEvent.Message("Transaksi ini milik Utang & Piutang. Ubah dari menu Utang & Piutang."))
                 return@withLock
             }
@@ -979,7 +979,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val opening = debtOpeningTx(updated, accountId, updated.linkedTxId)
                     dao.insertTxs(listOf(opening))
                     updated = updated.copy(linkedTxId = opening.id)
-                    if (updated.isSettled) {
+                    if (updated.isSettled && updated.settleTxId != null) { // hanya pelunasan model lama
                         val at = updated.settledAt ?: System.currentTimeMillis()
                         val settle = debtSettleTx(updated, accountId, updated.settleTxId, at)
                         dao.insertTxs(listOf(settle))
@@ -990,6 +990,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (stale.isNotEmpty()) dao.deleteByIds(stale)
                     updated = updated.copy(linkedTxId = null, settleTxId = null)
                 }
+                // Transaksi cicilan/penambahan mengikuti nama & pilihan "catat ke saldo" terbaru
+                dao.debtEntriesOnce().filter { it.debtId == updated.id }.forEach { e ->
+                    val acc = e.accountId
+                    if (recordToBalance && acc != null && accs.any { it.id == acc }) {
+                        val tx = debtEntryTx(updated, e, acc, e.txId)
+                        dao.insertTxs(listOf(tx))
+                        if (e.txId != tx.id) dao.upsertDebtEntry(e.copy(txId = tx.id))
+                    } else if (e.txId != null) {
+                        dao.deleteByIds(listOf(e.txId))
+                        dao.upsertDebtEntry(e.copy(txId = null))
+                    }
+                }
                 dao.upsertDebt(updated)
             }
             val label = if (base.isDebt) "Utang" else "Piutang"
@@ -999,24 +1011,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (ok) onSaved()
     }
 
-    /** Tandai lunas / batalkan lunas. Bila dicatat ke saldo, transaksi pelunasan dibuat / dihapus. */
+    /**
+     * Tandai lunas / batalkan lunas. Lunas = sisa yang belum dibayar dicatat sebagai satu pembayaran
+     * (ikut ke saldo rekening bila "catat ke saldo" aktif). Batalkan = pembayaran pelunas itu dihapus.
+     */
     fun setDebtSettled(id: Long, settled: Boolean) = viewModelScope.launch {
         writeLock.withLock {
             val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
             if (d.isSettled == settled) return@withLock
             appDb.withTransaction {
+                val entries = dao.debtEntriesOnce().filter { it.debtId == id }
+                val rawRemaining = d.totalOf(entries) - d.paidOf(entries)
                 if (settled) {
                     val now = System.currentTimeMillis()
-                    var updated = d.copy(isSettled = true, settledAt = now)
-                    val acc = d.accountId
-                    if (d.recordToBalance && acc != null && dao.accountsOnce().any { it.id == acc }) {
-                        val settle = debtSettleTx(updated, acc, d.settleTxId, now)
-                        dao.insertTxs(listOf(settle))
-                        updated = updated.copy(settleTxId = settle.id)
+                    if (rawRemaining > 0) {
+                        val acc = d.accountId?.takeIf { a -> dao.accountsOnce().any { it.id == a } }
+                        var e = DebtEntryEntity(debtId = id, kind = DEBT_ENTRY_PAY, amount = rawRemaining, accountId = acc, date = now, note = "Pelunasan")
+                        if (d.recordToBalance && acc != null) {
+                            val tx = debtEntryTx(d, e, acc, null)
+                            dao.insertTxs(listOf(tx))
+                            e = e.copy(txId = tx.id)
+                        }
+                        dao.upsertDebtEntry(e)
                     }
-                    dao.upsertDebt(updated)
+                    dao.upsertDebt(d.copy(isSettled = true, settledAt = now))
                 } else {
-                    d.settleTxId?.let { dao.deleteByIds(listOf(it)) }
+                    d.settleTxId?.let { dao.deleteByIds(listOf(it)) } // pelunasan model lama
+                    if (d.settleTxId == null && rawRemaining <= 0) {
+                        entries.filter { it.isPayment }.maxByOrNull { it.date }?.let { last ->
+                            last.txId?.let { dao.deleteByIds(listOf(it)) }
+                            dao.deleteDebtEntryById(last.id)
+                        }
+                    }
                     dao.upsertDebt(d.copy(isSettled = false, settledAt = null, settleTxId = null))
                 }
             }
@@ -1025,13 +1051,115 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---- Cicilan (bayar sebagian) & penambahan utang/piutang ----
+    val debtEntries: StateFlow<List<DebtEntryEntity>> = dao.debtEntries()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Transaksi saldo untuk satu entri: bayar utang = keluar, terima piutang = masuk, tambah utang = masuk, tambah piutang = keluar. */
+    private fun debtEntryTx(d: DebtEntity, e: DebtEntryEntity, accountId: Long, existingId: Long?): TxEntity {
+        val label = when {
+            e.isPayment && d.isDebt -> "[Bayar Utang]"
+            e.isPayment -> "[Terima Piutang]"
+            d.isDebt -> "[Tambah Utang]"
+            else -> "[Tambah Piutang]"
+        }
+        val moneyIn = if (e.isPayment) !d.isDebt else d.isDebt
+        return TxEntity(
+            id = existingId ?: LocalIds.next(),
+            accountId = accountId,
+            categoryId = "tf",
+            amount = e.amount,
+            type = if (moneyIn) TxType.IN else TxType.OUT,
+            note = (label + " " + d.personName + (if (e.note.isNotBlank()) " · ${e.note}" else "")).take(1000),
+            date = e.date,
+            isTransfer = true
+        )
+    }
+
+    /**
+     * Mencatat pembayaran sebagian ([kind] = PAY, nominal bebas sampai sisa) atau penambahan pokok ([kind] = ADD).
+     * Pembayaran yang menghabiskan sisa otomatis menandai lunas; penambahan pada catatan lunas mengaktifkannya lagi.
+     */
+    fun addDebtEntry(
+        debtId: Long,
+        kind: String,
+        amount: Long,
+        accountId: Long?,
+        date: Long,
+        note: String,
+        onSaved: () -> Unit = {}
+    ) = viewModelScope.launch {
+        val ok = writeLock.withLock {
+            val d = dao.debtsOnce().firstOrNull { it.id == debtId }
+            if (d == null) { _events.tryEmit(UiEvent.Message("Data utang/piutang tidak ditemukan")); return@withLock false }
+            val pay = !kind.equals(DEBT_ENTRY_ADD, ignoreCase = true)
+            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message("Nominal tidak valid")); return@withLock false }
+            val entries = dao.debtEntriesOnce().filter { it.debtId == debtId }
+            val rawRemaining = d.totalOf(entries) - d.paidOf(entries)
+            if (pay && (d.isSettled || rawRemaining <= 0)) { _events.tryEmit(UiEvent.Message("Catatan ini sudah lunas")); return@withLock false }
+            if (pay && amount > rawRemaining) {
+                _events.tryEmit(UiEvent.Message("Pembayaran melebihi sisa ${rawRemaining.rp()}")); return@withLock false
+            }
+            val acc = accountId?.takeIf { a -> dao.accountsOnce().any { it.id == a && !it.isArchived } }
+            if (accountId != null && acc == null) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock false }
+            if (d.recordToBalance && acc == null) { _events.tryEmit(UiEvent.Message("Pilih rekening untuk mencatat ke saldo")); return@withLock false }
+            appDb.withTransaction {
+                var e = DebtEntryEntity(
+                    debtId = debtId, kind = if (pay) DEBT_ENTRY_PAY else DEBT_ENTRY_ADD, amount = amount,
+                    accountId = acc, date = date, note = note.trim().take(1000)
+                )
+                if (d.recordToBalance && acc != null) {
+                    val tx = debtEntryTx(d, e, acc, null)
+                    dao.insertTxs(listOf(tx))
+                    e = e.copy(txId = tx.id)
+                }
+                dao.upsertDebtEntry(e)
+                if (pay && amount >= rawRemaining) dao.upsertDebt(d.copy(isSettled = true, settledAt = date))
+                else if (!pay && d.isSettled) {
+                    d.settleTxId?.let { dao.deleteByIds(listOf(it)) }
+                    dao.upsertDebt(d.copy(isSettled = false, settledAt = null, settleTxId = null))
+                }
+            }
+            val label = if (d.isDebt) "utang" else "piutang"
+            _events.tryEmit(UiEvent.Message(
+                when {
+                    pay && amount >= rawRemaining -> "${d.personName}: $label lunas"
+                    pay -> "Pembayaran ${amount.rp()} dicatat · sisa ${(rawRemaining - amount).rp()}"
+                    else -> "${label.replaceFirstChar { it.uppercase() }} ${d.personName} bertambah ${amount.rp()}"
+                }
+            ))
+            true
+        }
+        if (ok) onSaved()
+    }
+
+    /** Menghapus satu entri riwayat (beserta transaksi saldonya). Bila sisa muncul lagi, catatan aktif kembali. */
+    fun deleteDebtEntry(entryId: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            val all = dao.debtEntriesOnce()
+            val e = all.firstOrNull { it.id == entryId } ?: return@withLock
+            appDb.withTransaction {
+                e.txId?.let { dao.deleteByIds(listOf(it)) }
+                dao.deleteDebtEntryById(entryId)
+                val d = dao.debtsOnce().firstOrNull { it.id == e.debtId }
+                if (d != null && d.isSettled && d.settleTxId == null) {
+                    val rest = all.filter { it.debtId == d.id && it.id != entryId }
+                    if (d.totalOf(rest) - d.paidOf(rest) > 0) dao.upsertDebt(d.copy(isSettled = false, settledAt = null))
+                }
+            }
+            _events.tryEmit(UiEvent.Message(if (e.isPayment) "Pembayaran dihapus" else "Penambahan dihapus"))
+        }
+    }
+
     /** Menghapus utang/piutang beserta transaksi saldo yang dibuat untuknya. */
     fun deleteDebt(id: Long) = viewModelScope.launch {
         writeLock.withLock {
             val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
             appDb.withTransaction {
-                val linked = listOfNotNull(d.linkedTxId, d.settleTxId)
+                val linked = listOfNotNull(d.linkedTxId, d.settleTxId) +
+                    dao.debtEntriesOnce().filter { it.debtId == id }.mapNotNull { it.txId }
                 if (linked.isNotEmpty()) dao.deleteByIds(linked)
+                dao.deleteDebtEntriesOf(id)
                 dao.deleteDebtById(id)
             }
             _events.tryEmit(UiEvent.Message("${if (d.isDebt) "Utang" else "Piutang"} ${d.personName} dihapus"))

@@ -88,7 +88,7 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { Text("Verifikasi email", color = Ink, fontWeight = FontWeight.Bold) },
+        title = { DialogTitle("Verifikasi email") },
         text = {
             Column {
                 Text("Masukkan 6 digit kode yang kami kirim ke $email. Kode berlaku 10 menit.", color = Dim, fontSize = 13.sp)
