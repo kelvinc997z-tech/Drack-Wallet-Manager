@@ -225,7 +225,7 @@ function EntryModal({ debt, kind, onClose }: { debt: Debt; kind: DebtEntryKind; 
         <div className="field"><label htmlFor="ed">Tanggal</label><input id="ed" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="et">Jam</label><input id="et" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
       </div>
-      <div className="field"><label htmlFor="en">Catatan <span className="opt">(opsional)</span></label><input id="en" maxLength={1000} placeholder={pay ? 'mis. Cicilan kedua' : 'mis. Pinjam lagi untuk ongkos'} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      <div className="field"><label htmlFor="en">Catatan <span className="optional">(opsional)</span></label><input id="en" maxLength={1000} placeholder={pay ? 'mis. Cicilan kedua' : 'mis. Pinjam lagi untuk ongkos'} value={note} onChange={(e) => setNote(e.target.value)} /></div>
       {error && <div className="err" role="alert">{error}</div>}
       <div className="mfoot">
         <button className="btn ghost" onClick={onClose}>Batal</button>
@@ -286,7 +286,7 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
         <div className="field"><label htmlFor="dd">Tanggal</label><input id="dd" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="dt">Jam</label><input id="dt" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
       </div>
-      <div className="field"><label htmlFor="ddue">Jatuh tempo <span className="opt">(opsional)</span></label>
+      <div className="field"><label htmlFor="ddue">Jatuh tempo <span className="optional">(opsional)</span></label>
         <div className="inline">
           <input id="ddue" type="date" value={due} min={date || undefined} onChange={(e) => setDue(e.target.value)} />
           {due && <button type="button" className="btn ghost" onClick={() => setDue('')}>Hapus</button>}

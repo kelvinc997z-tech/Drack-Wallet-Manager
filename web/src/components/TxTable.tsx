@@ -22,7 +22,7 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
   }
   return (
     <div className="table-wrap">
-      <table>
+      <table className="tx">
         <thead>
           <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th className="num">Nominal</th><th><span className="sr-only">Aksi</span></th></tr>
         </thead>

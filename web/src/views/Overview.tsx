@@ -89,7 +89,7 @@ export function Overview() {
           <CardHead icon={<Icon name="list" />} title="Transaksi Terbaru" sub="Tersinkron dengan aplikasi HP">
             <button className="btn ghost sm" onClick={() => setView('list')}>Lihat semua<Icon name="chevron" size={16} /></button>
           </CardHead>
-          {data.txs.length ? <TxTable txs={data.txs.slice(0, 8)} /> : <Empty icon="list" title="Belum ada transaksi" text="Catat transaksi pertama Anda di sini atau di HP."><button className="btn primary" onClick={() => openTx()}><Icon name="add" />Catat Transaksi</button></Empty>}
+          {data.txs.length ? <TxTable compact txs={data.txs.slice(0, 8)} /> : <Empty icon="list" title="Belum ada transaksi" text="Catat transaksi pertama Anda di sini atau di HP."><button className="btn primary" onClick={() => openTx()}><Icon name="add" />Catat Transaksi</button></Empty>}
         </div>
         <div className="card c4">
           <CardHead icon={<Icon name="wallet" />} title={<>Rekening &amp; Kantong</>} sub="Semua aset dalam satu tempat" />

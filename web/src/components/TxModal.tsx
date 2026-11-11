@@ -76,7 +76,7 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
           {mode !== 'TF' && subs.length > 0 && (() => {
             const hex = argbToHex(categoryOf(chosen).color)
             return (
-              <div className="field"><div className="label">Subkategori <span className="opt">(opsional)</span></div>
+              <div className="field"><div className="label">Subkategori <span className="optional">(opsional)</span></div>
                 <div className="subchips" role="radiogroup" aria-label="Subkategori">
                   <button type="button" role="radio" aria-checked={!sub} className={'fchip' + (!sub ? ' on' : '')} onClick={() => setSubId('')}>Tanpa subkategori</button>
                   {subs.map((x) => (
