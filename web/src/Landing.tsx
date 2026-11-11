@@ -52,9 +52,11 @@ function Shot({ src, alt, className = '', w }: { src: string; alt: string; class
 }
 
 const GALLERY: [string, string, string, boolean?][] = [
-  ['/shots/beranda.webp', 'Beranda', 'Total aset, aksi cepat, pengingat'],
-  ['/shots/transaksi.webp', 'Transaksi & anggaran', 'Riwayat, batas pengeluaran, tagihan rutin'],
-  ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori & tren 30 hari'],
+  ['/shots/beranda.webp', 'Ringkasan', 'Total aset, aksi cepat, statistik bulan ini'],
+  ['/shots/transaksi.webp', 'Transaksi', 'Riwayat lengkap, cari, ubah, dan hapus'],
+  ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori, tren, dan anggaran'],
+  ['/shots/aset.webp', 'Rekening & kantong', 'Saldo tiap rekening dan kantong tabungan'],
+  ['/shots/utang.webp', 'Utang & piutang', 'Cicilan nominal bebas, sisa, dan jatuh tempo'],
   ['/shots/defi.webp', 'DeFi Wallet', 'Saldo SOL, token SPL, aset lintas jaringan'],
   ['/shots/defi-jaringan.webp', 'Pilih jaringan', 'Saldo per jaringan, cari cepat'],
   ['/shots/defi-kirim.webp', 'Kirim aset', 'Periksa lalu konfirmasi sidik jari/PIN'],
@@ -79,6 +81,8 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Cadangan terjadwal ke Google Drive dan cloud DRACK, pulihkan kapan saja.'],
   [I.heart, 'Ruang pasangan', 'Kelola keuangan bersama pasangan dengan undangan kode yang aman.'],
+  [I.doc, 'Utang & piutang', 'Catat pinjaman lengkap dengan rekening, tanggal, dan jam. Bayar sebagian atau tambah kapan saja.'],
+  [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
   [I.sun, 'Mode terang & gelap', 'Tampilan yang nyaman di mata, siang maupun malam.'],
   [I.sync, 'Sinkron HP ⇄ web', 'Catat di ponsel, tinjau di laptop. Data yang sama, di mana pun Anda masuk.'],
 ]
@@ -126,7 +130,7 @@ export default function Landing() {
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a>
-          <div className="mm-links"><a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a></div>
+          <div className="mm-links"><a href="#dasbor">Dasbor</a><a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a></div>
           <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
@@ -142,7 +146,7 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art mm-art-tri">
             <div className="mm-tri" data-par="tri" />
-            <Shot className="solo" src="/shots/beranda.webp" alt="Layar beranda aplikasi DRACK Wallet" w={300} />
+            <Shot className="solo" src="/shots/beranda.webp" alt="Layar ringkasan DRACK Wallet di ponsel" w={300} />
           </div>
           <div className="mm-copy">
             <h2 data-anim="up">Catat dalam <span className="mm-blue">hitungan detik</span>, lihat semua saldo sekaligus</h2>
@@ -155,11 +159,24 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* DASBOR WEB TERBARU */}
+      <section id="dasbor" className="mm-sec mm-dash-sec">
+        <div className="mm-wrap">
+          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">TAMPILAN TERBARU</span><h2>Dasbor baru, <span className="mm-blue">semua terlihat sekilas</span></h2>
+            <p className="mm-p">Total aset, pemasukan, pengeluaran, anggaran, dan transaksi terbaru tersusun dalam kartu-kartu yang rapi. Tersedia dalam mode terang dan gelap.</p></div>
+          <div className="mm-browser" data-anim="up">
+            <div className="mm-browser-bar"><i /><i /><i /><span>drack.site/app</span></div>
+            <img src={dark ? '/shots/dasbor-dark.webp' : '/shots/dasbor-light.webp'} alt="Dasbor web DRACK Wallet: ringkasan keuangan dalam kartu-kartu" width={1920} height={1200} loading="lazy" decoding="async" />
+          </div>
+          <div className="mm-dash-cta" data-anim="up"><a className="mm-btn-pill lg" href="/app">Buka dasbor</a></div>
+        </div>
+      </section>
+
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">TAMPILAN APLIKASI</span><h2>Persis seperti di <span className="mm-blue">ponsel Anda</span></h2>
-            <p className="mm-p">Tangkapan layar aplikasi Android DRACK Wallet. Geser untuk melihat semuanya.</p></div>
+          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">DI PONSEL ANDA</span><h2>Sama rapinya di <span className="mm-blue">layar kecil</span></h2>
+            <p className="mm-p">Tangkapan layar dasbor DRACK Wallet di ponsel, serta DeFi Wallet dan widget di aplikasi Android. Geser untuk melihat semuanya.</p></div>
           <div className="mm-gallery" data-anim="grid">
             {GALLERY.map(([src, t, d, wide]) => (
               <figure key={src}>
