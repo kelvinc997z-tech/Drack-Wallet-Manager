@@ -163,11 +163,16 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       <div className="glow" />
       <div className="app">
         <aside aria-label="Navigasi utama">
-          <div className="brand"><Logo size={36} /><div><b>DRACK Wallet</b><small>{data.walletName}</small></div></div>
-          {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} title={n.label} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span>{n.label}</span></button>)}
-          <div className="side-sep" />
-          <div className="sync" title={si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><div><b>{si.title}</b><span>{si.text}</span></div></div>
-          <button className="nav" onClick={signOut} title="Keluar"><Icon name="logout" /><span>Keluar</span></button>
+          <div className="rail">
+            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>DRACK Wallet</b><small>{data.walletName}</small></span></div>
+            <div className="rail-nav">
+              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={n.label} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{n.label}</span></button>)}
+            </div>
+            <div className="side-sep" />
+            <div className="sync" tabIndex={0} aria-label={si.title + ' · ' + si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><span className="tip" aria-hidden="true"><b>{si.title}</b><small>{si.text}</small></span></div>
+            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? 'Ganti ke mode siang' : 'Ganti ke mode malam'} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? 'Mode siang' : 'Mode malam'}</span></button>
+            <button className="nav" onClick={signOut} aria-label="Keluar" id="rail-logout"><Icon name="logout" /><span className="tip" aria-hidden="true">Keluar</span></button>
+          </div>
         </aside>
         <main>
           <header>
