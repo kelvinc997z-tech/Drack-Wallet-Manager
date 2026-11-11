@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Jenis transaksi untuk ikon aksi: Pengeluaran (↓), Pemasukan (↑), Transfer (⇄). */
+/** Jenis transaksi untuk ikon aksi: Pengeluaran (↑ uang keluar), Pemasukan (↓ uang masuk), Transfer (⇄). Sama dengan website. */
 enum class TxKind { EXPENSE, INCOME, TRANSFER }
 
 /** Warna kotak aksi utama (biru) dan sekunder (abu gelap), sesuai desain ikon. */
@@ -49,13 +49,13 @@ fun TxGlyph(kind: TxKind, tint: Color = Color.White, size: Dp = 24.dp, modifier:
             drawPath(path, tint, style = Stroke(width = stroke * 0.9f, join = StrokeJoin.Round))
         }
         when (kind) {
-            TxKind.EXPENSE -> { // panah ke bawah
-                line(p(12f, 4.5f), p(12f, 13f))
-                head(p(7f, 12.5f), p(17f, 12.5f), p(12f, 18.8f))
-            }
-            TxKind.INCOME -> { // panah ke atas
+            TxKind.EXPENSE -> { // panah ke atas (uang keluar)
                 line(p(12f, 19.5f), p(12f, 11f))
                 head(p(7f, 11.5f), p(17f, 11.5f), p(12f, 5.2f))
+            }
+            TxKind.INCOME -> { // panah ke bawah (uang masuk)
+                line(p(12f, 4.5f), p(12f, 13f))
+                head(p(7f, 12.5f), p(17f, 12.5f), p(12f, 18.8f))
             }
             TxKind.TRANSFER -> {
                 // Atas: batang ke kanan dengan setengah kepala di atas; bawah: batang ke kiri dengan setengah kepala di bawah

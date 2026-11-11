@@ -20,17 +20,21 @@ import { Assets } from './views/Assets'
 import { Settings } from './views/Settings'
 import { Defi } from './views/Defi'
 import { Debts } from './views/Debts'
+import { MobileNav } from './components/MobileNav'
 import { rp } from './format'
 
-const NAV: { v: View; icon: UiIcon; label: string; short: string }[] = [
+const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string }[] = [
   { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
   { v: 'list', icon: 'list', label: 'Transaksi', short: 'Transaksi' },
-  { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis' },
+  { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis', hint: 'Kategori, tren & anggaran' },
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
-  { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang' },
-  { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi' },
-  { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun' },
+  { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang', hint: 'Cicilan & jatuh tempo' },
+  { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi', hint: 'Pantau aset kripto' },
+  { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun', hint: 'Pengaturan & kategori' },
 ]
+
+/** Tab bawah di HP: tiga tab utama; sisanya dibagikan sebagai kartu dari tombol Menu. */
+const MAIN_TABS: View[] = ['home', 'list', 'wallet']
 
 const toAppUser = (u: User): AppUser => ({ uid: u.uid, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified, demo: false, createdAt: Date.parse(u.metadata.creationTime ?? '') || 0 })
 const DEMO_USER: AppUser = { uid: 'demo', email: 'demo@drack.app', displayName: 'Demo', emailVerified: true, demo: true }
@@ -207,7 +211,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
           </div>
         </main>
       </div>
-      <nav className="mnav" aria-label="Navigasi utama">{NAV.filter((n) => n.v !== 'debts').map((n) => <button key={n.v} className={view === n.v || (n.v === 'wallet' && view === 'debts') ? 'on' : ''} onClick={() => setView(n.v)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} />{n.short}</button>)}</nav>
+      <MobileNav view={view} setView={setView} main={NAV.filter((n) => MAIN_TABS.includes(n.v))} more={NAV.filter((n) => !MAIN_TABS.includes(n.v))} />
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
       {verifyOpen && user.email && (

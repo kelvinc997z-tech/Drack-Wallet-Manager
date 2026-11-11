@@ -1,0 +1,159 @@
+package com.example.moneymanager
+
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Satu kartu di menu tab bawah. [tab] = nomor layar di MainActivity. */
+data class DealMenuItem(val label: String, val hint: String, val icon: String, val accent: Color, val tab: Int)
+
+/** Layar yang dibuka dari tombol Menu (tidak tampil sebagai tab di bilah bawah). */
+val DEAL_MENU_ITEMS: List<DealMenuItem>
+    get() = listOf(
+        DealMenuItem("Analisis", "Kategori, tren & Klepon AI", "📊", Sky, 2),
+        DealMenuItem("Utang & Piutang", "Cicilan & jatuh tempo", "🤝", Color(0xFFA78BFA), 10),
+        DealMenuItem("DeFi Wallet", "Kripto: terima & kirim", "👛", Color(0xFF7C3AED), 9),
+        DealMenuItem("Pasangan", "Kelola keuangan berdua", "❤", Coral, 7),
+        DealMenuItem("Pengingat", "Tagihan & jadwal bayar", "🔔", Amber, 6),
+        DealMenuItem("Akun", "Pengaturan & kategori", "👤", Mint, 5)
+    )
+
+private val DealOvershoot = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
+
+/**
+ * Menu kartu dengan efek "card deal": kartu berangkat dari tumpukan di atas tombol Menu (kanan bawah)
+ * dalam posisi miring, lalu mendarat lurus di tempatnya satu per satu. Saat ditutup, urutannya terbalik.
+ * Sama dengan menu tab bawah di website.
+ */
+@Composable
+fun CardDealMenu(
+    visible: Boolean,
+    currentTab: Int,
+    onDismiss: () -> Unit,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val items = DEAL_MENU_ITEMS
+    val n = items.size
+    val reduce = rememberReduceMotion()
+    val scrim by animateFloatAsState(if (visible) 1f else 0f, tween(180), label = "dealScrim")
+    val progress = items.mapIndexed { i, _ ->
+        val p by animateFloatAsState(
+            targetValue = if (visible) 1f else 0f,
+            animationSpec = when {
+                reduce -> tween(120)
+                visible -> tween(durationMillis = 340, delayMillis = i * 65, easing = DealOvershoot)
+                else -> tween(durationMillis = 170, delayMillis = (n - 1 - i) * 35)
+            },
+            label = "dealCard$i"
+        )
+        p
+    }
+    // Tidak menggambar (dan tidak menangkap sentuhan) saat tertutup sepenuhnya
+    if (!visible && scrim <= 0.01f && progress.all { it <= 0.01f }) return
+
+    Box(modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = scrim }
+                .background(Color.Black.copy(alpha = 0.55f))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onDismiss)
+        )
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, end = 16.dp, bottom = 104.dp)
+                .widthIn(max = 460.dp)
+                .fillMaxWidth()
+                .testTag("card_deal_menu"),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val rows = items.chunked(2)
+            rows.forEachIndexed { r, rowItems ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    rowItems.forEachIndexed { c, item ->
+                        val i = r * 2 + c
+                        val p = progress[i]
+                        val selected = item.tab == currentTab
+                        Column(
+                            Modifier
+                                .weight(1f)
+                                .heightIn(min = 108.dp)
+                                .graphicsLayer {
+                                    val rest = 1f - p
+                                    alpha = p.coerceIn(0f, 1f)
+                                    if (!reduce) {
+                                        // Kolom kiri menempuh jarak lebih jauh dari tombol Menu di kanan bawah
+                                        translationX = rest * (if (c == 0) 150.dp.toPx() else 24.dp.toPx())
+                                        translationY = rest * (120.dp.toPx() + (rows.size - 1 - r) * 60.dp.toPx())
+                                        rotationZ = rest * (16f - i * 6f)
+                                        val s = 0.55f + 0.45f * p
+                                        scaleX = s
+                                        scaleY = s
+                                        transformOrigin = TransformOrigin(0.5f, 1f)
+                                    }
+                                }
+                                .clip(RoundedCornerShape(22.dp))
+                                .background(DialogSurface)
+                                .border(
+                                    1.dp,
+                                    if (selected) item.accent.copy(alpha = 0.8f) else Hairline.copy(alpha = 0.14f),
+                                    RoundedCornerShape(22.dp)
+                                )
+                                .pressScale(targetScale = 0.96f, enabled = visible) { onSelect(item.tab) }
+                                .padding(16.dp)
+                                .testTag("deal_card_${item.tab}")
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(40.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(item.accent.copy(alpha = if (selected) 0.30f else 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) { AppIcon(item.icon, tint = item.accent, size = 22.dp) }
+                            Spacer(Modifier.height(10.dp))
+                            Text(item.label, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.hint, color = Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}

@@ -16,6 +16,8 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PieChart
@@ -57,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.min
+
+/** Penanda tombol Menu di bilah bawah (bukan nomor layar). */
+const val NAV_MENU_TAB = -1
 
 data class NavBulgeItem(
     val label: String,
@@ -126,20 +131,26 @@ fun LiquidBulgeBottomBar(
     onTabSelected: (Int) -> Unit,
     onFabClick: () -> Unit,
     modifier: Modifier = Modifier,
-    fabOpen: Boolean = false
+    fabOpen: Boolean = false,
+    /** Menu kartu (Analisis, Utang & Piutang, DeFi, Pasangan, Pengingat, Akun) sedang terbuka. */
+    menuOpen: Boolean = false,
+    onMenuClick: () -> Unit = {}
 ) {
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
         listOf(
             NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
             NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
-            NavBulgeItem("Analisis", Icons.Outlined.PieChart, Icons.Filled.PieChart, 2),
             NavBulgeItem("Aset", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
-            NavBulgeItem("Pasangan", Icons.Outlined.FavoriteBorder, Icons.Filled.Favorite, 7)
+            // Tab bawah diringkas seperti di website: sisanya dibagikan sebagai kartu dari tombol Menu
+            NavBulgeItem("Menu", Icons.Filled.Menu, Icons.Filled.Menu, NAV_MENU_TAB)
         )
     }
 
-    val selectedIndex = items.indexOfFirst { it.targetTab == currentTab }.coerceAtLeast(0)
+    val menuIndex = items.lastIndex
+    val tabIndex = items.indexOfFirst { it.targetTab == currentTab }
+    // Layar dari menu (mis. Analisis, Pasangan) atau menu yang sedang terbuka → tombol Menu yang menyala
+    val selectedIndex = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
     val reduceMotion = rememberReduceMotion()
 
     val position = remember { Animatable(selectedIndex.toFloat()) }
@@ -269,13 +280,16 @@ fun LiquidBulgeBottomBar(
                                 this.selected = selected
                                 contentDescription = item.label
                             }
-                            .pressScale(targetScale = 0.92f) { if (!selected) onTabSelected(item.targetTab) }
+                            .pressScale(targetScale = 0.92f) {
+                                if (item.targetTab == NAV_MENU_TAB) onMenuClick()
+                                else if (!selected || menuOpen) onTabSelected(item.targetTab)
+                            }
                             .testTag("nav_item_${item.label.lowercase()}"),
                         contentAlignment = Alignment.TopCenter
                     ) {
                         // Ikon: naik ke dalam gelembung saat aktif
                         Icon(
-                            imageVector = if (selected) item.iconSelected else item.icon,
+                            imageVector = if (item.targetTab == NAV_MENU_TAB && menuOpen) Icons.Filled.Close else if (selected) item.iconSelected else item.icon,
                             contentDescription = null,
                             tint = if (selected) Color.White else inactive,
                             modifier = Modifier
@@ -289,7 +303,7 @@ fun LiquidBulgeBottomBar(
                                 }
                         )
                         Text(
-                            text = item.label,
+                            text = if (item.targetTab == NAV_MENU_TAB && menuOpen) "Tutup" else item.label,
                             color = labelColor,
                             fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
