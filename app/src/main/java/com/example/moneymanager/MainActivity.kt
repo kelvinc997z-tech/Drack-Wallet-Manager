@@ -257,6 +257,8 @@ fun AppRoot(
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
     var quickBarOpen by remember { mutableStateOf(false) }
+    // Menu kartu (efek card deal) dari tombol Menu di tab bawah
+    var navMenuOpen by remember { mutableStateOf(false) }
 
     // Tombol cepat dari widget layar utama → layar Catat Transaksi (kunci aplikasi tetap berlaku)
     val widgetAction = DrackWidget.pendingAction
@@ -393,17 +395,26 @@ fun AppRoot(
                         onTransfer = { quickBarOpen = false; addTxType = 2; go(4) },
                         onDefi = { quickBarOpen = false; go(9) }
                     )
+                    CardDealMenu(
+                        visible = navMenuOpen,
+                        currentTab = tab,
+                        onDismiss = { navMenuOpen = false },
+                        onSelect = { navMenuOpen = false; go(it) }
+                    )
                     LiquidBulgeBottomBar(
                         currentTab = tab,
-                        onTabSelected = { quickBarOpen = false; go(it) },
+                        onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
                         // Di Beranda tombol + membuka accent bar; di tab lain langsung catat transaksi
-                        onFabClick = { if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; go(4) } },
+                        onFabClick = { navMenuOpen = false; if (tab == 0) quickBarOpen = !quickBarOpen else { addTxType = 0; go(4) } },
                         fabOpen = quickBarOpen && tab == 0,
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                     )
                     if (quickBarOpen && tab == 0) androidx.activity.compose.BackHandler { quickBarOpen = false }
+                    if (navMenuOpen) androidx.activity.compose.BackHandler { navMenuOpen = false }
                 }
               } // CompositionLocalProvider(LocalHazeState)
             }
