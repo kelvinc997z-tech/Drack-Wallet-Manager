@@ -178,6 +178,39 @@ const val DEBT_TYPE_LEND = "LEND"
 val DebtEntity.isDebt: Boolean get() = !type.equals(DEBT_TYPE_LEND, ignoreCase = true)
 
 /**
+ * Riwayat utang/piutang: pembayaran sebagian (PAY, nominal bebas) atau penambahan pokok (ADD).
+ * Sisa = amount + Σ ADD − Σ PAY. Bila [txId] terisi, entri ini juga tercatat ke saldo rekening.
+ */
+@Entity(tableName = "debt_entries", indices = [Index("debtId")])
+data class DebtEntryEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
+    val debtId: Long,
+    val kind: String = DEBT_ENTRY_PAY,
+    val amount: Long,
+    val accountId: Long? = null,
+    val date: Long,
+    val note: String = "",
+    val txId: Long? = null
+)
+
+const val DEBT_ENTRY_PAY = "PAY"
+const val DEBT_ENTRY_ADD = "ADD"
+
+val DebtEntryEntity.isPayment: Boolean get() = !kind.equals(DEBT_ENTRY_ADD, ignoreCase = true)
+
+/** Pokok awal + semua penambahan. */
+fun DebtEntity.totalOf(entries: List<DebtEntryEntity>): Long =
+    amount + entries.filter { it.debtId == id && !it.isPayment }.sumOf { it.amount }
+
+/** Total yang sudah dibayar (cicilan). */
+fun DebtEntity.paidOf(entries: List<DebtEntryEntity>): Long =
+    entries.filter { it.debtId == id && it.isPayment }.sumOf { it.amount }
+
+/** Sisa yang belum dibayar (0 bila lunas). */
+fun DebtEntity.remainingOf(entries: List<DebtEntryEntity>): Long =
+    if (isSettled) 0L else (totalOf(entries) - paidOf(entries)).coerceAtLeast(0L)
+
+/**
  * ID baris baru yang unik antar perangkat (HP lain & website memakai skema yang sama):
  * waktu (ms) × 1000 + acak 0..999, dijamin naik di perangkat ini. Mencegah dua perangkat
  * yang mencatat offline memakai ID yang sama lalu saling menimpa saat sinkronisasi.
@@ -281,11 +314,21 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDebts(list: List<DebtEntity>)
     @Query("DELETE FROM debts WHERE id = :id") suspend fun deleteDebtById(id: Long)
     @Query("DELETE FROM debts") suspend fun clearDebts()
+
+    // Riwayat pembayaran / penambahan utang-piutang
+    @Query("SELECT * FROM debt_entries ORDER BY date DESC") fun debtEntries(): Flow<List<DebtEntryEntity>>
+    @Query("SELECT * FROM debt_entries") suspend fun debtEntriesOnce(): List<DebtEntryEntity>
+    @Query("SELECT COUNT(*) FROM debt_entries") suspend fun debtEntryCount(): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertDebtEntry(e: DebtEntryEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDebtEntries(list: List<DebtEntryEntity>)
+    @Query("DELETE FROM debt_entries WHERE id = :id") suspend fun deleteDebtEntryById(id: Long)
+    @Query("DELETE FROM debt_entries WHERE debtId = :debtId") suspend fun deleteDebtEntriesOf(debtId: Long)
+    @Query("DELETE FROM debt_entries") suspend fun clearDebtEntries()
 }
 
 @Database(
-    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class],
-    version = 10,
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class],
+    version = 11,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -352,6 +395,14 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        // v11: riwayat cicilan & penambahan utang-piutang (kolom & NOT NULL sama persis dengan DebtEntryEntity)
+        val MIGRATION_10_11 = object : Migration(10, 11) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `debt_entries` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `debtId` INTEGER NOT NULL, `kind` TEXT NOT NULL, `amount` INTEGER NOT NULL, `accountId` INTEGER, `date` INTEGER NOT NULL, `note` TEXT NOT NULL, `txId` INTEGER)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_debt_entries_debtId` ON `debt_entries` (`debtId`)")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -362,7 +413,7 @@ abstract class AppDb : RoomDatabase() {
          */
         fun build(c: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
                 .build()
                 .also { instance = it }
         }
