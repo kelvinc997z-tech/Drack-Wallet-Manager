@@ -1,5 +1,9 @@
 package com.example.moneymanager.defi
 
+
+
+import com.example.moneymanager.I18n
+import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.Canvas
@@ -152,8 +156,8 @@ internal fun DefiHome(
         Identicon(c.address ?: "drack", 34.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f).clickable(enabled = addr != null) { addr?.let { copyAddress(context, it) } }) {
-            Text("Akun ${c.vault.accountIndex + 1}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(addr?.let { short(it, 5, 4) + "  ⧉" } ?: "Belum aktif", color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(tr("Akun {0}", c.vault.accountIndex + 1), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(addr?.let { short(it, 5, 4) + "  ⧉" } ?: tr("Belum aktif"), color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
         Row(
             Modifier.clip(RoundedCornerShape(20.dp)).background(Hairline.copy(alpha = 0.07f)).border(1.dp, Color(ch.color).copy(alpha = 0.45f), RoundedCornerShape(20.dp))
@@ -171,10 +175,10 @@ internal fun DefiHome(
                 Text("⋯", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(DialogSurface)) {
-                DropdownMenuItem(text = { Text("Tampilkan seed phrase") }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { menu = false; onReveal() })
-                DropdownMenuItem(text = { Text(if (c.hideBalance) "Tampilkan saldo" else "Sembunyikan saldo") }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { menu = false; c.toggleHide() })
-                DropdownMenuItem(text = { Text(if (c.showTestnets) "Sembunyikan jaringan uji" else "Tampilkan jaringan uji") }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
-                DropdownMenuItem(text = { Text("Hapus dompet dari HP ini", color = Coral) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
+                DropdownMenuItem(text = { Text(tr("Tampilkan seed phrase")) }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { menu = false; onReveal() })
+                DropdownMenuItem(text = { Text(if (c.hideBalance) tr("Tampilkan saldo") else tr("Sembunyikan saldo")) }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { menu = false; c.toggleHide() })
+                DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan jaringan uji") else tr("Tampilkan jaringan uji")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
+                DropdownMenuItem(text = { Text(tr("Hapus dompet dari HP ini"), color = Coral) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
             }
         }
     }
@@ -194,12 +198,12 @@ internal fun DefiHome(
                 color = Ink, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             val fiat = if (!c.hideBalance && bal != null) c.idrOf(ch, bal) else null
-            Text(fiat ?: if (ch.isTestnet) "Jaringan uji coba · tidak bernilai" else " ", color = Dim, fontSize = 14.sp)
+            Text(fiat ?: if (ch.isTestnet) tr("Jaringan uji coba · tidak bernilai") else " ", color = Dim, fontSize = 14.sp)
             c.balanceError?.let { Text(it, color = Coral, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
             c.portfolioIdr?.takeIf { !c.hideBalance }?.let {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Total semua jaringan  ${c.formatIdr(it)}", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                    tr("Total semua jaringan  {0}", c.formatIdr(it)), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(SolPurple.copy(alpha = 0.22f), SolGreen.copy(alpha = 0.18f)))).padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
@@ -209,15 +213,15 @@ internal fun DefiHome(
     // ---------- tombol aksi bulat
     val ready = addr != null
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        RoundAction("Terima", "↙", ready, onReceive)
-        RoundAction("Kirim", "↗", ready, onSend)
-        RoundAction("Pindai QRIS", "📷", true, onScanQris)
-        RoundAction(if (c.loading) "Memuat" else "Muat ulang", "🔄", !c.loading) { c.refresh() }
+        RoundAction(tr("Terima"), "↙", ready, onReceive)
+        RoundAction(tr("Kirim"), "↗", ready, onSend)
+        RoundAction(tr("Pindai QRIS"), "📷", true, onScanQris)
+        RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !c.loading) { c.refresh() }
     }
 
     // ---------- tab
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Hairline.copy(alpha = 0.05f)).padding(4.dp)) {
-        listOf("Token", "Aktivitas").forEachIndexed { i, t ->
+        listOf("Token", tr("Aktivitas")).forEachIndexed { i, t ->
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (tab == i) Hairline.copy(alpha = 0.10f) else Color.Transparent)
                     .clickable { tab = i }.padding(vertical = 9.dp),
@@ -229,22 +233,22 @@ internal fun DefiHome(
     if (tab == 0) {
         // Aset di jaringan terpilih
         GlassCard(Modifier.fillMaxWidth()) {
-            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) " · uji coba" else "",
+            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · uji coba") else "",
                 amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "-", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
             c.tokens.forEach { t ->
-                TokenRow(logo = { TokenLogo(t.symbol) }, title = t.symbol, subtitle = "Token SPL · ${short(t.mint, 4, 4)}", amount = if (c.hideBalance) "•••" else t.amount, fiat = null)
+                TokenRow(logo = { TokenLogo(t.symbol) }, title = t.symbol, subtitle = tr("Token SPL · {0}", short(t.mint, 4, 4)), amount = if (c.hideBalance) "•••" else t.amount, fiat = null)
             }
-            if (ch.kind == ChainKind.SOLANA && c.tokens.isNotEmpty()) Text("Token SPL ditampilkan saja; kirim token SPL akan hadir berikutnya.", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            if (ch.kind == ChainKind.SOLANA && c.tokens.isNotEmpty()) Text(tr("Token SPL ditampilkan saja; kirim token SPL akan hadir berikutnya."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
         // Jaringan lain — pindah dengan sekali ketuk
-        Text("Aset di jaringan lain", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+        Text(tr("Aset di jaringan lain"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
         GlassCard(Modifier.fillMaxWidth()) {
             c.visibleChains.filter { it.id != ch.id }.forEach { other ->
                 val b = c.balances[other.id]
                 val inactive = c.addressOf(other) == null
                 TokenRow(
                     logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · uji" else "",
-                    amount = when { inactive -> "Aktifkan"; c.hideBalance -> "•••"; b == null -> "-"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
+                    amount = when { inactive -> tr("Aktifkan"); c.hideBalance -> "•••"; b == null -> "-"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
                     fiat = if (c.hideBalance || inactive) null else b?.let { c.idrOf(other, it) },
                     onClick = { c.select(other) }
                 )
@@ -256,7 +260,7 @@ internal fun DefiHome(
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         AppIcon("🛡", tint = Mint, size = 14.dp)
         Spacer(Modifier.width(6.dp))
-        Text("Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud", color = Dim, fontSize = 11.sp)
+        Text(tr("Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud"), color = Dim, fontSize = 11.sp)
     }
 
     if (showPicker) NetworkSheet(c, onDismiss = { showPicker = false })
@@ -308,7 +312,7 @@ private fun TokenRow(logo: @Composable () -> Unit, title: String, subtitle: Stri
 private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
     val hist = c.history
     GlassCard(Modifier.fillMaxWidth()) {
-        if (hist.isEmpty()) Text("Belum ada transaksi yang dikirim dari HP ini. Transaksi masuk: buka Explorer.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+        if (hist.isEmpty()) Text(tr("Belum ada transaksi yang dikirim dari HP ini. Transaksi masuk: buka Explorer."), color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
         hist.take(25).forEach { tx ->
             val ch = tx.chain
             Row(
@@ -318,12 +322,12 @@ private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
                 if (ch != null) ChainLogo(ch, 36.dp) else Box(Modifier.size(36.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.1f)))
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Kirim ke ${short(tx.to, 6, 4)}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${ch?.name ?: "Jaringan ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", Locale("id", "ID")).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
+                    Text(tr("Kirim ke {0}", short(tx.to, 6, 4)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${ch?.name ?: "Jaringan ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", I18n.locale).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("-${if (ch != null) EvmWallet.format(tx.valueWei, ch.decimals) else tx.valueWei.toString()} ${ch?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    val (label, col) = when (tx.status) { "success" -> "Berhasil" to Mint; "failed" -> "Gagal" to Coral; else -> "Diproses" to Amber }
+                    val (label, col) = when (tx.status) { "success" -> tr("Berhasil") to Mint; "failed" -> tr("Gagal") to Coral; else -> tr("Diproses") to Amber }
                     Text(label, color = col, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -334,13 +338,13 @@ private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
 @Composable
 private fun KaspaActivateCard(busy: Boolean, status: String?, onActivate: () -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Aktifkan Kaspa", color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text(tr("Aktifkan Kaspa"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text(
-            "Alamat kaspa:… dibuat dari seed phrase yang sama memakai SDK resmi rusty-kaspa. Bila seed phrase berasal dari dompet EVM, alamat Kaspa-nya baru (saldo 0).",
+            tr("Alamat kaspa:… dibuat dari seed phrase yang sama memakai SDK resmi rusty-kaspa. Bila seed phrase berasal dari dompet EVM, alamat Kaspa-nya baru (saldo 0)."),
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp
         )
         Spacer(Modifier.height(10.dp))
-        DefiButton("Aktifkan dengan sidik jari / PIN", onClick = onActivate, enabled = !busy, loading = busy)
+        DefiButton(tr("Aktifkan dengan sidik jari / PIN"), onClick = onActivate, enabled = !busy, loading = busy)
         if (status != null) Text(status, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
 }
@@ -354,12 +358,12 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = DialogSurface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
-            Text("Pilih jaringan", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Saldo diperbarui otomatis untuk semua jaringan.", color = Dim, fontSize = 12.sp)
+            Text(tr("Pilih jaringan"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Saldo diperbarui otomatis untuk semua jaringan."), color = Dim, fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = query, onValueChange = { query = it.take(30) }, singleLine = true,
-                placeholder = { Text("Cari: Solana, Ethereum, Base…", color = Dim) },
+                placeholder = { Text(tr("Cari: Solana, Ethereum, Base…"), color = Dim) },
                 modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = fieldColors(),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Search)
             )
@@ -369,21 +373,21 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             listOf(false, true).forEach { testnet ->
                 val group = list.filter { it.isTestnet == testnet }
                 if (group.isNotEmpty()) {
-                    Text(if (testnet) "JARINGAN UJI" else "JARINGAN UTAMA", color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                    Text(if (testnet) tr("JARINGAN UJI") else tr("JARINGAN UTAMA"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                     group.forEach { ch -> NetworkRow(c, ch) { c.select(ch); onDismiss() } }
                 }
             }
-            if (list.isEmpty()) Text("Jaringan tidak ditemukan.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 16.dp))
+            if (list.isEmpty()) Text(tr("Jaringan tidak ditemukan."), color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 16.dp))
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.toggleTestnets() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Tampilkan jaringan uji", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Solana Devnet & Sepolia: koin tidak bernilai, untuk mencoba", color = Dim, fontSize = 11.sp)
+                    Text(tr("Tampilkan jaringan uji"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Solana Devnet & Sepolia: koin tidak bernilai, untuk mencoba"), color = Dim, fontSize = 11.sp)
                 }
                 Switch(checked = c.showTestnets, onCheckedChange = { c.toggleTestnets() }, colors = SwitchDefaults.colors(checkedTrackColor = SolPurple))
             }
             Spacer(Modifier.height(6.dp))
-            Text("Ethereum, Base, Arbitrum, Optimism, Polygon & BNB memakai alamat 0x yang sama. Solana dan Kaspa punya alamat sendiri.", color = Dim, fontSize = 11.sp, lineHeight = 15.sp)
+            Text(tr("Ethereum, Base, Arbitrum, Optimism, Polygon & BNB memakai alamat 0x yang sama. Solana dan Kaspa punya alamat sendiri."), color = Dim, fontSize = 11.sp, lineHeight = 15.sp)
         }
     }
 }
@@ -408,7 +412,7 @@ private fun NetworkRow(c: DefiController, ch: Chain, onClick: () -> Unit) {
                 Text(ch.ecosystem, color = Dim, fontSize = 10.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Hairline.copy(alpha = 0.08f)).padding(horizontal = 5.dp, vertical = 1.dp))
             }
-            Text(c.addressOf(ch)?.let { short(it, 6, 4) } ?: "Belum aktif", color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+            Text(c.addressOf(ch)?.let { short(it, 6, 4) } ?: tr("Belum aktif"), color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(if (c.hideBalance) "•••" else b?.let { "${c.formatAmount(ch, it, 4)} ${ch.symbol}" } ?: "-", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -433,20 +437,20 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             ChainLogo(ch, 30.dp)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Jaringan: ${ch.name}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Saldo: ${c.balances[ch.id]?.let { c.formatAmount(ch, it, 9) } ?: "-"} SOL", color = Dim, fontSize = 12.sp)
+                Text(tr("Jaringan: {0}", ch.name), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(tr("Saldo: {0} SOL", c.balances[ch.id]?.let { c.formatAmount(ch, it, 9) } ?: "-"), color = Dim, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = to, onValueChange = { to = it.trim() }, label = { Text("Alamat Solana tujuan") }, singleLine = true,
+            value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat Solana tujuan")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.solAddress -> Text("Ini alamat Anda sendiri.", color = Amber); valid -> Text("Format alamat valid ✓", color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.solAddress -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
             trailingIcon = {
                 TextButton(onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = it }
-                }) { Text("Tempel", color = Sky) }
+                }) { Text(tr("Tempel"), color = Sky) }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
@@ -455,28 +459,28 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' }.take(24) },
-            label = { Text("Nominal (SOL)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(tr("Nominal (SOL)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             supportingText = { SolanaWallet.parseAmount(amount)?.let { l -> c.idrOf(ch, BigInteger.valueOf(l))?.let { Text(it, color = Dim) } } },
-            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = valid && !busy) { Text("Maks", color = Sky) } },
+            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = valid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    if (ch.isTestnet) WarnBox("Solana Devnet adalah jaringan uji coba: SOL-nya tidak bernilai. Cocok untuk mencoba alur kirim.")
-    else WarnBox("Mulai dengan nominal kecil. Biaya jaringan Solana sekitar 0,000005 SOL; alamat baru harus menerima minimal ±0,00089 SOL (aturan rent).")
-    DefiButton("Periksa transaksi", onClick = { onNext(to, amount, false) }, enabled = valid && amount.isNotBlank() && !busy, loading = busy)
+    if (ch.isTestnet) WarnBox(tr("Solana Devnet adalah jaringan uji coba: SOL-nya tidak bernilai. Cocok untuk mencoba alur kirim."))
+    else WarnBox(tr("Mulai dengan nominal kecil. Biaya jaringan Solana sekitar 0,000005 SOL; alamat baru harus menerima minimal ±0,00089 SOL (aturan rent)."))
+    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = valid && amount.isNotBlank() && !busy, loading = busy)
 }
 
 @Composable
 internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, onConfirm: () -> Unit) {
     val ch = c.chain
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Periksa dengan teliti", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Transaksi blockchain tidak bisa dibatalkan.", color = Dim, fontSize = 12.sp)
+        Text(tr("Periksa dengan teliti"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Transaksi blockchain tidak bisa dibatalkan."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        KV("Jaringan", ch.name)
-        KV("Dari", short(c.solAddress.orEmpty(), 6, 6))
+        KV(tr("Jaringan"), ch.name)
+        KV(tr("Dari"), short(c.solAddress.orEmpty(), 6, 6))
         Text("Ke", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         Text(
             buildAnnotatedString {
@@ -488,11 +492,11 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp
         )
         Spacer(Modifier.height(8.dp))
-        KV("Nominal", "${SolanaWallet.format(p.lamports, 9)} SOL" + if (p.max) " (semua)" else "", bold = true)
+        KV(tr("Nominal"), "${SolanaWallet.format(p.lamports, 9)} SOL" + if (p.max) " (semua)" else "", bold = true)
         c.idrOf(ch, BigInteger.valueOf(p.lamports))?.let { KV("", it) }
-        KV("Biaya jaringan", "${SolanaWallet.format(p.fee, 9)} SOL")
+        KV(tr("Biaya jaringan"), "${SolanaWallet.format(p.fee, 9)} SOL")
         KV("Total", "${SolanaWallet.format(p.lamports + p.fee, 9)} SOL", bold = true)
-        Text("Ditandatangani di HP (Ed25519) lalu diverifikasi ulang sebelum dikirim.", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Ditandatangani di HP (Ed25519) lalu diverifikasi ulang sebelum dikirim."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
-    DefiButton("Konfirmasi dengan sidik jari / PIN", onClick = onConfirm, enabled = !busy, loading = busy)
+    DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
 }

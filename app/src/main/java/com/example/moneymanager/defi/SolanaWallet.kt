@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import org.bouncycastle.crypto.digests.SHA512Digest
 import org.bouncycastle.crypto.macs.HMac
 import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters
@@ -66,10 +68,10 @@ object SolanaWallet {
     /** null bila valid; selain itu pesan kesalahan. */
     fun checkAddress(input: String): String? {
         val s = input.trim()
-        if (s.length !in 32..44) return "Alamat Solana berisi 32–44 karakter Base58."
-        val bytes = try { Base58.decode(s) } catch (_: IllegalArgumentException) { return "Alamat mengandung karakter yang tidak valid." }
-        if (bytes.size != 32) return "Alamat Solana tidak valid."
-        if (bytes.all { it == 0.toByte() }) return "Alamat program sistem tidak bisa menerima transfer."
+        if (s.length !in 32..44) return tr("Alamat Solana berisi 32–44 karakter Base58.")
+        val bytes = try { Base58.decode(s) } catch (_: IllegalArgumentException) { return tr("Alamat mengandung karakter yang tidak valid.") }
+        if (bytes.size != 32) return tr("Alamat Solana tidak valid.")
+        if (bytes.all { it == 0.toByte() }) return tr("Alamat program sistem tidak bisa menerima transfer.")
         return null
     }
 
@@ -87,7 +89,7 @@ object SolanaWallet {
     /** Pesan transaksi (legacy) berisi satu instruksi SystemProgram.transfer. */
     fun transferMessage(from: ByteArray, to: ByteArray, lamports: Long, recentBlockhash: ByteArray): ByteArray {
         require(from.size == 32 && to.size == 32 && recentBlockhash.size == 32)
-        require(!from.contentEquals(to)) { "Tidak bisa mengirim ke alamat sendiri" }
+        require(!from.contentEquals(to)) { tr("Tidak bisa mengirim ke alamat sendiri") }
         require(lamports > 0)
         val out = ByteArrayOutputStream()
         out.write(1); out.write(0); out.write(1)          // header: 1 penanda tangan, 0 ro-signed, 1 ro-unsigned (program)
@@ -112,12 +114,12 @@ object SolanaWallet {
         try {
             val priv = Ed25519PrivateKeyParameters(seed, 0)
             val pub = priv.generatePublicKey().encoded
-            check(Base58.encode(pub) == expectedFrom) { "Kunci tidak cocok dengan alamat dompet" }
+            check(Base58.encode(pub) == expectedFrom) { tr("Kunci tidak cocok dengan alamat dompet") }
             val msg = transferMessage(pub, Base58.decode(to), lamports, Base58.decode(recentBlockhash))
             val signer = Ed25519Signer().apply { init(true, priv); update(msg, 0, msg.size) }
             val sig = signer.generateSignature()
             val verifier = Ed25519Signer().apply { init(false, Ed25519PublicKeyParameters(pub, 0)); update(msg, 0, msg.size) }
-            check(verifier.verifySignature(sig)) { "Verifikasi tanda tangan gagal" }
+            check(verifier.verifySignature(sig)) { tr("Verifikasi tanda tangan gagal") }
             val tx = ByteArrayOutputStream().apply { shortVec(this, 1); write(sig); write(msg) }.toByteArray()
             return Signed(tx, Base58.encode(sig), msg)
         } finally {
@@ -155,7 +157,7 @@ object Base58 {
         val base = BigInteger.valueOf(58)
         for (c in input) {
             val d = if (c.code < 128) INDEX[c.code] else -1
-            require(d >= 0) { "Karakter Base58 tidak valid: $c" }
+            require(d >= 0) { tr("Karakter Base58 tidak valid: {0}", c) }
             n = n.multiply(base).add(BigInteger.valueOf(d.toLong()))
         }
         val bytes = n.toByteArray().let { if (it.size > 1 && it[0] == 0.toByte()) it.copyOfRange(1, it.size) else it }

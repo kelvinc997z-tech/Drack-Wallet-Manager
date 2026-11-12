@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.content.Context
 import android.util.Log
 import com.example.R
@@ -50,10 +52,10 @@ object WalletAddressSync {
             data["updatedAt"] = FieldValue.serverTimestamp()
             ref.set(data)
                 .addOnSuccessListener { prefs.edit().putString("sig_$uid", sig).apply() }
-                .addOnFailureListener { Log.w(TAG, "Gagal menyimpan alamat publik", it) }
+                .addOnFailureListener { Log.w(TAG, tr("Gagal menyimpan alamat publik"), it) }
         } catch (e: Exception) {
             // Firebase belum siap / tidak tersedia: abaikan, dicoba lagi saat berikutnya
-            Log.w(TAG, "Sinkron alamat publik dilewati", e)
+            Log.w(TAG, tr("Sinkron alamat publik dilewati"), e)
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -30,14 +32,14 @@ class SolanaApi(val cluster: SolanaCluster) {
             .toString().toRequestBody(JSON)
         val text = try {
             EvmRpc.sharedClient.newCall(Request.Builder().url(cluster.rpcUrl).post(body).build()).execute().use { res ->
-                if (res.code == 429) throw SolanaException("Server Solana sedang sibuk. Coba lagi sebentar.")
-                if (!res.isSuccessful) throw SolanaException("Server Solana merespons HTTP ${res.code}")
-                res.body?.string() ?: throw SolanaException("Respons kosong dari server Solana")
+                if (res.code == 429) throw SolanaException(tr("Server Solana sedang sibuk. Coba lagi sebentar."))
+                if (!res.isSuccessful) throw SolanaException(tr("Server Solana merespons HTTP {0}", res.code))
+                res.body?.string() ?: throw SolanaException(tr("Respons kosong dari server Solana"))
             }
         } catch (e: SolanaException) { throw e } catch (e: java.io.IOException) {
-            throw SolanaException("Tidak bisa terhubung ke jaringan Solana. Periksa internet Anda.")
+            throw SolanaException(tr("Tidak bisa terhubung ke jaringan Solana. Periksa internet Anda."))
         }
-        val json = try { JSONObject(text) } catch (_: Exception) { throw SolanaException("Respons server Solana tidak valid") }
+        val json = try { JSONObject(text) } catch (_: Exception) { throw SolanaException(tr("Respons server Solana tidak valid")) }
         json.optJSONObject("error")?.let { throw SolanaException(friendly(it.optString("message"))) }
         if (json.isNull("result")) null else json.get("result")
     }
@@ -46,11 +48,11 @@ class SolanaApi(val cluster: SolanaCluster) {
     private fun cfg() = JSONObject().put("commitment", "confirmed")
 
     suspend fun balance(address: String): Long =
-        (value(call("getBalance", JSONArray().put(address).put(cfg()))) as? Number)?.toLong() ?: throw SolanaException("Saldo tidak terbaca")
+        (value(call("getBalance", JSONArray().put(address).put(cfg()))) as? Number)?.toLong() ?: throw SolanaException(tr("Saldo tidak terbaca"))
 
     suspend fun latestBlockhash(): String =
         (value(call("getLatestBlockhash", JSONArray().put(cfg()))) as? JSONObject)?.optString("blockhash")?.takeIf { it.isNotBlank() }
-            ?: throw SolanaException("Blockhash tidak tersedia")
+            ?: throw SolanaException(tr("Blockhash tidak tersedia"))
 
     /** Biaya untuk pesan ini (lamport); null bila blockhash sudah kedaluwarsa. */
     suspend fun feeForMessage(messageBase64: String): Long? =
@@ -60,7 +62,7 @@ class SolanaApi(val cluster: SolanaCluster) {
 
     suspend fun send(rawBase64: String): String =
         call("sendTransaction", JSONArray().put(rawBase64).put(JSONObject().put("encoding", "base64").put("preflightCommitment", "confirmed"))) as? String
-            ?: throw SolanaException("Server tidak mengembalikan signature")
+            ?: throw SolanaException(tr("Server tidak mengembalikan signature"))
 
     /** true = berhasil (confirmed/finalized), false = gagal, null = belum terlihat. */
     suspend fun status(signature: String): Boolean? {
@@ -95,17 +97,17 @@ class SolanaApi(val cluster: SolanaCluster) {
         val KNOWN_MINTS = mapOf(
             "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v" to "USDC",
             "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB" to "USDT",
-            "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" to "USDC (Devnet)",
+            "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU" to tr("USDC (Devnet)"),
         )
 
         fun friendly(msg: String): String {
             val m = msg.lowercase()
             return when {
-                "insufficient funds for rent" in m -> "Saldo tersisa di bawah batas sewa (rent) Solana. Kirim semua (Maks) atau sisakan minimal 0,00089 SOL."
-                "insufficient" in m || "0x1" in m -> "Saldo SOL tidak cukup untuk nominal + biaya jaringan."
-                "blockhash not found" in m -> "Transaksi kedaluwarsa. Coba lagi."
-                "already been processed" in m -> "Transaksi ini sudah diproses."
-                else -> "Server Solana menolak: $msg"
+                "insufficient funds for rent" in m -> tr("Saldo tersisa di bawah batas sewa (rent) Solana. Kirim semua (Maks) atau sisakan minimal 0,00089 SOL.")
+                "insufficient" in m || "0x1" in m -> tr("Saldo SOL tidak cukup untuk nominal + biaya jaringan.")
+                "blockhash not found" in m -> tr("Transaksi kedaluwarsa. Coba lagi.")
+                "already been processed" in m -> tr("Transaksi ini sudah diproses.")
+                else -> tr("Server Solana menolak: {0}", msg)
             }
         }
     }

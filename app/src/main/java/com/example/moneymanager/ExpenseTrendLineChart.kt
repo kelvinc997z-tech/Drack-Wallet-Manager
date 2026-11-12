@@ -121,8 +121,8 @@ fun ExpenseTrendLineChart(
             ) { AppIcon("📈", tint = sky, size = 18.dp) }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text("Tren Pengeluaran", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("$activeRange hari terakhir", color = dim, fontSize = 11.sp)
+                Text(tr("Tren Pengeluaran"), color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(tr("{0} hari terakhir", activeRange), color = dim, fontSize = 11.sp)
             }
             // Pilihan rentang
             Row(
@@ -171,7 +171,7 @@ fun ExpenseTrendLineChart(
                     AppIcon(if (up) "📈" else if (down) "📉" else "⇄", tint = c, size = 12.dp)
                     Spacer(Modifier.width(3.dp))
                     Text(
-                        "${if (up) "+" else ""}${String.format(Locale.US, "%.0f", deltaPct)}% vs $activeRange hari sebelumnya",
+                        tr("{0}{1}% vs {2} hari sebelumnya", if (up) "+" else "", String.format(Locale.US, "%.0f", deltaPct), activeRange),
                         color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold
                     )
                 }
@@ -189,11 +189,11 @@ fun ExpenseTrendLineChart(
                 .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TrendStat("Rata-rata/hari", avgPerDay.rpShort(), sky, Modifier.weight(1f))
+            TrendStat(tr("Rata-rata/hari"), avgPerDay.rpShort(), sky, Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(28.dp).background(hair.copy(alpha = 0.08f)))
-            TrendStat(if (peak != null) "Puncak · ${peak.dayLabel}" else "Puncak", peak?.amount?.rpShort() ?: "-", Amber, Modifier.weight(1f))
+            TrendStat(if (peak != null) tr("Puncak · {0}", peak.dayLabel) else tr("Puncak"), peak?.amount?.rpShort() ?: "-", Amber, Modifier.weight(1f))
             Box(Modifier.width(1.dp).height(28.dp).background(hair.copy(alpha = 0.08f)))
-            TrendStat("Tanpa belanja", "$zeroDays hari", Mint, Modifier.weight(1f))
+            TrendStat(tr("Tanpa belanja"), tr("{0} hari", zeroDays), Mint, Modifier.weight(1f))
         }
 
         Spacer(Modifier.height(14.dp))
@@ -325,12 +325,12 @@ fun ExpenseTrendLineChart(
         Row(Modifier.fillMaxWidth().padding(end = 44.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(window.first().dayLabel, color = dim, fontSize = 10.sp)
             Text(window[window.size / 2].dayLabel, color = dim, fontSize = 10.sp)
-            Text("Hari Ini", color = sky, fontWeight = FontWeight.Bold, fontSize = 10.sp)
+            Text(tr("Hari Ini"), color = sky, fontWeight = FontWeight.Bold, fontSize = 10.sp)
         }
 
         Spacer(Modifier.height(8.dp))
         Text(
-            text = if (activeItem != null) "Ketuk titik yang sama untuk menutup detail" else "Sentuh atau geser grafik untuk melihat detail per hari",
+            text = if (activeItem != null) tr("Ketuk titik yang sama untuk menutup detail") else tr("Sentuh atau geser grafik untuk melihat detail per hari"),
             color = dim.copy(alpha = 0.8f),
             fontSize = 11.sp,
             textAlign = TextAlign.Center,

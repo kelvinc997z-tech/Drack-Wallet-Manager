@@ -95,7 +95,7 @@ fun Long.rp(): String =
     (if (this < 0) "-" else "") + "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(abs(this))
 
 fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
-    .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID")))
+    .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
 
 @Composable
 fun appBgColor(): Color = if (LocalIsDark.current) BankBg else Color(0xFFF1F5F9)

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+
+import com.example.moneymanager.tr
 import com.example.moneymanager.GooseyCenter
 import android.app.Activity
 import android.content.ClipData
@@ -124,7 +126,7 @@ fun CoupleAuthAndPairingScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Default.Favorite,
-                        contentDescription = "Love Seruma",
+                        contentDescription = tr("Love Seruma"),
                         tint = SerumaRose,
                         modifier = Modifier.size(46.dp)
                     )
@@ -134,14 +136,14 @@ fun CoupleAuthAndPairingScreen(
             Spacer(modifier = Modifier.height(20.dp))
 
             Text(
-                text = "DrackWallet: Ruang Berdua",
+                text = tr("DrackWallet: Ruang Berdua"),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Hubungkan akun Google kamu dan pasangan untuk mengelola keuangan rumah tangga, split bill otomatis, tabungan impian, dan checklist belanja bersama.",
+                text = tr("Hubungkan akun Google kamu dan pasangan untuk mengelola keuangan rumah tangga, split bill otomatis, tabungan impian, dan checklist belanja bersama."),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -153,7 +155,7 @@ fun CoupleAuthAndPairingScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                listOf("🔒 2 Akun Berbeda", "🔗 Tautan Undangan", "👛 Multi-Kantong").forEach { feat ->
+                listOf(tr("🔒 2 Akun Berbeda"), tr("🔗 Tautan Undangan"), tr("👛 Multi-Kantong")).forEach { feat ->
                     Surface(
                         shape = RoundedCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -181,7 +183,7 @@ fun CoupleAuthAndPairingScreen(
                         try {
                             val targetActivity = hostActivity
                             if (targetActivity == null) {
-                                GooseyCenter.toast("Sistem Activity tidak tersedia untuk login")
+                                GooseyCenter.toast(tr("Sistem Activity tidak tersedia untuk login"))
                                 return@launch
                             }
                             val clientId = context.getString(R.string.default_web_client_id)
@@ -196,21 +198,21 @@ fun CoupleAuthAndPairingScreen(
                                 Firebase.auth.signInWithCredential(authCredential).await()
                                 onSignedIn()
                             } else {
-                                GooseyCenter.toast("Tipe kredensial tidak valid")
+                                GooseyCenter.toast(tr("Tipe kredensial tidak valid"))
                             }
                         } catch (e: GetCredentialCancellationException) {
                             // User cancelled account chooser dialog
-                            Log.d("CoupleAuth", "User cancelled Google sign in dialog")
+                            Log.d("CoupleAuth", tr("User cancelled Google sign in dialog"))
                         } catch (e: NoCredentialException) {
-                            Log.e("CoupleAuth", "No credential available", e)
-                            GooseyCenter.toast("Tidak ada akun Google yang tersambung di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android / Google Play Store.")
+                            Log.e("CoupleAuth", tr("No credential available"), e)
+                            GooseyCenter.toast(tr("Tidak ada akun Google yang tersambung di perangkat ini. Silakan tambahkan akun Google di Pengaturan Android / Google Play Store."))
                         } catch (e: Exception) {
-                            Log.e("CoupleAuth", "Login error", e)
-                            val message = e.localizedMessage ?: "Terjadi kesalahan saat masuk"
+                            Log.e("CoupleAuth", tr("Login error"), e)
+                            val message = e.localizedMessage ?: tr("Terjadi kesalahan saat masuk")
                             if (message.contains("No credentials", ignoreCase = true) || message.contains("16", ignoreCase = true)) {
-                                GooseyCenter.toast("Akun Google belum terpasang di perangkat. Tambahkan akun Google di pengaturan Android untuk melanjutkan.")
+                                GooseyCenter.toast(tr("Akun Google belum terpasang di perangkat. Tambahkan akun Google di pengaturan Android untuk melanjutkan."))
                             } else {
-                                GooseyCenter.toast("Login gagal: $message")
+                                GooseyCenter.toast(tr("Login gagal: {0}", message))
                             }
                         } finally {
                             isSigningIn = false
@@ -241,7 +243,7 @@ fun CoupleAuthAndPairingScreen(
                         }
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Lanjutkan dengan Google",
+                            text = tr("Lanjutkan dengan Google"),
                             color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
@@ -252,7 +254,7 @@ fun CoupleAuthAndPairingScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Koneksi aman terenkripsi. Hanya akun Anda dan akun pasangan yang dapat mengakses ruang bersama.",
+                text = tr("Koneksi aman terenkripsi. Hanya akun Anda dan akun pasangan yang dapat mengakses ruang bersama."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -284,14 +286,14 @@ fun CoupleAuthAndPairingScreen(
             }
 
             Text(
-                text = "Menunggu Pasangan Bergabung",
+                text = tr("Menunggu Pasangan Bergabung"),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = "Ruang '${coupleSpace.coupleName}' berhasil dibuat! Bagikan tautan undangan berikut agar pasanganmu langsung terhubung dari akun Google miliknya.",
+                text = tr("Ruang '{0}' berhasil dibuat! Bagikan tautan undangan berikut agar pasanganmu langsung terhubung dari akun Google miliknya.", coupleSpace.coupleName),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -310,7 +312,7 @@ fun CoupleAuthAndPairingScreen(
                     Icon(imageVector = Icons.Default.AccountCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(32.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
-                        Text("Akun Kamu (Pembuat Ruang):", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Akun Kamu (Pembuat Ruang):"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("${coupleSpace.partner1Name} (${coupleSpace.partner1Role})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
                         Text(currentUser.email ?: "", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -328,7 +330,7 @@ fun CoupleAuthAndPairingScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Kode Undangan Khusus", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Kode Undangan Khusus"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -375,11 +377,11 @@ fun CoupleAuthAndPairingScreen(
                                 action = Intent.ACTION_SEND
                                 putExtra(
                                     Intent.EXTRA_TEXT,
-                                    "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Klik tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau masukkan kode kita: ${coupleSpace.inviteCode}"
+                                    tr("Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Klik tautan ini untuk langsung terhubung: {0} atau masukkan kode kita: {1}", coupleSpace.inviteLink, coupleSpace.inviteCode)
                                 )
                                 type = "text/plain"
                             }
-                            context.startActivity(Intent.createChooser(sendIntent, "Bagikan Tautan ke Pasangan"))
+                            context.startActivity(Intent.createChooser(sendIntent, tr("Bagikan Tautan ke Pasangan")))
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                         shape = RoundedCornerShape(12.dp),
@@ -387,23 +389,23 @@ fun CoupleAuthAndPairingScreen(
                     ) {
                         Icon(imageVector = Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Bagikan Tautan ke Pasangan (WhatsApp/SMS)", fontWeight = FontWeight.Bold)
+                        Text(tr("Bagikan Tautan ke Pasangan (WhatsApp/SMS)"), fontWeight = FontWeight.Bold)
                     }
 
                     // Copy Link Button
                     OutlinedButton(
                         onClick = {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                            val clip = ClipData.newPlainText("Tautan DrackWallet", coupleSpace.inviteLink)
+                            val clip = ClipData.newPlainText(tr("Tautan DrackWallet"), coupleSpace.inviteLink)
                             clipboard.setPrimaryClip(clip)
-                            GooseyCenter.toast("Tautan undangan berhasil disalin!")
+                            GooseyCenter.toast(tr("Tautan undangan berhasil disalin!"))
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth().height(46.dp)
                     ) {
                         Icon(imageVector = Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Salin Tautan Undangan", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Salin Tautan Undangan"), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -420,7 +422,7 @@ fun CoupleAuthAndPairingScreen(
                     Icon(imageVector = Icons.Default.Sync, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(10.dp))
                     Text(
-                        text = "Aplikasi akan otomatis terbuka ke ruang bersama begitu pasangan kamu memasukkan kode / membuka tautan.",
+                        text = tr("Aplikasi akan otomatis terbuka ke ruang bersama begitu pasangan kamu memasukkan kode / membuka tautan."),
                         fontSize = 12.sp,
                         color = EmeraldPrimary,
                         fontWeight = FontWeight.Medium
@@ -433,7 +435,7 @@ fun CoupleAuthAndPairingScreen(
 
     // Scenario B: No Room Joined Yet -> Choose Create or Join
     var selectedMode by remember { mutableIntStateOf(0) } // 0 = Buat Ruang, 1 = Gabung Pasangan
-    var householdName by remember { mutableStateOf("Keluarga Bahagia") }
+    var householdName by remember { mutableStateOf(tr("Keluarga Bahagia")) }
     var partnerName by remember { mutableStateOf(currentUser.displayName ?: "") }
     var partnerRole by remember { mutableStateOf("Suami") }
     var inputInviteInput by remember { mutableStateOf("") }
@@ -468,7 +470,7 @@ fun CoupleAuthAndPairingScreen(
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {
-                    Text("Masuk sebagai:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Masuk sebagai:"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(currentUser.email ?: "", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
@@ -485,13 +487,13 @@ fun CoupleAuthAndPairingScreen(
         }
 
         Text(
-            text = "Koneksi Khusus Berdua",
+            text = tr("Koneksi Khusus Berdua"),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.ExtraBold
         )
 
         Text(
-            text = "Tautkan akun Google kamu dengan pasangan. Satu ruang privat hanya dapat diakses oleh tepat 2 orang.",
+            text = tr("Tautkan akun Google kamu dengan pasangan. Satu ruang privat hanya dapat diakses oleh tepat 2 orang."),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -514,7 +516,7 @@ fun CoupleAuthAndPairingScreen(
                     .padding(vertical = 10.dp)
             ) {
                 Text(
-                    text = "Buat Ruang Baru",
+                    text = tr("Buat Ruang Baru"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = if (selectedMode == 0) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
@@ -531,7 +533,7 @@ fun CoupleAuthAndPairingScreen(
                     .padding(vertical = 10.dp)
             ) {
                 Text(
-                    text = "Gabung Pasangan",
+                    text = tr("Gabung Pasangan"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 13.sp,
                     color = if (selectedMode == 1) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
@@ -550,13 +552,13 @@ fun CoupleAuthAndPairingScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Detail Rumah Tangga", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Detail Rumah Tangga"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
 
                     OutlinedTextField(
                         value = householdName,
                         onValueChange = { householdName = it },
-                        label = { Text("Nama Ruang Bersama") },
-                        placeholder = { Text("cth: Rumah Tangga Kita") },
+                        label = { Text(tr("Nama Ruang Bersama")) },
+                        placeholder = { Text(tr("cth: Rumah Tangga Kita")) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true
@@ -565,13 +567,13 @@ fun CoupleAuthAndPairingScreen(
                     OutlinedTextField(
                         value = partnerName,
                         onValueChange = { partnerName = it },
-                        label = { Text("Nama Panggilan Kamu") },
+                        label = { Text(tr("Nama Panggilan Kamu")) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true
                     )
 
-                    Text("Peran Kamu:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Peran Kamu:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Suami", "Istri", "Pasangan").forEach { role ->
                             val isSelected = partnerRole == role
@@ -583,7 +585,7 @@ fun CoupleAuthAndPairingScreen(
                                     .clickable { partnerRole = role }
                             ) {
                                 Text(
-                                    text = role,
+                                    text = tr(role),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -601,7 +603,7 @@ fun CoupleAuthAndPairingScreen(
                             if (householdName.isNotBlank() && partnerName.isNotBlank()) {
                                 onCreateSpace(partnerName, partnerRole, householdName)
                             } else {
-                                GooseyCenter.toast("Lengkapi nama ruang dan nama panggilan")
+                                GooseyCenter.toast(tr("Lengkapi nama ruang dan nama panggilan"))
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -611,7 +613,7 @@ fun CoupleAuthAndPairingScreen(
                             .height(48.dp)
                             .testTag("btn_create_couple_space")
                     ) {
-                        Text("Buat Ruang & Dapatkan Tautan", fontWeight = FontWeight.Bold)
+                        Text(tr("Buat Ruang & Dapatkan Tautan"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -626,10 +628,10 @@ fun CoupleAuthAndPairingScreen(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text("Hubungkan Akun dengan Pasangan", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Hubungkan Akun dengan Pasangan"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
 
                     Text(
-                        text = "Tempel tautan undangan yang dikirimkan pasanganmu, atau masukkan kode 6-karakternya langsung.",
+                        text = tr("Tempel tautan undangan yang dikirimkan pasanganmu, atau masukkan kode 6-karakternya langsung."),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -637,7 +639,7 @@ fun CoupleAuthAndPairingScreen(
                     OutlinedTextField(
                         value = inputInviteInput,
                         onValueChange = { inputInviteInput = it },
-                        label = { Text("Tautan Undangan atau Kode (cth: DW-8291)") },
+                        label = { Text(tr("Tautan Undangan atau Kode (cth: DW-8291)")) },
                         placeholder = { Text("https://drack.site/join?code=DW-XXXXXXXX") },
                         trailingIcon = {
                             IconButton(
@@ -646,7 +648,7 @@ fun CoupleAuthAndPairingScreen(
                                     val text = clipboard.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
                                     if (text.isNotBlank()) {
                                         inputInviteInput = text.trim()
-                                        GooseyCenter.toast("Ditempel dari clipboard!")
+                                        GooseyCenter.toast(tr("Ditempel dari clipboard!"))
                                     }
                                 }
                             ) {
@@ -661,13 +663,13 @@ fun CoupleAuthAndPairingScreen(
                     OutlinedTextField(
                         value = partnerName,
                         onValueChange = { partnerName = it },
-                        label = { Text("Nama Panggilan Kamu") },
+                        label = { Text(tr("Nama Panggilan Kamu")) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
                         singleLine = true
                     )
 
-                    Text("Peran Kamu:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Peran Kamu:"), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf("Istri", "Suami", "Pasangan").forEach { role ->
                             val isSelected = partnerRole == role
@@ -679,7 +681,7 @@ fun CoupleAuthAndPairingScreen(
                                     .clickable { partnerRole = role }
                             ) {
                                 Text(
-                                    text = role,
+                                    text = tr(role),
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.Bold,
                                     color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -695,7 +697,7 @@ fun CoupleAuthAndPairingScreen(
                             if (inputInviteInput.isNotBlank()) {
                                 onJoinSpace(inputInviteInput, partnerName, partnerRole)
                             } else {
-                                GooseyCenter.toast("Masukkan tautan atau kode undangan pasangan")
+                                GooseyCenter.toast(tr("Masukkan tautan atau kode undangan pasangan"))
                             }
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -705,7 +707,7 @@ fun CoupleAuthAndPairingScreen(
                             .height(48.dp)
                             .testTag("btn_join_couple_space")
                     ) {
-                        Text("Tautkan Akun & Masuk", fontWeight = FontWeight.Bold)
+                        Text(tr("Tautkan Akun & Masuk"), fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -764,7 +766,7 @@ fun CoupleStatusBar(
                         text = if (coupleSpace.isPaired) {
                             "${coupleSpace.partner1Name} (${coupleSpace.partner1Role}) ❤️ ${coupleSpace.partner2Name} (${coupleSpace.partner2Role})"
                         } else {
-                            "Menunggu Pasangan Bergabung..."
+                            tr("Menunggu Pasangan Bergabung...")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = if (coupleSpace.isPaired) AppTheme.colors.income else AppTheme.colors.warning,
@@ -785,7 +787,7 @@ fun CoupleStatusBar(
                     ) {
                         Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Tautan", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Tautan"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -794,7 +796,7 @@ fun CoupleStatusBar(
                     color = EmeraldPrimary.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = "2 Akun Terhubung",
+                        text = tr("2 Akun Terhubung"),
                         style = MaterialTheme.typography.labelSmall,
                         color = EmeraldPrimary,
                         fontWeight = FontWeight.Bold,

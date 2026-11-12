@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.Uri
@@ -53,9 +55,9 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         val missing = FILES.filter { it != WASM }.firstOrNull { name -> runCatching { app.assets.open("kaspa/$name").close() }.isFailure }
             ?: WASM.takeIf { !wasmAvailable(app) }
         if (missing != null) {
-            fail("File SDK Kaspa ($missing) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
+            fail(tr("File SDK Kaspa ({0}) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).", missing))
         } else if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            ready.completeExceptionally(KaspaException("Perbarui \"Android System WebView\" di Play Store untuk memakai Kaspa."))
+            ready.completeExceptionally(KaspaException(tr("Perbarui \"Android System WebView\" di Play Store untuk memakai Kaspa.")))
         } else {
             webView.settings.apply {
                 javaScriptEnabled = true
@@ -80,7 +82,7 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
                 // WAJIB ditangani: tanpa ini Android menutup paksa seluruh aplikasi.
                 @android.annotation.TargetApi(26)
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail?): Boolean {
-                    fail("Memori HP tidak cukup untuk memuat SDK Kaspa. Tutup aplikasi lain lalu coba lagi.")
+                    fail(tr("Memori HP tidak cukup untuk memuat SDK Kaspa. Tutup aplikasi lain lalu coba lagi."))
                     destroy()
                     return true
                 }
@@ -108,11 +110,11 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
             val stream = if (name == WASM) ByteArrayInputStream(wasmBytes(app)) else app.assets.open("kaspa/$name")
             WebResourceResponse(mime, if (mime == "application/wasm") null else "utf-8", stream)
         } catch (e: KaspaException) {
-            fail(e.message ?: "File SDK Kaspa rusak.")
+            fail(e.message ?: tr("File SDK Kaspa rusak."))
             WebResourceResponse("text/plain", "utf-8", 500, "Corrupt", emptyMap(), ByteArrayInputStream(ByteArray(0)))
         } catch (e: Exception) {
-            fail("File SDK Kaspa ($name) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).")
-            WebResourceResponse("text/plain", "utf-8", 404, "Not Found", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            fail(tr("File SDK Kaspa ({0}) tidak ada di aplikasi. Build ulang aplikasi dari GitHub (AI Studio: Pull → Build).", name))
+            WebResourceResponse("text/plain", "utf-8", 404, tr("Not Found"), emptyMap(), ByteArrayInputStream(ByteArray(0)))
         }
     }
 
@@ -130,7 +132,7 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         when (o.optString("type")) {
             "stage" -> stage = o.optString("stage")
             "ready" -> { stage = "ready"; reply = proxy; ready.complete(o.optString("version")) }
-            "fatal" -> ready.completeExceptionally(KaspaException("SDK Kaspa gagal dimuat: " + o.optString("error")))
+            "fatal" -> ready.completeExceptionally(KaspaException(tr("SDK Kaspa gagal dimuat: ") + o.optString("error")))
             else -> pending.remove(o.optString("id"))?.complete(o)
         }
     }
@@ -142,32 +144,32 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
         withTimeout(40_000) { ready.await() }
     } catch (_: TimeoutCancellationException) {
         val where = when (stage) {
-            null -> "halaman SDK tidak terbuka di WebView"
+            null -> tr("halaman SDK tidak terbuka di WebView")
             "page" -> "memuat file SDK (kaspa.js)"
             "module" -> "menyiapkan SDK"
             "wasm" -> "mengompilasi WASM (HP lambat / memori kurang)"
             else -> stage
         }
-        throw KaspaException("SDK Kaspa tidak merespons (tahap terakhir: $where). Perbarui \"Android System WebView\" dan Chrome di Play Store, lalu coba lagi.")
+        throw KaspaException(tr("SDK Kaspa tidak merespons (tahap terakhir: {0}). Perbarui \"Android System WebView\" dan Chrome di Play Store, lalu coba lagi.", where))
     }
 
     /** Memanggil metode di bridge SDK; mengembalikan objek `data`. */
     suspend fun call(method: String, args: JSONObject, timeoutMs: Long = 60_000): JSONObject {
-        if (destroyed) throw KaspaException(failure ?: "SDK Kaspa sudah ditutup. Buka ulang DeFi Wallet.")
+        if (destroyed) throw KaspaException(failure ?: tr("SDK Kaspa sudah ditutup. Buka ulang DeFi Wallet."))
         awaitReady()
         val id = UUID.randomUUID().toString()
         val result = CompletableDeferred<JSONObject>()
         pending[id] = result
         val msg = JSONObject().put("id", id).put("method", method).put("args", args).toString()
         withContext(Dispatchers.Main) {
-            if (destroyed) throw KaspaException(failure ?: "SDK Kaspa sudah ditutup")
-            (reply ?: throw KaspaException("SDK Kaspa belum siap")).postMessage(msg)
+            if (destroyed) throw KaspaException(failure ?: tr("SDK Kaspa sudah ditutup"))
+            (reply ?: throw KaspaException(tr("SDK Kaspa belum siap"))).postMessage(msg)
         }
         val res = try {
             withTimeout(timeoutMs) { result.await() }
         } catch (_: TimeoutCancellationException) {
             pending.remove(id)
-            throw KaspaException("SDK Kaspa terlalu lama merespons")
+            throw KaspaException(tr("SDK Kaspa terlalu lama merespons"))
         }
         if (!res.optBoolean("ok")) throw KaspaException(friendly(res.optString("error")))
         return res.optJSONObject("data") ?: JSONObject()
@@ -226,20 +228,20 @@ class KaspaEngine(context: Context, private val onDestroyed: (() -> Unit)? = nul
                     gz.write(android.util.Base64.decode(part, android.util.Base64.NO_WRAP))
                     i++
                 }
-                if (i == 0) throw KaspaException("File SDK Kaspa ($WASM) tidak ada di aplikasi.")
+                if (i == 0) throw KaspaException(tr("File SDK Kaspa ({0}) tidak ada di aplikasi.", WASM))
                 java.util.zip.GZIPInputStream(ByteArrayInputStream(gz.toByteArray())).use { it.readBytes() }
             }
             val digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
-            if (digest != WASM_SHA256) throw KaspaException("File SDK Kaspa tidak cocok dengan SDK resmi (checksum). Build ulang aplikasi dari GitHub.")
+            if (digest != WASM_SHA256) throw KaspaException(tr("File SDK Kaspa tidak cocok dengan SDK resmi (checksum). Build ulang aplikasi dari GitHub."))
             wasmCache = bytes
             return bytes
         }
 
         fun friendly(e: String): String = when {
-            e.contains("Insufficient funds", true) -> "Saldo KAS tidak cukup untuk nominal + biaya jaringan."
-            e.contains("partially signed", true) -> "Transaksi tidak lengkap ditandatangani. Dibatalkan demi keamanan."
-            e.contains("storage mass", true) || e.contains("mass", true) && e.contains("exceed", true) -> "Nominal terlalu kecil untuk aturan jaringan Kaspa (storage mass). Naikkan nominal."
-            else -> e.ifBlank { "Kesalahan SDK Kaspa" }
+            e.contains("Insufficient funds", true) -> tr("Saldo KAS tidak cukup untuk nominal + biaya jaringan.")
+            e.contains("partially signed", true) -> tr("Transaksi tidak lengkap ditandatangani. Dibatalkan demi keamanan.")
+            e.contains("storage mass", true) || e.contains("mass", true) && e.contains("exceed", true) -> tr("Nominal terlalu kecil untuk aturan jaringan Kaspa (storage mass). Naikkan nominal.")
+            else -> e.ifBlank { tr("Kesalahan SDK Kaspa") }
         }
     }
 }

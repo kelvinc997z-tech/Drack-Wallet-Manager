@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.app.Service
 import android.app.Presentation
 import android.graphics.PixelFormat
@@ -63,7 +65,7 @@ class KaspaService : Service() {
             reader = r; display = vd; host = p
             p
         } catch (e: Exception) {
-            android.util.Log.w("KaspaService", "Layar virtual tidak tersedia, WebView berjalan tanpa jendela", e)
+            android.util.Log.w("KaspaService", tr("Layar virtual tidak tersedia, WebView berjalan tanpa jendela"), e)
             releaseHost()
             null
         }
@@ -83,7 +85,7 @@ class KaspaService : Service() {
         if (window != null) {
             runCatching {
                 window.setContentView(e.webView, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            }.onFailure { android.util.Log.w("KaspaService", "Gagal memasang WebView ke layar virtual", it) }
+            }.onFailure { android.util.Log.w("KaspaService", tr("Gagal memasang WebView ke layar virtual"), it) }
         }
         engine = e
         return e
@@ -119,7 +121,7 @@ class KaspaService : Service() {
                 out.putString(K_DATA, result.toString())
             } catch (e: Exception) {
                 out.putBoolean(K_OK, false)
-                out.putString(K_ERROR, e.message ?: "Kesalahan SDK Kaspa")
+                out.putString(K_ERROR, e.message ?: tr("Kesalahan SDK Kaspa"))
             }
             try { replyTo.send(Message.obtain(null, MSG_RESULT).apply { this.data = out }) } catch (_: RemoteException) { }
         }
@@ -187,7 +189,7 @@ class KaspaClient(context: Context, private val onDestroyed: (() -> Unit)? = nul
         bound = try {
             app.bindService(Intent(app, KaspaService::class.java), connection, Context.BIND_AUTO_CREATE)
         } catch (_: Exception) { false }
-        if (!bound) connected.completeExceptionally(KaspaException("SDK Kaspa tidak dapat dijalankan di HP ini."))
+        if (!bound) connected.completeExceptionally(KaspaException(tr("SDK Kaspa tidak dapat dijalankan di HP ini.")))
     }
 
     private fun processDied() {
@@ -206,11 +208,11 @@ class KaspaClient(context: Context, private val onDestroyed: (() -> Unit)? = nul
     suspend fun call(method: String, args: JSONObject, timeoutMs: Long = 60_000): JSONObject = request(method, args, timeoutMs)
 
     private suspend fun request(method: String, args: JSONObject, timeoutMs: Long): JSONObject {
-        if (destroyed) throw KaspaException("SDK Kaspa sudah ditutup. Coba lagi.")
+        if (destroyed) throw KaspaException(tr("SDK Kaspa sudah ditutup. Coba lagi."))
         val target = try {
             withTimeout(20_000) { connected.await() }
         } catch (_: TimeoutCancellationException) {
-            throw KaspaException("SDK Kaspa tidak merespons. Coba lagi.")
+            throw KaspaException(tr("SDK Kaspa tidak merespons. Coba lagi."))
         }
         val id = UUID.randomUUID().toString()
         val result = CompletableDeferred<Bundle>()
@@ -232,9 +234,9 @@ class KaspaClient(context: Context, private val onDestroyed: (() -> Unit)? = nul
             withTimeout(timeoutMs + 15_000) { result.await() }
         } catch (_: TimeoutCancellationException) {
             pending.remove(id)
-            throw KaspaException("SDK Kaspa terlalu lama merespons")
+            throw KaspaException(tr("SDK Kaspa terlalu lama merespons"))
         }
-        if (!res.getBoolean(KaspaService.K_OK)) throw KaspaException(res.getString(KaspaService.K_ERROR) ?: "Kesalahan SDK Kaspa")
+        if (!res.getBoolean(KaspaService.K_OK)) throw KaspaException(res.getString(KaspaService.K_ERROR) ?: tr("Kesalahan SDK Kaspa"))
         return JSONObject(res.getString(KaspaService.K_DATA) ?: "{}")
     }
 
@@ -252,7 +254,6 @@ class KaspaClient(context: Context, private val onDestroyed: (() -> Unit)? = nul
     }
 
     companion object {
-        const val DIED_MESSAGE = "SDK Kaspa berhenti karena memori HP tidak cukup. Tutup aplikasi lain lalu coba lagi " +
-            "(aplikasi tetap aman, hanya proses Kaspa yang dihentikan)."
+        val DIED_MESSAGE: String get() = tr("SDK Kaspa berhenti karena memori HP tidak cukup. Tutup aplikasi lain lalu coba lagi (aplikasi tetap aman, hanya proses Kaspa yang dihentikan).")
     }
 }

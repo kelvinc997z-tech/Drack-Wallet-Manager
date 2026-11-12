@@ -98,9 +98,9 @@ class EmailOtpService(private val context: Context) {
 
     /** POST ke Worker OTP dengan ID token Firebase pengguna. */
     private suspend fun postServer(path: String, payload: JSONObject = JSONObject()): ServerReply {
-        val user = auth?.currentUser ?: throw IllegalStateException("Sesi pendaftaran berakhir. Silakan masuk lagi.")
+        val user = auth?.currentUser ?: throw IllegalStateException(tr("Sesi pendaftaran berakhir. Silakan masuk lagi."))
         val idToken = withTimeout(NETWORK_TIMEOUT_MS) { user.getIdToken(false).await() }.token
-            ?: throw IllegalStateException("Sesi tidak valid. Silakan masuk lagi.")
+            ?: throw IllegalStateException(tr("Sesi tidak valid. Silakan masuk lagi."))
         return withContext(Dispatchers.IO) {
             val req = Request.Builder().url(OTP_API_URL.trimEnd('/') + path)
                 .header("Authorization", "Bearer $idToken")
@@ -112,7 +112,7 @@ class EmailOtpService(private val context: Context) {
                     ServerReply(res.code, runCatching { JSONObject(text) }.getOrDefault(JSONObject()))
                 }
             } catch (e: java.io.IOException) {
-                throw IllegalStateException("Server verifikasi tidak terjangkau. Periksa koneksi internet Anda.")
+                throw IllegalStateException(tr("Server verifikasi tidak terjangkau. Periksa koneksi internet Anda."))
             }
         }
     }
@@ -120,7 +120,7 @@ class EmailOtpService(private val context: Context) {
     /** Kirim OTP lewat server (Resend). */
     private suspend fun sendViaServer(fallbackEmail: String): Delivery {
         val r = postServer("/otp/request")
-        if (r.status != 200) throw IllegalStateException(r.errorMessage ?: "Gagal mengirim kode verifikasi (HTTP ${r.status}).")
+        if (r.status != 200) throw IllegalStateException(r.errorMessage ?: tr("Gagal mengirim kode verifikasi (HTTP {0}).", r.status))
         val to = r.body.optString("email").ifBlank { fallbackEmail }
         return if (r.body.optBoolean("alreadyVerified")) Delivery.LinkSent(to) else Delivery.Sent(to, SERVER_SENT)
     }
@@ -163,7 +163,7 @@ class EmailOtpService(private val context: Context) {
                     )
                 ).await()
                 val createdAt = otpRef.get(Source.SERVER).await().getTimestamp("createdAt")
-                    ?: throw IllegalStateException("Waktu server tidak tersedia")
+                    ?: throw IllegalStateException(tr("Waktu server tidak tersedia"))
                 val millis = createdAt.seconds * 1000 + createdAt.nanoseconds / 1_000_000
                 // Satu email per kode; isi email tetap (hanya kode yang berubah) sesuai aturan keamanan
                 val id = "${user.uid}_$millis"
@@ -171,7 +171,7 @@ class EmailOtpService(private val context: Context) {
                     mapOf(
                         "to" to recipient,
                         "message" to mapOf(
-                            "subject" to "Kode Verifikasi DRACK Wallet: $code",
+                            "subject" to tr("Kode Verifikasi DRACK Wallet: {0}", code),
                             "html" to OTP_HTML_PREFIX + code + OTP_HTML_SUFFIX
                         )
                     )
@@ -181,7 +181,7 @@ class EmailOtpService(private val context: Context) {
             Delivery.Sent(recipient, mailId)
         } catch (e: FirebaseFirestoreException) {
             if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && recentlySent(otpRef)) {
-                throw IllegalStateException("Tunggu 1 menit sebelum meminta kode baru.")
+                throw IllegalStateException(tr("Tunggu 1 menit sebelum meminta kode baru."))
             }
             withTimeout(NETWORK_TIMEOUT_MS) { user.sendEmailVerification().await() }
             Delivery.LinkSent(recipient)
@@ -225,12 +225,12 @@ class EmailOtpService(private val context: Context) {
 
     /** Kirim email verifikasi bawaan Firebase (berisi tautan). Mengembalikan alamat tujuan. */
     suspend fun sendVerificationLink(): Result<String> = runCatching {
-        val user = auth?.currentUser ?: error("Sesi pendaftaran berakhir. Silakan daftar atau masuk lagi.")
+        val user = auth?.currentUser ?: error(tr("Sesi pendaftaran berakhir. Silakan daftar atau masuk lagi."))
         withTimeout(NETWORK_TIMEOUT_MS) { user.sendEmailVerification().await() }
         user.email.orEmpty()
     }.recoverCatching { e ->
         if (e is com.google.firebase.FirebaseTooManyRequestsException) {
-            throw IllegalStateException("Terlalu sering meminta email. Tunggu beberapa menit lalu coba lagi.")
+            throw IllegalStateException(tr("Terlalu sering meminta email. Tunggu beberapa menit lalu coba lagi."))
         }
         throw e
     }
@@ -257,7 +257,7 @@ class EmailOtpService(private val context: Context) {
         if (EMAIL_VERIFICATION_ENABLED) {
             return try {
                 val r = postServer("/otp/verify", JSONObject().put("code", input))
-                if (r.status != 200) return VerifyResult.Error(r.errorMessage ?: "Gagal memverifikasi kode (HTTP ${r.status}).")
+                if (r.status != 200) return VerifyResult.Error(r.errorMessage ?: tr("Gagal memverifikasi kode (HTTP {0}).", r.status))
                 if (r.body.optBoolean("verified")) {
                     // Muat ulang status akun & token agar emailVerified = true langsung terbaca
                     runCatching { withTimeout(NETWORK_TIMEOUT_MS) { user.reload().await(); user.getIdToken(true).await() } }
@@ -268,7 +268,7 @@ class EmailOtpService(private val context: Context) {
                     else -> VerifyResult.Expired
                 }
             } catch (e: Exception) {
-                VerifyResult.Error(e.localizedMessage ?: "Gagal memverifikasi kode. Periksa koneksi internet Anda.")
+                VerifyResult.Error(e.localizedMessage ?: tr("Gagal memverifikasi kode. Periksa koneksi internet Anda."))
             }
         }
 
@@ -309,7 +309,7 @@ class EmailOtpService(private val context: Context) {
                 }
             }
         } catch (e: Exception) {
-            VerifyResult.Error(e.localizedMessage ?: "Gagal memverifikasi kode. Periksa koneksi internet Anda.")
+            VerifyResult.Error(e.localizedMessage ?: tr("Gagal memverifikasi kode. Periksa koneksi internet Anda."))
         }
     }
 

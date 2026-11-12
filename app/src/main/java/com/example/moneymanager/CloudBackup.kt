@@ -75,22 +75,22 @@ object CloudBackup {
 
     private fun db(c: Context): FirebaseFirestore =
         try { FirebaseFirestore.getInstance(c.getString(R.string.firestore_database_id)) }
-        catch (e: Exception) { throw BackupException("Database tidak tersedia di perangkat ini.") }
+        catch (e: Exception) { throw BackupException(tr("Database tidak tersedia di perangkat ini.")) }
 
     private fun backups(c: Context) = run {
-        val u = uid() ?: throw BackupException("Masuk dengan email terlebih dulu untuk memakai Cadangan Cloud.")
+        val u = uid() ?: throw BackupException(tr("Masuk dengan email terlebih dulu untuk memakai Cadangan Cloud."))
         db(c).collection("users").document(u).collection("backups")
     }
 
     private suspend fun <T> net(block: suspend () -> T): T = try {
         withTimeout(NETWORK_TIMEOUT_MS) { block() }
     } catch (_: TimeoutCancellationException) {
-        throw BackupException("Koneksi internet terlalu lambat atau terputus. Coba lagi.")
+        throw BackupException(tr("Koneksi internet terlalu lambat atau terputus. Coba lagi."))
     } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
         throw BackupException(
             if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
-                "Akses database ditolak. Pastikan aturan Firestore terbaru sudah di-deploy."
-            else "Gagal menghubungi database: ${e.message}"
+                tr("Akses database ditolak. Pastikan aturan Firestore terbaru sudah di-deploy.")
+            else tr("Gagal menghubungi database: {0}", e.message)
         )
     }
 
@@ -116,7 +116,7 @@ object CloudBackup {
         val meta = JSONObject(json)
         val encoded = withContext(Dispatchers.Default) { gzipBase64(json) }
         val chunks = encoded.chunked(PART_CHARS)
-        if (chunks.size > MAX_PARTS) throw BackupException("Data terlalu besar untuk satu cadangan cloud. Pakai ekspor file.")
+        if (chunks.size > MAX_PARTS) throw BackupException(tr("Data terlalu besar untuk satu cadangan cloud. Pakai ekspor file."))
         val id = System.currentTimeMillis().toString() + "_" + UUID.randomUUID().toString().take(8)
         val ref = col.document(id)
         net {
@@ -168,16 +168,16 @@ object CloudBackup {
         val ref = backups(c).document(backup.id)
         val (encoded, expected) = net {
             val meta = ref.get(Source.SERVER).await()
-            if (!meta.exists()) throw BackupException("Cadangan tidak ditemukan.")
+            if (!meta.exists()) throw BackupException(tr("Cadangan tidak ditemukan."))
             val parts = (meta.getLong("parts") ?: 0L).toInt()
             val text = StringBuilder()
             for (i in 0 until parts) {
                 val p = ref.collection("parts").document(i.toString()).get(Source.SERVER).await()
-                text.append(p.getString("data") ?: throw BackupException("Cadangan rusak (bagian ${i + 1} hilang)."))
+                text.append(p.getString("data") ?: throw BackupException(tr("Cadangan rusak (bagian {0} hilang).", i + 1)))
             }
             text.toString() to meta.getString("sha256")
         }
-        if (expected != null && expected != sha256(encoded)) throw BackupException("Cadangan rusak (checksum tidak cocok).")
+        if (expected != null && expected != sha256(encoded)) throw BackupException(tr("Cadangan rusak (checksum tidak cocok)."))
         val json = withContext(Dispatchers.Default) { gunzipBase64(encoded) }
         GoogleDriveBackupManager.restoreFromInputStream(c, json.byteInputStream(Charsets.UTF_8))
     } catch (e: Exception) {
@@ -198,20 +198,20 @@ object CloudBackup {
      */
     suspend fun confirmPassword(password: String) {
         val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
-            ?: throw BackupException("Masuk dengan email terlebih dulu.")
-        val email = user.email ?: throw BackupException("Akun ini tidak memakai email.")
+            ?: throw BackupException(tr("Masuk dengan email terlebih dulu."))
+        val email = user.email ?: throw BackupException(tr("Akun ini tidak memakai email."))
         try {
             withTimeout(30_000) {
                 user.reauthenticate(com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)).await()
             }
         } catch (_: TimeoutCancellationException) {
-            throw BackupException("Koneksi internet terlalu lambat. Coba lagi.")
+            throw BackupException(tr("Koneksi internet terlalu lambat. Coba lagi."))
         } catch (_: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
-            throw BackupException("Kata sandi salah.")
+            throw BackupException(tr("Kata sandi salah."))
         } catch (_: com.google.firebase.FirebaseTooManyRequestsException) {
-            throw BackupException("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+            throw BackupException(tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."))
         } catch (e: com.google.firebase.FirebaseNetworkException) {
-            throw BackupException("Tidak ada koneksi internet.")
+            throw BackupException(tr("Tidak ada koneksi internet."))
         }
     }
 

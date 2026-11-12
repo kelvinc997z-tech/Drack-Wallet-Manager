@@ -90,8 +90,8 @@ fun ReminderSchedulerScreen(
                 ) {
                     AppBackButton(onClick = onBack)
                     ScreenTitle(
-                        title = "Pengingat Pembayaran",
-                        subtitle = "Jadwal harian & mingguan dari transaksi"
+                        title = tr("Pengingat Pembayaran"),
+                        subtitle = tr("Jadwal harian & mingguan dari transaksi")
                     )
                 }
 
@@ -118,7 +118,7 @@ fun ReminderSchedulerScreen(
                     ) {
                         AppIcon("🔔", size = 14.dp)
                         Text(
-                            text = "Uji Coba",
+                            text = tr("Uji Coba"),
                             color = Sky,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -147,13 +147,13 @@ fun ReminderSchedulerScreen(
                         AppIcon("⚠️", size = 28.dp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Izin Notifikasi Belum Aktif",
+                                text = tr("Izin Notifikasi Belum Aktif"),
                                 color = Warn,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
                             Text(
-                                text = "Izinkan notifikasi agar sistem dapat mengirimkan alarm jadwal pembayaran tepat waktu.",
+                                text = tr("Izinkan notifikasi agar sistem dapat mengirimkan alarm jadwal pembayaran tepat waktu."),
                                 color = Ink.copy(alpha = 0.8f),
                                 fontSize = 11.sp
                             )
@@ -164,7 +164,7 @@ fun ReminderSchedulerScreen(
                             shape = AppButtonShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Izinkan", color = OnBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text(tr("Izinkan"), color = OnBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                         }
                     }
                 }
@@ -181,11 +181,11 @@ fun ReminderSchedulerScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppIcon("✨", size = 16.dp)
-                        SectionTitle("Rekomendasi dari Riwayat Transaksi")
+                        SectionTitle(tr("Rekomendasi dari Riwayat Transaksi"))
                     }
                 }
                 Text(
-                    text = "Dideteksi otomatis dari pengeluaran yang sering Anda bayar:",
+                    text = tr("Dideteksi otomatis dari pengeluaran yang sering Anda bayar:"),
                     color = Dim,
                     fontSize = 12.sp
                 )
@@ -202,7 +202,7 @@ fun ReminderSchedulerScreen(
                         .padding(14.dp)
                 ) {
                     Text(
-                        text = "Belum ada transaksi pengeluaran. Catat transaksi terlebih dahulu untuk mendeteksi pengeluaran rutin otomatis.",
+                        text = tr("Belum ada transaksi pengeluaran. Catat transaksi terlebih dahulu untuk mendeteksi pengeluaran rutin otomatis."),
                         color = Dim,
                         fontSize = 12.sp,
                         textAlign = TextAlign.Center
@@ -292,7 +292,7 @@ fun ReminderSchedulerScreen(
                                     shape = AppChipShape,
                                     contentPadding = PaddingValues(0.dp)
                                 ) {
-                                    Text("+ Jadwalkan", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(tr("+ Jadwalkan"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
@@ -310,7 +310,7 @@ fun ReminderSchedulerScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                SectionTitle("Daftar Pengingat Aktif (${reminders.size})")
+                SectionTitle(tr("Daftar Pengingat Aktif ({0})", reminders.size))
 
                 Box(
                     modifier = Modifier
@@ -324,7 +324,7 @@ fun ReminderSchedulerScreen(
                         .testTag("btn_create_reminder"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("+ Buat Baru", color = OnSky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("+ Buat Baru"), color = OnSky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -347,13 +347,13 @@ fun ReminderSchedulerScreen(
                     ) {
                         AppIcon("⏰", size = 41.dp)
                         Text(
-                            text = "Belum Ada Pengingat Pembayaran",
+                            text = tr("Belum Ada Pengingat Pembayaran"),
                             color = Ink,
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp
                         )
                         Text(
-                            text = "Atur pengingat harian atau mingguan untuk tagihan rutin seperti listrik, wifi, atau sewa.",
+                            text = tr("Atur pengingat harian atau mingguan untuk tagihan rutin seperti listrik, wifi, atau sewa."),
                             color = Dim,
                             fontSize = 12.sp,
                             textAlign = TextAlign.Center
@@ -415,13 +415,13 @@ fun ReminderSchedulerScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = "Pilih dari Riwayat Transaksi",
+                    text = tr("Pilih dari Riwayat Transaksi"),
                     color = Ink,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Ketuk transaksi untuk mengisi judul dan nominal otomatis:",
+                    text = tr("Ketuk transaksi untuk mengisi judul dan nominal otomatis:"),
                     color = Dim,
                     fontSize = 12.sp
                 )
@@ -431,7 +431,7 @@ fun ReminderSchedulerScreen(
                 }
 
                 if (expenses.isEmpty()) {
-                    EmptyState(icon = "🧾", title = "Belum ada transaksi pengeluaran di bulan ini.")
+                    EmptyState(icon = "🧾", title = tr("Belum ada transaksi pengeluaran di bulan ini."))
                 } else {
                     LazyColumn(
                         modifier = Modifier.weight(1f),
@@ -518,22 +518,22 @@ fun ReminderItemCard(
     val cat = categoryOf(reminder.categoryId)
 
     val frequencyText = when (reminder.frequency.uppercase()) {
-        "DAILY" -> "Setiap Hari pukul ${String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute)}"
+        "DAILY" -> tr("Setiap Hari pukul {0}", String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute))
         "WEEKLY" -> {
             val dayName = when (reminder.dayOfWeek) {
-                1 -> "Senin"
-                2 -> "Selasa"
-                3 -> "Rabu"
-                4 -> "Kamis"
-                5 -> "Jumat"
-                6 -> "Sabtu"
-                7 -> "Minggu"
-                else -> "Senin"
+                1 -> tr("Senin")
+                2 -> tr("Selasa")
+                3 -> tr("Rabu")
+                4 -> tr("Kamis")
+                5 -> tr("Jumat")
+                6 -> tr("Sabtu")
+                7 -> tr("Minggu")
+                else -> tr("Senin")
             }
-            "Setiap $dayName pukul ${String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute)}"
+            tr("Setiap {0} pukul {1}", dayName, String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute))
         }
-        "MONTHLY" -> "Tgl ${reminder.dayOfMonth} tiap bulan pukul ${String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute)}"
-        else -> "Pengingat Rutin"
+        "MONTHLY" -> tr("Tgl {0} tiap bulan pukul {1}", reminder.dayOfMonth, String.format("%02d:%02d", reminder.timeHour, reminder.timeMinute))
+        else -> tr("Pengingat Rutin")
     }
 
     Box(
@@ -635,7 +635,7 @@ fun ReminderItemCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                     Text(
-                        text = "Hapus",
+                        text = tr("Hapus"),
                         color = Coral,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -686,13 +686,13 @@ fun ReminderFormSheet(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Jadwalkan Pengingat Pembayaran",
+                text = tr("Jadwalkan Pengingat Pembayaran"),
                 color = Ink,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Tutup",
+                text = tr("Tutup"),
                 color = Dim,
                 fontSize = 13.sp,
                 modifier = Modifier.clickable { onDismiss() }
@@ -716,13 +716,13 @@ fun ReminderFormSheet(
                 AppIcon("📋", size = 18.dp)
                 Column {
                     Text(
-                        text = "Pilih dari Riwayat Transaksi Tersimpan",
+                        text = tr("Pilih dari Riwayat Transaksi Tersimpan"),
                         color = Sky,
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
                     )
                     Text(
-                        text = "Isi judul & nominal langsung dari catatan transaksi Anda",
+                        text = tr("Isi judul & nominal langsung dari catatan transaksi Anda"),
                         color = Dim,
                         fontSize = 11.sp
                     )
@@ -734,8 +734,8 @@ fun ReminderFormSheet(
         OutlinedTextField(
             value = title,
             onValueChange = { title = it },
-            label = { Text("Nama Pengeluaran / Tagihan") },
-            placeholder = { Text("Contoh: Listrik PLN, WiFi Indihome, Sewa Kost") },
+            label = { Text(tr("Nama Pengeluaran / Tagihan")) },
+            placeholder = { Text(tr("Contoh: Listrik PLN, WiFi Indihome, Sewa Kost")) },
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_title"),
             colors = appFieldColors(),
             shape = AppFieldShape
@@ -747,8 +747,8 @@ fun ReminderFormSheet(
             onValueChange = { input ->
                 amountText = input.filter { it.isDigit() }
             },
-            label = { Text("Estimasi Nominal (Rp)") },
-            placeholder = { Text("Contoh: 350000") },
+            label = { Text(tr("Estimasi Nominal (Rp)")) },
+            placeholder = { Text(tr("Contoh: 350000")) },
             modifier = Modifier.fillMaxWidth().testTag("input_reminder_amount"),
             colors = appFieldColors(),
             shape = AppFieldShape
@@ -756,13 +756,13 @@ fun ReminderFormSheet(
 
         // Frequency Selector (MONTHLY vs WEEKLY vs DAILY)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Frekuensi Pengingat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Frekuensi Pengingat"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 listOf(
-                    "MONTHLY" to "Bulanan (Tgl Tagihan)",
+                    "MONTHLY" to tr("Bulanan (Tgl Tagihan)"),
                     "WEEKLY" to "Mingguan",
                     "DAILY" to "Harian"
                 ).forEach { (freqKey, freqLabel) ->
@@ -804,8 +804,8 @@ fun ReminderFormSheet(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text("Pilih Tanggal Tagihan (Tiap Bulan)", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Tanggal $selectedDayOfMonth", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Pilih Tanggal Tagihan (Tiap Bulan)"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Tanggal {0}", selectedDayOfMonth), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
 
                 // Direct Calendar Date Picker Trigger
@@ -843,30 +843,30 @@ fun ReminderFormSheet(
                             Column {
                                 val localDt = java.time.Instant.ofEpochMilli(selectedSpecificDateMillis)
                                     .atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-                                val formatted = localDt.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", java.util.Locale("id", "ID")))
-                                Text("Pilih Tanggal dari Kalender", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text("Jatuh tempo: $formatted (Tiap tgl $selectedDayOfMonth)", color = Ink, fontSize = 11.sp)
+                                val formatted = localDt.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM yyyy", I18n.locale))
+                                Text(tr("Pilih Tanggal dari Kalender"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Jatuh tempo: {0} (Tiap tgl {1})", formatted, selectedDayOfMonth), color = Ink, fontSize = 11.sp)
                             }
                         }
-                        Text("Ubah ›", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Ubah ›"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
 
                 // Quick presets
-                Text("Preset Tanggal Populer:", color = Dim, fontSize = 11.sp)
+                Text(tr("Preset Tanggal Populer:"), color = Dim, fontSize = 11.sp)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     listOf(
-                        1 to "Tgl 1 (Awal Bln)",
-                        5 to "Tgl 5",
-                        10 to "Tgl 10 (Gaji/PLN)",
-                        15 to "Tgl 15",
-                        20 to "Tgl 20 (BPJS/WiFi)",
-                        25 to "Tgl 25 (Payroll)",
-                        28 to "Tgl 28",
-                        30 to "Tgl 30 (Akhir Bln)"
+                        1 to tr("Tgl 1 (Awal Bln)"),
+                        5 to tr("Tgl 5"),
+                        10 to tr("Tgl 10 (Gaji/PLN)"),
+                        15 to tr("Tgl 15"),
+                        20 to tr("Tgl 20 (BPJS/WiFi)"),
+                        25 to tr("Tgl 25 (Payroll)"),
+                        28 to tr("Tgl 28"),
+                        30 to tr("Tgl 30 (Akhir Bln)")
                     ).forEach { (day, label) ->
                         val isDaySelected = selectedDayOfMonth == day
                         Box(
@@ -888,7 +888,7 @@ fun ReminderFormSheet(
                 }
 
                 // Horizontal scrollable days 1 to 31
-                Text("Semua Tanggal (1 s/d 31):", color = Dim, fontSize = 11.sp)
+                Text(tr("Semua Tanggal (1 s/d 31):"), color = Dim, fontSize = 11.sp)
                 Row(
                     modifier = Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -918,7 +918,7 @@ fun ReminderFormSheet(
         // If Weekly, Day of Week Picker
         AnimatedVisibility(visible = frequency == "WEEKLY") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Pilih Hari Pengingat", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Pilih Hari Pengingat"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 val days = listOf(
                     1 to "Sen", 2 to "Sel", 3 to "Rab", 4 to "Kam",
                     5 to "Jum", 6 to "Sab", 7 to "Min"
@@ -952,7 +952,7 @@ fun ReminderFormSheet(
         // Time Picker (Hour presets)
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = "Waktu Alarm: ${String.format("%02d:%02d", selectedHour, selectedMinute)}",
+                text = tr("Waktu Alarm: {0}", String.format("%02d:%02d", selectedHour, selectedMinute)),
                 color = Ink,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold
@@ -992,7 +992,7 @@ fun ReminderFormSheet(
 
         // Category Chips
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Kategori Pengeluaran", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Kategori Pengeluaran"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Row(
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1052,7 +1052,7 @@ fun ReminderFormSheet(
             shape = AppButtonShape
         ) {
             Text(
-                text = "Simpan Jadwal Pengingat",
+                text = tr("Simpan Jadwal Pengingat"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp
             )

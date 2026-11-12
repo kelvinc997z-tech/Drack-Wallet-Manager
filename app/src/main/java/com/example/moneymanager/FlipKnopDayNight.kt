@@ -156,8 +156,8 @@ fun SlideNightDayToggle(
             .size(trackW, trackH)
             .semantics(mergeDescendants = true) {
                 role = Role.Switch
-                stateDescription = if (isDark) "Mode malam" else "Mode siang"
-                contentDescription = "Geser untuk mengganti mode siang atau malam"
+                stateDescription = if (isDark) tr("Mode malam") else tr("Mode siang")
+                contentDescription = tr("Geser untuk mengganti mode siang atau malam")
             }
             .clip(RoundedCornerShape(50))
             .background(Brush.horizontalGradient(listOf(daySky, daySky2)))

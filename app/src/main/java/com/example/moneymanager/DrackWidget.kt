@@ -106,7 +106,7 @@ object DrackWidget {
         return PendingIntent.getActivity(context, request, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    private val idLocale = Locale("id", "ID")
+    private val idLocale: Locale get() = I18n.locale
 
     internal suspend fun render(context: Context, manager: AppWidgetManager, targets: Map<Kind, IntArray>) {
         val dao = AppDb.build(context).dao()
@@ -125,7 +125,7 @@ object DrackWidget {
                     val accounts = dao.accountsOnce().sumOf { Ledger.accountBalance(it.initialBalance, it.id, txs) }
                     val pockets = dao.pocketsOnce().sumOf { Ledger.pocketBalance(it.id, txs) }
                     val walletName = context.getSharedPreferences("drackwallet_profile", Context.MODE_PRIVATE)
-                        .getString("wallet_name", null)?.takeIf { it.isNotBlank() } ?: "DRACK Wallet"
+                        .getString("wallet_name", null)?.takeIf { it.isNotBlank() } ?: tr("DRACK Wallet")
                     RemoteViews(context.packageName, R.layout.widget_drack).apply {
                         setTextViewText(R.id.widget_title, walletName)
                         setTextViewText(R.id.widget_month, ym.format(DateTimeFormatter.ofPattern("MMMM yyyy", idLocale)))
@@ -150,11 +150,11 @@ object DrackWidget {
                     RemoteViews(context.packageName, R.layout.widget_budget).apply {
                         setTextViewText(R.id.widget_b_spent, money(spent))
                         if (limit == null) {
-                            setTextViewText(R.id.widget_b_limit, "terpakai bulan ini")
+                            setTextViewText(R.id.widget_b_limit, tr("terpakai bulan ini"))
                             setProgressBar(R.id.widget_b_progress, 100, 0, false)
                             setViewVisibility(R.id.widget_b_progress, View.VISIBLE)
                             setViewVisibility(R.id.widget_b_progress_over, View.GONE)
-                            setTextViewText(R.id.widget_b_left, "Belum ada batas. Atur di Beranda → Batas Pengeluaran.")
+                            setTextViewText(R.id.widget_b_left, tr("Belum ada batas. Atur di Beranda → Batas Pengeluaran."))
                             setTextColor(R.id.widget_b_left, 0xB3FFFFFF.toInt())
                         } else {
                             val pct = ((spent * 100) / limit).coerceAtLeast(0)
@@ -162,14 +162,14 @@ object DrackWidget {
                             val today = LocalDate.now(zone)
                             val daysLeft = (ym.lengthOfMonth() - today.dayOfMonth + 1).coerceAtLeast(1)
                             val left = limit - spent
-                            setTextViewText(R.id.widget_b_limit, "dari batas ${money(limit)} · $pct%")
+                            setTextViewText(R.id.widget_b_limit, tr("dari batas {0} · {1}%", money(limit), pct))
                             setViewVisibility(R.id.widget_b_progress, if (over) View.GONE else View.VISIBLE)
                             setViewVisibility(R.id.widget_b_progress_over, if (over) View.VISIBLE else View.GONE)
                             setProgressBar(R.id.widget_b_progress, 100, pct.toInt().coerceIn(0, 100), false)
                             setTextViewText(
                                 R.id.widget_b_left,
-                                if (over) "Melewati batas ${money(-left)}"
-                                else "Sisa ${money(left)} · ${money(left / daysLeft)}/hari ($daysLeft hari lagi)"
+                                if (over) tr("Melewati batas {0}", money(-left))
+                                else tr("Sisa {0} · {1}/hari ({2} hari lagi)", money(left), money(left / daysLeft), daysLeft)
                             )
                             setTextColor(R.id.widget_b_left, if (over) 0xFFFF9B9B.toInt() else if (pct >= 80) 0xFFFFC56B.toInt() else 0xFF5BE6A8.toInt())
                         }
@@ -195,7 +195,7 @@ object DrackWidget {
                             setViewVisibility(row, View.VISIBLE)
                             val income = t.type == TxType.IN
                             setImageViewResource(icon, when { t.isTransfer -> R.drawable.ic_tx_transfer; income -> R.drawable.ic_tx_income; else -> R.drawable.ic_tx_expense })
-                            setTextViewText(title, if (t.isTransfer) "Transfer" else names[t.categoryId] ?: categoryOf(t.categoryId).name)
+                            setTextViewText(title, if (t.isTransfer) tr("Transfer") else names[t.categoryId] ?: categoryOf(t.categoryId).name)
                             val date = Instant.ofEpochMilli(t.date).atZone(zone).toLocalDate().format(dateFmt)
                             setTextViewText(sub, listOf(date, t.note.trim()).filter { it.isNotEmpty() }.joinToString(" · "))
                             setTextViewText(amount, (if (income) "+" else "−") + money(t.amount).removePrefix("-"))
@@ -212,8 +212,8 @@ object DrackWidget {
                         .minByOrNull { it.second }
                     RemoteViews(context.packageName, R.layout.widget_reminder).apply {
                         if (next == null) {
-                            setTextViewText(R.id.widget_p_title, "Belum ada pengingat")
-                            setTextViewText(R.id.widget_p_when, "Ketuk untuk menambahkan")
+                            setTextViewText(R.id.widget_p_title, tr("Belum ada pengingat"))
+                            setTextViewText(R.id.widget_p_when, tr("Ketuk untuk menambahkan"))
                             setTextViewText(R.id.widget_p_amount, "")
                         } else {
                             val r = next.first
@@ -238,8 +238,8 @@ object DrackWidget {
         val days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(zone), dt.toLocalDate())
         val time = dt.format(DateTimeFormatter.ofPattern("HH:mm", idLocale))
         return when (days) {
-            0L -> "Hari ini, $time"
-            1L -> "Besok, $time"
+            0L -> tr("Hari ini, {0}", time)
+            1L -> tr("Besok, {0}", time)
             in 2L..6L -> dt.format(DateTimeFormatter.ofPattern("EEEE", idLocale)) + ", $time"
             else -> dt.format(DateTimeFormatter.ofPattern("d MMM yyyy", idLocale)) + ", $time"
         }

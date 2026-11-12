@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import org.bouncycastle.crypto.digests.RIPEMD160Digest
 import org.web3j.crypto.Bip32ECKeyPair
 import org.web3j.crypto.ECKeyPair
@@ -63,10 +65,10 @@ object XrplWallet {
     /** null bila alamat valid; selain itu pesan kesalahan yang bisa ditampilkan. */
     fun checkAddress(address: String): String? {
         val a = address.trim()
-        if (a.isEmpty()) return "Alamat kosong."
-        if (a.startsWith("X") || a.startsWith("T")) return "Alamat-X belum didukung. Minta alamat klasik (diawali r) dan Destination Tag-nya."
-        if (!a.startsWith("r")) return "Alamat XRP diawali huruf r."
-        return if (decodeAddress(a) == null) "Alamat XRP tidak valid (checksum salah atau ada huruf yang tertukar)." else null
+        if (a.isEmpty()) return tr("Alamat kosong.")
+        if (a.startsWith("X") || a.startsWith("T")) return tr("Alamat-X belum didukung. Minta alamat klasik (diawali r) dan Destination Tag-nya.")
+        if (!a.startsWith("r")) return tr("Alamat XRP diawali huruf r.")
+        return if (decodeAddress(a) == null) tr("Alamat XRP tidak valid (checksum salah atau ada huruf yang tertukar).") else null
     }
 
     /** "12,5" → 12500000 drop; null bila tidak valid atau lebih dari 6 desimal. */
@@ -96,7 +98,7 @@ object XrplWallet {
         val kp = keyPair(phrase, account)
         val pub = compressedPublicKey(kp)
         val from = accountId(pub)
-        val to = decodeAddress(destination) ?: error("Alamat tujuan tidak valid")
+        val to = decodeAddress(destination) ?: error(tr("Alamat tujuan tidak valid"))
         val unsigned = serializePayment(from, to, drops, feeDrops, sequence, lastLedgerSequence, destinationTag, pub, null)
         val digest = sha512Half(hex("53545800") + unsigned)
         val sig = kp.sign(digest) // web3j: tanda tangan kanonis (S rendah)

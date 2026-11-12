@@ -147,7 +147,7 @@ fun AppRoot(
                     val (emoji, accent) = GooseyCenter.styleFor(e.text)
                     notify(
                         GooseyNotification(
-                            title = if (isReminder) "Pengingat Pembayaran" else "DRACK Wallet",
+                            title = if (isReminder) tr("Pengingat Pembayaran") else tr("DRACK Wallet"),
                             message = e.text,
                             iconEmoji = if (isReminder) "⏰" else emoji,
                             accentColor = if (isReminder) Amber else accent
@@ -155,10 +155,10 @@ fun AppRoot(
                     )
                 }
                 is UiEvent.Deleted -> {
-                    val msg = if (e.txs.size > 1) "Transfer dihapus (kedua sisi)" else "Transaksi dihapus"
+                    val msg = if (e.txs.size > 1) tr("Transfer dihapus (kedua sisi)") else tr("Transaksi dihapus")
                     notify(
                         GooseyNotification(
-                            title = "Transaksi Dihapus",
+                            title = tr("Transaksi Dihapus"),
                             message = msg,
                             iconEmoji = "🗑",
                             accentColor = Coral,
@@ -203,9 +203,9 @@ fun AppRoot(
         if (activity != null) {
             com.example.security.BiometricAuthManager.promptBiometricAuth(
                 activity = activity,
-                title = "Buka DRACK Wallet",
-                subtitle = "Gunakan sidik jari atau pemindai wajah untuk membuka",
-                negativeButtonText = "Batal",
+                title = tr("Buka DRACK Wallet"),
+                subtitle = tr("Gunakan sidik jari atau pemindai wajah untuk membuka"),
+                negativeButtonText = tr("Batal"),
                 onResult = { res ->
                     when (res) {
                         is com.example.security.BiometricAuthResult.Success -> {
@@ -216,7 +216,7 @@ fun AppRoot(
                             authError = res.message
                         }
                         is com.example.security.BiometricAuthResult.Failed -> {
-                            authError = "Sidik jari / biometrik tidak cocok, coba lagi."
+                            authError = tr("Sidik jari / biometrik tidak cocok, coba lagi.")
                         }
                     }
                 }
@@ -323,7 +323,7 @@ fun AppRoot(
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
-                            onLockApp = { if (AppLockState.enabled) isAppLocked = true else GooseyCenter.toast("Aktifkan PIN atau sidik jari di Profil → Keamanan terlebih dulu") },
+                            onLockApp = { if (AppLockState.enabled) isAppLocked = true else GooseyCenter.toast(tr("Aktifkan PIN atau sidik jari di Profil → Keamanan terlebih dulu")) },
                             isDarkMode = isDark,
                             onToggleTheme = handleToggleTheme
                         )

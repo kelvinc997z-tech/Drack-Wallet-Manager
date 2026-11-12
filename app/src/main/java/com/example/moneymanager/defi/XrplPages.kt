@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -69,22 +71,22 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             ChainLogo(ch, 30.dp)
             Spacer(Modifier.width(10.dp))
             Column {
-                Text("Jaringan: ${ch.name}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Saldo: ${c.balances[ch.id]?.let { c.formatAmount(ch, it, 6) } ?: "-"} XRP", color = Dim, fontSize = 12.sp)
+                Text(tr("Jaringan: {0}", ch.name), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(tr("Saldo: {0} XRP", c.balances[ch.id]?.let { c.formatAmount(ch, it, 6) } ?: "-"), color = Dim, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = to, onValueChange = { to = it.trim() }, label = { Text("Alamat XRP tujuan (r…)") }, singleLine = true,
+            value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat XRP tujuan (r…)")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.xrpAddress -> Text("Ini alamat Anda sendiri.", color = Amber); valid -> Text("Format alamat valid ✓", color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.xrpAddress -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
             trailingIcon = {
                 Row {
-                    TextButton(onClick = { scan("Arahkan kamera ke QR alamat XRP") }) { Text("Pindai", color = Sky) }
+                    TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat XRP")) }) { Text(tr("Pindai"), color = Sky) }
                     TextButton(onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                         cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = parseXrpQr(it) }
-                    }) { Text("Tempel", color = Sky) }
+                    }) { Text(tr("Tempel"), color = Sky) }
                 }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
@@ -94,24 +96,24 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = tag, onValueChange = { v -> tag = v.filter { it.isDigit() }.take(10) },
-            label = { Text("Destination Tag (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = !tagValid,
-            supportingText = { Text(if (tagValid) "Wajib diisi bila mengirim ke bursa/exchange." else "Tag maksimal 4294967295.", color = if (tagValid) Dim else Coral) },
+            label = { Text(tr("Destination Tag (opsional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(), isError = !tagValid,
+            supportingText = { Text(if (tagValid) tr("Wajib diisi bila mengirim ke bursa/exchange.") else tr("Tag maksimal 4294967295."), color = if (tagValid) Dim else Coral) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp)
         )
         Spacer(Modifier.height(6.dp))
         OutlinedTextField(
             value = amount, onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' }.take(24) },
-            label = { Text("Nominal (XRP)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(tr("Nominal (XRP)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             supportingText = { XrplWallet.parseAmount(amount)?.let { d -> c.idrOf(ch, BigInteger.valueOf(d))?.let { Text(it, color = Dim) } } },
-            trailingIcon = { TextButton(onClick = { onNext(to, "", tag, true) }, enabled = valid && tagValid && !busy) { Text("Maks", color = Sky) } },
+            trailingIcon = { TextButton(onClick = { onNext(to, "", tag, true) }, enabled = valid && tagValid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(), shape = RoundedCornerShape(14.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    WarnBox("Mulai dengan nominal kecil. Akun XRP wajib menyisakan cadangan minimum (saat ini 1 XRP) dan alamat baru harus menerima minimal sebesar cadangan itu.")
-    DefiButton("Periksa transaksi", onClick = { onNext(to, amount, tag, false) }, enabled = valid && tagValid && amount.isNotBlank() && !busy, loading = busy)
+    WarnBox(tr("Mulai dengan nominal kecil. Akun XRP wajib menyisakan cadangan minimum (saat ini 1 XRP) dan alamat baru harus menerima minimal sebesar cadangan itu."))
+    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, tag, false) }, enabled = valid && tagValid && amount.isNotBlank() && !busy, loading = busy)
 }
 
 /** Isi QR alamat XRP bisa berupa "r…" polos atau URI "ripple:r…?dt=123"; ambil alamatnya saja. */
@@ -124,21 +126,21 @@ internal fun parseXrpQr(raw: String): String {
 internal fun XrpReviewPage(c: DefiController, p: Page.XrpReview, busy: Boolean, onConfirm: () -> Unit) {
     val ch = c.chain
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Periksa dengan teliti", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Transaksi blockchain tidak bisa dibatalkan.", color = Dim, fontSize = 12.sp)
+        Text(tr("Periksa dengan teliti"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Transaksi blockchain tidak bisa dibatalkan."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        KV("Jaringan", ch.name)
-        KV("Dari", short(c.xrpAddress.orEmpty(), 6, 6))
-        KV("Ke", short(p.to, 8, 8))
-        p.tag?.let { KV("Destination Tag", it.toString()) }
+        KV(tr("Jaringan"), ch.name)
+        KV(tr("Dari"), short(c.xrpAddress.orEmpty(), 6, 6))
+        KV(tr("Ke"), short(p.to, 8, 8))
+        p.tag?.let { KV(tr("Destination Tag"), it.toString()) }
         Spacer(Modifier.height(8.dp))
-        KV("Nominal", "${XrplWallet.format(p.drops)} XRP" + if (p.max) " (semua kecuali cadangan)" else "", bold = true)
+        KV(tr("Nominal"), "${XrplWallet.format(p.drops)} XRP" + if (p.max) tr(" (semua kecuali cadangan)") else "", bold = true)
         c.idrOf(ch, BigInteger.valueOf(p.drops))?.let { KV("", it) }
-        KV("Biaya jaringan", "${XrplWallet.format(p.fee)} XRP")
+        KV(tr("Biaya jaringan"), "${XrplWallet.format(p.fee)} XRP")
         KV("Total", "${XrplWallet.format(p.drops + p.fee)} XRP", bold = true)
-        Text("Ditandatangani di HP (secp256k1). Kunci tidak pernah dikirim ke server.", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Ditandatangani di HP (secp256k1). Kunci tidak pernah dikirim ke server."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
-    DefiButton("Konfirmasi dengan sidik jari / PIN", onClick = onConfirm, enabled = !busy, loading = busy)
+    DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
 }
 
 // --------------------------------------------------------------------------------- QRIS: pindai & baca
@@ -152,41 +154,41 @@ internal fun QrisPage(c: DefiController, info: Qris.Info, onScanAgain: () -> Uni
         Text(info.merchantName, color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
         Text(listOfNotNull(info.city, info.postalCode).joinToString(" · ").ifBlank { "QRIS" }, color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        info.nmid?.let { KV("NMID", it) }
-        KV("Jenis QRIS", if (info.dynamic) "Dinamis (nominal dari merchant)" else "Statis (nominal diisi pembeli)")
-        info.tipNote?.let { KV("Tip / biaya", it) }
-        KV("Checksum", if (info.crcValid) "Valid" else "Tidak cocok: kode mungkin rusak atau diubah")
-        if (!info.crcValid) Text("Jangan bayar memakai kode ini. Minta merchant menampilkan ulang QRIS-nya.", color = Coral, fontSize = 12.sp)
+        info.nmid?.let { KV(tr("NMID"), it) }
+        KV(tr("Jenis QRIS"), if (info.dynamic) tr("Dinamis (nominal dari merchant)") else tr("Statis (nominal diisi pembeli)"))
+        info.tipNote?.let { KV(tr("Tip / biaya"), it) }
+        KV(tr("Checksum"), if (info.crcValid) "Valid" else tr("Tidak cocok: kode mungkin rusak atau diubah"))
+        if (!info.crcValid) Text(tr("Jangan bayar memakai kode ini. Minta merchant menampilkan ulang QRIS-nya."), color = Coral, fontSize = 12.sp)
     }
     GlassCard(Modifier.fillMaxWidth()) {
         if (info.amount != null) {
-            KV("Nominal", formatRupiah(info.amount), bold = true)
+            KV(tr("Nominal"), formatRupiah(info.amount), bold = true)
         } else {
             OutlinedTextField(
                 value = amountText, onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(12) },
-                label = { Text("Nominal (Rp)") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(tr("Nominal (Rp)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 colors = fieldColors(), shape = RoundedCornerShape(14.dp)
             )
         }
         if (rupiah != null && rupiah > 0) {
             val est = xrpPrice?.takeIf { it > 0 }?.let { BigDecimal.valueOf(rupiah).divide(BigDecimal.valueOf(it), 6, RoundingMode.UP) }
-            KV("Perkiraan dalam XRP", est?.let { "≈ ${it.stripTrailingZeros().toPlainString()} XRP" } ?: "Harga XRP belum termuat")
-            Text("Kurs dari CoinGecko, hanya perkiraan.", color = Dim, fontSize = 11.sp)
+            KV(tr("Perkiraan dalam XRP"), est?.let { "≈ ${it.stripTrailingZeros().toPlainString()} XRP" } ?: tr("Harga XRP belum termuat"))
+            Text(tr("Kurs dari CoinGecko, hanya perkiraan."), color = Dim, fontSize = 11.sp)
         }
     }
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Hairline.copy(alpha = 0.06f)).padding(12.dp)
     ) {
         Text(
-            "Bayar QRIS dengan XRP belum tersedia. QRIS hanya bisa dibayar lewat Penyedia Jasa Pembayaran berizin Bank Indonesia, " +
-                "jadi butuh mitra yang menukar XRP ke Rupiah. Untuk sekarang, bayar QRIS ini dengan aplikasi bank atau e-wallet Anda.",
+            tr("Bayar QRIS dengan XRP belum tersedia. QRIS hanya bisa dibayar lewat Penyedia Jasa Pembayaran berizin Bank Indonesia, ") +
+                tr("jadi butuh mitra yang menukar XRP ke Rupiah. Untuk sekarang, bayar QRIS ini dengan aplikasi bank atau e-wallet Anda."),
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp
         )
     }
     // TODO: sambungkan ke API mitra PJP berizin (XRP → Rupiah → QRIS) bila kerja sama sudah ada
-    DefiButton("Bayar dengan XRP (segera hadir)", onClick = {}, enabled = false)
-    DefiButton("Pindai QRIS lain", onClick = onScanAgain, primary = false)
+    DefiButton(tr("Bayar dengan XRP (segera hadir)"), onClick = {}, enabled = false)
+    DefiButton(tr("Pindai QRIS lain"), onClick = onScanAgain, primary = false)
 }
 
 private fun formatRupiah(v: Long): String = "Rp " + java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("id-ID")).format(v)

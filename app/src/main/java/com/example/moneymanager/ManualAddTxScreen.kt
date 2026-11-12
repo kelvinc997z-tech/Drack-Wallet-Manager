@@ -94,9 +94,9 @@ fun ManualAddTxScreen(
     }
 
     val typeLabel = when (txTypeIndex) {
-        0 -> "Pengeluaran"
-        1 -> "Pemasukan"
-        else -> "Transfer Rekening"
+        0 -> tr("Pengeluaran")
+        1 -> tr("Pemasukan")
+        else -> tr("Transfer Rekening")
     }
 
     // Dibaca langsung dari CategoryRegistry (state) agar kategori yang baru diketik langsung muncul
@@ -137,8 +137,8 @@ fun ManualAddTxScreen(
     ) {
         // Top Header
         ScreenHeader(
-            title = "Input Transaksi",
-            subtitle = "Tersimpan di HP & tersinkron ke akun Anda",
+            title = tr("Input Transaksi"),
+            subtitle = tr("Tersimpan di HP & tersinkron ke akun Anda"),
             onBack = onBack
         )
 
@@ -152,7 +152,7 @@ fun ManualAddTxScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         imageVector = Icons.Default.CheckCircle,
-                        contentDescription = "Berhasil",
+                        contentDescription = tr("Berhasil"),
                         tint = Mint,
                         modifier = Modifier.size(24.dp)
                     )
@@ -170,7 +170,7 @@ fun ManualAddTxScreen(
         // 1. Transaction Type Toggle
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Jenis Transaksi",
+                text = tr("Jenis Transaksi"),
                 color = Dim,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -185,9 +185,9 @@ fun ManualAddTxScreen(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val types = listOf(
-                    Triple(0, "Pengeluaran", Coral),
-                    Triple(1, "Pemasukan", Mint),
-                    Triple(2, "Transfer", Sky)
+                    Triple(0, tr("Pengeluaran"), Coral),
+                    Triple(1, tr("Pemasukan"), Mint),
+                    Triple(2, tr("Transfer"), Sky)
                 )
                 types.forEach { (index, title, color) ->
                     val isSelected = txTypeIndex == index
@@ -231,7 +231,7 @@ fun ManualAddTxScreen(
         // 2. Amount Input & Realtime Formatted Preview
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Nominal $typeLabel",
+                text = tr("Nominal {0}", typeLabel),
                 color = Dim,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
@@ -342,14 +342,14 @@ fun ManualAddTxScreen(
                             fontSize = 16.sp
                         )
                         Text(
-                            text = "Batas Pengeluaran Bulanan",
+                            text = tr("Batas Pengeluaran Bulanan"),
                             color = Ink,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Text(
-                        text = "Limit: ${limit.rp()}",
+                        text = tr("Limit: {0}", limit.rp()),
                         color = Sky,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -376,15 +376,15 @@ fun ManualAddTxScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Saat ini: ${currentExpense.rp()}",
+                        text = tr("Saat ini: {0}", currentExpense.rp()),
                         color = Dim,
                         fontSize = 11.sp
                     )
                     Text(
                         text = if (isOverLimit) {
-                            "Lebih: ${(projectedExpense - limit).rp()}"
+                            tr("Lebih: {0}", (projectedExpense - limit).rp())
                         } else {
-                            "Sisa: ${remainingAfter.rp()}"
+                            tr("Sisa: {0}", remainingAfter.rp())
                         },
                         color = if (isOverLimit) Coral else Mint,
                         fontSize = 11.sp,
@@ -395,7 +395,7 @@ fun ManualAddTxScreen(
                 if (isOverLimit) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Peringatan: Nominal ini menyebabkan total pengeluaran melampaui batas anggaran bulanan!",
+                        text = tr("Peringatan: Nominal ini menyebabkan total pengeluaran melampaui batas anggaran bulanan!"),
                         color = Coral,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
@@ -403,7 +403,7 @@ fun ManualAddTxScreen(
                 } else if (isNearLimit) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "Perhatian: Pengeluaran sudah mendekati batas anggaran bulanan (${(progress * 100).toInt()}% terpakai).",
+                        text = tr("Perhatian: Pengeluaran sudah mendekati batas anggaran bulanan ({0}% terpakai).", (progress * 100).toInt()),
                         color = Warn,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
@@ -415,9 +415,9 @@ fun ManualAddTxScreen(
         // 3. Account Selection
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             val accountTitle = when (txTypeIndex) {
-                1 -> "Rekening Tujuan (Penerima Pemasukan)"
-                2 -> "Dari Rekening (Sumber)"
-                else -> "Rekening Sumber (Keluar dari)"
+                1 -> tr("Rekening Tujuan (Penerima Pemasukan)")
+                2 -> tr("Dari Rekening (Sumber)")
+                else -> tr("Rekening Sumber (Keluar dari)")
             }
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -431,7 +431,7 @@ fun ManualAddTxScreen(
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "+ Rekening Baru",
+                    text = tr("+ Rekening Baru"),
                     color = Sky,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -441,13 +441,13 @@ fun ManualAddTxScreen(
             Spacer(Modifier.height(4.dp))
             if (txTypeIndex == 1) {
                 Text(
-                    text = "✓ Pemasukan akan menambah (+) saldo rekening yang dipilih",
+                    text = tr("✓ Pemasukan akan menambah (+) saldo rekening yang dipilih"),
                     color = Mint,
                     fontSize = 11.sp
                 )
             } else if (txTypeIndex == 0) {
                 Text(
-                    text = "Pengeluaran akan memotong (-) saldo rekening yang dipilih",
+                    text = tr("Pengeluaran akan memotong (-) saldo rekening yang dipilih"),
                     color = Coral.copy(alpha = 0.9f),
                     fontSize = 11.sp
                 )
@@ -477,7 +477,7 @@ fun ManualAddTxScreen(
             if (txTypeIndex == 2) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "Ke Rekening (Tujuan)",
+                    text = tr("Ke Rekening (Tujuan)"),
                     color = Dim,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -506,7 +506,7 @@ fun ManualAddTxScreen(
 
                 if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
                     Text(
-                        text = "Rekening asal dan tujuan tidak boleh sama",
+                        text = tr("Rekening asal dan tujuan tidak boleh sama"),
                         color = Coral,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(top = 4.dp)
@@ -519,7 +519,7 @@ fun ManualAddTxScreen(
         if (txTypeIndex != 2) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text(
-                    text = "Pilih Kategori",
+                    text = tr("Pilih Kategori"),
                     color = Dim,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
@@ -533,7 +533,7 @@ fun ManualAddTxScreen(
                     onValueChange = { categoryQuery = it.take(60) },
                     singleLine = true,
                     placeholder = {
-                        Text(if (txTypeIndex == 1) "Ketik kategori, mis. Gaji, Bonus, Jualan…" else "Ketik kategori, mis. Kopi, Bensin, Parkir…", color = Dim, fontSize = 13.sp)
+                        Text(if (txTypeIndex == 1) tr("Ketik kategori, mis. Gaji, Bonus, Jualan…") else tr("Ketik kategori, mis. Kopi, Bensin, Parkir…"), color = Dim, fontSize = 13.sp)
                     },
                     leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -558,7 +558,7 @@ fun ManualAddTxScreen(
                     ) {
                         Text("＋", color = typeColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Text(
-                            "Pakai kategori baru \"$typedName\"",
+                            tr("Pakai kategori baru \"{0}\"", typedName),
                             color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
@@ -644,7 +644,7 @@ fun ManualAddTxScreen(
                         }
                     )
                 }
-                Text("Tekan lama kategori untuk menghapus atau mengarsipkan.", color = Dim.copy(alpha = 0.8f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                Text(tr("Tekan lama kategori untuk menghapus atau mengarsipkan."), color = Dim.copy(alpha = 0.8f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
 
                 // Subkategori Fold-Down Effect
                 val allSubs by vm.subcategories.collectAsState()
@@ -659,7 +659,7 @@ fun ManualAddTxScreen(
                 ) {
                     Column(modifier = Modifier.padding(top = 10.dp)) {
                         Text(
-                            text = "Pilih Subkategori (Efek Fold-Down):",
+                            text = tr("Pilih Subkategori (Efek Fold-Down):"),
                             color = Dim,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -717,13 +717,13 @@ fun ManualAddTxScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Tanggal Transaksi",
+                    text = tr("Tanggal Transaksi"),
                     color = Dim,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Medium
                 )
                 Text(
-                    text = "Pilih dari Kalender 📅",
+                    text = tr("Pilih dari Kalender 📅"),
                     color = Sky,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold
@@ -739,8 +739,8 @@ fun ManualAddTxScreen(
             val isYesterday = currentLocalDate == today.minusDays(1)
 
             val displayDateText = when {
-                isToday -> "Hari ini (${selectedDateMillis.fmtDate()})"
-                isYesterday -> "Kemarin (${selectedDateMillis.fmtDate()})"
+                isToday -> tr("Hari ini ({0})", selectedDateMillis.fmtDate())
+                isYesterday -> tr("Kemarin ({0})", selectedDateMillis.fmtDate())
                 else -> selectedDateMillis.fmtDate()
             }
 
@@ -762,7 +762,7 @@ fun ManualAddTxScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.DateRange,
-                            contentDescription = "Pilih Tanggal Kalender",
+                            contentDescription = tr("Pilih Tanggal Kalender"),
                             tint = Sky,
                             modifier = Modifier.size(18.dp)
                         )
@@ -776,7 +776,7 @@ fun ManualAddTxScreen(
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Ketuk untuk membuka kalender",
+                            text = tr("Ketuk untuk membuka kalender"),
                             color = Dim,
                             fontSize = 10.sp
                         )
@@ -795,7 +795,7 @@ fun ManualAddTxScreen(
                             }
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
-                        Text("-1 hari", color = Dim, fontSize = 11.sp)
+                        Text(tr("-1 hari"), color = Dim, fontSize = 11.sp)
                     }
 
                     // Reset to today
@@ -809,7 +809,7 @@ fun ManualAddTxScreen(
                                 }
                                 .padding(horizontal = 8.dp, vertical = 4.dp)
                         ) {
-                            Text("Hari ini", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("Hari ini"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
@@ -847,7 +847,7 @@ fun ManualAddTxScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                Text("Transaksi Berulang", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Transaksi Berulang"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (isRecurring) {
                                     Box(
                                         modifier = Modifier
@@ -855,12 +855,12 @@ fun ManualAddTxScreen(
                                             .background(Sky.copy(alpha = 0.2f))
                                             .padding(horizontal = 6.dp, vertical = 1.dp)
                                     ) {
-                                        Text("Rutin", color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text(tr("Rutin"), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
                             Text(
-                                text = if (isRecurring) "Disimpan sebagai transaksi berulang terstruktur" else "Tandai untuk pengeluaran/pemasukan rutin",
+                                text = if (isRecurring) tr("Disimpan sebagai transaksi berulang terstruktur") else tr("Tandai untuk pengeluaran/pemasukan rutin"),
                                 color = Dim,
                                 fontSize = 11.sp
                             )
@@ -878,7 +878,7 @@ fun ManualAddTxScreen(
                 if (isRecurring) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "Frekuensi Pengulangan",
+                        text = tr("Frekuensi Pengulangan"),
                         color = Dim,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium
@@ -941,7 +941,7 @@ fun ManualAddTxScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = "Jadwal berikutnya:",
+                            text = tr("Jadwal berikutnya:"),
                             color = Dim,
                             fontSize = 11.sp
                         )
@@ -970,8 +970,8 @@ fun ManualAddTxScreen(
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             AppIcon("♾️", size = 18.dp)
                             Column {
-                                Text("Berulang Selamanya (Unlimited)", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text("Otomatis ditambahkan setiap periode tanpa batas", color = Dim, fontSize = 10.sp)
+                                Text(tr("Berulang Selamanya (Unlimited)"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Otomatis ditambahkan setiap periode tanpa batas"), color = Dim, fontSize = 10.sp)
                             }
                         }
                         Switch(
@@ -987,7 +987,7 @@ fun ManualAddTxScreen(
         // 7. Notes Field
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(
-                text = "Catatan Transaksi",
+                text = tr("Catatan Transaksi"),
                 color = Dim,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
@@ -997,7 +997,7 @@ fun ManualAddTxScreen(
             OutlinedTextField(
                 value = note,
                 onValueChange = { note = it },
-                placeholder = { Text("Contoh: Makan siang, bayar wifi, kopi...", color = Dim) },
+                placeholder = { Text(tr("Contoh: Makan siang, bayar wifi, kopi..."), color = Dim) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1053,9 +1053,9 @@ fun ManualAddTxScreen(
                         )
                     }
 
-                    val catName = if (txTypeIndex == 2) "Transfer" else categoryOf(selectedCategoryId!!).name
+                    val catName = if (txTypeIndex == 2) tr("Transfer") else categoryOf(selectedCategoryId!!).name
                     val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
-                    successNotice = "✓ Transaksi $catName ${amountLong.rp()}$recurringSuffix berhasil disimpan!"
+                    successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
 
                     // Reset fields
                     amountString = ""
@@ -1090,7 +1090,7 @@ fun ManualAddTxScreen(
             )
             Spacer(Modifier.width(8.dp))
             Text(
-                text = "Simpan Transaksi",
+                text = tr("Simpan Transaksi"),
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp
             )
@@ -1110,7 +1110,7 @@ fun ManualAddTxScreen(
                 border = BorderStroke(1.dp, appOutline()),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim)
             ) {
-                Text("Bersihkan Form", fontSize = 13.sp)
+                Text(tr("Bersihkan Form"), fontSize = 13.sp)
             }
         }
     }
@@ -1131,12 +1131,12 @@ fun ManualAddTxScreen(
                         showDatePickerDialog = false
                     }
                 ) {
-                    Text("Pilih Tanggal", color = Sky, fontWeight = FontWeight.Bold)
+                    Text(tr("Pilih Tanggal"), color = Sky, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePickerDialog = false }) {
-                    Text("Batal", color = Dim)
+                    Text(tr("Batal"), color = Dim)
                 }
             },
             colors = DatePickerDefaults.colors(
@@ -1175,14 +1175,14 @@ fun ManualAddTxScreen(
             onDismissRequest = { showAddAccountDialog = false },
             containerColor = DialogSurface,
             title = {
-                Text("Tambah Rekening Baru", color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
+                Text(tr("Tambah Rekening Baru"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
             },
             text = {
                 Column(
                     modifier = Modifier.verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text("Pilih Jenis Rekening:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Pilih Jenis Rekening:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -1210,14 +1210,14 @@ fun ManualAddTxScreen(
                         }
                     }
 
-                    Text("Preset Nama Cepat:", color = Dim, fontSize = 11.sp)
+                    Text(tr("Preset Nama Cepat:"), color = Dim, fontSize = 11.sp)
                     val quickPresets = when (newAccType) {
-                        "TUNAI" -> listOf("Tunai / Kas", "Dompet Fisik", "Uang Saku")
+                        "TUNAI" -> listOf(tr("Tunai / Kas"), tr("Dompet Fisik"), tr("Uang Saku"))
                         "EWALLET" -> listOf("GoPay", "OVO", "DANA", "ShopeePay")
-                        "TABUNGAN" -> listOf("Tabungan Utama", "Celengan", "Dana Darurat")
-                        "INVESTASI" -> listOf("Bibit", "Stockbit", "Logam Mulia")
-                        "KARTU_KREDIT" -> listOf("Kartu Kredit BCA", "PayLater")
-                        else -> listOf("Bank BCA", "Bank Mandiri", "Bank BRI", "Bank BNI", "Bank Jago")
+                        "TABUNGAN" -> listOf(tr("Tabungan Utama"), tr("Celengan"), tr("Dana Darurat"))
+                        "INVESTASI" -> listOf(tr("Bibit"), "Stockbit", tr("Logam Mulia"))
+                        "KARTU_KREDIT" -> listOf(tr("Kartu Kredit BCA"), "PayLater")
+                        else -> listOf(tr("Bank BCA"), tr("Bank Mandiri"), tr("Bank BRI"), tr("Bank BNI"), tr("Bank Jago"))
                     }
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -1240,8 +1240,8 @@ fun ManualAddTxScreen(
                         shape = AppFieldShape,
                         value = newAccName,
                         onValueChange = { newAccName = it },
-                        label = { Text("Nama Rekening") },
-                        placeholder = { Text("Contoh: Bank BCA, Tunai, Gopay") },
+                        label = { Text(tr("Nama Rekening")) },
+                        placeholder = { Text(tr("Contoh: Bank BCA, Tunai, Gopay")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -1250,7 +1250,7 @@ fun ManualAddTxScreen(
                         shape = AppFieldShape,
                         value = newAccInit,
                         onValueChange = { newAccInit = it.filter(Char::isDigit).take(12) },
-                        label = { Text("Saldo Awal (Rp)") },
+                        label = { Text(tr("Saldo Awal (Rp)")) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth()
@@ -1268,12 +1268,12 @@ fun ManualAddTxScreen(
                     },
                     enabled = newAccName.isNotBlank()
                 ) {
-                    Text("Simpan")
+                    Text(tr("Simpan"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showAddAccountDialog = false }) {
-                    Text("Batal", color = Dim)
+                    Text(tr("Batal"), color = Dim)
                 }
             }
         )

@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+
+import com.example.moneymanager.tr
 import com.example.moneymanager.GooseyCenter
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -138,7 +140,7 @@ fun CoupleCollaborationScreen(
         var title by remember { mutableStateOf("") }
         var amountText by remember { mutableStateOf("") }
         var type by remember { mutableStateOf("EXPENSE") }
-        var category by remember { mutableStateOf("Makanan & Minuman") }
+        var category by remember { mutableStateOf(tr("Makanan & Minuman")) }
         var wallet by remember { mutableStateOf(SerumaConstants.WALLETS.first()) }
         var splitType by remember { mutableStateOf(SerumaConstants.SPLIT_OPTIONS.first()) }
         var notes by remember { mutableStateOf("") }
@@ -159,7 +161,7 @@ fun CoupleCollaborationScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    text = "Catat Transaksi Berdua",
+                    text = tr("Catat Transaksi Berdua"),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold
                 )
@@ -181,7 +183,7 @@ fun CoupleCollaborationScreen(
                             .padding(vertical = 8.dp)
                     ) {
                         Text(
-                            text = "Pengeluaran",
+                            text = tr("Pengeluaran"),
                             fontWeight = FontWeight.Bold,
                             color = if (type == "EXPENSE") Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -197,7 +199,7 @@ fun CoupleCollaborationScreen(
                             .padding(vertical = 8.dp)
                     ) {
                         Text(
-                            text = "Pemasukan",
+                            text = tr("Pemasukan"),
                             fontWeight = FontWeight.Bold,
                             color = if (type == "INCOME") Color.White else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -207,8 +209,8 @@ fun CoupleCollaborationScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Deskripsi Transaksi") },
-                    placeholder = { Text("cth: Belanja sayur mingguan, bayar listrik") },
+                    label = { Text(tr("Deskripsi Transaksi")) },
+                    placeholder = { Text(tr("cth: Belanja sayur mingguan, bayar listrik")) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
@@ -217,7 +219,7 @@ fun CoupleCollaborationScreen(
                 OutlinedTextField(
                     value = amountText,
                     onValueChange = { amountText = it.filter { char -> char.isDigit() } },
-                    label = { Text("Nominal (Rp)") },
+                    label = { Text(tr("Nominal (Rp)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -233,7 +235,7 @@ fun CoupleCollaborationScreen(
                         value = wallet,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Sumber Kantong/Rekening") },
+                        label = { Text(tr("Sumber Kantong/Rekening")) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = walletExpanded) },
                         modifier = Modifier.menuAnchor().fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp)
@@ -264,7 +266,7 @@ fun CoupleCollaborationScreen(
                             value = splitType,
                             onValueChange = {},
                             readOnly = true,
-                            label = { Text("Skema Tanggungan (Split Bill)") },
+                            label = { Text(tr("Skema Tanggungan (Split Bill)")) },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = splitExpanded) },
                             modifier = Modifier.menuAnchor().fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp)
@@ -293,14 +295,14 @@ fun CoupleCollaborationScreen(
                             onAddSharedTransaction(title, amount, type, category, wallet, splitType, notes)
                             showAddTxSheet = false
                         } else {
-                            GooseyCenter.toast("Lengkapi deskripsi dan nominal transaksi")
+                            GooseyCenter.toast(tr("Lengkapi deskripsi dan nominal transaksi"))
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("Simpan Transaksi Bersama", fontWeight = FontWeight.Bold)
+                    Text(tr("Simpan Transaksi Bersama"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -311,7 +313,7 @@ fun CoupleCollaborationScreen(
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         var goalTitle by remember { mutableStateOf("") }
         var targetAmountText by remember { mutableStateOf("") }
-        var category by remember { mutableStateOf("Tabungan Impian") }
+        var category by remember { mutableStateOf(tr("Tabungan Impian")) }
 
         ModalBottomSheet(
             onDismissRequest = { showAddGoalSheet = false },
@@ -324,13 +326,13 @@ fun CoupleCollaborationScreen(
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text("Tambah Target Impian Bersama", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+                Text(tr("Tambah Target Impian Bersama"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
 
                 OutlinedTextField(
                     value = goalTitle,
                     onValueChange = { goalTitle = it },
-                    label = { Text("Nama Impian") },
-                    placeholder = { Text("cth: Rumah Idaman, DP Mobil, Umroh/Liburan, Dana Bayi") },
+                    label = { Text(tr("Nama Impian")) },
+                    placeholder = { Text(tr("cth: Rumah Idaman, DP Mobil, Umroh/Liburan, Dana Bayi")) },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
                     singleLine = true
@@ -339,7 +341,7 @@ fun CoupleCollaborationScreen(
                 OutlinedTextField(
                     value = targetAmountText,
                     onValueChange = { targetAmountText = it.filter { char -> char.isDigit() } },
-                    label = { Text("Target Dana (Rp)") },
+                    label = { Text(tr("Target Dana (Rp)")) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -353,14 +355,14 @@ fun CoupleCollaborationScreen(
                             onAddGoal(goalTitle, target, category)
                             showAddGoalSheet = false
                         } else {
-                            GooseyCenter.toast("Lengkapi nama dan target impian")
+                            GooseyCenter.toast(tr("Lengkapi nama dan target impian"))
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)
                 ) {
-                    Text("Simpan Target Impian", fontWeight = FontWeight.Bold)
+                    Text(tr("Simpan Target Impian"), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -373,14 +375,14 @@ fun CoupleCollaborationScreen(
 
         AlertDialog(
             onDismissRequest = { depositGoalTarget = null },
-            title = { Text("Setor ke ${goal.title}", fontWeight = FontWeight.Bold) },
+            title = { Text(tr("Setor ke {0}", goal.title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Terkumpul: ${PdfReportGenerator.formatRupiah(goal.currentAmount)} dari ${PdfReportGenerator.formatRupiah(goal.targetAmount)}")
+                    Text(tr("Terkumpul: {0} dari {1}", PdfReportGenerator.formatRupiah(goal.currentAmount), PdfReportGenerator.formatRupiah(goal.targetAmount)))
                     OutlinedTextField(
                         value = depositText,
                         onValueChange = { depositText = it.filter { c -> c.isDigit() } },
-                        label = { Text("Nominal Setoran (Rp)") },
+                        label = { Text(tr("Nominal Setoran (Rp)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -395,17 +397,17 @@ fun CoupleCollaborationScreen(
                         if (amount > 0) {
                             onDepositGoal(goal.id, amount)
                             depositGoalTarget = null
-                            GooseyCenter.toast("Berhasil menyetor ${PdfReportGenerator.formatRupiah(amount)} ke impian!")
+                            GooseyCenter.toast(tr("Berhasil menyetor {0} ke impian!", PdfReportGenerator.formatRupiah(amount)))
                         }
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose)
                 ) {
-                    Text("Setor Dana")
+                    Text(tr("Setor Dana"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { depositGoalTarget = null }) {
-                    Text("Batal")
+                    Text(tr("Batal"))
                 }
             }
         )
@@ -419,12 +421,12 @@ fun CoupleCollaborationScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = SerumaRose)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Tautan Undangan Ruang", fontWeight = FontWeight.Bold)
+                    Text(tr("Tautan Undangan Ruang"), fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Bagikan tautan ini ke pasangan kamu agar langsung terhubung dari akun Google miliknya:")
+                    Text(tr("Bagikan tautan ini ke pasangan kamu agar langsung terhubung dari akun Google miliknya:"))
                     Surface(
                         shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -437,7 +439,7 @@ fun CoupleCollaborationScreen(
                             modifier = Modifier.padding(12.dp)
                         )
                     }
-                    Text("Kode Ruang: ${coupleSpace.inviteCode}", fontWeight = FontWeight.Bold, color = SerumaRose)
+                    Text(tr("Kode Ruang: {0}", coupleSpace.inviteCode), fontWeight = FontWeight.Bold, color = SerumaRose)
                 }
             },
             confirmButton = {
@@ -447,29 +449,29 @@ fun CoupleCollaborationScreen(
                             action = Intent.ACTION_SEND
                             putExtra(
                                 Intent.EXTRA_TEXT,
-                                "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: ${coupleSpace.inviteLink} atau gunakan kode kita: ${coupleSpace.inviteCode}"
+                                tr("Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: {0} atau gunakan kode kita: {1}", coupleSpace.inviteLink, coupleSpace.inviteCode)
                             )
                             type = "text/plain"
                         }
-                        context.startActivity(Intent.createChooser(sendIntent, "Bagikan Tautan ke Pasangan"))
+                        context.startActivity(Intent.createChooser(sendIntent, tr("Bagikan Tautan ke Pasangan")))
                         showLinkDialog = false
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose)
                 ) {
-                    Text("Kirim ke WhatsApp")
+                    Text(tr("Kirim ke WhatsApp"))
                 }
             },
             dismissButton = {
                 TextButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("Tautan Seruma", coupleSpace.inviteLink)
+                        val clip = ClipData.newPlainText(tr("Tautan Seruma"), coupleSpace.inviteLink)
                         clipboard.setPrimaryClip(clip)
-                        GooseyCenter.toast("Tautan berhasil disalin!")
+                        GooseyCenter.toast(tr("Tautan berhasil disalin!"))
                         showLinkDialog = false
                     }
                 ) {
-                    Text("Salin Tautan")
+                    Text(tr("Salin Tautan"))
                 }
             }
         )
@@ -497,12 +499,12 @@ fun CoupleCollaborationScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             val tabs = listOf(
-                "👛 Dompet & Split",
-                "🩺 Kesehatan Finansial",
-                "⚖️ Fair Share Gaji",
-                "🎯 Target Impian",
-                "🛒 Belanja Rumah",
-                "💬 Kartu Obrolan"
+                tr("👛 Dompet & Split"),
+                tr("🩺 Kesehatan Finansial"),
+                tr("⚖️ Fair Share Gaji"),
+                tr("🎯 Target Impian"),
+                tr("🛒 Belanja Rumah"),
+                tr("💬 Kartu Obrolan")
             )
             items(tabs.size) { idx ->
                 val isSelected = selectedTab == idx
@@ -614,7 +616,7 @@ fun SharedTransactionsView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Kas Bersama Rumah Tangga", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(tr("Kas Bersama Rumah Tangga"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = PdfReportGenerator.formatRupiah(totalIncome - totalExpense),
@@ -628,11 +630,11 @@ fun SharedTransactionsView(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("Total Pemasukan", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Total Pemasukan"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(PdfReportGenerator.formatRupiah(totalIncome), fontWeight = FontWeight.Bold, color = ColorIncome, fontSize = 13.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Total Pengeluaran", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Total Pengeluaran"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(PdfReportGenerator.formatRupiah(totalExpense), fontWeight = FontWeight.Bold, color = ColorExpense, fontSize = 13.sp)
                         }
                     }
@@ -647,7 +649,7 @@ fun SharedTransactionsView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Transaksi Rumah Tangga", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Transaksi Rumah Tangga"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Button(
                     onClick = onAddTxClick,
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -655,7 +657,7 @@ fun SharedTransactionsView(
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Catat Berdua", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("Catat Berdua"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -673,8 +675,8 @@ fun SharedTransactionsView(
                     ) {
                         Icon(imageVector = Icons.Default.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(38.dp))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text("Belum ada transaksi bersama", fontWeight = FontWeight.Bold)
-                        Text("Catat pengeluaran belanja atau kas bersama agar transparan.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Belum ada transaksi bersama"), fontWeight = FontWeight.Bold)
+                        Text(tr("Catat pengeluaran belanja atau kas bersama agar transparan."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -721,7 +723,7 @@ fun SharedTransactionCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "Oleh ${tx.paidByName} • ${tx.wallet}",
+                        text = tr("Oleh {0} • {1}", tx.paidByName, tx.wallet),
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -783,7 +785,7 @@ fun SharedTransactionCard(
                         onClick = onDelete,
                         modifier = Modifier.size(24.dp)
                     ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                        Icon(imageVector = Icons.Default.Close, contentDescription = tr("Hapus"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
                     }
                 }
             }
@@ -817,7 +819,7 @@ fun FinancialHealthView(
                 ) {
                     Icon(imageVector = Icons.Default.HealthAndSafety, contentDescription = null, tint = SerumaRose, modifier = Modifier.size(44.dp))
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Skor Kesehatan Finansial Berdua", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(tr("Skor Kesehatan Finansial Berdua"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Box(contentAlignment = Alignment.Center) {
@@ -864,7 +866,7 @@ fun FinancialHealthView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Rekomendasi & Tips Harmonis Berdua", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Rekomendasi & Tips Harmonis Berdua"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                     health.adviceList.forEach { tip ->
                         Row(verticalAlignment = Alignment.Top) {
                             Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp).padding(top = 2.dp))
@@ -920,11 +922,11 @@ fun FairShareCalculatorView(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(imageVector = Icons.Default.Calculate, contentDescription = null, tint = SerumaRose)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Kalkulator Pembagian Adil (Fair Share)", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                        Text(tr("Kalkulator Pembagian Adil (Fair Share)"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     }
 
                     Text(
-                        text = "Metode paling populer di Seruma: pembagian uang belanja patungan disesuaikan dengan proporsi penghasilan masing-masing pasangan.",
+                        text = tr("Metode paling populer di Seruma: pembagian uang belanja patungan disesuaikan dengan proporsi penghasilan masing-masing pasangan."),
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -932,7 +934,7 @@ fun FairShareCalculatorView(
                     OutlinedTextField(
                         value = husbandIncomeText,
                         onValueChange = { husbandIncomeText = it.filter { c -> c.isDigit() } },
-                        label = { Text("Gaji / Pemasukan ${coupleSpace.partner1Name} (${coupleSpace.partner1Role})") },
+                        label = { Text(tr("Gaji / Pemasukan {0} ({1})", coupleSpace.partner1Name, coupleSpace.partner1Role)) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -942,7 +944,7 @@ fun FairShareCalculatorView(
                     OutlinedTextField(
                         value = wifeIncomeText,
                         onValueChange = { wifeIncomeText = it.filter { c -> c.isDigit() } },
-                        label = { Text("Gaji / Pemasukan ${coupleSpace.partner2Name ?: "Pasangan"} (${coupleSpace.partner2Role ?: "Istri"})") },
+                        label = { Text(tr("Gaji / Pemasukan {0} ({1})", coupleSpace.partner2Name ?: "Pasangan", coupleSpace.partner2Role ?: "Istri")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -952,7 +954,7 @@ fun FairShareCalculatorView(
                     OutlinedTextField(
                         value = sharedExpenseText,
                         onValueChange = { sharedExpenseText = it.filter { c -> c.isDigit() } },
-                        label = { Text("Target Pengeluaran Bersama Bulanan (Rp)") },
+                        label = { Text(tr("Target Pengeluaran Bersama Bulanan (Rp)")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(10.dp),
@@ -962,13 +964,13 @@ fun FairShareCalculatorView(
                     Button(
                         onClick = {
                             onSaveIncomes(hIncome, wIncome)
-                            GooseyCenter.toast("Data rasio gaji tersimpan di akun berdua!")
+                            GooseyCenter.toast(tr("Data rasio gaji tersimpan di akun berdua!"))
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Simpan Rasio Gaji ke Ruang Berdua")
+                        Text(tr("Simpan Rasio Gaji ke Ruang Berdua"))
                     }
                 }
             }
@@ -981,7 +983,7 @@ fun FairShareCalculatorView(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Hasil Pembagian Proporsional", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Text(tr("Hasil Pembagian Proporsional"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
 
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("${coupleSpace.partner1Name} (${hRatio.toInt()}%)", fontWeight = FontWeight.SemiBold)
@@ -1025,7 +1027,7 @@ fun FamilyGoalsView(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Target Impian Bersama", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text(tr("Target Impian Bersama"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Button(
                     onClick = onAddGoalClick,
                     colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
@@ -1033,7 +1035,7 @@ fun FamilyGoalsView(
                 ) {
                     Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("Target Baru", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("Target Baru"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             }
         }
@@ -1079,7 +1081,7 @@ fun FamilyGoalsView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column {
-                            Text("Terkumpul", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(tr("Terkumpul"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(PdfReportGenerator.formatRupiah(goal.currentAmount), fontWeight = FontWeight.Bold, color = EmeraldPrimary, fontSize = 14.sp)
                         }
                         Button(
@@ -1089,7 +1091,7 @@ fun FamilyGoalsView(
                         ) {
                             Icon(imageVector = Icons.Default.Savings, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Setor Tabungan", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Setor Tabungan"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -1122,7 +1124,7 @@ fun GroceriesView(
             OutlinedTextField(
                 value = newGroceryText,
                 onValueChange = onGroceryTextChange,
-                placeholder = { Text("Tambah belanjaan (cth: Beras 5kg, Telur, Sabun)") },
+                placeholder = { Text(tr("Tambah belanjaan (cth: Beras 5kg, Telur, Sabun)")) },
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true
@@ -1133,7 +1135,7 @@ fun GroceriesView(
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier.height(52.dp)
             ) {
-                Text("Tambah", fontWeight = FontWeight.Bold)
+                Text(tr("Tambah"), fontWeight = FontWeight.Bold)
             }
         }
 
@@ -1167,7 +1169,7 @@ fun GroceriesView(
                             )
                         }
                         IconButton(onClick = { onDelete(item.id) }, modifier = Modifier.size(28.dp)) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = "Hapus", modifier = Modifier.size(16.dp))
+                            Icon(imageVector = Icons.Default.Close, contentDescription = tr("Hapus"), modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -1191,12 +1193,12 @@ fun ConversationCardsView(
     ) {
         item {
             Text(
-                text = "Kartu Obrolan & Refleksi Berdua",
+                text = tr("Kartu Obrolan & Refleksi Berdua"),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.ExtraBold
             )
             Text(
-                text = "Fitur khas Seruma untuk mempererat komunikasi keuangan, impian, dan apresiasi antar pasangan.",
+                text = tr("Fitur khas Seruma untuk mempererat komunikasi keuangan, impian, dan apresiasi antar pasangan."),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -1235,7 +1237,7 @@ fun ConversationCardsView(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = if (card.answeredBy.isNotEmpty()) "Sudah dibicarakan ❤️" else "Belum dibahas",
+                            text = if (card.answeredBy.isNotEmpty()) tr("Sudah dibicarakan ❤️") else tr("Belum dibahas"),
                             fontSize = 11.sp,
                             color = if (card.answeredBy.isNotEmpty()) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1245,7 +1247,7 @@ fun ConversationCardsView(
                             colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
                             shape = RoundedCornerShape(10.dp)
                         ) {
-                            Text("Sudah Kami Diskusikan ❤️", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Sudah Kami Diskusikan ❤️"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

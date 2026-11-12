@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.content.Context
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -175,7 +177,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
             errors.remove(ch.id)
         } catch (e: Exception) {
             // Gangguan jaringan apa pun tidak boleh menutup paksa aplikasi
-            errors[ch.id] = e.message ?: "Gagal memuat saldo"
+            errors[ch.id] = e.message ?: tr("Gagal memuat saldo")
         }
     }
 

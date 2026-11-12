@@ -76,10 +76,10 @@ fun ProfileHeaderCard(
                             .pressScale(onClick = onEditName)
                             .testTag("btn_profile_edit_name"),
                         contentAlignment = Alignment.Center
-                    ) { AppIcon("✎", tint = Dim, size = 14.dp, contentDescription = "Ubah nama dompet") }
+                    ) { AppIcon("✎", tint = Dim, size = 14.dp, contentDescription = tr("Ubah nama dompet")) }
                 }
                 Text(
-                    email ?: "Mode offline · data hanya di perangkat ini",
+                    email ?: tr("Mode offline · data hanya di perangkat ini"),
                     color = Dim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 if (isVerified != null) {
@@ -97,7 +97,7 @@ fun ProfileHeaderCard(
                         AppIcon(if (isVerified) "✅" else "⚠", tint = c, size = 12.dp)
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            if (isVerified) "Email terverifikasi" else if (canVerify) "Email belum terverifikasi · Verifikasi sekarang ›" else "Email belum terverifikasi",
+                            if (isVerified) tr("Email terverifikasi") else if (canVerify) tr("Email belum terverifikasi · Verifikasi sekarang ›") else tr("Email belum terverifikasi"),
                             color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold
                         )
                     }

@@ -43,7 +43,7 @@ import java.util.Date
 import java.util.Locale
 
 private fun backupTime(ms: Long): String =
-    if (ms <= 0) "-" else SimpleDateFormat("d MMM yyyy, HH:mm", Locale("id", "ID")).format(Date(ms))
+    if (ms <= 0) "-" else SimpleDateFormat("d MMM yyyy, HH:mm", I18n.locale).format(Date(ms))
 
 private fun sizeLabel(bytes: Long): String = when {
     bytes >= 1_048_576 -> String.format(Locale.US, "%.1f MB", bytes / 1_048_576.0)
@@ -79,17 +79,17 @@ fun CloudBackupSection(
     fun ok(title: String, msg: String, emoji: String = "☁️") =
         onNotify(GooseyNotification(title = title, message = msg, iconEmoji = emoji, accentColor = Mint))
     fun fail(title: String, e: Throwable?) =
-        onNotify(GooseyNotification(title = title, message = e?.message ?: "Terjadi kesalahan.", iconEmoji = "⚠️", accentColor = Coral))
+        onNotify(GooseyNotification(title = title, message = e?.message ?: tr("Terjadi kesalahan."), iconEmoji = "⚠️", accentColor = Coral))
 
     fun runOp(label: String, block: suspend () -> Unit) {
         if (busy != null) return
         busy = label
-        scope.launch { try { block() } catch (e: Exception) { fail("Cadangan Cloud", e) } finally { busy = null } }
+        scope.launch { try { block() } catch (e: Exception) { fail(tr("Cadangan Cloud"), e) } finally { busy = null } }
     }
 
     fun confirmRestore() {
         val target = confirmFor ?: return
-        if (confirmPassword.isEmpty()) { confirmError = "Masukkan kata sandi akun."; return }
+        if (confirmPassword.isEmpty()) { confirmError = tr("Masukkan kata sandi akun."); return }
         runOp("restore") {
             try {
                 CloudBackup.confirmPassword(confirmPassword)
@@ -100,8 +100,8 @@ fun CloudBackupSection(
             confirmFor = null
             confirmPassword = ""
             CloudBackup.restore(context, target)
-                .onSuccess { ok("Restore Berhasil! ☁️", "Dipulihkan: ${it.txCount} transaksi, ${it.accountCount} rekening, ${it.pocketCount} kantong.", "🎉") }
-                .onFailure { fail("Gagal Memulihkan", it) }
+                .onSuccess { ok(tr("Restore Berhasil! ☁️"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
+                .onFailure { fail(tr("Gagal Memulihkan"), it) }
         }
     }
 
@@ -114,20 +114,20 @@ fun CloudBackupSection(
             try {
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(data.toByteArray(Charsets.UTF_8)) }
-                        ?: throw IllegalStateException("Tidak dapat menulis file.")
+                        ?: throw IllegalStateException(tr("Tidak dapat menulis file."))
                 }
-                ok("File Tersimpan", "File cadangan .json berhasil disimpan.", "💾")
-            } catch (e: Exception) { fail("Gagal Menyimpan", e) } finally { busy = null }
+                ok(tr("File Tersimpan"), tr("File cadangan .json berhasil disimpan."), "💾")
+            } catch (e: Exception) { fail(tr("Gagal Menyimpan"), e) } finally { busy = null }
         }
     }
     val openDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         runOp("file") {
             val stream = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri) }
-                ?: throw IllegalStateException("Gagal membaca berkas.")
+                ?: throw IllegalStateException(tr("Gagal membaca berkas."))
             GoogleDriveBackupManager.restoreFromInputStream(context, stream)
-                .onSuccess { ok("Restore Berhasil!", "Dipulihkan: ${it.txCount} transaksi, ${it.accountCount} rekening, ${it.pocketCount} kantong.", "🎉") }
-                .onFailure { fail("Gagal Memulihkan", it) }
+                .onSuccess { ok(tr("Restore Berhasil!"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
+                .onFailure { fail(tr("Gagal Memulihkan"), it) }
         }
     }
 
@@ -141,9 +141,9 @@ fun CloudBackupSection(
                     contentAlignment = Alignment.Center
                 ) { AppIcon("☁️", size = 21.dp) }
                 Column(Modifier.weight(1f)) {
-                    Text("Cadangan Cloud DRACK", color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Cadangan Cloud DRACK"), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        if (signedIn) "Cadangan terakhir di HP ini: ${backupTime(lastAt)}" else "Masuk dengan email untuk memakai",
+                        if (signedIn) tr("Cadangan terakhir di HP ini: {0}", backupTime(lastAt)) else tr("Masuk dengan email untuk memakai"),
                         color = if (signedIn) Mint else appTextDim(), fontSize = 11.sp
                     )
                 }
@@ -151,10 +151,10 @@ fun CloudBackupSection(
             }
 
             Text(
-                if (signedIn) "Salinan data disimpan di database DRACK, terhubung ke akun $signedInEmail. " +
-                    "Memulihkan cadangan wajib memasukkan kata sandi akun Anda."
-                else "Masuk atau daftar dengan email di halaman ini. Setelah itu data Anda " +
-                    "otomatis tersimpan di database dan bisa dicadangkan serta dipulihkan.",
+                if (signedIn) tr("Salinan data disimpan di database DRACK, terhubung ke akun {0}. ", signedInEmail) +
+                    tr("Memulihkan cadangan wajib memasukkan kata sandi akun Anda.")
+                else tr("Masuk atau daftar dengan email di halaman ini. Setelah itu data Anda ") +
+                    tr("otomatis tersimpan di database dan bisa dicadangkan serta dipulihkan."),
                 color = appTextDim(), fontSize = 12.sp, lineHeight = 17.sp
             )
 
@@ -165,14 +165,14 @@ fun CloudBackupSection(
                             runOp("backup") {
                                 val b = CloudBackup.backupNow(context)
                                 lastAt = CloudBackup.lastBackupAt(context)
-                                ok("Backup Berhasil! ☁️", "${b.txCount} transaksi tersimpan di Cadangan Cloud. ${CloudBackup.KEEP} cadangan terbaru disimpan.", "💾")
+                                ok(tr("Backup Berhasil! ☁️"), tr("{0} transaksi tersimpan di Cadangan Cloud. {1} cadangan terbaru disimpan.", b.txCount, CloudBackup.KEEP), "💾")
                             }
                         },
                         enabled = busy == null,
                         modifier = Modifier.weight(1f).height(48.dp).testTag("btn_backup_cloud"),
                         shape = AppButtonShape,
                         colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = BankOnPrimary)
-                    ) { Text("Backup sekarang", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    ) { Text(tr("Backup sekarang"), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                     Button(
                         onClick = { runOp("list") { backups = CloudBackup.list(context) } },
                         enabled = busy == null,
@@ -182,12 +182,12 @@ fun CloudBackupSection(
                             containerColor = appControlFill(),
                             contentColor = Sky
                         )
-                    ) { Text("Pulihkan…", fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+                    ) { Text(tr("Pulihkan…"), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Backup otomatis harian", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Saat aplikasi ditutup, paling sering sekali sehari", color = appTextDim(), fontSize = 11.sp)
+                        Text(tr("Backup otomatis harian"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Saat aplikasi ditutup, paling sering sekali sehari"), color = appTextDim(), fontSize = 11.sp)
                     }
                     Switch(
                         checked = auto,
@@ -200,7 +200,7 @@ fun CloudBackupSection(
 
             // File manual
             Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline.copy(alpha = 0.12f)))
-            Text("File manual (.json)", color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("File manual (.json)"), color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextButton(
                     onClick = {
@@ -210,17 +210,17 @@ fun CloudBackupSection(
                                 pendingJsonData = GoogleDriveBackupManager.createBackupPayload(context)
                                 val name = "drack_wallet_backup_${SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())}.json"
                                 createDocLauncher.launch(name)
-                            } catch (e: Exception) { busy = null; fail("Gagal Membuat Cadangan", e) }
+                            } catch (e: Exception) { busy = null; fail(tr("Gagal Membuat Cadangan"), e) }
                         }
                     },
                     enabled = busy == null,
                     modifier = Modifier.weight(1f).testTag("btn_export_json")
-                ) { Text("Simpan ke file", color = Sky, fontSize = 12.sp) }
+                ) { Text(tr("Simpan ke file"), color = Sky, fontSize = 12.sp) }
                 TextButton(
                     onClick = { openDocLauncher.launch(arrayOf("application/json", "*/*")) },
                     enabled = busy == null,
                     modifier = Modifier.weight(1f).testTag("btn_import_json")
-                ) { Text("Buka file", color = Sky, fontSize = 12.sp) }
+                ) { Text(tr("Buka file"), color = Sky, fontSize = 12.sp) }
             }
         }
     }
@@ -230,10 +230,10 @@ fun CloudBackupSection(
         AlertDialog(
             onDismissRequest = { backups = null },
             containerColor = DialogSurface,
-            title = { DialogTitle("Pilih Cadangan") },
+            title = { DialogTitle(tr("Pilih Cadangan")) },
             text = {
                 if (list.isEmpty()) {
-                    Text("Belum ada cadangan untuk akun ini. Ketuk \"Backup sekarang\" dulu.", color = Dim, fontSize = 13.sp)
+                    Text(tr("Belum ada cadangan untuk akun ini. Ketuk \"Backup sekarang\" dulu."), color = Dim, fontSize = 13.sp)
                 } else {
                     Column(Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         list.forEachIndexed { i, b ->
@@ -246,7 +246,7 @@ fun CloudBackupSection(
                             ) {
                                 Text(backupTime(b.createdAt) + if (i == 0) "  · terbaru" else "", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                 Text(
-                                    listOf("${b.txCount} transaksi", "${b.accountCount} rekening", sizeLabel(b.sizeBytes), b.device)
+                                    listOf(tr("{0} transaksi", b.txCount), tr("{0} rekening", b.accountCount), sizeLabel(b.sizeBytes), b.device)
                                         .filter { it.isNotBlank() }.joinToString(" · "),
                                     color = Dim, fontSize = 11.sp
                                 )
@@ -255,7 +255,7 @@ fun CloudBackupSection(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { backups = null }) { Text("Tutup", color = Sky) } }
+            confirmButton = { TextButton(onClick = { backups = null }) { Text(tr("Tutup"), color = Sky) } }
         )
     }
 
@@ -264,12 +264,12 @@ fun CloudBackupSection(
         AlertDialog(
             onDismissRequest = { if (busy == null) confirmFor = null },
             containerColor = DialogSurface,
-            title = { DialogTitle("Pulihkan cadangan?") },
+            title = { DialogTitle(tr("Pulihkan cadangan?")) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Data dari cadangan ${backupTime(b.createdAt)} akan digabung ke data saat ini (data dengan ID sama ditimpa), " +
-                            "lalu ikut tersinkron ke akun Anda. Masukkan kata sandi akun $signedInEmail untuk melanjutkan.",
+                        tr("Data dari cadangan {0} akan digabung ke data saat ini (data dengan ID sama ditimpa), ", backupTime(b.createdAt)) +
+                            tr("lalu ikut tersinkron ke akun Anda. Masukkan kata sandi akun {0} untuk melanjutkan.", signedInEmail),
                         color = Dim, fontSize = 13.sp
                     )
                     OutlinedTextField(
@@ -278,7 +278,7 @@ fun CloudBackupSection(
                         value = confirmPassword,
                         onValueChange = { confirmPassword = it; confirmError = null },
                         singleLine = true,
-                        label = { Text("Kata sandi akun") },
+                        label = { Text(tr("Kata sandi akun")) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
@@ -289,10 +289,10 @@ fun CloudBackupSection(
             },
             confirmButton = {
                 TextButton(onClick = { confirmRestore() }, enabled = busy == null, modifier = Modifier.testTag("btn_confirm_restore_cloud")) {
-                    Text("Pulihkan", color = Mint, fontWeight = FontWeight.Bold)
+                    Text(tr("Pulihkan"), color = Mint, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmFor = null; confirmPassword = "" }, enabled = busy == null) { Text("Batal", color = Dim) } }
+            dismissButton = { TextButton(onClick = { confirmFor = null; confirmPassword = "" }, enabled = busy == null) { Text(tr("Batal"), color = Dim) } }
         )
     }
 }

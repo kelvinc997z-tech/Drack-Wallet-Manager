@@ -58,11 +58,11 @@ fun CoupleSpaceRootScreen(
             action = Intent.ACTION_SEND
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: $inviteLink atau masukkan kode kita: $inviteCode"
+                tr("Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: {0} atau masukkan kode kita: {1}", inviteLink, inviteCode)
             )
             type = "text/plain"
         }
-        context.startActivity(Intent.createChooser(sendIntent, "Bagikan Tautan ke Pasangan"))
+        context.startActivity(Intent.createChooser(sendIntent, tr("Bagikan Tautan ke Pasangan")))
     }
 
     Column(
@@ -90,7 +90,7 @@ fun CoupleSpaceRootScreen(
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Ruang Suami - Istri",
+                            text = tr("Ruang Suami - Istri"),
                             color = Ink,
                             fontSize = AppType.screenTitle,
                             fontWeight = FontWeight.Bold
@@ -106,9 +106,9 @@ fun CoupleSpaceRootScreen(
                         text = if (coupleSpace?.isPaired == true) {
                             "${coupleSpace?.partner1Name} ❤️ ${coupleSpace?.partner2Name} (Terhubung)"
                         } else if (coupleSpace != null) {
-                            "Kode Undangan: ${coupleSpace?.inviteCode} (Menunggu Pasangan)"
+                            tr("Kode Undangan: {0} (Menunggu Pasangan)", coupleSpace?.inviteCode)
                         } else {
-                            "Koneksi 2 Akun Berbeda via Undangan"
+                            tr("Koneksi 2 Akun Berbeda via Undangan")
                         },
                         color = Dim,
                         fontSize = 11.sp
@@ -128,7 +128,7 @@ fun CoupleSpaceRootScreen(
                 ) {
                     Icon(
                         imageVector = Icons.Default.Share,
-                        contentDescription = "Bagikan Tautan Undangan",
+                        contentDescription = tr("Bagikan Tautan Undangan"),
                         tint = SerumaRose
                     )
                 }
@@ -148,7 +148,7 @@ fun CoupleSpaceRootScreen(
                 CoupleAuthAndPairingScreen(
                     coupleSpace = space,
                     onSignedIn = {
-                        GooseyCenter.toast("Berhasil masuk dengan akun Google!")
+                        GooseyCenter.toast(tr("Berhasil masuk dengan akun Google!"))
                     },
                     onCreateSpace = { partnerName, partnerRole, coupleName ->
                         coupleVm.createCoupleSpace(
@@ -156,7 +156,7 @@ fun CoupleSpaceRootScreen(
                             partnerRole = partnerRole,
                             coupleName = coupleName,
                             onSuccess = { created ->
-                                GooseyCenter.toast("Ruang dibuat! Kode: ${created.inviteCode}")
+                                GooseyCenter.toast(tr("Ruang dibuat! Kode: {0}", created.inviteCode))
                             },
                             onError = { err ->
                                 GooseyCenter.toast(err)
@@ -169,7 +169,7 @@ fun CoupleSpaceRootScreen(
                             partnerName = partnerName,
                             partnerRole = partnerRole,
                             onSuccess = { joined ->
-                                GooseyCenter.toast("Selamat! Terhubung dengan ${joined.partner1Name}")
+                                GooseyCenter.toast(tr("Selamat! Terhubung dengan {0}", joined.partner1Name))
                             },
                             onError = { err ->
                                 GooseyCenter.toast(err)

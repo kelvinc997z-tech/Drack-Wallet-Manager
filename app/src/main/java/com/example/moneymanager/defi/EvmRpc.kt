@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -31,23 +33,23 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
         val req = Request.Builder().url(network.rpcUrl).post(body).header("Accept", "application/json").build()
         val text = try {
             client.newCall(req).execute().use { res ->
-                if (!res.isSuccessful) throw RpcException("Node ${network.name} merespons HTTP ${res.code}")
-                res.body?.string() ?: throw RpcException("Respons kosong dari node")
+                if (!res.isSuccessful) throw RpcException(tr("Node {0} merespons HTTP {1}", network.name, res.code))
+                res.body?.string() ?: throw RpcException(tr("Respons kosong dari node"))
             }
         } catch (e: RpcException) {
             throw e
         } catch (e: java.io.IOException) {
-            throw RpcException("Tidak bisa terhubung ke jaringan ${network.name}. Periksa internet Anda.")
+            throw RpcException(tr("Tidak bisa terhubung ke jaringan {0}. Periksa internet Anda.", network.name))
         }
-        val json = try { JSONObject(text) } catch (_: Exception) { throw RpcException("Respons node tidak valid") }
-        json.optJSONObject("error")?.let { throw RpcException(friendlyError(it.optString("message", "Kesalahan node"))) }
-        if (!json.has("result")) throw RpcException("Respons node tidak lengkap")
+        val json = try { JSONObject(text) } catch (_: Exception) { throw RpcException(tr("Respons node tidak valid")) }
+        json.optJSONObject("error")?.let { throw RpcException(friendlyError(it.optString("message", tr("Kesalahan node")))) }
+        if (!json.has("result")) throw RpcException(tr("Respons node tidak lengkap"))
         if (json.isNull("result")) null else json.get("result")
     }
 
     private fun quantity(v: Any?): BigInteger {
-        val s = v as? String ?: throw RpcException("Format angka dari node tidak valid")
-        if (!s.startsWith("0x")) throw RpcException("Format angka dari node tidak valid")
+        val s = v as? String ?: throw RpcException(tr("Format angka dari node tidak valid"))
+        if (!s.startsWith("0x")) throw RpcException(tr("Format angka dari node tidak valid"))
         return if (s.length == 2) BigInteger.ZERO else BigInteger(s.substring(2), 16)
     }
 
@@ -84,8 +86,8 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
     suspend fun sendRaw(rawHex: String): String {
         val local = EvmWallet.txHash(rawHex)
         val remote = call("eth_sendRawTransaction", JSONArray().put(rawHex)) as? String
-            ?: throw RpcException("Node tidak mengembalikan hash transaksi")
-        if (!remote.equals(local, ignoreCase = true)) throw RpcException("Hash transaksi dari node tidak cocok")
+            ?: throw RpcException(tr("Node tidak mengembalikan hash transaksi"))
+        if (!remote.equals(local, ignoreCase = true)) throw RpcException(tr("Hash transaksi dari node tidak cocok"))
         return local
     }
 
@@ -110,7 +112,7 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
                 .followRedirects(false)
                 .addInterceptor { chain ->
                     val r = chain.request()
-                    if (!r.url.isHttps) throw java.io.IOException("Hanya koneksi HTTPS yang diizinkan")
+                    if (!r.url.isHttps) throw java.io.IOException(tr("Hanya koneksi HTTPS yang diizinkan"))
                     chain.proceed(r)
                 }
                 .build()
@@ -119,12 +121,12 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
         fun friendlyError(msg: String): String {
             val m = msg.lowercase()
             return when {
-                "insufficient funds" in m -> "Saldo tidak cukup untuk nominal + biaya jaringan (dana kurang)."
-                "nonce too low" in m || "already known" in m -> "Transaksi serupa sudah dikirim. Tunggu sebentar lalu muat ulang."
-                "replacement transaction underpriced" in m -> "Masih ada transaksi tertunda. Tunggu hingga terkonfirmasi."
-                "max fee per gas less than block base fee" in m -> "Biaya jaringan naik. Coba lagi."
-                "intrinsic gas too low" in m -> "Batas gas terlalu rendah."
-                else -> "Node menolak: $msg"
+                "insufficient funds" in m -> tr("Saldo tidak cukup untuk nominal + biaya jaringan (dana kurang).")
+                "nonce too low" in m || "already known" in m -> tr("Transaksi serupa sudah dikirim. Tunggu sebentar lalu muat ulang.")
+                "replacement transaction underpriced" in m -> tr("Masih ada transaksi tertunda. Tunggu hingga terkonfirmasi.")
+                "max fee per gas less than block base fee" in m -> tr("Biaya jaringan naik. Coba lagi.")
+                "intrinsic gas too low" in m -> tr("Batas gas terlalu rendah.")
+                else -> tr("Node menolak: {0}", msg)
             }
         }
 

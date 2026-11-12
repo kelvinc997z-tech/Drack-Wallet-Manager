@@ -97,8 +97,8 @@ fun EmailAuthScreen(
     ) {
         // Top navigation bar
         ScreenHeader(
-            title = if (currentUser != null) "Profil Akun" else "Autentikasi",
-            subtitle = if (currentUser != null) "Pengaturan, keamanan & data akun" else "Masuk untuk sinkronisasi antar perangkat",
+            title = if (currentUser != null) tr("Profil Akun") else tr("Autentikasi"),
+            subtitle = if (currentUser != null) tr("Pengaturan, keamanan & data akun") else tr("Masuk untuk sinkronisasi antar perangkat"),
             onBack = onBack
         )
 
@@ -114,7 +114,7 @@ fun EmailAuthScreen(
                 stats = listOf(
                     "Rekening" to st.accounts.size.toString(),
                     "Kantong" to st.pockets.size.toString(),
-                    "Transaksi bln ini" to st.monthTx.size.toString()
+                    tr("Transaksi bln ini") to st.monthTx.size.toString()
                 ),
                 onEditName = { showRenameWallet = true },
                 modifier = Modifier.padding(top = 4.dp)
@@ -126,7 +126,7 @@ fun EmailAuthScreen(
                     onVerified = {
                         showVerifyEmail = false
                         emailVerifiedNow = true
-                        onGooseyNotify?.invoke(GooseyNotification(title = "Email Terverifikasi", message = "${user.email} berhasil diverifikasi.", iconEmoji = "✅", accentColor = Mint))
+                        onGooseyNotify?.invoke(GooseyNotification(title = tr("Email Terverifikasi"), message = tr("{0} berhasil diverifikasi.", user.email), iconEmoji = "✅", accentColor = Mint))
                     },
                 )
             }
@@ -153,14 +153,14 @@ fun EmailAuthScreen(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "DRACK Wallet Manager",
+                text = tr("DRACK Wallet Manager"),
                 color = Ink,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = if (isSignUpMode) "Daftar akun baru dengan email" else "Masuk dengan email untuk sinkronisasi",
+                text = if (isSignUpMode) tr("Daftar akun baru dengan email") else tr("Masuk dengan email untuk sinkronisasi"),
                 color = Dim,
                 fontSize = 13.sp,
                 textAlign = TextAlign.Center
@@ -176,7 +176,7 @@ fun EmailAuthScreen(
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            val tabs = listOf(false to "Masuk", true to "Daftar Akun Baru")
+            val tabs = listOf(false to tr("Masuk"), true to tr("Daftar Akun Baru"))
             tabs.forEach { (mode, label) ->
                 val selected = isSignUpMode == mode
                 Box(
@@ -260,7 +260,7 @@ fun EmailAuthScreen(
         // Form Fields in GlassCard
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             // Email Field
-            Text("Alamat Email", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(tr("Alamat Email"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(
                 value = email,
@@ -268,14 +268,14 @@ fun EmailAuthScreen(
                     email = it
                     vm.clearAuthError()
                 },
-                placeholder = { Text("nama@email.com", color = Dim) },
+                placeholder = { Text(tr("nama@email.com"), color = Dim) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("email_input"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                 leadingIcon = {
-                    Icon(Icons.Default.Email, contentDescription = "Email", tint = if (emailValid) Sky else Dim)
+                    Icon(Icons.Default.Email, contentDescription = tr("Email"), tint = if (emailValid) Sky else Dim)
                 },
                 isError = email.isNotBlank() && !emailValid,
                 colors = appFieldColors(),
@@ -285,7 +285,7 @@ fun EmailAuthScreen(
             Spacer(Modifier.height(12.dp))
 
             // Password Field
-            Text("Kata Sandi", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(tr("Kata Sandi"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Spacer(Modifier.height(4.dp))
             OutlinedTextField(
                 value = password,
@@ -293,7 +293,7 @@ fun EmailAuthScreen(
                     password = it
                     vm.clearAuthError()
                 },
-                placeholder = { Text("Minimal 6 karakter", color = Dim) },
+                placeholder = { Text(tr("Minimal 6 karakter"), color = Dim) },
                 singleLine = true,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -307,7 +307,7 @@ fun EmailAuthScreen(
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
                             imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                            contentDescription = if (passwordVisible) "Sembunyikan" else "Tampilkan",
+                            contentDescription = if (passwordVisible) tr("Sembunyikan") else tr("Tampilkan"),
                             tint = Dim
                         )
                     }
@@ -320,12 +320,12 @@ fun EmailAuthScreen(
             // Confirm Password Field (Sign Up only)
             if (isSignUpMode) {
                 Spacer(Modifier.height(12.dp))
-                Text("Konfirmasi Kata Sandi", color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Konfirmasi Kata Sandi"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(4.dp))
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    placeholder = { Text("Ulangi kata sandi", color = Dim) },
+                    placeholder = { Text(tr("Ulangi kata sandi"), color = Dim) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -353,7 +353,7 @@ fun EmailAuthScreen(
                     horizontalArrangement = Arrangement.End
                 ) {
                     Text(
-                        text = "Lupa kata sandi?",
+                        text = tr("Lupa kata sandi?"),
                         color = Sky,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -377,7 +377,7 @@ fun EmailAuthScreen(
                             email = email.trim(),
                             password = password,
                             onSuccess = {
-                                localNotice = "Akun berhasil dibuat dan Anda telah masuk!"
+                                localNotice = tr("Akun berhasil dibuat dan Anda telah masuk!")
                                 isSuccessNotice = true
                                 onSuccessLogin?.invoke()
                             }
@@ -387,7 +387,7 @@ fun EmailAuthScreen(
                             email = email.trim(),
                             password = password,
                             onSuccess = {
-                                localNotice = "Berhasil masuk ke DRACK Wallet!"
+                                localNotice = tr("Berhasil masuk ke DRACK Wallet!")
                                 isSuccessNotice = true
                                 onSuccessLogin?.invoke()
                             }
@@ -415,10 +415,10 @@ fun EmailAuthScreen(
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
-                Text("Memproses...", fontWeight = FontWeight.Bold)
+                Text(tr("Memproses..."), fontWeight = FontWeight.Bold)
             } else {
                 Text(
-                    text = if (isSignUpMode) "Daftar Akun Baru" else "Masuk dengan Email",
+                    text = if (isSignUpMode) tr("Daftar Akun Baru") else tr("Masuk dengan Email"),
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp
                 )
@@ -451,11 +451,11 @@ fun EmailAuthScreen(
         ) {
             Icon(Icons.Default.Storage, contentDescription = null, tint = Mint, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Lanjutkan Mode Offline")
+            Text(tr("Lanjutkan Mode Offline"))
         }
 
         Text(
-            text = "Semua transaksi Anda secara otomatis disimpan secara aman di penyimpanan lokal perangkat, bahkan tanpa koneksi internet.",
+            text = tr("Semua transaksi Anda secara otomatis disimpan secara aman di penyimpanan lokal perangkat, bahkan tanpa koneksi internet."),
             color = Dim,
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
@@ -471,13 +471,62 @@ fun EmailAuthScreen(
 
         // --- Pengaturan dikelompokkan (gaya OKX / iOS) ---
         if (onToggleTheme != null) {
-            SettingsSection("Tampilan", Modifier.testTag("theme_settings_card")) {
+            SettingsSection(tr("Tampilan"), Modifier.testTag("theme_settings_card")) {
                 SettingsRow(
                     icon = if (isDark) "🌙" else "☀",
                     accent = if (isDark) Sky else Amber,
-                    title = "Tema Tampilan",
-                    subtitle = if (isDark) "Mode malam · latar hitam" else "Mode siang · terang & kontras",
+                    title = tr("Tema Tampilan"),
+                    subtitle = if (isDark) tr("Mode malam · latar hitam") else tr("Mode siang · terang & kontras"),
                     trailing = { FlipKnopDayNight(isDark = isDark, onToggle = onToggleTheme) }
+                )
+            }
+        }
+
+        // Bahasa tampilan aplikasi: disimpan di HP, Activity dibuat ulang agar semua layar ikut berganti
+        run {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            var pickLang by remember { mutableStateOf(false) }
+            SettingsSection(tr("Bahasa"), Modifier.testTag("language_settings_card")) {
+                SettingsRow(
+                    icon = "🌐",
+                    accent = Sky,
+                    title = tr("Bahasa aplikasi"),
+                    subtitle = I18n.lang.label,
+                    onClick = { pickLang = true },
+                    modifier = Modifier.testTag("btn_settings_language"),
+                    trailing = { Text("›", color = Dim, fontSize = 22.sp) }
+                )
+            }
+            if (pickLang) {
+                AlertDialog(
+                    onDismissRequest = { pickLang = false },
+                    title = { Text(tr("Bahasa aplikasi")) },
+                    text = {
+                        Column {
+                            I18n.Lang.entries.forEach { l ->
+                                Row(
+                                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                        .clickable {
+                                            pickLang = false
+                                            if (l != I18n.lang) {
+                                                I18n.set(ctx, l)
+                                                (ctx as? android.app.Activity)?.recreate()
+                                            }
+                                        }
+                                        .padding(vertical = 12.dp, horizontal = 8.dp)
+                                        .testTag("lang_${l.code}"),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    RadioButton(selected = l == I18n.lang, onClick = null)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(l.label, color = Ink, fontSize = 15.sp)
+                                }
+                            }
+                            Spacer(Modifier.height(4.dp))
+                            Text(tr("Mata uang tetap Rupiah."), color = Dim, fontSize = 12.sp)
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { pickLang = false }) { Text(tr("Tutup")) } }
                 )
             }
         }
@@ -485,13 +534,13 @@ fun EmailAuthScreen(
         if (onOpenManageCategories != null || onOpenDebts != null) {
             val subCount by vm.subcategories.collectAsState()
             val debtList by vm.debts.collectAsState()
-            SettingsSection("Keuangan", Modifier.testTag("finance_settings_card")) {
+            SettingsSection(tr("Keuangan"), Modifier.testTag("finance_settings_card")) {
                 if (onOpenManageCategories != null) {
                     SettingsRow(
                         icon = "🏷️",
                         accent = Color(0xFFF472B6),
-                        title = "Kategori & Subkategori",
-                        subtitle = "Tambah subkategori dengan nama & ikon sendiri · ${subCount.size} subkategori",
+                        title = tr("Kategori & Subkategori"),
+                        subtitle = tr("Tambah subkategori dengan nama & ikon sendiri · {0} subkategori", subCount.size),
                         onClick = onOpenManageCategories,
                         modifier = Modifier.testTag("btn_settings_categories"),
                         trailing = { Text("›", color = Dim, fontSize = 22.sp) }
@@ -503,12 +552,12 @@ fun EmailAuthScreen(
                     SettingsRow(
                         icon = "🤝",
                         accent = Color(0xFFA78BFA),
-                        title = "Utang & Piutang",
-                        subtitle = "Catat pinjaman: nama, rekening, tanggal & jam",
+                        title = tr("Utang & Piutang"),
+                        subtitle = tr("Catat pinjaman: nama, rekening, tanggal & jam"),
                         onClick = onOpenDebts,
                         modifier = Modifier.testTag("btn_settings_debts"),
                         trailing = {
-                            if (activeCount > 0) SettingsValueChip("$activeCount aktif", Warn)
+                            if (activeCount > 0) SettingsValueChip(tr("{0} aktif", activeCount), Warn)
                             else Text("›", color = Dim, fontSize = 22.sp)
                         }
                     )
@@ -516,13 +565,13 @@ fun EmailAuthScreen(
             }
         }
 
-        SettingsSection("Keamanan", Modifier.testTag("biometric_security_card")) {
+        SettingsSection(tr("Keamanan"), Modifier.testTag("biometric_security_card")) {
             SettingsRow(
                 icon = if (isBioEnabled) "🔒" else "🔓",
                 accent = if (isBioEnabled) Mint else Dim,
-                title = "Kunci Biometrik & Sidik Jari",
-                subtitle = if (isBioEnabled) "Aplikasi dikunci dengan sidik jari / PIN perangkat"
-                           else "Aktifkan untuk mengunci akses ke DRACK Wallet",
+                title = tr("Kunci Biometrik & Sidik Jari"),
+                subtitle = if (isBioEnabled) tr("Aplikasi dikunci dengan sidik jari / PIN perangkat")
+                           else tr("Aktifkan untuk mengunci akses ke DRACK Wallet"),
                 trailing = {
                     Switch(
                         checked = isBioEnabled,
@@ -530,7 +579,7 @@ fun EmailAuthScreen(
                             isBioEnabled = newState
                             BiometricAuthManager.setBiometricLockEnabled(context, newState)
                             AppLockState.refresh(context)
-                            GooseyCenter.toast(if (newState) "Kunci biometrik berhasil diaktifkan" else "Kunci biometrik dinonaktifkan")
+                            GooseyCenter.toast(if (newState) tr("Kunci biometrik berhasil diaktifkan") else tr("Kunci biometrik dinonaktifkan"))
                         },
                         modifier = Modifier.testTag("biometric_toggle_switch"),
                         colors = appSwitchColors(Mint, OnBright)
@@ -542,20 +591,20 @@ fun EmailAuthScreen(
             SettingsRow(
                 icon = "🔢",
                 accent = if (pinOn) Mint else Sky,
-                title = "PIN Aplikasi",
-                subtitle = if (pinOn) "PIN 6 digit aktif · dipakai saat membuka aplikasi"
-                           else "Buka aplikasi dengan PIN 6 digit (bisa bersama sidik jari)",
+                title = tr("PIN Aplikasi"),
+                subtitle = if (pinOn) tr("PIN 6 digit aktif · dipakai saat membuka aplikasi")
+                           else tr("Buka aplikasi dengan PIN 6 digit (bisa bersama sidik jari)"),
                 onClick = { pinDialog = if (pinOn) PinSetupMode.Change else PinSetupMode.Create },
                 modifier = Modifier.testTag("btn_app_pin"),
-                trailing = { SettingsValueChip(if (pinOn) "Aktif" else "Atur", if (pinOn) Mint else Sky) }
+                trailing = { SettingsValueChip(if (pinOn) tr("Aktif") else tr("Atur"), if (pinOn) Mint else Sky) }
             )
             if (pinOn) {
                 SettingsDivider()
                 SettingsRow(
                     icon = "🗑",
                     accent = Coral,
-                    title = "Hapus PIN",
-                    subtitle = "Perlu PIN saat ini untuk menghapus",
+                    title = tr("Hapus PIN"),
+                    subtitle = tr("Perlu PIN saat ini untuk menghapus"),
                     onClick = { pinDialog = PinSetupMode.Remove }
                 )
             }
@@ -565,14 +614,14 @@ fun EmailAuthScreen(
                 SettingsRow(
                     icon = "🔑",
                     accent = Sky,
-                    title = "Ganti Kata Sandi",
-                    subtitle = "Kirim tautan ganti kata sandi ke $signedInEmail",
+                    title = tr("Ganti Kata Sandi"),
+                    subtitle = tr("Kirim tautan ganti kata sandi ke {0}", signedInEmail),
                     onClick = {
                         vm.sendPasswordReset(signedInEmail) {
                             GooseyCenter.show(
                                 GooseyNotification(
-                                    title = "Tautan Terkirim",
-                                    message = "Cek email $signedInEmail untuk mengganti kata sandi.",
+                                    title = tr("Tautan Terkirim"),
+                                    message = tr("Cek email {0} untuk mengganti kata sandi.", signedInEmail),
                                     iconEmoji = "✉️",
                                     accentColor = Mint
                                 )
@@ -585,25 +634,25 @@ fun EmailAuthScreen(
             }
         }
 
-        SettingsSection("Data") {
+        SettingsSection(tr("Data")) {
             val sync by vm.syncStatus.collectAsState()
             val (syncTitle, syncColor) = when (val st = sync) {
-                is CloudSync.Status.Active -> "Tersinkron dengan website" to Mint
-                CloudSync.Status.Connecting -> "Menghubungkan…" to Sky
-                is CloudSync.Status.Paused -> "Dijeda" to Amber
-                is CloudSync.Status.Error -> "Bermasalah" to Coral
-                CloudSync.Status.Off -> "Nonaktif" to Dim
+                is CloudSync.Status.Active -> tr("Tersinkron dengan website") to Mint
+                CloudSync.Status.Connecting -> tr("Menghubungkan…") to Sky
+                is CloudSync.Status.Paused -> tr("Dijeda") to Amber
+                is CloudSync.Status.Error -> tr("Bermasalah") to Coral
+                CloudSync.Status.Off -> tr("Nonaktif") to Dim
             }
             SettingsRow(
                 icon = "☁",
                 accent = syncColor,
-                title = "Sinkronisasi Cloud",
+                title = tr("Sinkronisasi Cloud"),
                 subtitle = when (val st = sync) {
-                    is CloudSync.Status.Active -> "Data yang sama dipakai di website & perangkat lain"
-                    CloudSync.Status.Connecting -> "Menyambungkan data ke akun Anda"
+                    is CloudSync.Status.Active -> tr("Data yang sama dipakai di website & perangkat lain")
+                    CloudSync.Status.Connecting -> tr("Menyambungkan data ke akun Anda")
                     is CloudSync.Status.Paused -> st.reason
                     is CloudSync.Status.Error -> st.message
-                    CloudSync.Status.Off -> "Masuk dengan akun agar data tersinkron ke website"
+                    CloudSync.Status.Off -> tr("Masuk dengan akun agar data tersinkron ke website")
                 },
                 trailing = { SettingsValueChip(syncTitle, syncColor) },
                 modifier = Modifier.testTag("row_cloud_sync")
@@ -612,8 +661,8 @@ fun EmailAuthScreen(
             ExpandableSettingsRow(
                 icon = "☁",
                 accent = Sky,
-                title = "Cadangan & Pulihkan",
-                subtitle = "Cadangan Cloud DRACK (konfirmasi OTP email) atau file"
+                title = tr("Cadangan & Pulihkan"),
+                subtitle = tr("Cadangan Cloud DRACK (konfirmasi OTP email) atau file")
             ) {
                 CloudBackupSection(
                     isDark = isDark,
@@ -625,21 +674,21 @@ fun EmailAuthScreen(
             ExpandableSettingsRow(
                 icon = "📄",
                 accent = Amber,
-                title = "Ekspor Data Transaksi",
-                subtitle = "Excel, CSV, atau PDF dengan filter"
+                title = tr("Ekspor Data Transaksi"),
+                subtitle = tr("Excel, CSV, atau PDF dengan filter")
             ) {
                 AccountTransactionExportCard(vm = vm)
             }
         }
 
         if (currentUser != null) {
-            SettingsSection("Akun") {
+            SettingsSection(tr("Akun")) {
                 SettingsRow(
                     icon = "⏏",
                     accent = Coral,
-                    title = "Keluar dari Akun",
+                    title = tr("Keluar dari Akun"),
                     titleColor = Coral,
-                    subtitle = "Data akun tetap aman di cloud dan muncul lagi saat masuk",
+                    subtitle = tr("Data akun tetap aman di cloud dan muncul lagi saat masuk"),
                     onClick = { showSignOutConfirm = true },
                     modifier = Modifier.testTag("btn_sign_out")
                 )
@@ -650,7 +699,7 @@ fun EmailAuthScreen(
             try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         }
         Text(
-            "DRACK Wallet" + (if (appVersion.isNotBlank()) " · v$appVersion" else ""),
+            tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else ""),
             color = Dim.copy(alpha = 0.7f), fontSize = 11.sp,
             modifier = Modifier.padding(top = 4.dp)
         )
@@ -669,11 +718,11 @@ fun EmailAuthScreen(
         AlertDialog(
             onDismissRequest = { showSignOutConfirm = false },
             containerColor = DialogSurface,
-            title = { DialogTitle("Keluar dari akun?") },
+            title = { DialogTitle(tr("Keluar dari akun?")) },
             text = {
                 Text(
-                    "Perubahan terakhir dikirim dulu ke cloud, lalu data akun dihapus dari HP ini agar tidak terlihat orang lain. " +
-                        "Masuk lagi dengan email yang sama untuk memuat semua data Anda.",
+                    tr("Perubahan terakhir dikirim dulu ke cloud, lalu data akun dihapus dari HP ini agar tidak terlihat orang lain. ") +
+                        tr("Masuk lagi dengan email yang sama untuk memuat semua data Anda."),
                     color = Dim, fontSize = 13.sp, lineHeight = 18.sp
                 )
             },
@@ -682,15 +731,15 @@ fun EmailAuthScreen(
                     onClick = {
                         showSignOutConfirm = false
                         vm.signOut()
-                        localNotice = "Berhasil keluar dari akun"
+                        localNotice = tr("Berhasil keluar dari akun")
                         isSuccessNotice = true
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Coral, contentColor = Color(0xFF2A0A0A)),
                     shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_confirm_sign_out")
-                ) { Text("Keluar", fontWeight = FontWeight.Bold) }
+                ) { Text(tr("Keluar"), fontWeight = FontWeight.Bold) }
             },
-            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text("Batal", color = Dim) } }
+            dismissButton = { TextButton(onClick = { showSignOutConfirm = false }) { Text(tr("Batal"), color = Dim) } }
         )
     }
 
@@ -700,19 +749,19 @@ fun EmailAuthScreen(
             onDismissRequest = { showForgotPasswordDialog = false },
             containerColor = DialogSurface,
             title = {
-                Text("Reset Kata Sandi", color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle)
+                Text(tr("Reset Kata Sandi"), color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle)
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Masukkan email yang terdaftar untuk menerima tautan pemulihan kata sandi:",
+                        tr("Masukkan email yang terdaftar untuk menerima tautan pemulihan kata sandi:"),
                         color = Dim,
                         fontSize = 13.sp
                     )
                     OutlinedTextField(
                         value = resetEmailInput,
                         onValueChange = { resetEmailInput = it },
-                        placeholder = { Text("nama@email.com", color = Dim) },
+                        placeholder = { Text(tr("nama@email.com"), color = Dim) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                         colors = appFieldColors()
@@ -727,7 +776,7 @@ fun EmailAuthScreen(
                                 email = resetEmailInput.trim(),
                                 onSuccess = {
                                     showForgotPasswordDialog = false
-                                    localNotice = "Tautan reset telah dikirim ke ${resetEmailInput.trim()}"
+                                    localNotice = tr("Tautan reset telah dikirim ke {0}", resetEmailInput.trim())
                                     isSuccessNotice = true
                                 }
                             )
@@ -735,12 +784,12 @@ fun EmailAuthScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
                 ) {
-                    Text("Kirim Tautan")
+                    Text(tr("Kirim Tautan"))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showForgotPasswordDialog = false }) {
-                    Text("Batal", color = Dim)
+                    Text(tr("Batal"), color = Dim)
                 }
             }
         )
@@ -761,7 +810,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
     var endDateMillis by remember { mutableStateOf<Long?>(null) }
     var datePreset by remember { mutableStateOf("Semua") }
 
-    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", Locale("id", "ID")) }
+    val dateFormat = remember { SimpleDateFormat("dd/MM/yyyy", I18n.locale) }
 
     fun pickDate(initialMillis: Long?, onDatePicked: (Long) -> Unit) {
         val cal = Calendar.getInstance().apply {
@@ -817,8 +866,8 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                     AppIcon("📊", size = 21.dp)
                 }
                 Column {
-                    Text("Ekspor Data Transaksi", color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    Text("Unduh laporan dalam format XLS, CSV, atau PDF", color = Dim, fontSize = 11.sp)
+                    Text(tr("Ekspor Data Transaksi"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Unduh laporan dalam format XLS, CSV, atau PDF"), color = Dim, fontSize = 11.sp)
                 }
             }
         }
@@ -826,7 +875,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(10.dp))
 
         // 1. Format File Selector
-        Text("Pilih Format Berkas:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Pilih Format Berkas:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -874,7 +923,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 2. Filter Tipe Transaksi
-        Text("Filter Tipe Transaksi:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Filter Tipe Transaksi:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -896,7 +945,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 3. Filter Kategori
-        Text("Filter Kategori:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Filter Kategori:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -906,7 +955,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             FilterChip(
                 selected = selectedCategoryId == "ALL",
                 onClick = { selectedCategoryId = "ALL" },
-                label = { Text("Semua Kategori", fontSize = 11.sp) },
+                label = { Text(tr("Semua Kategori"), fontSize = 11.sp) },
                 colors = appFilterChipColors(),
                 border = appFilterChipBorder(selectedCategoryId == "ALL")
             )
@@ -925,12 +974,12 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
         Spacer(Modifier.height(8.dp))
 
         // 4. Rentang Tanggal (Start & End Date)
-        Text("Rentang Tanggal (Mulai & Selesai):", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Rentang Tanggal (Mulai & Selesai):"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            listOf("Semua", "Bulan Ini", "30 Hari Terakhir").forEach { preset ->
+            listOf("Semua", tr("Bulan Ini"), tr("30 Hari Terakhir")).forEach { preset ->
                 val isP = datePreset == preset
                 Box(
                     modifier = Modifier
@@ -944,7 +993,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                                     startDateMillis = null
                                     endDateMillis = null
                                 }
-                                "Bulan Ini" -> {
+                                tr("Bulan Ini") -> {
                                     val now = Calendar.getInstance()
                                     now.set(Calendar.DAY_OF_MONTH, 1)
                                     now.set(Calendar.HOUR_OF_DAY, 0)
@@ -954,7 +1003,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                                     startDateMillis = now.timeInMillis
                                     endDateMillis = System.currentTimeMillis()
                                 }
-                                "30 Hari Terakhir" -> {
+                                tr("30 Hari Terakhir") -> {
                                     startDateMillis = System.currentTimeMillis() - 30L * 86400000L
                                     endDateMillis = System.currentTimeMillis()
                                 }
@@ -1010,7 +1059,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                 Column(horizontalAlignment = Alignment.Start) {
                     Text("Selesai:", color = Dim, fontSize = 10.sp)
                     Text(
-                        text = if (endDateMillis != null) dateFormat.format(Date(endDateMillis!!)) else "Sekarang",
+                        text = if (endDateMillis != null) dateFormat.format(Date(endDateMillis!!)) else tr("Sekarang"),
                         color = Ink,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
@@ -1031,9 +1080,9 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text("Jumlah Transaksi Cocok:", color = Dim, fontSize = 11.sp)
+            Text(tr("Jumlah Transaksi Cocok:"), color = Dim, fontSize = 11.sp)
             Text(
-                text = "${filteredList.size} data",
+                text = tr("{0} data", filteredList.size),
                 color = if (filteredList.isNotEmpty()) Mint else Coral,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
@@ -1050,7 +1099,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             Button(
                 onClick = {
                     if (filteredList.isEmpty()) {
-                        GooseyCenter.toast("Tidak ada data transaksi yang cocok dengan filter")
+                        GooseyCenter.toast(tr("Tidak ada data transaksi yang cocok dengan filter"))
                         return@Button
                     }
                     val result = TransactionExportHelper.exportTransactions(
@@ -1060,7 +1109,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         format = selectedFormat,
                         filter = currentFilter
                     )
-                    GooseyCenter.toast("Berhasil disimpan ke Unduhan: ${result.fileName}")
+                    GooseyCenter.toast(tr("Berhasil disimpan ke Unduhan: {0}", result.fileName))
                 },
                 enabled = filteredList.isNotEmpty(),
                 shape = AppButtonShape,
@@ -1072,13 +1121,13 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             ) {
                 Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Ekspor (${selectedFormat.name})", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ekspor ({0})", selectedFormat.name), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
 
             OutlinedButton(
                 onClick = {
                     if (filteredList.isEmpty()) {
-                        GooseyCenter.toast("Tidak ada data transaksi yang cocok untuk dibagikan")
+                        GooseyCenter.toast(tr("Tidak ada data transaksi yang cocok untuk dibagikan"))
                         return@OutlinedButton
                     }
                     val result = TransactionExportHelper.exportTransactions(
@@ -1101,7 +1150,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
             ) {
                 Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp), tint = Mint)
                 Spacer(Modifier.width(6.dp))
-                Text("Bagikan", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Bagikan"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

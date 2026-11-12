@@ -1,5 +1,7 @@
 package com.example.ui.viewmodel
 
+
+import com.example.moneymanager.tr
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -60,7 +62,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     }
                 }
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error collecting userProfile in init", e)
+                Log.e("CoupleViewModel", tr("Error collecting userProfile in init"), e)
             }
         }
     }
@@ -75,7 +77,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (user != null) repository.observeUserProfile(user.uid) else flowOf(null)
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in userProfile flow", e)
+            Log.e("CoupleViewModel", tr("Error in userProfile flow"), e)
             emit(null)
         }
         .stateIn(
@@ -89,7 +91,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (!coupleId.isNullOrBlank()) repository.observeCoupleSpace(coupleId) else flowOf(null)
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in coupleSpace flow", e)
+            Log.e("CoupleViewModel", tr("Error in coupleSpace flow"), e)
             emit(null)
         }
         .stateIn(
@@ -115,7 +117,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (!coupleId.isNullOrBlank()) repository.observeSharedTransactions(coupleId) else flowOf(emptyList())
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in sharedTransactions flow", e)
+            Log.e("CoupleViewModel", tr("Error in sharedTransactions flow"), e)
             emit(emptyList())
         }
         .stateIn(
@@ -129,7 +131,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (!coupleId.isNullOrBlank()) repository.observeGoals(coupleId) else flowOf(emptyList())
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in familyGoals flow", e)
+            Log.e("CoupleViewModel", tr("Error in familyGoals flow"), e)
             emit(emptyList())
         }
         .stateIn(
@@ -143,7 +145,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (!coupleId.isNullOrBlank()) repository.observeGroceries(coupleId) else flowOf(emptyList())
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in groceries flow", e)
+            Log.e("CoupleViewModel", tr("Error in groceries flow"), e)
             emit(emptyList())
         }
         .stateIn(
@@ -157,7 +159,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             if (!coupleId.isNullOrBlank()) repository.observeCards(coupleId) else flowOf(emptyList())
         }
         .catch { e ->
-            Log.e("CoupleViewModel", "Error in conversationCards flow", e)
+            Log.e("CoupleViewModel", tr("Error in conversationCards flow"), e)
             emit(emptyList())
         }
         .stateIn(
@@ -173,16 +175,16 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         SerumaConstants.calculateFinancialHealth(txs, goals)
     }
     .catch { e ->
-        Log.e("CoupleViewModel", "Error in financialHealth flow", e)
+        Log.e("CoupleViewModel", tr("Error in financialHealth flow"), e)
         emit(
             FinancialHealthReport(
                 score = 75,
-                status = "Kondisi Baik & Terkendali ✨",
+                status = tr("Kondisi Baik & Terkendali ✨"),
                 savingsRatio = 0.0,
                 expensesTotal = 0.0,
                 incomeTotal = 0.0,
                 balance = 0.0,
-                adviceList = listOf("Catat transaksi bersama pasangan untuk evaluasi kesehatan keuangan rumah tangga.")
+                adviceList = listOf(tr("Catat transaksi bersama pasangan untuk evaluasi kesehatan keuangan rumah tangga."))
             )
         )
     }
@@ -191,12 +193,12 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         started = SharingStarted.WhileSubscribed(5000L),
         initialValue = FinancialHealthReport(
             score = 75,
-            status = "Kondisi Baik & Terkendali ✨",
+            status = tr("Kondisi Baik & Terkendali ✨"),
             savingsRatio = 0.0,
             expensesTotal = 0.0,
             incomeTotal = 0.0,
             balance = 0.0,
-            adviceList = listOf("Catat transaksi bersama pasangan untuk evaluasi kesehatan keuangan rumah tangga.")
+            adviceList = listOf(tr("Catat transaksi bersama pasangan untuk evaluasi kesehatan keuangan rumah tangga."))
         )
     )
 
@@ -204,18 +206,18 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         _currentUser.value = user
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val displayName = user.displayName ?: user.email?.substringBefore("@") ?: "Pasangan"
+                val displayName = user.displayName ?: user.email?.substringBefore("@") ?: tr("Pasangan")
                 repository.saveUserProfile(
                     UserProfile(
                         userId = user.uid,
                         name = displayName,
                         email = user.email ?: "",
                         coupleId = null,
-                        role = "Pasangan"
+                        role = tr("Pasangan")
                     )
                 )
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error saving user profile on sign in", e)
+                Log.e("CoupleViewModel", tr("Error saving user profile on sign in"), e)
             }
         }
     }
@@ -224,7 +226,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         try {
             auth.signOut()
         } catch (e: Exception) {
-            Log.e("CoupleViewModel", "Error signing out", e)
+            Log.e("CoupleViewModel", tr("Error signing out"), e)
         }
         _currentUser.value = null
         _activeCoupleId.value = null
@@ -244,10 +246,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     _activeCoupleId.value = space.id
                     viewModelScope.launch(Dispatchers.Main) { onSuccess(space) }
                 }.onFailure { error ->
-                    viewModelScope.launch(Dispatchers.Main) { onError(error.localizedMessage ?: "Gagal membuat ruang bersama") }
+                    viewModelScope.launch(Dispatchers.Main) { onError(error.localizedMessage ?: tr("Gagal membuat ruang bersama")) }
                 }
             } catch (e: Exception) {
-                viewModelScope.launch(Dispatchers.Main) { onError(e.localizedMessage ?: "Gagal membuat ruang bersama") }
+                viewModelScope.launch(Dispatchers.Main) { onError(e.localizedMessage ?: tr("Gagal membuat ruang bersama")) }
             }
         }
     }
@@ -266,10 +268,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     _activeCoupleId.value = space.id
                     viewModelScope.launch(Dispatchers.Main) { onSuccess(space) }
                 }.onFailure { error ->
-                    viewModelScope.launch(Dispatchers.Main) { onError(error.localizedMessage ?: "Gagal terhubung dengan pasangan") }
+                    viewModelScope.launch(Dispatchers.Main) { onError(error.localizedMessage ?: tr("Gagal terhubung dengan pasangan")) }
                 }
             } catch (e: Exception) {
-                viewModelScope.launch(Dispatchers.Main) { onError(e.localizedMessage ?: "Gagal terhubung dengan pasangan") }
+                viewModelScope.launch(Dispatchers.Main) { onError(e.localizedMessage ?: tr("Gagal terhubung dengan pasangan")) }
             }
         }
     }
@@ -287,7 +289,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         val user = _currentUser.value ?: return
         val profile = userProfile.value
 
-        val paidByName = profile?.name ?: user.displayName ?: "Pasangan"
+        val paidByName = profile?.name ?: user.displayName ?: tr("Pasangan")
 
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -307,7 +309,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 )
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error adding shared transaction", e)
+                Log.e("CoupleViewModel", tr("Error adding shared transaction"), e)
             }
         }
     }
@@ -318,7 +320,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.deleteSharedTransaction(coupleId, txId)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error deleting transaction", e)
+                Log.e("CoupleViewModel", tr("Error deleting transaction"), e)
             }
         }
     }
@@ -329,7 +331,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.addTransactionReaction(coupleId, txId, emoji)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error adding reaction", e)
+                Log.e("CoupleViewModel", tr("Error adding reaction"), e)
             }
         }
     }
@@ -340,7 +342,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.updatePartnerIncome(coupleId, p1Income, p2Income)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error updating incomes", e)
+                Log.e("CoupleViewModel", tr("Error updating incomes"), e)
             }
         }
     }
@@ -359,7 +361,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     )
                 )
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error adding goal", e)
+                Log.e("CoupleViewModel", tr("Error adding goal"), e)
             }
         }
     }
@@ -370,7 +372,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.addGoalDeposit(coupleId, goalId, amount)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error depositing to goal", e)
+                Log.e("CoupleViewModel", tr("Error depositing to goal"), e)
             }
         }
     }
@@ -383,10 +385,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 repository.addGroceryItem(
                     coupleId = coupleId,
                     item = item,
-                    addedByName = profile?.name ?: "Pasangan"
+                    addedByName = profile?.name ?: tr("Pasangan")
                 )
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error adding grocery item", e)
+                Log.e("CoupleViewModel", tr("Error adding grocery item"), e)
             }
         }
     }
@@ -397,7 +399,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.toggleGroceryItem(coupleId, itemId, isDone)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error toggling grocery item", e)
+                Log.e("CoupleViewModel", tr("Error toggling grocery item"), e)
             }
         }
     }
@@ -408,7 +410,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 repository.deleteGroceryItem(coupleId, itemId)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error deleting grocery item", e)
+                Log.e("CoupleViewModel", tr("Error deleting grocery item"), e)
             }
         }
     }
@@ -416,12 +418,12 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     fun answerCard(cardId: String) {
         val coupleId = _activeCoupleId.value ?: return
         val profile = userProfile.value
-        val name = profile?.name ?: "Pasangan"
+        val name = profile?.name ?: tr("Pasangan")
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 repository.markCardAnswered(coupleId, cardId, name)
             } catch (e: Exception) {
-                Log.e("CoupleViewModel", "Error answering card", e)
+                Log.e("CoupleViewModel", tr("Error answering card"), e)
             }
         }
     }

@@ -207,7 +207,7 @@ object GoogleDriveBackupManager {
             val root = JSONObject(content)
             val appSig = root.optString("app", "")
             if (appSig != "DRACK_WALLET" && appSig != "FINEASE") {
-                return@withContext Result.failure(IllegalArgumentException("File cadangan bukan format DRACK Wallet yang valid."))
+                return@withContext Result.failure(IllegalArgumentException(tr("File cadangan bukan format DRACK Wallet yang valid.")))
             }
 
             val db = AppDb.build(context)
@@ -221,7 +221,7 @@ object GoogleDriveBackupManager {
                 accounts.add(
                     AccountEntity(
                         id = o.optLong("id", 0),
-                        name = o.optString("name", "Rekening"),
+                        name = o.optString("name", tr("Rekening")),
                         initialBalance = o.optLong("initialBalance", 0),
                         isArchived = o.optBoolean("isArchived", false),
                         type = o.optString("type", "BANK"),
@@ -238,7 +238,7 @@ object GoogleDriveBackupManager {
                 pockets.add(
                     PocketEntity(
                         id = o.optLong("id", 0),
-                        name = o.optString("name", "Kantong"),
+                        name = o.optString("name", tr("Kantong")),
                         goal = o.optLong("goal", 0),
                         color = o.optLong("color", 0xFF2E9BEAL),
                         icon = o.optString("icon", "")
@@ -333,7 +333,7 @@ object GoogleDriveBackupManager {
                     DebtEntity(
                         id = o.optLong("id", LocalIds.next()),
                         type = if (o.optString("type", DEBT_TYPE_DEBT).equals(DEBT_TYPE_LEND, ignoreCase = true)) DEBT_TYPE_LEND else DEBT_TYPE_DEBT,
-                        personName = o.optString("personName", "Tanpa nama"),
+                        personName = o.optString("personName", tr("Tanpa nama")),
                         amount = o.optLong("amount", 0),
                         accountId = o.longOrNull("accountId"),
                         date = o.optLong("date", System.currentTimeMillis()),

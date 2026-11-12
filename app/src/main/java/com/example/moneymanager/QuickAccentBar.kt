@@ -87,8 +87,8 @@ fun QuickAccentBar(
                     ) { AppIcon("👛", tint = Color.White, size = 22.dp) }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("DeFi Wallet", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
-                        Text("Kripto: terima & kirim · seed phrase aman", color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
+                        Text(tr("DeFi Wallet"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(tr("Kripto: terima & kirim · seed phrase aman"), color = Color.White.copy(alpha = 0.85f), fontSize = 11.sp)
                     }
                     Text(
                         "BARU", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold,
@@ -96,9 +96,9 @@ fun QuickAccentBar(
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickItem("Pengeluaran", "↗", Coral, Modifier.weight(1f), onExpense)
-                    QuickItem("Pemasukan", "↙", Mint, Modifier.weight(1f), onIncome)
-                    QuickItem("Transfer", "⇄", Sky, Modifier.weight(1f), onTransfer)
+                    QuickItem(tr("Pengeluaran"), "↗", Coral, Modifier.weight(1f), onExpense)
+                    QuickItem(tr("Pemasukan"), "↙", Mint, Modifier.weight(1f), onIncome)
+                    QuickItem(tr("Transfer"), "⇄", Sky, Modifier.weight(1f), onTransfer)
                 }
             }
         }
