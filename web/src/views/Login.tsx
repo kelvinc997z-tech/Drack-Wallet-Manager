@@ -15,7 +15,7 @@ const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login-credentials'))
     return { text: 'Email atau kata sandi tidak cocok. Gunakan akun yang dibuat dengan email di aplikasi DRACK (bukan Mode Offline).', hint: 'reset' }
   if (code.includes('invalid-email')) return { text: 'Format email tidak valid.' }
-  if (code.includes('too-many-requests')) return { text: 'Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan — coba lagi beberapa menit lagi atau atur ulang kata sandi.', hint: 'reset' }
+  if (code.includes('too-many-requests')) return { text: 'Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan. Coba lagi beberapa menit lagi atau atur ulang kata sandi.', hint: 'reset' }
   if (code.includes('user-disabled')) return { text: 'Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.' }
   if (code.includes('email-already-in-use')) return { text: 'Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.', hint: 'reset' }
   if (code.includes('weak-password')) return { text: 'Kata sandi terlalu lemah.' }

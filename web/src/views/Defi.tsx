@@ -71,7 +71,7 @@ export function Defi() {
             <span className="lbl">Total aset digital (perkiraan)</span>
             <span className="chip"><Icon name="visibility" size={14} />Hanya pantau</span>
           </div>
-          <div className="bal" data-testid="defi-total">{hide ? 'Rp ' + HIDDEN : total == null ? (s.loading ? 'Memuat…' : '—') : rp(Math.round(total))}</div>
+          <div className="bal" data-testid="defi-total">{hide ? 'Rp ' + HIDDEN : total == null ? (s.loading ? 'Memuat…' : '-') : rp(Math.round(total))}</div>
           <div className="lbl">Harga CoinGecko dalam Rupiah{s.lastRefresh ? ' · diperbarui ' + new Date(s.lastRefresh).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}</div>
           <div className="defi-hero-note"><Icon name="lock" size={16} />Untuk mengirim aset, gunakan aplikasi DRACK di ponsel. Kunci privat tidak pernah ada di web.</div>
         </div>

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 enum class TxKind { EXPENSE, INCOME, TRANSFER }
 
 /** Warna kotak aksi utama (biru) dan sekunder (abu gelap), sesuai desain ikon. */
-val TxTileBlue = Color(0xFF1463FF)
+val TxTileBlue = Color(0xFF6D4AE8)
 val TxTileDark = Color(0xFF1B1D1C)
 
 /**

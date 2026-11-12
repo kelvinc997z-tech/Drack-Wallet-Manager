@@ -34,11 +34,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
 val BankBg = Color(0xFF000000)          // latar dasar malam: hitam polos
-val BankBlueDeep = Color(0xFF0066AE)    // biru brand perbankan: blob latar
-val BankBlueMid = Color(0xFF1A86D6)     // blob terang, ujung gradient
-val BankBlueNavy = Color(0xFF0A3F7A)    // blob gelap
-val BankBlue = Color(0xFF2E9BEA)        // warna aksi: tombol utama, FAB, indikator aktif
-val BankOnPrimary = Color(0xFF041B36)   // teks di atas BankBlue (kontras 5.75)
+val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
+val BankBlueMid = Color(0xFF7C5CE6)     // blob terang, ujung gradient
+val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
+val BankBlue = Color(0xFFA48BFA)        // warna aksi lavender (sama dengan web): tombol utama, FAB, indikator aktif
+val BankOnPrimary = Color(0xFF14111F)   // teks di atas BankBlue (kontras ≥ 7:1)
 val BankSurface = Color(0xFF161B24)     // sheet, dialog, navigasi (arang)
 val BankGlassTint = Color(0xFF131821)   // dasar kartu malam
 val Amber = Color(0xFFFFD166)           // peringatan
@@ -52,13 +52,13 @@ val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
  * otomatis recompose saat pengguna menggeser toggle Night & Day — tanpa perlu
  * meneruskan parameter isDark ke setiap layar.
  */
-private val SkyNight = Color(0xFF8AB4F8)
-private val SkyDay = Color(0xFF0284C7)
+private val SkyNight = Color(0xFFC4B5FD)
+private val SkyDay = Color(0xFF6D4AE8)
 private val DimNight = Color(0xFF9AA3B2)
 private val DimDay = Color(0xFF64748B)
 private val InkDay = Color(0xFF0F172A)
 
-/** Aksen teks/tautan (biru muda di malam, biru tegas di siang). */
+/** Aksen teks/tautan lavender, sama dengan website (muda di malam, tegas di siang; kontras AA). */
 val Sky: Color get() = if (ThemeState.isDark) SkyNight else SkyDay
 
 /** Teks sekunder. */
@@ -74,7 +74,7 @@ val Ink: Color get() = if (ThemeState.isDark) Color.White else InkDay
 val Hairline: Color get() = if (ThemeState.isDark) Color.White else InkDay
 
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
-val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF04213B) else Color.White
+val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
 
 /**
  * Sumber blur (Haze) untuk efek kaca buram. Disediakan oleh AppRoot; konten layar ditandai

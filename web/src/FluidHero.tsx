@@ -3,7 +3,7 @@ import { fluidSimulation } from './fluid'
 import './fluid-hero.css'
 
 const HEADING = 'Kendali Penuh atas Keuangan & Aset Digital Anda'
-const SUB = 'Catat pemasukan dan pengeluaran, pantau anggaran, analisis dengan Klepon AI, dan kelola dompet kripto non-kustodian — di HP maupun web.'
+const SUB = 'Catat pemasukan dan pengeluaran, pantau anggaran, analisis dengan Klepon AI, dan kelola dompet kripto non-kustodian, di HP maupun web.'
 
 /** Teks yang muncul kata demi kata (tiap kata punya jeda sendiri). */
 function Words({ text, base, stagger, cls }: { text: string; base: number; stagger: number; cls: string }) {

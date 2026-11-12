@@ -126,7 +126,7 @@ fun OkxSegmentedTabs(
                 label = "tabBg"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) (if (isDark) Sky else Color(0xFF0284C7)) else (if (isDark) Dim else Color(0xFF64748B)),
+                targetValue = if (isSelected) (if (isDark) Sky else Color(0xFF6D4AE8)) else (if (isDark) Dim else Color(0xFF64748B)),
                 animationSpec = tween(180),
                 label = "tabText"
             )

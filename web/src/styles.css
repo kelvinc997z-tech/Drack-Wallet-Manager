@@ -24,13 +24,13 @@
 
 /* ---------- 1. Token ---------- */
 :root { --bg:#05070C; --side:#080B12; --card:rgba(20,26,40,.62); --card2:rgba(255,255,255,.04); --line:rgba(255,255,255,.08); --line2:rgba(255,255,255,.16);
-  --ink:#fff; --dim:#9AA3B2; --sky:#8DADFF; --mint:#4ADE9B; --coral:#FF8A8A; --amber:#F5C451; --blue:#2F6BFF; --hover:rgba(255,255,255,.05); --field:rgba(255,255,255,.05); --focus:#6F98FF;
+  --ink:#fff; --dim:#9AA3B2; --sky:#C4B5FD; --mint:#4ADE9B; --coral:#FF8A8A; --amber:#F5C451; --blue:#8B6CF6; --hover:rgba(255,255,255,.05); --field:rgba(255,255,255,.05); --focus:#C4B5FD;
   /* warna lembut (latar ubin ikon, lencana, chip aktif) */
   --blue-soft:rgba(196,181,253,.16); --blue-line:rgba(196,181,253,.5); --ring:0 0 0 3px rgba(196,181,253,.2);
   /* bento: aksen lavender, CTA, rel navigasi */
   --accent:#C4B5FD; --accent-soft:rgba(196,181,253,.16); --pink:#F5B8E6; --cta:#D2C6FF; --cta-ink:#14111F;
   --rail:#0D0F16; --rail-line:rgba(255,255,255,.1); --rail-ink:#8B90A0; --rail-on:#D2C6FF; --rail-on-ink:#14111F; --tip-bg:#fff; --tip-ink:#111114;
-  --sky-soft:rgba(138,180,248,.14); --mint-soft:rgba(91,230,168,.14); --coral-soft:rgba(255,155,155,.14); --amber-soft:rgba(255,209,102,.14);
+  --sky-soft:rgba(196,181,253,.14); --mint-soft:rgba(91,230,168,.14); --coral-soft:rgba(255,155,155,.14); --amber-soft:rgba(255,209,102,.14);
   --seg-on:rgba(255,255,255,.09);
   /* jarak (kelipatan 4) */
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
@@ -46,9 +46,9 @@
   --e-1:none; --e-2:0 12px 32px -12px rgba(0,0,0,.45); --e-3:0 40px 80px -30px rgba(0,0,0,.8);
   color-scheme:dark; }
 .light { --bg:#ECECF1; --side:#ffffff; --card:#fff; --card2:rgba(15,23,42,.035); --line:rgba(15,23,42,.08); --line2:rgba(15,23,42,.14);
-  --ink:#0F172A; --dim:#55657B; --sky:#0369A1; --mint:#047857; --coral:#B91C1C; --amber:#B45309; --hover:rgba(15,23,42,.045); --field:#F8FAFC; --focus:#2F6BFF;
+  --ink:#0F172A; --dim:#55657B; --sky:#6D4AE8; --mint:#047857; --coral:#B91C1C; --amber:#B45309; --hover:rgba(15,23,42,.045); --field:#F8FAFC; --focus:#6D4AE8;
   --blue-soft:#ECE6FC; --blue-line:#B7A3F2; --ring:0 0 0 3px rgba(167,139,250,.22); --accent:#B7A3F2; --accent-soft:#ECE6FC; --pink:#F3B4E3; --cta:#111114; --cta-ink:#fff;
-  --rail:#0E0E12; --rail-line:transparent; --tip-bg:#111114; --tip-ink:#fff; --sky-soft:rgba(3,105,161,.1); --mint-soft:rgba(4,120,87,.1); --coral-soft:rgba(185,28,28,.09); --amber-soft:rgba(180,83,9,.1);
+  --rail:#0E0E12; --rail-line:transparent; --tip-bg:#111114; --tip-ink:#fff; --sky-soft:rgba(109,74,232,.1); --mint-soft:rgba(4,120,87,.1); --coral-soft:rgba(185,28,28,.09); --amber-soft:rgba(180,83,9,.1);
   --seg-on:#fff;
   --e-1:0 1px 2px rgba(15,23,42,.04), 0 10px 28px -20px rgba(51,65,85,.45); --e-2:0 12px 32px -14px rgba(15,23,42,.25); --e-3:0 40px 80px -30px rgba(15,23,42,.45);
   color-scheme:light; }
@@ -61,7 +61,7 @@ body:has(.app), body:has(.auth), body:has(.splash) { font-family:var(--font); }
 button { font-family:inherit; }
 a { color:var(--sky); font-weight:600; cursor:pointer; text-decoration:none; }
 .glow { position:fixed; inset:0; pointer-events:none; z-index:0; }
-.glow { background:radial-gradient(900px 600px at 85% -10%, rgba(139,92,246,.14), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgba(47,107,255,.08), transparent 60%); }
+.glow { background:radial-gradient(900px 600px at 85% -10%, rgba(139,92,246,.10), transparent 60%); }
 .light .glow { background:none; }
 svg.i { flex:none; display:inline-block; vertical-align:middle; }
 .muted { color:var(--dim); font-size:var(--fs-sm); }
@@ -476,7 +476,7 @@ table.tx td.sub2 { min-width:84px; }
 .auth-brand { position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:space-between; gap:40px; padding:44px 56px; color:#F5F7FA;
   background:#060A12; border-right:1px solid rgba(255,255,255,.06); }
 .auth-glow { position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(900px 600px at 20% -10%, rgba(47,107,255,.28), transparent 65%), radial-gradient(700px 500px at 90% 110%, rgba(47,107,255,.14), transparent 70%); }
+  background:radial-gradient(900px 600px at 20% -10%, rgba(139,108,246,.28), transparent 65%), radial-gradient(700px 500px at 90% 110%, rgba(139,108,246,.14), transparent 70%); }
 .auth-brand::after { content:""; position:absolute; inset:0; pointer-events:none; background-image:linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px); background-size:100% 64px;
   mask-image:linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); -webkit-mask-image:linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); }
 .auth-brand > * { position:relative; z-index:1; }
@@ -487,7 +487,7 @@ table.tx td.sub2 { min-width:84px; }
 .auth-hero p { color:rgba(245,247,250,.62); font-size:16px; line-height:1.6; margin:0 0 34px; }
 .auth-points { list-style:none; margin:0; padding:0; display:grid; gap:16px; }
 .auth-points li { display:flex; align-items:center; gap:14px; font-size:var(--fs-base); color:rgba(245,247,250,.82); }
-.auth-points li span { width:40px; height:40px; flex:none; border-radius:var(--r-ctl); display:grid; place-items:center; color:#8FB0FF; border:1px solid rgba(255,255,255,.12); background:rgba(47,107,255,.08); }
+.auth-points li span { width:40px; height:40px; flex:none; border-radius:var(--r-ctl); display:grid; place-items:center; color:#8FB0FF; border:1px solid rgba(255,255,255,.12); background:rgba(139,108,246,.08); }
 .auth-foot { font-size:var(--fs-sm); color:rgba(245,247,250,.38); }
 .auth-main { display:flex; align-items:center; justify-content:center; padding:40px 28px; background:#0A1020; }
 .light .auth-main { background:#F4F6FA; }
@@ -637,7 +637,7 @@ table.tx td.sub2 { min-width:84px; }
   .defi-nets { grid-template-columns:1fr; }
   .auth { grid-template-columns:1fr; }
   .auth-brand { display:none; }
-  .auth-main { min-height:100vh; align-items:flex-start; padding-top:56px; background:radial-gradient(700px 420px at 50% -10%, rgba(47,107,255,.22), transparent 70%), #060A12; }
+  .auth-main { min-height:100vh; align-items:flex-start; padding-top:56px; background:radial-gradient(700px 420px at 50% -10%, rgba(139,108,246,.22), transparent 70%), #060A12; }
   .light .auth-main { background:#F4F6FA; }
   .auth-mobile-logo { display:flex; }
 }

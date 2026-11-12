@@ -52,7 +52,7 @@ fun ProfileHeaderCard(
                 Modifier
                     .size(64.dp)
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(listOf(Color(0xFF1E3A8A), Color(0xFF2E9BEA), Color(0xFF34D3A0))))
+                    .background(Brush.linearGradient(listOf(Color(0xFF3B2A8C), Color(0xFF6D4AE8), Color(0xFF8B6CF6))))
                     .padding(2.5.dp)
                     .clip(CircleShape)
                     .background(DialogSurface),

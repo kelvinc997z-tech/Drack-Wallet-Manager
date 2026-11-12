@@ -186,7 +186,7 @@ internal fun DefiHome(
             Text(
                 when {
                     c.hideBalance -> "••••••"
-                    bal == null -> "— ${ch.symbol}"
+                    bal == null -> "- ${ch.symbol}"
                     else -> "${c.formatAmount(ch, bal, 4)} ${ch.symbol}"
                 },
                 color = Ink, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
@@ -228,7 +228,7 @@ internal fun DefiHome(
         // Aset di jaringan terpilih
         GlassCard(Modifier.fillMaxWidth()) {
             TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) " · uji coba" else "",
-                amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "—", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
+                amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "-", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
             c.tokens.forEach { t ->
                 TokenRow(logo = { TokenLogo(t.symbol) }, title = t.symbol, subtitle = "Token SPL · ${short(t.mint, 4, 4)}", amount = if (c.hideBalance) "•••" else t.amount, fiat = null)
             }
@@ -242,7 +242,7 @@ internal fun DefiHome(
                 val inactive = c.addressOf(other) == null
                 TokenRow(
                     logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · uji" else "",
-                    amount = when { inactive -> "Aktifkan"; c.hideBalance -> "•••"; b == null -> "—"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
+                    amount = when { inactive -> "Aktifkan"; c.hideBalance -> "•••"; b == null -> "-"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
                     fiat = if (c.hideBalance || inactive) null else b?.let { c.idrOf(other, it) },
                     onClick = { c.select(other) }
                 )
@@ -376,7 +376,7 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.toggleTestnets() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Tampilkan jaringan uji", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text("Solana Devnet & Sepolia — koin tidak bernilai, untuk mencoba", color = Dim, fontSize = 11.sp)
+                    Text("Solana Devnet & Sepolia: koin tidak bernilai, untuk mencoba", color = Dim, fontSize = 11.sp)
                 }
                 Switch(checked = c.showTestnets, onCheckedChange = { c.toggleTestnets() }, colors = SwitchDefaults.colors(checkedTrackColor = SolPurple))
             }
@@ -409,7 +409,7 @@ private fun NetworkRow(c: DefiController, ch: Chain, onClick: () -> Unit) {
             Text(c.addressOf(ch)?.let { short(it, 6, 4) } ?: "Belum aktif", color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
         Column(horizontalAlignment = Alignment.End) {
-            Text(if (c.hideBalance) "•••" else b?.let { "${c.formatAmount(ch, it, 4)} ${ch.symbol}" } ?: "—", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(if (c.hideBalance) "•••" else b?.let { "${c.formatAmount(ch, it, 4)} ${ch.symbol}" } ?: "-", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             if (!c.hideBalance) b?.let { c.idrOf(ch, it) }?.let { Text(it, color = Dim, fontSize = 11.sp) }
         }
         if (on) { Spacer(Modifier.width(8.dp)); AppIcon("✅", tint = Mint, size = 18.dp) }
@@ -432,7 +432,7 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
             Spacer(Modifier.width(10.dp))
             Column {
                 Text("Jaringan: ${ch.name}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                Text("Saldo: ${c.balances[ch.id]?.let { c.formatAmount(ch, it, 9) } ?: "—"} SOL", color = Dim, fontSize = 12.sp)
+                Text("Saldo: ${c.balances[ch.id]?.let { c.formatAmount(ch, it, 9) } ?: "-"} SOL", color = Dim, fontSize = 12.sp)
             }
         }
         Spacer(Modifier.height(10.dp))

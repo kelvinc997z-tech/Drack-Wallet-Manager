@@ -140,3 +140,5 @@
 @media (max-width:640px) { .fs { padding-top:calc(var(--u) * 5.5); padding-bottom:calc(var(--u) * 4); } }
 /* menu kaca tengah hanya di layar lebar; di tablet cukup logo + tombol */
 @media (min-width:640px) and (max-width:1023.98px) { .fs-links { display:none; } }
+
+.fs-bar:focus-within { box-shadow:0 0 0 2px rgba(196,181,253,.7); }
