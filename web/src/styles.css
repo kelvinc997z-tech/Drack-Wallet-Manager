@@ -710,3 +710,13 @@ table.tx td.sub2 { min-width:84px; }
 .mdeal-card:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
 body.light .mdeal-card { background:#fff; } body.light .mdeal-ic { color:#6D4AE8; }
 @media (min-width:641px) { .mdeal, .mdeal-bg { display:none; } }
+
+/* Kartu arus kas: pemasukan & pengeluaran dalam satu kartu */
+.stats-cards > .cashflow { flex:2 1 460px; }
+.cashflow-row { display:flex; align-items:stretch; gap:20px; }
+.cashflow-half { flex:1; min-width:0; }
+.cashflow-half .stats-card-title { display:flex; align-items:center; gap:8px; }
+.cashflow-ic { width:24px; height:24px; border-radius:8px; display:grid; place-items:center; flex:none; }
+.cashflow-ic.in { background:var(--mint-soft); color:var(--mint); } .cashflow-ic.out { background:var(--coral-soft); color:var(--coral); }
+.cashflow-sep { width:1px; background:var(--line2); flex:none; }
+@media (max-width:480px) { .cashflow-row { gap:14px; } .cashflow .stats-card-value { font-size:18px; } .cashflow .stats-card-change span { display:none; } }
