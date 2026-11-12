@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { onAuthStateChanged, signOut as fbSignOut, updateProfile, type User } from 'firebase/auth'
-import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured, OTP_REQUIRED_SINCE } from './firebase'
-import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
+import type { User } from '@supabase/supabase-js'
+import { EMAIL_OTP_ENABLED, isBackendConfigured, supabase } from './supabase'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
-import { demoBackend, firestoreBackend } from './data/backend'
+import { demoBackend, supabaseBackend } from './data/backend'
 import { useWallet } from './data/useWallet'
 import { allCategories, debtOwnedTxIds, deletionGroup, makeCategoryOf, wealth as calcWealth } from './ledger'
 import type { Tx, TxType } from './types'
@@ -13,6 +12,7 @@ import { TxModal } from './components/TxModal'
 import { ExportModal } from './components/ExportModal'
 import { Login } from './views/Login'
 import { VerifyEmail } from './views/VerifyEmail'
+import { ResetPassword } from './views/ResetPassword'
 import { Overview } from './views/Overview'
 import { Transactions } from './views/Transactions'
 import { Analysis } from './views/Analysis'
@@ -37,13 +37,17 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string 
 /** Tab bawah di HP: tiga tab utama; sisanya dibagikan sebagai kartu dari tombol Menu. */
 const MAIN_TABS: View[] = ['home', 'list', 'wallet']
 
-const toAppUser = (u: User): AppUser => ({ uid: u.uid, email: u.email, displayName: u.displayName, emailVerified: u.emailVerified, demo: false, createdAt: Date.parse(u.metadata.creationTime ?? '') || 0 })
+const toAppUser = (u: User): AppUser => {
+  const m = (u.user_metadata ?? {}) as { display_name?: string; full_name?: string; name?: string }
+  return { uid: u.id, email: u.email ?? null, displayName: m.display_name || m.full_name || m.name || null, emailVerified: Boolean(u.email_confirmed_at), demo: false, createdAt: Date.parse(u.created_at) || 0 }
+}
 const DEMO_USER: AppUser = { uid: 'demo', email: 'demo@drack.app', displayName: 'Demo', emailVerified: true, demo: true }
 
 export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem('drack_theme') !== 'light')
   const [user, setUser] = useState<AppUser | null>(null)
-  const [authReady, setAuthReady] = useState(!isFirebaseConfigured)
+  const [authReady, setAuthReady] = useState(!isBackendConfigured)
+  const [recovery, setRecovery] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
 
   useEffect(() => {
@@ -53,43 +57,51 @@ export default function App() {
   }, [dark])
 
   useEffect(() => {
-    if (!auth) {
+    if (!supabase) {
       if (sessionStorage.getItem('drack_demo') === '1' || new URLSearchParams(location.search).has('demo')) setUser(DEMO_USER)
       return
     }
-    return onAuthStateChanged(auth, (u) => { setUser(u ? toAppUser(u) : null); setAuthReady(true) })
+    // Hanya ganti objek user bila akunnya berganti, agar sinkronisasi tidak dimulai ulang setiap token diperbarui
+    const set = (u: User | null) => setUser((prev) => (u ? (prev && prev.uid === u.id && prev.emailVerified === Boolean(u.email_confirmed_at) ? prev : toAppUser(u)) : null))
+    void supabase.auth.getSession().then(({ data }) => { set(data.session?.user ?? null); setAuthReady(true) })
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovery(true)
+      set(session?.user ?? null)
+      setAuthReady(true)
+    })
+    return () => sub.subscription.unsubscribe()
   }, [])
 
   // Pesan diterjemahkan di sini, jadi teks dari lapisan data (useWallet, ledger) ikut berganti bahasa
   const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message: tr(message), tone, action: action && { ...action, label: tr(action.label) } }), [])
-  // Pendaftaran baru wajib OTP dulu; akun lama yang belum terverifikasi boleh menyusul dari halaman Akun
-  const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified && !!user.email && (user.createdAt ?? 0) >= OTP_REQUIRED_SINCE
+  // Supabase tidak memberi sesi sebelum email terverifikasi (kode OTP di halaman daftar), jadi tidak ada gerbang di sini
+  const needsOtp = false
   const refreshUser = useCallback(async () => {
-    const u = auth?.currentUser
-    if (!u) return
-    await u.reload(); await u.getIdToken(true)
-    setUser(toAppUser(u))
+    if (!supabase) return
+    const { data } = await supabase.auth.getUser()
+    if (data.user) setUser(toAppUser(data.user))
   }, [])
-  /** Nama panggilan: disimpan di profil Firebase Auth (sama untuk web & HP); di mode demo hanya di sesi ini. */
+  /** Nama panggilan: disimpan di metadata akun Supabase (sama untuk web & HP); di mode demo hanya di sesi ini. */
   const updateDisplayName = useCallback(async (name: string): Promise<{ ok: true } | { ok: false; message: string }> => {
     const clean = name.replace(/\s+/g, ' ').trim()
     if (!clean) return { ok: false, message: tr('Nama tidak boleh kosong') }
     if (clean.length > 40) return { ok: false, message: tr('Nama maksimal 40 karakter') }
-    if (user?.demo || !auth?.currentUser) { setUser((u) => (u ? { ...u, displayName: clean } : u)); return { ok: true } }
-    try { await updateProfile(auth.currentUser, { displayName: clean }); await refreshUser(); return { ok: true } }
+    if (user?.demo || !supabase) { setUser((u) => (u ? { ...u, displayName: clean } : u)); return { ok: true } }
+    try {
+      const { error } = await supabase.auth.updateUser({ data: { display_name: clean } })
+      if (error) throw error
+      await refreshUser(); return { ok: true }
+    }
     catch { return { ok: false, message: tr('Nama gagal disimpan. Periksa koneksi lalu coba lagi.') } }
   }, [user?.demo, refreshUser])
   // Data akun baru dimuat setelah email terverifikasi
-  const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
+  const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !supabase ? demoBackend() : supabaseBackend(supabase, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
 
   const signOut = useCallback(async () => {
     sessionStorage.removeItem('drack_demo')
-    if (!auth || !user || user.demo) { setUser(null); return }
-    // Kirim perubahan tertunda dulu (maks. 8 dtk), lalu hapus cache data akun dari peramban ini
-    if (db) await Promise.race([waitForPendingWrites(db).catch(() => {}), new Promise((r) => setTimeout(r, 8000))])
-    await fbSignOut(auth)
-    if (db) { try { await terminate(db); await clearIndexedDbPersistence(db) } catch { /* cache tetap terlindungi aturan akses */ } }
+    if (!supabase || !user || user.demo) { setUser(null); return }
+    await supabase.auth.signOut().catch(() => {})
     location.reload()
   }, [user])
 
@@ -117,6 +129,7 @@ export default function App() {
   }, [user, notify])
 
   if (!authReady) return <Splash text={tr('Memeriksa sesi…')} />
+  if (recovery) return (<><div className="glow" /><ResetPassword onDone={() => { setRecovery(false); notify(tr('Kata sandi baru tersimpan.'), 'ok') }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
     await refreshUser(); notify(tr('Email terverifikasi. Selamat datang di DRACK Wallet!'), 'ok')

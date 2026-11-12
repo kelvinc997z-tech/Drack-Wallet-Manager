@@ -143,7 +143,7 @@ fun LiquidBulgeBottomBar(
         listOf(
             NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
             NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
-            NavBulgeItem("Aset", Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
+            NavBulgeItem(tr("Aset"), Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
             // Tab bawah diringkas seperti di website: sisanya dibagikan sebagai kartu dari tombol Menu
             NavBulgeItem("Menu", Icons.Filled.Menu, Icons.Filled.Menu, NAV_MENU_TAB)
         )
@@ -305,7 +305,7 @@ fun LiquidBulgeBottomBar(
                                 }
                         )
                         Text(
-                            text = if (item.targetTab == NAV_MENU_TAB && menuOpen) "Tutup" else item.label,
+                            text = if (item.targetTab == NAV_MENU_TAB && menuOpen) tr("Tutup") else item.label,
                             color = labelColor,
                             fontSize = 10.sp,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
@@ -329,7 +329,7 @@ fun LiquidBulgeBottomBar(
                     Brush.linearGradient(listOf(liquid, if (isDark) BankBlueMid else Color(0xFF5B3DD6))),
                     CircleShape
                 )
-                .semantics(mergeDescendants = true) { contentDescription = "Catat transaksi" }
+                .semantics(mergeDescendants = true) { contentDescription = tr("Catat transaksi") }
                 .pressScale(targetScale = 0.9f) { onFabClick() }
                 .testTag("fab_add_tx_liquid"),
             contentAlignment = Alignment.Center

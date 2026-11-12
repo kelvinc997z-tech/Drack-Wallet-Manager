@@ -66,17 +66,17 @@ object Ledger {
 
     fun checkTransaction(amount: Long, accountExists: Boolean): Check {
         return when {
-            !accountExists -> Check.Error("Rekening tidak ditemukan")
-            amount <= 0 || amount > MAX_AMOUNT -> Check.Error("Nominal tidak valid")
+            !accountExists -> Check.Error(tr("Rekening tidak ditemukan"))
+            amount <= 0 || amount > MAX_AMOUNT -> Check.Error(tr("Nominal tidak valid"))
             else -> Check.Ok
         }
     }
 
     fun checkTransfer(fromId: Long, toId: Long, amount: Long, sourceBalance: Long): Check {
         return when {
-            fromId == toId -> Check.Error("Rekening asal dan tujuan tidak boleh sama")
-            amount <= 0 || amount > MAX_AMOUNT -> Check.Error("Nominal tidak valid")
-            amount > sourceBalance -> Check.Error("Saldo rekening asal tidak mencukupi")
+            fromId == toId -> Check.Error(tr("Rekening asal dan tujuan tidak boleh sama"))
+            amount <= 0 || amount > MAX_AMOUNT -> Check.Error(tr("Nominal tidak valid"))
+            amount > sourceBalance -> Check.Error(tr("Saldo rekening asal tidak mencukupi"))
             else -> Check.Ok
         }
     }
@@ -84,15 +84,15 @@ object Ledger {
     fun checkName(label: String, name: String, otherNames: List<String>): Check {
         val n = cleanName(name)
         return when {
-            n.isEmpty() -> Check.Error("$label wajib diisi")
-            otherNames.any { it.equals(n, ignoreCase = true) } -> Check.Error("$label sudah dipakai")
+            n.isEmpty() -> Check.Error(tr("{0} wajib diisi", label))
+            otherNames.any { it.equals(n, ignoreCase = true) } -> Check.Error(tr("{0} sudah dipakai", label))
             else -> Check.Ok
         }
     }
 
     fun checkInitialBalance(initial: Long): Check {
         return when {
-            initial < 0 || initial > MAX_AMOUNT -> Check.Error("Saldo awal tidak valid")
+            initial < 0 || initial > MAX_AMOUNT -> Check.Error(tr("Saldo awal tidak valid"))
             else -> Check.Ok
         }
     }
@@ -104,9 +104,9 @@ object Ledger {
         pocketAvailable: Long
     ): Check {
         return when {
-            amount <= 0 || amount > MAX_AMOUNT -> Check.Error("Nominal tidak valid")
-            deposit && amount > accountBalance -> Check.Error("Saldo rekening tidak cukup")
-            !deposit && amount > pocketAvailable -> Check.Error("Saldo kantong tidak cukup")
+            amount <= 0 || amount > MAX_AMOUNT -> Check.Error(tr("Nominal tidak valid"))
+            deposit && amount > accountBalance -> Check.Error(tr("Saldo rekening tidak cukup"))
+            !deposit && amount > pocketAvailable -> Check.Error(tr("Saldo kantong tidak cukup"))
             else -> Check.Ok
         }
     }
@@ -122,31 +122,31 @@ object Ledger {
 
     fun checkArchiveAccount(balance: Long, activeAccountCount: Int): Check {
         return when {
-            activeAccountCount <= 1 -> Check.Error("Minimal harus ada satu rekening aktif")
-            balance != 0L -> Check.Error("Hanya rekening bersaldo Rp 0 yang bisa diarsipkan")
+            activeAccountCount <= 1 -> Check.Error(tr("Minimal harus ada satu rekening aktif"))
+            balance != 0L -> Check.Error(tr("Hanya rekening bersaldo Rp 0 yang bisa diarsipkan"))
             else -> Check.Ok
         }
     }
 
     fun checkDeleteAccount(txCount: Int, activeAccountCount: Int, isActive: Boolean): Check {
         return when {
-            txCount > 0 -> Check.Error("Rekening dengan riwayat transaksi tidak bisa dihapus (arsipkan saja)")
-            isActive && activeAccountCount <= 1 -> Check.Error("Minimal harus ada satu rekening aktif")
+            txCount > 0 -> Check.Error(tr("Rekening dengan riwayat transaksi tidak bisa dihapus (arsipkan saja)"))
+            isActive && activeAccountCount <= 1 -> Check.Error(tr("Minimal harus ada satu rekening aktif"))
             else -> Check.Ok
         }
     }
 
     fun checkArchiveCategory(activeCategoryCount: Int): Check {
         return when {
-            activeCategoryCount <= 1 -> Check.Error("Minimal harus ada satu kategori aktif")
+            activeCategoryCount <= 1 -> Check.Error(tr("Minimal harus ada satu kategori aktif"))
             else -> Check.Ok
         }
     }
 
     fun checkDeleteCategory(txCount: Int, reminderCount: Int): Check {
         return when {
-            txCount > 0 -> Check.Error("Kategori yang pernah dipakai transaksi tidak bisa dihapus (arsipkan saja)")
-            reminderCount > 0 -> Check.Error("Kategori yang dipakai di pengingat tidak bisa dihapus")
+            txCount > 0 -> Check.Error(tr("Kategori yang pernah dipakai transaksi tidak bisa dihapus (arsipkan saja)"))
+            reminderCount > 0 -> Check.Error(tr("Kategori yang dipakai di pengingat tidak bisa dihapus"))
             else -> Check.Ok
         }
     }

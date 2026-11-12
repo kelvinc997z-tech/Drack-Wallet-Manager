@@ -55,13 +55,13 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
                 .onSuccess { d ->
                     when (d) {
                         is EmailOtpService.Delivery.LinkSent -> { onVerified(); return@onSuccess } // sudah terverifikasi
-                        else -> { info = "Kode 6 digit telah dikirim ke $email. Periksa juga folder Spam."; cooldown = EmailOtpService.RESEND_COOLDOWN_S }
+                        else -> { info = tr("Kode 6 digit telah dikirim ke {0}. Periksa juga folder Spam.", email); cooldown = EmailOtpService.RESEND_COOLDOWN_S }
                     }
                 }
                 .onFailure { e ->
                     val m = e.message.orEmpty()
                     val wait = Regex("Tunggu (\\d+) detik").find(m)?.groupValues?.get(1)?.toIntOrNull()
-                    if (wait != null) { cooldown = wait; info = "Kode sudah dikirim ke $email." } else error = m.ifBlank { "Gagal mengirim kode." }
+                    if (wait != null) { cooldown = wait; info = tr("Kode sudah dikirim ke {0}.", email) } else error = m.ifBlank { tr("Gagal mengirim kode.") }
                 }
             sending = false
         }
@@ -73,9 +73,9 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
         scope.launch {
             when (val r = service.verify(code)) {
                 EmailOtpService.VerifyResult.Success -> onVerified()
-                is EmailOtpService.VerifyResult.Wrong -> { error = "Kode salah. Sisa ${r.attemptsLeft} percobaan."; code = "" }
-                EmailOtpService.VerifyResult.Expired -> { error = "Kode kedaluwarsa atau sudah dipakai. Minta kode baru."; code = "" }
-                EmailOtpService.VerifyResult.TooManyAttempts -> { error = "Terlalu banyak percobaan salah. Minta kode baru."; code = "" }
+                is EmailOtpService.VerifyResult.Wrong -> { error = tr("Kode salah. Sisa {0} percobaan.", r.attemptsLeft); code = "" }
+                EmailOtpService.VerifyResult.Expired -> { error = tr("Kode kedaluwarsa atau sudah dipakai. Minta kode baru."); code = "" }
+                EmailOtpService.VerifyResult.TooManyAttempts -> { error = tr("Terlalu banyak percobaan salah. Minta kode baru."); code = "" }
                 is EmailOtpService.VerifyResult.Error -> error = r.message
             }
             verifying = false
@@ -88,10 +88,10 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle("Verifikasi email") },
+        title = { DialogTitle(tr("Verifikasi email")) },
         text = {
             Column {
-                Text("Masukkan 6 digit kode yang kami kirim ke $email. Kode berlaku 10 menit.", color = Dim, fontSize = 13.sp)
+                Text(tr("Masukkan 6 digit kode yang kami kirim ke {0}. Kode berlaku 10 menit.", email), color = Dim, fontSize = 13.sp)
                 Spacer(Modifier.height(14.dp))
                 OutlinedTextField(
                     value = code,
@@ -114,15 +114,15 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
                 Spacer(Modifier.height(6.dp))
                 if (sending) CircularProgressIndicator(color = Sky, strokeWidth = 2.dp, modifier = Modifier.height(18.dp))
                 else TextButton(onClick = { send() }, enabled = cooldown == 0) {
-                    Text(if (cooldown > 0) "Kirim ulang dalam $cooldown dtk" else "Kirim ulang kode", color = if (cooldown > 0) Dim else Sky, fontSize = 13.sp)
+                    Text(if (cooldown > 0) tr("Kirim ulang dalam {0} dtk", cooldown) else tr("Kirim ulang kode"), color = if (cooldown > 0) Dim else Sky, fontSize = 13.sp)
                 }
             }
         },
         confirmButton = {
             TextButton(onClick = { verify() }, enabled = code.length == EmailOtpService.OTP_LENGTH && !verifying, modifier = Modifier.testTag("btn_verify_otp")) {
-                Text(if (verifying) "Memeriksa…" else "Verifikasi", color = Sky, fontWeight = FontWeight.Bold)
+                Text(if (verifying) tr("Memeriksa…") else tr("Verifikasi"), color = Sky, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Nanti saja", color = Dim) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Nanti saja"), color = Dim) } },
     )
 }

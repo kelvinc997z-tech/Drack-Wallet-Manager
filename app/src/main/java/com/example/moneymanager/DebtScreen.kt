@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private enum class DebtFilter(val label: String) { ALL("Semua"), DEBT("Utang"), LEND("Piutang"), SETTLED("Lunas") }
+private enum class DebtFilter(val label: String) { ALL("Semua"), DEBT(tr("Utang")), LEND(tr("Piutang")), SETTLED("Lunas") }
 
 private val DebtViolet = Color(0xFFA78BFA)
 
@@ -69,8 +69,8 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
     ) {
         item {
             ScreenHeader(
-                title = "Utang & Piutang",
-                subtitle = "Catat pinjaman lengkap dengan rekening, tanggal & jam",
+                title = tr("Utang & Piutang"),
+                subtitle = tr("Catat pinjaman lengkap dengan rekening, tanggal & jam"),
                 onBack = onBack
             )
         }
@@ -79,13 +79,13 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DebtSummaryCard(
-                    title = "Utang Aktif", subtitle = "Saya harus bayar", amount = totalDebt,
+                    title = tr("Utang Aktif"), subtitle = tr("Saya harus bayar"), amount = totalDebt,
                     count = active.count { it.isDebt }, accent = appExpenseColor(), icon = "↗",
                     modifier = Modifier.weight(1f).testTag("debt_summary_debt"),
                     onClick = { filter = DebtFilter.DEBT }
                 )
                 DebtSummaryCard(
-                    title = "Piutang Aktif", subtitle = "Orang lain harus bayar", amount = totalLend,
+                    title = tr("Piutang Aktif"), subtitle = tr("Orang lain harus bayar"), amount = totalLend,
                     count = active.count { !it.isDebt }, accent = appIncomeColor(), icon = "↙",
                     modifier = Modifier.weight(1f).testTag("debt_summary_lend"),
                     onClick = { filter = DebtFilter.LEND }
@@ -97,20 +97,20 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Posisi bersih", color = appTextDim(), fontSize = 11.sp)
+                        Text(tr("Posisi bersih"), color = appTextDim(), fontSize = 11.sp)
                         Text(
                             (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(),
                             color = if (net >= 0) appIncomeColor() else appExpenseColor(),
                             fontSize = 18.sp, fontWeight = FontWeight.Bold
                         )
                         Text(
-                            if (net >= 0) "Piutang lebih besar dari utang" else "Utang lebih besar dari piutang",
+                            if (net >= 0) tr("Piutang lebih besar dari utang") else tr("Utang lebih besar dari piutang"),
                             color = appTextDim(), fontSize = 10.sp
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DebtAddButton("+ Utang", appExpenseColor(), Modifier.testTag("btn_add_debt")) { creatingType = DEBT_TYPE_DEBT }
-                        DebtAddButton("+ Piutang", appIncomeColor(), Modifier.testTag("btn_add_lend")) { creatingType = DEBT_TYPE_LEND }
+                        DebtAddButton(tr("+ Utang"), appExpenseColor(), Modifier.testTag("btn_add_debt")) { creatingType = DEBT_TYPE_DEBT }
+                        DebtAddButton(tr("+ Piutang"), appIncomeColor(), Modifier.testTag("btn_add_lend")) { creatingType = DEBT_TYPE_LEND }
                     }
                 }
             }
@@ -149,15 +149,15 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
                         Spacer(Modifier.height(10.dp))
                         Text(
                             when (filter) {
-                                DebtFilter.SETTLED -> "Belum ada yang lunas"
-                                DebtFilter.DEBT -> "Tidak ada utang aktif"
-                                DebtFilter.LEND -> "Tidak ada piutang aktif"
-                                DebtFilter.ALL -> "Belum ada catatan utang & piutang"
+                                DebtFilter.SETTLED -> tr("Belum ada yang lunas")
+                                DebtFilter.DEBT -> tr("Tidak ada utang aktif")
+                                DebtFilter.LEND -> tr("Tidak ada piutang aktif")
+                                DebtFilter.ALL -> tr("Belum ada catatan utang & piutang")
                             },
                             color = appTextPrimary(), fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            "Ketuk \"+ Utang\" saat meminjam uang, atau \"+ Piutang\" saat meminjamkan uang.",
+                            tr("Ketuk \"+ Utang\" saat meminjam uang, atau \"+ Piutang\" saat meminjamkan uang."),
                             color = appTextDim(), fontSize = 12.sp
                         )
                     }
@@ -165,7 +165,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             }
         } else {
             item {
-                Text("Geser kiri untuk menghapus · kanan untuk mengubah", color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(tr("Geser kiri untuk menghapus · kanan untuk mengubah"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
             }
             items(shown, key = { it.id }) { d ->
                 SwipeToDeleteRow(
@@ -215,20 +215,20 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
             containerColor = DialogSurface,
-            title = { DialogTitle("Hapus ${if (d.isDebt) "utang" else "piutang"}?") },
+            title = { DialogTitle(tr("Hapus {0}?", if (d.isDebt) "utang" else "piutang")) },
             text = {
                 Text(
                     "${d.personName} · ${d.totalOf(entries).rp()}" +
-                        if (d.linkedTxId != null || d.settleTxId != null || entries.any { it.debtId == d.id && it.txId != null }) "\n\nTransaksi saldo rekening yang dibuat untuk catatan ini juga ikut dihapus." else "",
+                        if (d.linkedTxId != null || d.settleTxId != null || entries.any { it.debtId == d.id && it.txId != null }) tr("\n\nTransaksi saldo rekening yang dibuat untuk catatan ini juga ikut dihapus.") else "",
                     color = appTextDim(), fontSize = 13.sp
                 )
             },
             confirmButton = {
                 TextButton(onClick = { vm.deleteDebt(d.id); confirmDelete = null }) {
-                    Text("Hapus", color = Coral, fontWeight = FontWeight.Bold)
+                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text("Batal", color = Dim) } }
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("Batal"), color = Dim) } }
         )
     }
 }
@@ -255,7 +255,7 @@ private fun DebtSummaryCard(
         }
         Spacer(Modifier.height(10.dp))
         Text(amount.rp(), color = accent, fontSize = 17.sp, fontWeight = FontWeight.Black, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text("$count catatan · $subtitle", color = appTextDim(), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(tr("{0} catatan · {1}", count, subtitle), color = appTextDim(), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -320,7 +320,7 @@ private fun DebtRow(
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 Spacer(Modifier.width(6.dp))
-                DebtBadge(if (d.isDebt) "Utang" else "Piutang", accent)
+                DebtBadge(if (d.isDebt) tr("Utang") else tr("Piutang"), accent)
             }
             val acc = accountName?.let { n -> " · $n" + (accountBalance?.let { b -> " (${b.rp()})" } ?: "") } ?: ""
             Text(
@@ -328,9 +328,9 @@ private fun DebtRow(
                 color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             when {
-                d.isSettled -> Text("Lunas ${d.settledAt?.fmtDate() ?: ""}".trim(), color = appIncomeColor(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                d.isSettled -> Text(tr("Lunas {0}", d.settledAt?.fmtDate() ?: "").trim(), color = appIncomeColor(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 d.dueDate != null -> Text(
-                    (if (overdue) "Lewat jatuh tempo · " else "Jatuh tempo ") + d.dueDate.fmtDate(),
+                    (if (overdue) tr("Lewat jatuh tempo · ") else tr("Jatuh tempo ")) + d.dueDate.fmtDate(),
                     color = if (overdue) Coral else Warn, fontSize = 10.sp, fontWeight = FontWeight.SemiBold
                 )
                 d.note.isNotBlank() -> Text(d.note, color = appTextDim(), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -343,7 +343,7 @@ private fun DebtRow(
                 fontWeight = FontWeight.Bold, fontSize = 14.sp
             )
             Text(
-                if (d.isSettled) "lunas" else if (paid > 0 || total != d.amount) "sisa dari ${total.rp()}" else "belum dibayar",
+                if (d.isSettled) "lunas" else if (paid > 0 || total != d.amount) tr("sisa dari {0}", total.rp()) else tr("belum dibayar"),
                 color = appTextDim(), fontSize = 10.sp
             )
         }
@@ -358,18 +358,18 @@ private fun DebtRow(
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        "Dibayar ${(if (d.isSettled) total else paid).rp()} dari ${total.rp()}",
+        tr("Dibayar {0} dari {1}", (if (d.isSettled) total else paid).rp(), total.rp()),
         color = appTextDim(), fontSize = 10.sp
     )
     Spacer(Modifier.height(8.dp))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (!d.isSettled) {
-            DebtActionChip(if (d.isDebt) "Bayar" else "Terima", Sky, Modifier.weight(1f).testTag("btn_pay_${d.id}"), onPay)
-            DebtActionChip("+ Tambah", Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
+            DebtActionChip(if (d.isDebt) tr("Bayar") else tr("Terima"), Sky, Modifier.weight(1f).testTag("btn_pay_${d.id}"), onPay)
+            DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
             DebtActionChip("✓ Lunas", appIncomeColor(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
         } else {
-            DebtActionChip("+ Tambah", Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
-            DebtActionChip("Batalkan lunas", appTextDim(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
+            DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
+            DebtActionChip(tr("Batalkan lunas"), appTextDim(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
         }
     }
     }
@@ -439,10 +439,10 @@ private fun DebtEntrySheet(
     val tooMuch = pay && amount > remaining
     val valid = amount in 1..Ledger.MAX_AMOUNT && !tooMuch
     val title = when {
-        pay && debt.isDebt -> "Bayar Utang"
-        pay -> "Terima Pembayaran Piutang"
-        debt.isDebt -> "Tambah Utang"
-        else -> "Tambah Piutang"
+        pay && debt.isDebt -> tr("Bayar Utang")
+        pay -> tr("Terima Pembayaran Piutang")
+        debt.isDebt -> tr("Tambah Utang")
+        else -> tr("Tambah Piutang")
     }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -464,7 +464,7 @@ private fun DebtEntrySheet(
                 color = appTextDim(), fontSize = 12.sp
             )
 
-            FormLabel("Jumlah")
+            FormLabel(tr("Jumlah"))
             Text(amount.rp(), color = if (tooMuch) Coral else accent, fontSize = 24.sp, fontWeight = FontWeight.Black)
             OutlinedTextField(
                 colors = appFieldColors(),
@@ -475,13 +475,13 @@ private fun DebtEntrySheet(
                 leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = tooMuch,
-                supportingText = if (tooMuch) ({ Text("Melebihi sisa ${remaining.rp()}", color = Coral) }) else null,
+                supportingText = if (tooMuch) ({ Text(tr("Melebihi sisa {0}", remaining.rp()), color = Coral) }) else null,
                 modifier = Modifier.fillMaxWidth().testTag("debt_entry_amount_input"),
                 shape = AppFieldShape
             )
             if (pay && remaining > 0) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(remaining / 4 to "25%", remaining / 2 to "50%", remaining to "Semua sisa").filter { it.first > 0 }.forEach { (amt, label) ->
+                    listOf(remaining / 4 to "25%", remaining / 2 to "50%", remaining to tr("Semua sisa")).filter { it.first > 0 }.forEach { (amt, label) ->
                         Box(
                             Modifier
                                 .weight(1f)
@@ -495,32 +495,32 @@ private fun DebtEntrySheet(
                 }
             }
 
-            FormLabel("Rekening")
+            FormLabel(tr("Rekening"))
             AccountBalanceChips(s.accounts, accountId) { a -> accountId = if (a.id == accountId) null else a.id }
-            if (accountId == null) Text("Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.", color = appTextDim(), fontSize = 11.sp)
+            if (accountId == null) Text(tr("Tanpa rekening: hanya dicatat, saldo rekening tidak berubah."), color = appTextDim(), fontSize = 11.sp)
             else {
                 val moneyIn = if (pay) !debt.isDebt else debt.isDebt
                 Text(
-                    if (moneyIn) "Saldo rekening terpilih bertambah ${amount.rp()}" else "Saldo rekening terpilih berkurang ${amount.rp()}",
+                    if (moneyIn) tr("Saldo rekening terpilih bertambah {0}", amount.rp()) else tr("Saldo rekening terpilih berkurang {0}", amount.rp()),
                     color = appTextDim(), fontSize = 11.sp
                 )
             }
 
-            FormLabel("Tanggal & Jam")
+            FormLabel(tr("Tanggal & Jam"))
             DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
 
             OutlinedTextField(
                 colors = appFieldColors(),
                 value = note,
                 onValueChange = { note = it.take(500) },
-                label = { Text("Catatan") },
+                label = { Text(tr("Catatan")) },
                 modifier = Modifier.fillMaxWidth().testTag("debt_entry_note_input"),
                 shape = AppFieldShape
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
-                    Text("Batal", color = appTextDim())
+                    Text(tr("Batal"), color = appTextDim())
                 }
                 Button(
                     onClick = {
@@ -533,7 +533,7 @@ private fun DebtEntrySheet(
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt_entry"),
                     shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
-                ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+                ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -591,13 +591,13 @@ private fun DebtEditorSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                if (existing == null) (if (isDebt) "Catat Utang" else "Catat Piutang") else "Ubah ${if (isDebt) "Utang" else "Piutang"}",
+                if (existing == null) (if (isDebt) tr("Catat Utang") else tr("Catat Piutang")) else tr("Ubah {0}", if (isDebt) tr("Utang") else tr("Piutang")),
                 color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold
             )
 
             // Jenis
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(true to "Utang · saya meminjam", false to "Piutang · saya meminjamkan").forEach { (debt, label) ->
+                listOf(true to tr("Utang · saya meminjam"), false to tr("Piutang · saya meminjamkan")).forEach { (debt, label) ->
                     val sel = isDebt == debt
                     val c = if (debt) appExpenseColor() else appIncomeColor()
                     Box(
@@ -619,15 +619,16 @@ private fun DebtEditorSheet(
                 colors = appFieldColors(),
                 value = name,
                 onValueChange = { name = it.take(100) },
-                label = { Text(if (isDebt) "Nama pemberi pinjaman" else "Nama peminjam") },
-                placeholder = { Text("Contoh: Budi") },
+                label = { Text(if (isDebt) tr("Nama pemberi pinjaman") else tr("Nama peminjam")) },
+                placeholder = { Text(tr("Contoh: Budi")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth().testTag("debt_name_input"),
                 shape = AppFieldShape
             )
+            ContactPicker(name = name, vm = vm, accent = accent, onPick = { name = it })
 
-            FormLabel("Jumlah")
+            FormLabel(tr("Jumlah"))
             Text(amount.rp(), color = accent, fontSize = 24.sp, fontWeight = FontWeight.Black)
             OutlinedTextField(
                 colors = appFieldColors(),
@@ -641,26 +642,26 @@ private fun DebtEditorSheet(
                 shape = AppFieldShape
             )
 
-            FormLabel("Rekening")
+            FormLabel(tr("Rekening"))
             // Memilih rekening = saldo ikut berubah; ketuk lagi untuk mengosongkan (hanya dicatat)
             AccountBalanceChips(accountChoices, accountId) { a -> accountId = if (a.id == accountId) null else a.id }
             Text(
                 when {
-                    accountId == null -> "Tanpa rekening: hanya dicatat, saldo rekening tidak berubah."
-                    isDebt -> "Saldo rekening ini bertambah sekarang dan berkurang saat lunas."
-                    else -> "Saldo rekening ini berkurang sekarang dan bertambah saat lunas."
+                    accountId == null -> tr("Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.")
+                    isDebt -> tr("Saldo rekening ini bertambah sekarang dan berkurang saat lunas.")
+                    else -> tr("Saldo rekening ini berkurang sekarang dan bertambah saat lunas.")
                 },
                 color = appTextDim(), fontSize = 11.sp
             )
 
-            FormLabel("Tanggal & Jam")
+            FormLabel(tr("Tanggal & Jam"))
             DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
 
-            FormLabel("Jatuh tempo (opsional)")
+            FormLabel(tr("Jatuh tempo (opsional)"))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PickerChip("📅", dueDate?.fmtDayDate() ?: "Tanpa jatuh tempo", accent = Warn) { pickingDue = true }
+                PickerChip("📅", dueDate?.fmtDayDate() ?: tr("Tanpa jatuh tempo"), accent = Warn) { pickingDue = true }
                 if (dueDate != null) {
-                    TextButton(onClick = { dueDate = null }) { Text("Hapus", color = Dim, fontSize = 12.sp) }
+                    TextButton(onClick = { dueDate = null }) { Text(tr("Hapus"), color = Dim, fontSize = 12.sp) }
                 }
             }
 
@@ -668,14 +669,14 @@ private fun DebtEditorSheet(
                 colors = appFieldColors(),
                 value = note,
                 onValueChange = { note = it.take(500) },
-                label = { Text("Catatan") },
-                placeholder = { Text("Contoh: Patungan tiket konser") },
+                label = { Text(tr("Catatan")) },
+                placeholder = { Text(tr("Contoh: Patungan tiket konser")) },
                 modifier = Modifier.fillMaxWidth().testTag("debt_note_input"),
                 shape = AppFieldShape
             )
 
             if (existing != null && entries.isNotEmpty()) {
-                FormLabel("Riwayat pembayaran & penambahan")
+                FormLabel(tr("Riwayat pembayaran & penambahan"))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     entries.forEach { e ->
                         val c = if (e.isPayment) Sky else Warn
@@ -689,7 +690,7 @@ private fun DebtEditorSheet(
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    (if (e.isPayment) "Pembayaran" else "Penambahan") + " · " + e.amount.rp(),
+                                    (if (e.isPayment) tr("Pembayaran") else tr("Penambahan")) + " · " + e.amount.rp(),
                                     color = c, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                                 )
                                 val acc = e.accountId?.let { accountNames[it] }?.let { " · $it" } ?: ""
@@ -699,7 +700,7 @@ private fun DebtEditorSheet(
                                 )
                             }
                             TextButton(onClick = { vm.deleteDebtEntry(e.id) }, modifier = Modifier.testTag("btn_delete_entry_${e.id}")) {
-                                Text("Hapus", color = Coral, fontSize = 12.sp)
+                                Text(tr("Hapus"), color = Coral, fontSize = 12.sp)
                             }
                         }
                     }
@@ -713,7 +714,7 @@ private fun DebtEditorSheet(
                     shape = AppButtonShape
                 ) {
                     Text(
-                        if (existing.isSettled) "Tandai belum lunas" else "✓ Tandai lunas",
+                        if (existing.isSettled) tr("Tandai belum lunas") else tr("✓ Tandai lunas"),
                         color = if (existing.isSettled) appTextDim() else appIncomeColor(),
                         fontWeight = FontWeight.Bold
                     )
@@ -722,7 +723,7 @@ private fun DebtEditorSheet(
 
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
-                    Text("Batal", color = appTextDim())
+                    Text(tr("Batal"), color = appTextDim())
                 }
                 Button(
                     onClick = {
@@ -743,7 +744,7 @@ private fun DebtEditorSheet(
                     modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_debt"),
                     shape = AppButtonShape,
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
-                ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+                ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
             }
         }
     }
@@ -756,7 +757,7 @@ private fun DebtEditorSheet(
                 dueDate = replaceTime(d.atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli(), 23, 59)
             },
             onDismiss = { pickingDue = false },
-            confirmLabel = "Pilih Jatuh Tempo"
+            confirmLabel = tr("Pilih Jatuh Tempo")
         )
     }
 }

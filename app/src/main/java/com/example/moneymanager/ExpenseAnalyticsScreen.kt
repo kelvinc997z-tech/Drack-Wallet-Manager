@@ -41,7 +41,7 @@ fun ExpenseAnalyticsScreen(
     onNavigateToAddTx: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val monthName = s.month.month.getDisplayName(TextStyle.FULL, Locale("id", "ID"))
+    val monthName = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale)
         .replaceFirstChar { it.uppercase() } + " " + s.month.year
 
     val categoryExpenses = remember(s.monthTx) {
@@ -78,8 +78,8 @@ fun ExpenseAnalyticsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 ScreenTitle(
-                    title = "Analisis Pengeluaran",
-                    subtitle = "Visualisasi Kategori & AI Insights",
+                    title = tr("Analisis Pengeluaran"),
+                    subtitle = tr("Visualisasi Kategori & AI Insights"),
                     modifier = Modifier.weight(1f)
                 )
 
@@ -103,7 +103,7 @@ fun ExpenseAnalyticsScreen(
                                     )
                                     pdfResult = res
                                 } catch (e: Exception) {
-                                    pdfError = e.localizedMessage ?: "Gagal membuat dokumen PDF."
+                                    pdfError = e.localizedMessage ?: tr("Gagal membuat dokumen PDF.")
                                 } finally {
                                     isGeneratingPdf = false
                                 }
@@ -127,7 +127,7 @@ fun ExpenseAnalyticsScreen(
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("+ Catat", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("+ Catat"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -145,7 +145,7 @@ fun ExpenseAnalyticsScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text("Pemasukan", color = appTextDim(), fontSize = 11.sp)
+                    Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
                     Text(
                         "+ " + s.income.rp(),
                         color = appIncomeColor(),
@@ -156,7 +156,7 @@ fun ExpenseAnalyticsScreen(
                     )
                 }
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text("Pengeluaran", color = appTextDim(), fontSize = 11.sp)
+                    Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
                     Text(
                         "- " + s.expense.rp(),
                         color = appExpenseColor(),
@@ -168,7 +168,7 @@ fun ExpenseAnalyticsScreen(
                 }
                 GlassCard(modifier = Modifier.weight(1f)) {
                     val net = s.income - s.expense
-                    Text("Arus Kas", color = appTextDim(), fontSize = 11.sp)
+                    Text(tr("Arus Kas"), color = appTextDim(), fontSize = 11.sp)
                     Text(
                         (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(),
                         color = if (net >= 0) appIncomeColor() else appExpenseColor(),
@@ -219,13 +219,13 @@ fun ExpenseAnalyticsScreen(
                         }
                         Column {
                             Text(
-                                text = "Laporan PDF Bulanan",
+                                text = tr("Laporan PDF Bulanan"),
                                 color = Ink,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Ekspor seluruh catatan mutasi $monthName ke file PDF & unduh ke folder Download",
+                                text = tr("Ekspor seluruh catatan mutasi {0} ke file PDF & unduh ke folder Download", monthName),
                                 color = Dim,
                                 fontSize = 11.sp,
                                 lineHeight = 15.sp
@@ -250,7 +250,7 @@ fun ExpenseAnalyticsScreen(
                                 )
                                 pdfResult = res
                             } catch (e: Exception) {
-                                pdfError = e.localizedMessage ?: "Gagal membuat dokumen PDF."
+                                pdfError = e.localizedMessage ?: tr("Gagal membuat dokumen PDF.")
                             } finally {
                                 isGeneratingPdf = false
                             }
@@ -274,7 +274,7 @@ fun ExpenseAnalyticsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text("Unduh", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text(tr("Unduh"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                 AppIcon("↓", size = 16.dp)
                             }
                         }
@@ -292,14 +292,14 @@ fun ExpenseAnalyticsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Text(
-                        text = "Proporsi Pengeluaran",
+                        text = tr("Proporsi Pengeluaran"),
                         color = Ink,
                         fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     if (selectedCategory != null) {
                         Text(
-                            text = "Reset pilihan",
+                            text = tr("Reset pilihan"),
                             color = Sky,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium,
@@ -329,13 +329,13 @@ fun ExpenseAnalyticsScreen(
                         ) {
                             AppIcon("📊", size = 37.dp)
                             Text(
-                                "Belum ada pengeluaran di $monthName",
+                                tr("Belum ada pengeluaran di {0}", monthName),
                                 color = Ink,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 14.sp
                             )
                             Text(
-                                "Tambahkan transaksi baru untuk melihat visualisasi grafik donat kategori.",
+                                tr("Tambahkan transaksi baru untuk melihat visualisasi grafik donat kategori."),
                                 color = Dim,
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center
@@ -382,7 +382,7 @@ fun ExpenseAnalyticsScreen(
                                 )
                             } else {
                                 Text(
-                                    text = "Total Pengeluaran",
+                                    text = tr("Total Pengeluaran"),
                                     color = Dim,
                                     fontSize = 11.sp
                                 )
@@ -393,7 +393,7 @@ fun ExpenseAnalyticsScreen(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${categoryExpenses.size} kategori",
+                                    text = tr("{0} kategori", categoryExpenses.size),
                                     color = Sky,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Medium
@@ -431,7 +431,7 @@ fun ExpenseAnalyticsScreen(
         if (categoryExpenses.isNotEmpty()) {
             item {
                 Text(
-                    text = "Rincian Kategori (${categoryExpenses.size})",
+                    text = tr("Rincian Kategori ({0})", categoryExpenses.size),
                     color = Ink,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -489,13 +489,13 @@ fun ExpenseAnalyticsScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppIcon("📄", size = 23.dp)
-                    Text("Laporan PDF Selesai", color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
+                    Text(tr("Laporan PDF Selesai"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Dokumen PDF pengeluaran $monthName berhasil dibuat.",
+                        text = tr("Dokumen PDF pengeluaran {0} berhasil dibuat.", monthName),
                         color = Ink.copy(alpha = 0.9f),
                         fontSize = 13.sp
                     )
@@ -507,10 +507,10 @@ fun ExpenseAnalyticsScreen(
                             .padding(10.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text("Nama File:", color = Dim, fontSize = 10.sp)
+                            Text(tr("Nama File:"), color = Dim, fontSize = 10.sp)
                             Text(result.fileName, color = Sky, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (result.isSavedToDownloads) {
-                                Text("✓ Tersimpan di folder Download perangkat", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("✓ Tersimpan di folder Download perangkat"), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -524,7 +524,7 @@ fun ExpenseAnalyticsScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
                     shape = AppButtonShape
                 ) {
-                    Text("Buka PDF", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    Text(tr("Buka PDF"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 }
             },
             dismissButton = {
@@ -536,12 +536,12 @@ fun ExpenseAnalyticsScreen(
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink),
                         shape = AppButtonShape
                     ) {
-                        Text("Bagikan", fontSize = 12.sp)
+                        Text(tr("Bagikan"), fontSize = 12.sp)
                     }
                     TextButton(
                         onClick = { pdfResult = null }
                     ) {
-                        Text("Tutup", color = Dim, fontSize = 12.sp)
+                        Text(tr("Tutup"), color = Dim, fontSize = 12.sp)
                     }
                 }
             }
@@ -553,11 +553,11 @@ fun ExpenseAnalyticsScreen(
         AlertDialog(
             onDismissRequest = { pdfError = null },
             containerColor = DialogSurface,
-            title = { DialogTitle("Gagal Membuat PDF", color = Coral) },
+            title = { DialogTitle(tr("Gagal Membuat PDF"), color = Coral) },
             text = { Text(err, color = Ink) },
             confirmButton = {
                 TextButton(onClick = { pdfError = null }) {
-                    Text("Tutup", color = Sky)
+                    Text(tr("Tutup"), color = Sky)
                 }
             }
         )
@@ -660,7 +660,7 @@ fun CategoryExpenseBarCard(
                         fontSize = 14.sp
                     )
                     Text(
-                        text = "${item.count} transaksi",
+                        text = tr("{0} transaksi", item.count),
                         color = Dim,
                         fontSize = 11.sp
                     )
@@ -766,7 +766,7 @@ fun AiFinancialAnalysisCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = "AI Klepon",
+                            contentDescription = tr("AI Klepon"),
                             tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
@@ -774,13 +774,13 @@ fun AiFinancialAnalysisCard(
 
                     Column {
                         Text(
-                            text = "AI Analisis Keuangan",
+                            text = tr("AI Analisis Keuangan"),
                             color = Ink,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Powered by Klepon 1.0",
+                            text = tr("Powered by Klepon 1.0"),
                             color = Sky,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -795,7 +795,7 @@ fun AiFinancialAnalysisCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Refresh,
-                            contentDescription = "Analisis Ulang",
+                            contentDescription = tr("Analisis Ulang"),
                             tint = Sky,
                             modifier = Modifier.size(20.dp)
                         )
@@ -810,7 +810,7 @@ fun AiFinancialAnalysisCard(
                 is AiAnalysisState.Idle -> {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(
-                            text = "Dapatkan ringkasan cerdas pola pengeluaran $monthName, evaluasi arus kas, dan tips penghematan personal yang disesuaikan dengan data riil Anda.",
+                            text = tr("Dapatkan ringkasan cerdas pola pengeluaran {0}, evaluasi arus kas, dan tips penghematan personal yang disesuaikan dengan data riil Anda.", monthName),
                             color = Dim,
                             fontSize = 13.sp,
                             lineHeight = 18.sp
@@ -835,7 +835,7 @@ fun AiFinancialAnalysisCard(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Analisis Keuangan Bulan Ini",
+                                text = tr("Analisis Keuangan Bulan Ini"),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 14.sp
                             )
@@ -852,8 +852,8 @@ fun AiFinancialAnalysisCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            title = "Klepon sedang berpikir...",
-                            subtitle = "Menganalisis rasio pengeluaran per kategori, arus kas, dan menyusun rekomendasi hemat..."
+                            title = tr("Klepon sedang berpikir..."),
+                            subtitle = tr("Menganalisis rasio pengeluaran per kategori, arus kas, dan menyusun rekomendasi hemat...")
                         )
                         AiAnalysisSkeletonCard(
                             modifier = Modifier
@@ -886,7 +886,7 @@ fun AiFinancialAnalysisCard(
                                     .padding(horizontal = 10.dp, vertical = 6.dp)
                             ) {
                                 Text(
-                                    text = "Status: ${aiState.healthStatus}",
+                                    text = tr("Status: {0}", tr(aiState.healthStatus)),
                                     color = statusColor,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 12.sp
@@ -921,7 +921,7 @@ fun AiFinancialAnalysisCard(
                         // Observations Section
                         if (aiState.topCategoryObservations.isNotEmpty()) {
                             Text(
-                                text = "Sorotan Pengeluaran:",
+                                text = tr("Sorotan Pengeluaran:"),
                                 color = Sky,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -946,7 +946,7 @@ fun AiFinancialAnalysisCard(
                         // Recommendations Section
                         if (aiState.recommendations.isNotEmpty()) {
                             Text(
-                                text = "Saran Penghematan & Tindakan:",
+                                text = tr("Saran Penghematan & Tindakan:"),
                                 color = Mint,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
@@ -1003,7 +1003,7 @@ fun AiFinancialAnalysisCard(
                                 modifier = Modifier.size(18.dp)
                             )
                             Text(
-                                text = "Analisis Tidak Dapat Dimuat",
+                                text = tr("Analisis Tidak Dapat Dimuat"),
                                 color = Coral,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 13.sp
@@ -1027,7 +1027,7 @@ fun AiFinancialAnalysisCard(
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Sky),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Coba Lagi", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("Coba Lagi"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                             }
                             OutlinedButton(
                                 onClick = onReset,
@@ -1035,7 +1035,7 @@ fun AiFinancialAnalysisCard(
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Tutup", fontSize = 12.sp)
+                                Text(tr("Tutup"), fontSize = 12.sp)
                             }
                         }
                     }

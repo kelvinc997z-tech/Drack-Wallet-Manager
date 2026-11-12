@@ -276,8 +276,8 @@ fun LiquidFinancialProportionCard(
                         contentAlignment = Alignment.Center
                     ) { AppIcon("📊", tint = Sky, size = 18.dp) }
                     Column {
-                        Text("Proporsi Pengeluaran", color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                        Text("Ketuk kategori untuk melihat porsinya", color = appTextDim(), fontSize = 11.sp)
+                        Text(tr("Proporsi Pengeluaran"), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Ketuk kategori untuk melihat porsinya"), color = appTextDim(), fontSize = 11.sp)
                     }
                 }
                 Box(
@@ -297,7 +297,7 @@ fun LiquidFinancialProportionCard(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     AppIcon("📊", tint = appTextDim(), size = 28.dp)
-                    Text("Belum ada catatan pengeluaran di periode ini.", color = appTextDim(), fontSize = 12.sp)
+                    Text(tr("Belum ada catatan pengeluaran di periode ini."), color = appTextDim(), fontSize = 12.sp)
                 }
             } else {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

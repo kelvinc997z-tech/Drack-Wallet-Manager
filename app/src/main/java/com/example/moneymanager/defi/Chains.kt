@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 enum class ChainKind { EVM, SOLANA, KASPA, XRPL }
 
 /** Satu jaringan yang bisa dipilih di DeFi Wallet (EVM, Solana, Kaspa, atau XRP Ledger). */
@@ -15,7 +17,7 @@ data class Chain(
     val evm: EvmNetwork? = null,
     val sol: SolanaCluster? = null,
 ) {
-    val ecosystem: String get() = when (kind) { ChainKind.EVM -> "EVM"; ChainKind.SOLANA -> "Solana"; ChainKind.KASPA -> "Kaspa"; ChainKind.XRPL -> "XRP Ledger" }
+    val ecosystem: String get() = when (kind) { ChainKind.EVM -> "EVM"; ChainKind.SOLANA -> "Solana"; ChainKind.KASPA -> "Kaspa"; ChainKind.XRPL -> tr("XRP Ledger") }
 
     /** Penanda jaringan di riwayat kirim (chainId EVM atau kode negatif untuk non-EVM). */
     val historyId: Long get() = when (kind) {
@@ -46,14 +48,14 @@ const val XRP_HISTORY_ID = -144L
 const val XRP_ID = "xrp"
 
 object Chains {
-    private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(" (uji coba)"), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
+    private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(tr(" (uji coba)")), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
 
     val all: List<Chain> = buildList {
         add(Chain("sol", "Solana", "SOL", SolanaWallet.DECIMALS, 0xFF9945FF, ChainKind.SOLANA, "solana", false, sol = SolanaCluster.MAINNET))
         EvmNetworks.all.filter { !it.isTestnet }.forEach { add(evm(it)) }
         add(Chain(KASPA_ID, "Kaspa", "KAS", KaspaApi.DECIMALS, 0xFF49EACB, ChainKind.KASPA, "kaspa", false))
-        add(Chain(XRP_ID, "XRP Ledger", "XRP", XrplWallet.DECIMALS, 0xFF23292F, ChainKind.XRPL, "ripple", false))
-        add(Chain("sol-dev", "Solana Devnet", "SOL", SolanaWallet.DECIMALS, 0xFF14F195, ChainKind.SOLANA, null, true, sol = SolanaCluster.DEVNET))
+        add(Chain(XRP_ID, tr("XRP Ledger"), "XRP", XrplWallet.DECIMALS, 0xFF23292F, ChainKind.XRPL, "ripple", false))
+        add(Chain("sol-dev", tr("Solana Devnet"), "SOL", SolanaWallet.DECIMALS, 0xFF14F195, ChainKind.SOLANA, null, true, sol = SolanaCluster.DEVNET))
         EvmNetworks.all.filter { it.isTestnet }.forEach { add(evm(it)) }
     }
 

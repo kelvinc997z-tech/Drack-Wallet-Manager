@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_bills_name">Peringatan Bil</string>
+    <string name="channel_bills_desc">Pemberitahuan untuk bayaran bil berulang</string>
+    <string name="widget_description">Baki, pendapatan &amp; perbelanjaan bulan ini, dan butang catat pantas</string>
+    <string name="widget_quick_description">Catat pantas: butang Perbelanjaan, Pendapatan dan Pindahan</string>
+    <string name="widget_budget_description">Had perbelanjaan bulan ini: digunakan, baki dan peruntukan harian</string>
+    <string name="widget_recent_description">Tiga transaksi terakhir dan butang catat</string>
+    <string name="widget_reminder_description">Peringatan bil seterusnya</string>
+</resources>

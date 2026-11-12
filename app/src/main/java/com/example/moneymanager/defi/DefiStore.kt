@@ -62,7 +62,7 @@ class DefiStore(context: Context, uid: String) {
         prefs.edit().putString("kaspa_owner", owner).putString("kaspa_receive", JSONArray(a.receive).toString()).putString("kaspa_change", JSONArray(a.change).toString()).apply()
     }
 
-    /** Seed phrase dompet [owner] sudah dicatat pengguna (dibuat & diverifikasi, diimpor, atau ditandai dari "Lihat seed phrase"). */
+    /** Seed phrase dompet [owner] sudah dicatat pengguna (dibuat & diverifikasi, diimpor, atau ditandai dari tr("Lihat seed phrase")). */
     fun seedBackedUp(owner: String?): Boolean = owner != null && prefs.getString("seed_backup_owner", null) == owner
     fun setSeedBackedUp(owner: String) { prefs.edit().putString("seed_backup_owner", owner).apply() }
 

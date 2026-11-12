@@ -56,7 +56,7 @@ fun AssetsScreen(
         )
     }
     var showArchived by rememberSaveable { mutableStateOf(false) }
-    val month = s.month.month.getDisplayName(TextStyle.FULL, Locale("id", "ID")).replaceFirstChar { it.uppercase() }
+    val month = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale).replaceFirstChar { it.uppercase() }
     fun sg(v: Long) = (if (v >= 0) "+ " else "- ") + kotlin.math.abs(v).rp()
 
     LazyColumn(
@@ -65,7 +65,7 @@ fun AssetsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            ScreenHeader(title = "Rekening & Kantong", subtitle = "Semua aset Anda dalam satu tempat")
+            ScreenHeader(title = tr("Rekening & Kantong"), subtitle = tr("Semua aset Anda dalam satu tempat"))
         }
 
         item { AssetSummaryCard(accountTotal = s.accountTotal, pocketTotal = s.pocketAllTime, wealth = s.wealth) }
@@ -74,7 +74,7 @@ fun AssetsScreen(
             OkxSegmentedTabs(
                 selectedTab = segment,
                 onTabSelected = { segment = it },
-                tabs = listOf("Rekening (${s.accounts.size})", "Kantong (${s.pockets.size})"),
+                tabs = listOf(tr("Rekening ({0})", s.accounts.size), tr("Kantong ({0})", s.pockets.size)),
                 modifier = Modifier.testTag("assets_segment_tabs")
             )
         }
@@ -82,7 +82,7 @@ fun AssetsScreen(
         if (segment == 0) {
             // ---------------- REKENING ----------------
             if (s.accounts.isEmpty()) {
-                item { AssetEmptyState("🏦", "Belum ada rekening aktif", "Tambahkan rekening bank, e-wallet, atau tunai.") }
+                item { AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai.")) }
             }
             items(s.accounts, key = { "acc_${it.first.id}" }) { (acc, bal) ->
                 OkxTokenAssetRow(
@@ -106,8 +106,8 @@ fun AssetsScreen(
                     ) {
                         AppIcon("📦", tint = appTextDim(), size = 16.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Diarsipkan (${s.archivedAccounts.size})", color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Text(if (showArchived) "Sembunyikan" else "Tampilkan", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Diarsipkan ({0})", s.archivedAccounts.size), color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(if (showArchived) tr("Sembunyikan") else tr("Tampilkan"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (showArchived) {
@@ -122,15 +122,15 @@ fun AssetsScreen(
                 }
             }
             item {
-                AssetActionButton(text = "Tambah / Kelola Rekening", icon = "🏦", onClick = onOpenManageAccounts, testTag = "btn_manage_accounts")
+                AssetActionButton(text = tr("Tambah / Kelola Rekening"), icon = "🏦", onClick = onOpenManageAccounts, testTag = "btn_manage_accounts")
             }
         } else {
             // ---------------- KANTONG ----------------
             item { MonthNav(s, vm) }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AppChip(text = "Sampai akhir $month", selected = !s.allTime) { vm.setAllTime(false) }
-                    AppChip(text = "Total keseluruhan", selected = s.allTime) { vm.setAllTime(true) }
+                    AppChip(text = tr("Sampai akhir {0}", month), selected = !s.allTime) { vm.setAllTime(false) }
+                    AppChip(text = tr("Total keseluruhan"), selected = s.allTime) { vm.setAllTime(true) }
                 }
             }
             item {
@@ -141,22 +141,22 @@ fun AssetsScreen(
                         }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
-                            Text("Total semua kantong", color = appTextDim(), fontSize = 12.sp)
+                            Text(tr("Total semua kantong"), color = appTextDim(), fontSize = 12.sp)
                             Text(s.pocketTotal.rp(), color = appTextPrimary(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        "Gerakan $month: ${sg(s.pocketMonthMove)}",
+                        tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)),
                         color = if (s.pocketMonthMove >= 0) appIncomeColor() else appExpenseColor(), fontSize = 12.sp
                     )
                 }
             }
             if (s.pockets.isEmpty()) {
-                item { AssetEmptyState("🐖", "Belum ada kantong", "Buat kantong untuk menabung dengan target, mis. Dana Darurat atau Liburan.") }
+                item { AssetEmptyState("🐖", tr("Belum ada kantong"), tr("Buat kantong untuk menabung dengan target, mis. Dana Darurat atau Liburan.")) }
             }
             items(s.pockets, key = { "pk_${it.p.id}" }) { p -> PocketCard(p = p, month = month, sg = ::sg, onMove = onMove, onIcon = { iconFor = it }) }
-            item { AssetActionButton(text = "Kantong Baru", icon = "🐖", onClick = onNew, testTag = "btn_new_pocket") }
+            item { AssetActionButton(text = tr("Kantong Baru"), icon = "🐖", onClick = onNew, testTag = "btn_new_pocket") }
         }
     }
 }
@@ -172,7 +172,7 @@ private fun AssetSummaryCard(accountTotal: Long, pocketTotal: Long, wealth: Long
     LaunchedEffect(target) { split.animateTo(target, tween(800, easing = FastOutSlowInEasing)) }
 
     GlassCard(Modifier.fillMaxWidth().testTag("assets_summary_card")) {
-        Text("Total Nilai Aset", color = appTextDim(), fontSize = 12.sp)
+        Text(tr("Total Nilai Aset"), color = appTextDim(), fontSize = 12.sp)
         AnimatedRp(value = wealth, hide = false, color = appTextPrimary(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
         Spacer(Modifier.height(12.dp))
         Row(
@@ -188,8 +188,8 @@ private fun AssetSummaryCard(accountTotal: Long, pocketTotal: Long, wealth: Long
         }
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth()) {
-            AssetLegend("Rekening", accountTotal, Sky, Modifier.weight(1f))
-            AssetLegend("Kantong", pocketTotal, Mint, Modifier.weight(1f))
+            AssetLegend(tr("Rekening"), accountTotal, Sky, Modifier.weight(1f))
+            AssetLegend(tr("Kantong"), pocketTotal, Mint, Modifier.weight(1f))
         }
     }
 }
@@ -226,7 +226,7 @@ private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove:
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(p.p.name, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(if (p.p.goal > 0) "Target ${p.p.goal.rp()}" else "Tanpa target", color = appTextDim(), fontSize = 11.sp)
+                Text(if (p.p.goal > 0) tr("Target {0}", p.p.goal.rp()) else tr("Tanpa target"), color = appTextDim(), fontSize = 11.sp)
             }
             if (p.p.goal > 0) {
                 Box(
@@ -245,8 +245,8 @@ private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove:
         Spacer(Modifier.height(6.dp))
         Text("$month: ${sg(p.monthMove)}", color = appTextDim(), fontSize = 12.sp)
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AssetPillButton("Setor", "↙", Mint, Modifier.weight(1f)) { onMove(p, true) }
-            AssetPillButton("Tarik", "↗", Coral, Modifier.weight(1f)) { onMove(p, false) }
+            AssetPillButton(tr("Setor"), "↙", Mint, Modifier.weight(1f)) { onMove(p, true) }
+            AssetPillButton(tr("Tarik"), "↗", Coral, Modifier.weight(1f)) { onMove(p, false) }
         }
     }
 }

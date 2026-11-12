@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../ctx'
-import { db } from '../firebase'
+import { supabase as db } from '../supabase'
 import { Icon } from '../icons'
 import { rp } from '../format'
 import { CardHead, PageHead } from '../components/ui'

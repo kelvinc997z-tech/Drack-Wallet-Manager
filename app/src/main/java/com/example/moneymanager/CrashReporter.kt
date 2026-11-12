@@ -114,11 +114,11 @@ object CrashReporter {
         } catch (_: Throwable) { "?" }
         val time = SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())
         return buildString {
-            appendLine("DRACK Wallet crash report")
-            appendLine("Waktu   : $time")
-            appendLine("Versi   : $version")
-            appendLine("Perangkat: ${Build.MANUFACTURER} ${Build.MODEL} (Android ${Build.VERSION.RELEASE}, API ${Build.VERSION.SDK_INT})")
-            appendLine("Thread  : ${thread.name}")
+            appendLine(tr("DRACK Wallet crash report"))
+            appendLine(tr("Waktu   : {0}", time))
+            appendLine(tr("Versi   : {0}", version))
+            appendLine(tr("Perangkat: {0} {1} (Android {2}, API {3})", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
+            appendLine(tr("Thread  : {0}", thread.name))
             appendLine()
             append(Log.getStackTraceString(error).take(12_000))
         }
@@ -145,10 +145,10 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Aplikasi tertutup tiba-tiba", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Aplikasi tertutup tiba-tiba"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(
-                "Mohon salin atau bagikan laporan di bawah ke pengembang. Sementara itu aplikasi berjalan dalam " +
-                    "mode aman (efek blur dan sensor kemiringan dimatikan) sampai aplikasi di-update.",
+                tr("Mohon salin atau bagikan laporan di bawah ke pengembang. Sementara itu aplikasi berjalan dalam ") +
+                    tr("mode aman (efek blur dan sensor kemiringan dimatikan) sampai aplikasi di-update."),
                 color = Color(0xFF9AA3B2), fontSize = 13.sp
             )
             if (firstLine != null) {
@@ -170,28 +170,28 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
                 OutlinedButton(
                     onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        cm?.setPrimaryClip(ClipData.newPlainText("DRACK Wallet crash", report))
+                        cm?.setPrimaryClip(ClipData.newPlainText(tr("DRACK Wallet crash"), report))
                         copied = true
                     },
                     modifier = Modifier.weight(1f).testTag("btn_copy_crash")
-                ) { Text(if (copied) "Tersalin ✓" else "Salin laporan") }
+                ) { Text(if (copied) tr("Tersalin ✓") else tr("Salin laporan")) }
                 OutlinedButton(
                     onClick = {
                         val send = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
-                            putExtra(Intent.EXTRA_SUBJECT, "DRACK Wallet crash report")
+                            putExtra(Intent.EXTRA_SUBJECT, tr("DRACK Wallet crash report"))
                             putExtra(Intent.EXTRA_TEXT, report)
                         }
-                        context.startActivity(Intent.createChooser(send, "Bagikan laporan crash"))
+                        context.startActivity(Intent.createChooser(send, tr("Bagikan laporan crash")))
                     },
                     modifier = Modifier.weight(1f).testTag("btn_share_crash")
-                ) { Text("Bagikan") }
+                ) { Text(tr("Bagikan")) }
             }
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth().height(50.dp).testTag("btn_continue_safe_mode"),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E9BEA), contentColor = Color.White)
-            ) { Text("Lanjut ke aplikasi (mode aman)", fontWeight = FontWeight.Bold) }
+            ) { Text(tr("Lanjut ke aplikasi (mode aman)"), fontWeight = FontWeight.Bold) }
         }
     }
 }

@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import org.web3j.crypto.Bip32ECKeyPair
 import org.web3j.crypto.Credentials
 import org.web3j.crypto.ECKeyPair
@@ -44,10 +46,10 @@ object EvmWallet {
     /** null bila valid, selain itu pesan kesalahan untuk pengguna. */
     fun checkPhrase(normalized: String): String? {
         val words = normalized.split(' ').filter { it.isNotEmpty() }
-        if (words.size !in WORD_COUNTS) return "Seed phrase harus 12, 15, 18, 21, atau 24 kata (terisi ${words.size})."
+        if (words.size !in WORD_COUNTS) return tr("Seed phrase harus 12, 15, 18, 21, atau 24 kata (terisi {0}).", words.size)
         val unknown = words.filter { it !in wordSet }
-        if (unknown.isNotEmpty()) return "Kata tidak ada di daftar BIP39: ${unknown.take(3).joinToString(", ")}" + if (unknown.size > 3) "…" else ""
-        if (!MnemonicUtils.validateMnemonic(normalized)) return "Checksum tidak cocok. Periksa ejaan dan urutan kata."
+        if (unknown.isNotEmpty()) return tr("Kata tidak ada di daftar BIP39: {0}", unknown.take(3).joinToString(", ")) + if (unknown.size > 3) "…" else ""
+        if (!MnemonicUtils.validateMnemonic(normalized)) return tr("Checksum tidak cocok. Periksa ejaan dan urutan kata.")
         return null
     }
 
@@ -87,12 +89,12 @@ object EvmWallet {
     /** Validasi alamat tujuan, termasuk checksum EIP-55 bila hurufnya campuran besar-kecil. */
     fun checkAddress(input: String): AddressCheck {
         val s = input.trim()
-        if (!HEX40.matches(s)) return AddressCheck.Invalid("Alamat harus diawali 0x dan berisi 40 karakter heksadesimal.")
+        if (!HEX40.matches(s)) return AddressCheck.Invalid(tr("Alamat harus diawali 0x dan berisi 40 karakter heksadesimal."))
         val body = s.substring(2)
         val checksummed = Keys.toChecksumAddress(s)
         val mixed = body.any { it.isUpperCase() } && body.any { it.isLowerCase() }
-        if (mixed && checksummed != s) return AddressCheck.Invalid("Checksum alamat tidak cocok, kemungkinan salah ketik.")
-        if (body.all { it == '0' }) return AddressCheck.Invalid("Alamat nol tidak boleh dipakai (dana akan hilang).")
+        if (mixed && checksummed != s) return AddressCheck.Invalid(tr("Checksum alamat tidak cocok, kemungkinan salah ketik."))
+        if (body.all { it == '0' }) return AddressCheck.Invalid(tr("Alamat nol tidak boleh dipakai (dana akan hilang)."))
         return AddressCheck.Valid(checksummed)
     }
 
@@ -145,11 +147,11 @@ object EvmWallet {
 
     private fun verifySigned(hex: String, expectedFrom: String, to: String, value: BigInteger, chainId: Long) {
         val decoded = TransactionDecoder.decode(hex)
-        check(decoded is SignedRawTransaction) { "Transaksi tidak tertandatangani" }
-        check(decoded.from.equals(expectedFrom, ignoreCase = true)) { "Verifikasi tanda tangan gagal" }
-        check(decoded.to.equals(to, ignoreCase = true)) { "Alamat tujuan berubah saat penandatanganan" }
-        check(decoded.value == value) { "Nominal berubah saat penandatanganan" }
-        decoded.chainId?.let { check(it == chainId) { "Chain ID tidak cocok" } }
+        check(decoded is SignedRawTransaction) { tr("Transaksi tidak tertandatangani") }
+        check(decoded.from.equals(expectedFrom, ignoreCase = true)) { tr("Verifikasi tanda tangan gagal") }
+        check(decoded.to.equals(to, ignoreCase = true)) { tr("Alamat tujuan berubah saat penandatanganan") }
+        check(decoded.value == value) { tr("Nominal berubah saat penandatanganan") }
+        decoded.chainId?.let { check(it == chainId) { tr("Chain ID tidak cocok") } }
     }
 
     /** Hash transaksi (keccak256 dari raw tx) — dipakai untuk memeriksa respons RPC. */

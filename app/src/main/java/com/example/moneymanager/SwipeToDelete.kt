@@ -47,10 +47,10 @@ fun SwipeToDeleteRow(
     onDeleteRequest: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    label: String = "Hapus",
+    label: String = tr("Hapus"),
     thresholdFraction: Float = 0.35f,
     onEditRequest: (() -> Unit)? = null,
-    editLabel: String = "Ubah",
+    editLabel: String = tr("Ubah"),
     content: @Composable () -> Unit
 ) {
     val scope = rememberCoroutineScope()

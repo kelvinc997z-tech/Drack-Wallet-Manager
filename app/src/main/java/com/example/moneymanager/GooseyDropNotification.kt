@@ -90,7 +90,7 @@ object GooseyCenter {
     }
 
     /** Pengganti Toast: ikon & warna dipilih otomatis dari isi pesan. */
-    fun toast(message: String, title: String = "DRACK Wallet") {
+    fun toast(message: String, title: String = tr("DRACK Wallet")) {
         val (emoji, accent) = styleFor(message)
         show(GooseyNotification(title = title, message = message, iconEmoji = emoji, accentColor = accent))
     }

@@ -27,42 +27,42 @@ data class IconPackGroup(
 
 val CATEGORY_ICON_PACK = listOf(
     IconPackGroup(
-        title = "Makanan & Minuman",
+        title = tr("Makanan & Minuman"),
         icon = "🍔",
         icons = listOf("🍔", "🍕", "🍜", "☕", "🍣", "🥗", "🍰", "🥩", "🍩", "🍹", "🥪", "🍎", "🍗", "🍿", "🥑", "🍺", "🍦", "🍇")
     ),
     IconPackGroup(
-        title = "Transportasi & Jalan",
+        title = tr("Transportasi & Jalan"),
         icon = "🚗",
         icons = listOf("🚗", "🛵", "⛽", "🚌", "🚆", "✈️", "🚕", "🚲", "🚢", "🅿️", "🎫", "🛠️", "🛴", "🚁", "⛵", "🛞", "🏎️", "🚠")
     ),
     IconPackGroup(
-        title = "Belanja & Kebutuhan",
+        title = tr("Belanja & Kebutuhan"),
         icon = "🛍️",
         icons = listOf("🛍️", "🛒", "👗", "👟", "💄", "💍", "📱", "💻", "⌚", "📦", "🎁", "🧴", "🕶️", "🎒", "🧼", "🛒", "🧢", "👠")
     ),
     IconPackGroup(
-        title = "Tagihan & Rumah",
+        title = tr("Tagihan & Rumah"),
         icon = "⚡",
         icons = listOf("⚡", "💧", "🏠", "🌐", "📶", "📺", "📑", "💳", "🛡️", "🔑", "🗑️", "🧹", "🔌", "🛋️", "🪴", "🚿", "💡", "🚪")
     ),
     IconPackGroup(
-        title = "Hiburan & Hobi",
+        title = tr("Hiburan & Hobi"),
         icon = "🎮",
         icons = listOf("🎮", "🎬", "🎵", "🏖️", "⚽", "📚", "🎨", "🎤", "🎟️", "⛺", "🎯", "📷", "🎧", "🧩", "🎸", "🎳", "🎣", "🍿")
     ),
     IconPackGroup(
-        title = "Kesehatan & Olahraga",
+        title = tr("Kesehatan & Olahraga"),
         icon = "💊",
         icons = listOf("💊", "🩺", "🏋️", "🧘", "🚴", "🏃", "🩹", "🦷", "🏥", "💉", "🏊", "🍏", "🥊", "🏸", "🚑", "💆", "🥋", "🧴")
     ),
     IconPackGroup(
-        title = "Gaji, Bisnis & Investasi",
+        title = tr("Gaji, Bisnis & Investasi"),
         icon = "💰",
         icons = listOf("💰", "💵", "📈", "🏦", "💎", "🪙", "📊", "💼", "🤑", "💸", "🏆", "🌟", "🏧", "🧾", "🪙", "💳", "💹", "🪙")
     ),
     IconPackGroup(
-        title = "Keluarga, Anak & Edukasi",
+        title = tr("Keluarga, Anak & Edukasi"),
         icon = "👶",
         icons = listOf("👶", "🐶", "🐱", "🍼", "🎓", "🎒", "🧸", "🐾", "💐", "👨‍👩‍👧", "📖", "✏️", "🏫", "🎂", "🎈", "🩺", "🛝", "🍼")
     )
@@ -117,20 +117,20 @@ fun CategoryIconPickerSheet(
             ) {
                 Column {
                     Text(
-                        text = "Pilih Logo & Ikon Kategori",
+                        text = tr("Pilih Logo & Ikon Kategori"),
                         color = appTextPrimary(),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Koleksi ikon tematik lengkap untuk kategori Anda",
+                        text = tr("Koleksi ikon tematik lengkap untuk kategori Anda"),
                         color = appTextDim(),
                         fontSize = 12.sp
                     )
                 }
 
                 TextButton(onClick = onDismiss) {
-                    Text("Selesai", color = Sky, fontWeight = FontWeight.Bold)
+                    Text(tr("Selesai"), color = Sky, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -222,11 +222,11 @@ fun IconChoiceRow(
             contentAlignment = Alignment.Center
         ) { AppIcon(icon.ifBlank { fallbackIcon }, tint = tint, size = 22.dp) }
         Column(Modifier.weight(1f)) {
-            Text("Ikon", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            Text(if (icon.isBlank()) "Bawaan" else "Pilihan sendiri", color = Dim, fontSize = 11.sp)
+            Text(tr("Ikon"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (icon.isBlank()) tr("Bawaan") else tr("Pilihan sendiri"), color = Dim, fontSize = 11.sp)
         }
-        TextButton(onClick = { picking = true }) { Text("Pilih ikon", color = Sky, fontSize = 12.sp) }
-        if (icon.isNotBlank()) TextButton(onClick = { onChange("") }) { Text("Bawaan", color = Dim, fontSize = 12.sp) }
+        TextButton(onClick = { picking = true }) { Text(tr("Pilih ikon"), color = Sky, fontSize = 12.sp) }
+        if (icon.isNotBlank()) TextButton(onClick = { onChange("") }) { Text(tr("Bawaan"), color = Dim, fontSize = 12.sp) }
     }
     if (picking) {
         CategoryIconPickerSheet(

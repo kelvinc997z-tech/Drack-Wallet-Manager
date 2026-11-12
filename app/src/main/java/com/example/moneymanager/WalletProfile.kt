@@ -76,8 +76,8 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
         val saved = WalletProfile.rename(context, text)
         GooseyCenter.show(
             GooseyNotification(
-                title = "Nama Dompet Diperbarui",
-                message = "Sekarang bernama \"$saved\"",
+                title = tr("Nama Dompet Diperbarui"),
+                message = tr("Sekarang bernama \"{0}\"", saved),
                 iconEmoji = "✏️",
                 accentColor = Mint
             )
@@ -89,10 +89,10 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("Ubah Nama Dompet", color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle) },
+        title = { Text(tr("Ubah Nama Dompet"), color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Nama ini tampil di Beranda dan hanya tersimpan di perangkat ini.", color = Dim, fontSize = 12.sp)
+                Text(tr("Nama ini tampil di Beranda dan hanya tersimpan di perangkat ini."), color = Dim, fontSize = 12.sp)
                 OutlinedTextField(
                     value = text,
                     onValueChange = { if (it.length <= WalletProfile.MAX_LENGTH + 4) text = it },
@@ -114,7 +114,7 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
                     onClick = { text = WalletProfile.DEFAULT_NAME },
                     contentPadding = PaddingValues(0.dp)
                 ) {
-                    Text("Kembalikan ke \"${WalletProfile.DEFAULT_NAME}\"", color = Sky, fontSize = 12.sp)
+                    Text(tr("Kembalikan ke \"{0}\"", WalletProfile.DEFAULT_NAME), color = Sky, fontSize = 12.sp)
                 }
             }
         },
@@ -124,10 +124,10 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
                 shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
                 modifier = Modifier.testTag("btn_save_wallet_name")
-            ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+            ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Batal", color = Dim) }
+            TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) }
         }
     )
 }

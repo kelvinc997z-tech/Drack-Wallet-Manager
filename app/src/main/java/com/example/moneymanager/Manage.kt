@@ -34,8 +34,8 @@ val CategoryPalette: List<Long> = listOf(
 )
 
 val AccountTypePresets = listOf(
-    "Tunai / Kas", "Bank BCA", "Bank Mandiri", "Bank BRI", "Bank BNI",
-    "Bank Jago", "GoPay", "OVO", "DANA", "ShopeePay", "Tabungan Khusus"
+    tr("Tunai / Kas"), tr("Bank BCA"), tr("Bank Mandiri"), tr("Bank BRI"), tr("Bank BNI"),
+    tr("Bank Jago"), "GoPay", "OVO", "DANA", "ShopeePay", tr("Tabungan Khusus")
 )
 
 @Composable
@@ -77,7 +77,7 @@ private fun ManageRow(
             }
             Text(subtitle, color = Dim, fontSize = 12.sp)
         }
-        Text("Ubah", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("Ubah"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -98,10 +98,10 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Kelola Rekening", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
+            Text(tr("Kelola Rekening"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Tutup"), color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
-        Text("Atur jenis rekening: Bank, E-Wallet, Tunai/Kas, Tabungan, atau Investasi:", color = Dim, fontSize = 12.sp)
+        Text(tr("Atur jenis rekening: Bank, E-Wallet, Tunai/Kas, Tabungan, atau Investasi:"), color = Dim, fontSize = 12.sp)
 
         s.accounts.forEach { (a, bal) ->
             val accType = AccountType.from(a.type)
@@ -118,13 +118,13 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
                 initial = a.name.take(1),
                 color = typeCol,
                 title = a.name,
-                subtitle = "Saldo: ${bal.rp()} · Saldo awal: ${a.initialBalance.rp()}",
+                subtitle = tr("Saldo: {0} · Saldo awal: {1}", bal.rp(), a.initialBalance.rp()),
                 typeIcon = a.displayIcon,
                 typeTitle = accType.title
             ) { editing = a }
         }
         if (s.archivedAccounts.isNotEmpty()) {
-            Text("Diarsipkan", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("Diarsipkan"), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
             s.archivedAccounts.forEach { (a, bal) ->
                 val accType = AccountType.from(a.type)
                 ManageRow(
@@ -137,7 +137,7 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
                 ) { editing = a }
             }
         }
-        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Rekening Baru") }
+        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text(tr("+ Tambah Rekening Baru")) }
     }
 
     if (adding) AccountDialog(
@@ -167,21 +167,21 @@ private fun AccountDialog(
     var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
     var selectedType by remember { mutableStateOf(existing?.type ?: "BANK") }
     val init = initial.toLongOrNull() ?: 0L
-    val nameCheck = Ledger.checkName("Nama rekening", name, otherNames)
+    val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
     val balCheck = Ledger.checkInitialBalance(init)
     val err = (nameCheck as? Check.Error)?.message ?: (balCheck as? Check.Error)?.message
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle(if (existing == null) "Rekening Baru" else "Ubah Rekening") },
+        title = { DialogTitle(if (existing == null) tr("Rekening Baru") else tr("Ubah Rekening")) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 // Account Type Selector
-                Text("Pilih Jenis Rekening:", color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Pilih Jenis Rekening:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AccountType.entries.forEach { at ->
                         val isSelected = selectedType == at.name || selectedType == at.id
@@ -209,14 +209,14 @@ private fun AccountDialog(
                 IconChoiceRow(icon = icon, fallbackIcon = AccountType.from(selectedType).icon, tint = Sky, onChange = { icon = it })
 
                 // Preset chips
-                Text("Preset Nama Cepat:", color = Dim, fontSize = 11.sp)
+                Text(tr("Preset Nama Cepat:"), color = Dim, fontSize = 11.sp)
                 val relevantPresets = when (selectedType) {
-                    "TUNAI" -> listOf("Tunai / Dompet", "Kas Harian", "Uang Saku", "Brankas Tunai")
+                    "TUNAI" -> listOf(tr("Tunai / Dompet"), tr("Kas Harian"), tr("Uang Saku"), tr("Brankas Tunai"))
                     "EWALLET" -> listOf("GoPay", "OVO", "DANA", "ShopeePay", "LinkAja")
-                    "TABUNGAN" -> listOf("Tabungan Utama", "Celengan Impian", "Dana Darurat", "Deposito")
-                    "INVESTASI" -> listOf("Bibit (Reksadana)", "Stockbit (Saham)", "Kripto / Pintu", "Logam Mulia")
-                    "KARTU_KREDIT" -> listOf("Kartu Kredit BCA", "Kartu Kredit Mandiri", "PayLater")
-                    else -> listOf("Bank BCA", "Bank Mandiri", "Bank BRI", "Bank BNI", "Bank Jago", "Bank Syariah")
+                    "TABUNGAN" -> listOf(tr("Tabungan Utama"), tr("Celengan Impian"), tr("Dana Darurat"), tr("Deposito"))
+                    "INVESTASI" -> listOf(tr("Bibit (Reksadana)"), tr("Stockbit (Saham)"), tr("Kripto / Pintu"), tr("Logam Mulia"))
+                    "KARTU_KREDIT" -> listOf(tr("Kartu Kredit BCA"), tr("Kartu Kredit Mandiri"), "PayLater")
+                    else -> listOf(tr("Bank BCA"), tr("Bank Mandiri"), tr("Bank BRI"), tr("Bank BNI"), tr("Bank Jago"), tr("Bank Syariah"))
                 }
 
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -239,8 +239,8 @@ private fun AccountDialog(
                     shape = AppFieldShape,
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nama rekening") },
-                    placeholder = { Text("Contoh: BCA, Mandiri, GoPay, Tunai") },
+                    label = { Text(tr("Nama rekening")) },
+                    placeholder = { Text(tr("Contoh: BCA, Mandiri, GoPay, Tunai")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -249,7 +249,7 @@ private fun AccountDialog(
                     shape = AppFieldShape,
                     value = initial,
                     onValueChange = { initial = it.filter(Char::isDigit).take(12) },
-                    label = { Text("Saldo awal (Rp)") },
+                    label = { Text(tr("Saldo awal (Rp)")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -258,14 +258,14 @@ private fun AccountDialog(
                 if (err != null && name.isNotEmpty()) Text(err, color = Coral, fontSize = 12.sp)
                 if (existing != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onArchiveToggle, Modifier.weight(1f)) { Text(if (existing.isArchived) "Aktifkan" else "Arsipkan") }
-                        OutlinedButton(onDelete, Modifier.weight(1f)) { Text("Hapus", color = Coral) }
+                        OutlinedButton(onArchiveToggle, Modifier.weight(1f)) { Text(if (existing.isArchived) tr("Aktifkan") else tr("Arsipkan")) }
+                        OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = Coral) }
                     }
                 }
             }
         },
-        confirmButton = { TextButton({ onSave(name, init, selectedType, icon) }, enabled = err == null) { Text("Simpan") } },
-        dismissButton = { TextButton(onDismiss) { Text("Batal") } }
+        confirmButton = { TextButton({ onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan")) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } }
     )
 }
 
@@ -292,16 +292,16 @@ fun CategoryLongPressDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle(if (confirm) "Hapus \"${category.name}\"?" else category.name) },
+        title = { DialogTitle(if (confirm) tr("Hapus \"{0}\"?", category.name) else category.name) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    u == null -> Text("Memeriksa pemakaian kategori…", color = Dim, fontSize = 13.sp)
-                    confirm -> Text("Kategori dan subkategorinya dihapus dari HP ini dan dari akun Anda. Tindakan ini tidak bisa dibatalkan.", color = Dim, fontSize = 13.sp)
-                    unused -> Text("Kategori ini tidak dipakai transaksi atau pengingat, jadi bisa dihapus.", color = Dim, fontSize = 13.sp)
+                    u == null -> Text(tr("Memeriksa pemakaian kategori…"), color = Dim, fontSize = 13.sp)
+                    confirm -> Text(tr("Kategori dan subkategorinya dihapus dari HP ini dan dari akun Anda. Tindakan ini tidak bisa dibatalkan."), color = Dim, fontSize = 13.sp)
+                    unused -> Text(tr("Kategori ini tidak dipakai transaksi atau pengingat, jadi bisa dihapus."), color = Dim, fontSize = 13.sp)
                     else -> Text(
-                        "Dipakai ${u.first} transaksi" + (if (u.second > 0) " dan ${u.second} pengingat" else "") +
-                            ", jadi tidak bisa dihapus agar riwayat tetap utuh. Arsipkan saja: kategori hilang dari pilihan, riwayat tetap ada.",
+                        tr("Dipakai {0} transaksi", u.first) + (if (u.second > 0) tr(" dan {0} pengingat", u.second) else "") +
+                            tr(", jadi tidak bisa dihapus agar riwayat tetap utuh. Arsipkan saja: kategori hilang dari pilihan, riwayat tetap ada."),
                         color = Dim, fontSize = 13.sp
                     )
                 }
@@ -309,21 +309,21 @@ fun CategoryLongPressDialog(
         },
         confirmButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!confirm) TextButton(onClick = { pickingIcon = true }) { Text("Ganti ikon", color = Sky) }
+                if (!confirm) TextButton(onClick = { pickingIcon = true }) { Text(tr("Ganti ikon"), color = Sky) }
                 if (!confirm) TextButton(
                     onClick = { vm.setCategoryArchived(category.id, !category.archived); onDismiss() },
                     enabled = u != null
-                ) { Text(if (category.archived) "Aktifkan" else "Arsipkan", color = Sky) }
+                ) { Text(if (category.archived) tr("Aktifkan") else tr("Arsipkan"), color = Sky) }
                 if (unused) TextButton(
                     onClick = {
                         if (!confirm) confirm = true
                         else { vm.deleteCategory(category.id) { onDeleted(category.id) }; onDismiss() }
                     },
                     modifier = Modifier.testTag("btn_delete_category")
-                ) { Text(if (confirm) "Ya, hapus" else "Hapus", color = Coral, fontWeight = FontWeight.Bold) }
+                ) { Text(if (confirm) tr("Ya, hapus") else tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold) }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
     )
     if (pickingIcon) {
         CategoryIconPickerSheet(
@@ -401,12 +401,12 @@ fun CategoryFoldDownRow(
                                 .background(Hairline.copy(alpha = 0.1f))
                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                         ) {
-                            Text("Arsip", color = Dim, fontSize = 9.sp)
+                            Text(tr("Arsip"), color = Dim, fontSize = 9.sp)
                         }
                     }
                 }
                 Text(
-                    text = "${subcategories.size} subkategori • Ketuk untuk ${if (expanded) "menutup" else "membuka"}",
+                    text = tr("{0} subkategori • Ketuk untuk {1}", subcategories.size, if (expanded) "menutup" else "membuka"),
                     color = Dim,
                     fontSize = 11.sp
                 )
@@ -416,12 +416,12 @@ fun CategoryFoldDownRow(
                 onClick = onEditCategory,
                 modifier = Modifier.size(32.dp)
             ) {
-                Icon(Icons.Default.Edit, contentDescription = "Ubah Kategori", tint = Sky, modifier = Modifier.size(16.dp))
+                Icon(Icons.Default.Edit, contentDescription = tr("Ubah Kategori"), tint = Sky, modifier = Modifier.size(16.dp))
             }
 
             Icon(
                 imageVector = Icons.Default.KeyboardArrowDown,
-                contentDescription = if (expanded) "Tutup" else "Buka",
+                contentDescription = if (expanded) tr("Tutup") else tr("Buka"),
                 tint = if (expanded) category.color else Dim,
                 modifier = Modifier
                     .size(24.dp)
@@ -444,7 +444,7 @@ fun CategoryFoldDownRow(
                 Divider(color = Hairline.copy(alpha = 0.1f))
 
                 Text(
-                    text = "Subkategori di dalam ${category.name}:",
+                    text = tr("Subkategori di dalam {0}:", category.name),
                     color = Dim,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Medium
@@ -452,7 +452,7 @@ fun CategoryFoldDownRow(
 
                 if (subcategories.isEmpty()) {
                     Text(
-                        text = "Belum ada subkategori kustom. Buat subkategori di bawah.",
+                        text = tr("Belum ada subkategori kustom. Buat subkategori di bawah."),
                         color = Dim.copy(alpha = 0.7f),
                         fontSize = 11.sp
                     )
@@ -491,7 +491,7 @@ fun CategoryFoldDownRow(
                                         )
                                         Icon(
                                             imageVector = Icons.Default.Edit,
-                                            contentDescription = "Ubah ${sub.name}",
+                                            contentDescription = tr("Ubah {0}", sub.name),
                                             tint = Sky,
                                             modifier = Modifier
                                                 .size(16.dp)
@@ -501,7 +501,7 @@ fun CategoryFoldDownRow(
                                         Spacer(Modifier.width(4.dp))
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Hapus",
+                                            contentDescription = tr("Hapus"),
                                             tint = Coral.copy(alpha = 0.8f),
                                             modifier = Modifier
                                                 .size(16.dp)
@@ -541,14 +541,14 @@ fun CategoryFoldDownRow(
                             newSubIcon.ifBlank { category.icon.ifBlank { "🏷️" } },
                             tint = category.color.copy(alpha = if (newSubIcon.isBlank()) 0.55f else 1f),
                             size = 20.dp,
-                            contentDescription = "Pilih ikon subkategori"
+                            contentDescription = tr("Pilih ikon subkategori")
                         )
                     }
                     OutlinedTextField(
                         colors = appFieldColors(),
                         value = newSubName,
                         onValueChange = { newSubName = it },
-                        placeholder = { Text("Nama subkategori baru...", fontSize = 12.sp) },
+                        placeholder = { Text(tr("Nama subkategori baru..."), fontSize = 12.sp) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         shape = AppFieldShape
@@ -567,7 +567,7 @@ fun CategoryFoldDownRow(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Tambah", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Tambah"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -605,7 +605,7 @@ private fun SubcategoryEditDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle("Ubah subkategori") },
+        title = { DialogTitle(tr("Ubah subkategori")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 // Pratinjau
@@ -622,8 +622,8 @@ private fun SubcategoryEditDialog(
                         ) { AppIcon(shownIcon, tint = category.color, size = 21.dp) }
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            Text(name.ifBlank { "Nama subkategori" }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text("di dalam ${category.name}", color = Dim, fontSize = 11.sp)
+                            Text(name.ifBlank { tr("Nama subkategori") }, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(tr("di dalam {0}", category.name), color = Dim, fontSize = 11.sp)
                         }
                     }
                 }
@@ -632,7 +632,7 @@ private fun SubcategoryEditDialog(
                     value = name,
                     onValueChange = { name = it.take(60) },
                     singleLine = true,
-                    label = { Text("Nama subkategori") },
+                    label = { Text(tr("Nama subkategori")) },
                     shape = AppFieldShape,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -641,10 +641,10 @@ private fun SubcategoryEditDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Ikon", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Ikon"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (icon.isNotBlank()) {
-                            TextButton(onClick = { icon = "" }) { Text("Pakai ikon kategori", fontSize = 11.sp, color = Dim) }
+                            TextButton(onClick = { icon = "" }) { Text(tr("Pakai ikon kategori"), fontSize = 11.sp, color = Dim) }
                         }
                         OutlinedButton(
                             onClick = { pickingIcon = true },
@@ -653,7 +653,7 @@ private fun SubcategoryEditDialog(
                         ) {
                             AppIcon(shownIcon, tint = Sky, size = 18.dp)
                             Spacer(Modifier.width(6.dp))
-                            Text("Pilih", fontSize = 12.sp, color = Sky)
+                            Text(tr("Pilih"), fontSize = 12.sp, color = Sky)
                         }
                     }
                 }
@@ -661,10 +661,10 @@ private fun SubcategoryEditDialog(
         },
         confirmButton = {
             TextButton(onClick = { onSave(name.trim(), icon) }, enabled = name.isNotBlank()) {
-                Text("Simpan", color = Sky, fontWeight = FontWeight.Bold)
+                Text(tr("Simpan"), color = Sky, fontWeight = FontWeight.Bold)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
     )
     if (pickingIcon) {
         CategoryIconPickerSheet(
@@ -694,14 +694,14 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Kategori & Subkategori", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Tutup", color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
+            Text(tr("Kategori & Subkategori"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Tutup"), color = Dim, fontSize = 13.sp, modifier = Modifier.clickable { onClose() })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(!income, { income = false }, label = { Text("Pengeluaran") }, colors = appFilterChipColors(), border = appFilterChipBorder(!income))
-            FilterChip(income, { income = true }, label = { Text("Pemasukan") }, colors = appFilterChipColors(), border = appFilterChipBorder(income))
+            FilterChip(!income, { income = false }, label = { Text(tr("Pengeluaran")) }, colors = appFilterChipColors(), border = appFilterChipBorder(!income))
+            FilterChip(income, { income = true }, label = { Text(tr("Pemasukan")) }, colors = appFilterChipColors(), border = appFilterChipBorder(income))
         }
-        Text("Ketuk kategori untuk melihat atau menambah subkategori beserta ikonnya. Ketuk subkategori untuk mengubah nama & ikon. Tekan lama kategori untuk mengganti ikon, menghapus, atau mengarsipkan.", color = Dim, fontSize = 12.sp)
+        Text(tr("Ketuk kategori untuk melihat atau menambah subkategori beserta ikonnya. Ketuk subkategori untuk mengubah nama & ikon. Tekan lama kategori untuk mengganti ikon, menghapus, atau mengarsipkan."), color = Dim, fontSize = 12.sp)
 
         val allSubs by vm.subcategories.collectAsState()
 
@@ -717,7 +717,7 @@ fun ManageCategoriesSheet(vm: MainViewModel, onClose: () -> Unit) {
                 onLongPress = { longPressed = c }
             )
         }
-        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text("+ Tambah Kategori Baru") }
+        Button({ adding = true }, Modifier.fillMaxWidth().height(48.dp)) { Text(tr("+ Tambah Kategori Baru")) }
     }
 
     longPressed?.let { c -> CategoryLongPressDialog(category = c, vm = vm, onDismiss = { longPressed = null }) }
@@ -758,7 +758,7 @@ private fun CategoryDialog(
     }
     var showIconPicker by remember { mutableStateOf(false) }
 
-    val nameCheck = Ledger.checkName("Nama kategori", name, otherNames)
+    val nameCheck = Ledger.checkName(tr("Nama kategori"), name, otherNames)
     val err = (nameCheck as? Check.Error)?.message
     val selectedColor = Color(palette[picked])
 
@@ -766,7 +766,7 @@ private fun CategoryDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
         title = {
-            Text(if (existing == null) "Kategori Baru" else "Ubah Kategori", color = Ink, fontWeight = FontWeight.Bold)
+            Text(if (existing == null) tr("Kategori Baru") else tr("Ubah Kategori"), color = Ink, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(
@@ -798,13 +798,13 @@ private fun CategoryDialog(
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = name.ifBlank { "Nama Kategori" },
+                                text = name.ifBlank { tr("Nama Kategori") },
                                 color = Ink,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp
                             )
                             Text(
-                                text = "Pratinjau Tampilan Kategori",
+                                text = tr("Pratinjau Tampilan Kategori"),
                                 color = Dim,
                                 fontSize = 11.sp
                             )
@@ -817,8 +817,8 @@ private fun CategoryDialog(
                     colors = appFieldColors(),
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Nama kategori") },
-                    placeholder = { Text("Contoh: Kopi & Cafe, Asuransi, dll") },
+                    label = { Text(tr("Nama kategori")) },
+                    placeholder = { Text(tr("Contoh: Kopi & Cafe, Asuransi, dll")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     shape = AppFieldShape
@@ -833,7 +833,7 @@ private fun CategoryDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Logo & Ikon Kategori", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Logo & Ikon Kategori"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     OutlinedButton(
                         onClick = { showIconPicker = true },
                         shape = AppButtonShape,
@@ -841,12 +841,12 @@ private fun CategoryDialog(
                     ) {
                         AppIcon(icon, tint = Sky, size = 18.dp)
                         Spacer(Modifier.width(6.dp))
-                        Text("Pilih Ikon", fontSize = 12.sp, color = Sky)
+                        Text(tr("Pilih Ikon"), fontSize = 12.sp, color = Sky)
                     }
                 }
 
                 // Color Palette Picker
-                Text("Pilihan Warna Kategori", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(tr("Pilihan Warna Kategori"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Row(
                     Modifier.horizontalScroll(rememberScrollState()),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -871,10 +871,10 @@ private fun CategoryDialog(
                     Spacer(Modifier.height(4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onArchiveToggle, Modifier.weight(1f)) {
-                            Text(if (existing.archived) "Aktifkan" else "Arsipkan")
+                            Text(if (existing.archived) tr("Aktifkan") else tr("Arsipkan"))
                         }
                         OutlinedButton(onDelete, Modifier.weight(1f)) {
-                            Text("Hapus", color = Coral)
+                            Text(tr("Hapus"), color = Coral)
                         }
                     }
                 }
@@ -885,11 +885,11 @@ private fun CategoryDialog(
                 onClick = { onSave(name, palette[picked], icon) },
                 enabled = err == null && name.isNotBlank()
             ) {
-                Text("Simpan", fontWeight = FontWeight.Bold, color = Sky)
+                Text(tr("Simpan"), fontWeight = FontWeight.Bold, color = Sky)
             }
         },
         dismissButton = {
-            TextButton(onDismiss) { Text("Batal", color = Dim) }
+            TextButton(onDismiss) { Text(tr("Batal"), color = Dim) }
         }
     )
 

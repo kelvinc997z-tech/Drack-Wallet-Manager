@@ -36,7 +36,7 @@ import java.util.Locale
 // Pemilih tanggal & jam bersama (dipakai Ubah Transaksi dan Utang & Piutang)
 // ---------------------------------------------------------------------------------------------
 
-private val ID_LOCALE = Locale("id", "ID")
+private val ID_LOCALE: Locale get() = I18n.locale
 
 /** "Sen, 3 Nov 2026" dari epoch ms (zona perangkat). */
 fun Long.fmtDayDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -70,7 +70,7 @@ fun AppDatePickerDialog(
     initialMillis: Long,
     onPick: (LocalDate) -> Unit,
     onDismiss: () -> Unit,
-    confirmLabel: String = "Pilih Tanggal"
+    confirmLabel: String = tr("Pilih Tanggal")
 ) {
     val initialUtc = remember(initialMillis) {
         Instant.ofEpochMilli(initialMillis).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -87,7 +87,7 @@ fun AppDatePickerDialog(
                 onDismiss()
             }) { Text(confirmLabel, color = Sky, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } },
         colors = DatePickerDefaults.colors(containerColor = DialogSurface)
     ) {
         DatePicker(
@@ -199,16 +199,16 @@ fun EditTransactionSheet(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Ubah Transaksi", color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ubah Transaksi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang.",
+                    tr("Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang."),
                     color = appTextDim(), fontSize = 13.sp
                 )
                 Button(
                     onClick = onDismiss,
                     modifier = Modifier.fillMaxWidth().height(46.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
-                ) { Text("Mengerti", fontWeight = FontWeight.Bold) }
+                ) { Text(tr("Mengerti"), fontWeight = FontWeight.Bold) }
             }
         } else {
             EditTransactionForm(tx = tx, s = s, vm = vm, onDone = onDismiss)
@@ -264,14 +264,14 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
             ) { AppIcon("✏", tint = Sky, size = 18.dp) }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Ubah Transaksi", color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Perubahan langsung memperbarui saldo & anggaran", color = appTextDim(), fontSize = 11.sp)
+                Text(tr("Ubah Transaksi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Perubahan langsung memperbarui saldo & anggaran"), color = appTextDim(), fontSize = 11.sp)
             }
         }
 
         // Jenis
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(false to "Pengeluaran", true to "Pemasukan").forEach { (inc, label) ->
+            listOf(false to tr("Pengeluaran"), true to tr("Pemasukan")).forEach { (inc, label) ->
                 FilterChip(
                     selected = isIncome == inc,
                     onClick = {
@@ -291,7 +291,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
         }
 
         // Nominal
-        FormLabel("Jumlah")
+        FormLabel(tr("Jumlah"))
         Text(amount.rp(), color = accent, fontSize = 26.sp, fontWeight = FontWeight.Black)
         OutlinedTextField(
             colors = appFieldColors(),
@@ -306,7 +306,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
         )
 
         // Kategori
-        FormLabel("Kategori")
+        FormLabel(tr("Kategori"))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             categories.forEach { c ->
                 val sel = c.id == categoryId
@@ -330,7 +330,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
 
         // Subkategori
         if (currentSubs.isNotEmpty()) {
-            FormLabel("Subkategori (opsional)")
+            FormLabel(tr("Subkategori (opsional)"))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 currentSubs.forEach { sub ->
                     val sel = sub.id == subId
@@ -351,7 +351,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
         }
 
         // Rekening
-        FormLabel("Rekening")
+        FormLabel(tr("Rekening"))
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             accountChoices.forEach { a ->
                 val sel = a.id == accountId
@@ -372,7 +372,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
         }
 
         // Tanggal & jam
-        FormLabel("Tanggal & Jam")
+        FormLabel(tr("Tanggal & Jam"))
         DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
 
         // Catatan
@@ -380,15 +380,15 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
             colors = appFieldColors(),
             value = noteText,
             onValueChange = { noteText = it.take(900) },
-            label = { Text("Catatan") },
-            placeholder = { Text("Contoh: Makan siang kantor") },
+            label = { Text(tr("Catatan")) },
+            placeholder = { Text(tr("Contoh: Makan siang kantor")) },
             modifier = Modifier.fillMaxWidth().testTag("edit_tx_note"),
             shape = AppFieldShape
         )
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
-                Text("Batal", color = appTextDim())
+                Text(tr("Batal"), color = appTextDim())
             }
             Button(
                 onClick = {
@@ -410,7 +410,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
                 modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_edit_tx"),
                 shape = AppButtonShape,
                 colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
-            ) { Text("Simpan Perubahan", fontWeight = FontWeight.Bold) }
+            ) { Text(tr("Simpan Perubahan"), fontWeight = FontWeight.Bold) }
         }
     }
 }

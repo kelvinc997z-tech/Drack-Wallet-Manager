@@ -54,9 +54,17 @@ class MainActivity : FragmentActivity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
         ThemeState.init(this)
+        // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
+        if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {
             DrackWalletApp()
         }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        CoupleInviteLink.handle(intent)
     }
 }
 
@@ -147,7 +155,7 @@ fun AppRoot(
                     val (emoji, accent) = GooseyCenter.styleFor(e.text)
                     notify(
                         GooseyNotification(
-                            title = if (isReminder) "Pengingat Pembayaran" else "DRACK Wallet",
+                            title = if (isReminder) tr("Pengingat Pembayaran") else tr("DRACK Wallet"),
                             message = e.text,
                             iconEmoji = if (isReminder) "⏰" else emoji,
                             accentColor = if (isReminder) Amber else accent
@@ -155,10 +163,10 @@ fun AppRoot(
                     )
                 }
                 is UiEvent.Deleted -> {
-                    val msg = if (e.txs.size > 1) "Transfer dihapus (kedua sisi)" else "Transaksi dihapus"
+                    val msg = if (e.txs.size > 1) tr("Transfer dihapus (kedua sisi)") else tr("Transaksi dihapus")
                     notify(
                         GooseyNotification(
-                            title = "Transaksi Dihapus",
+                            title = tr("Transaksi Dihapus"),
                             message = msg,
                             iconEmoji = "🗑",
                             accentColor = Coral,
@@ -203,9 +211,9 @@ fun AppRoot(
         if (activity != null) {
             com.example.security.BiometricAuthManager.promptBiometricAuth(
                 activity = activity,
-                title = "Buka DRACK Wallet",
-                subtitle = "Gunakan sidik jari atau pemindai wajah untuk membuka",
-                negativeButtonText = "Batal",
+                title = tr("Buka DRACK Wallet"),
+                subtitle = tr("Gunakan sidik jari atau pemindai wajah untuk membuka"),
+                negativeButtonText = tr("Batal"),
                 onResult = { res ->
                     when (res) {
                         is com.example.security.BiometricAuthResult.Success -> {
@@ -216,7 +224,7 @@ fun AppRoot(
                             authError = res.message
                         }
                         is com.example.security.BiometricAuthResult.Failed -> {
-                            authError = "Sidik jari / biometrik tidak cocok, coba lagi."
+                            authError = tr("Sidik jari / biometrik tidak cocok, coba lagi.")
                         }
                     }
                 }
@@ -253,6 +261,11 @@ fun AppRoot(
         tabHistory = hist.dropLast(1).joinToString(",")
     }
     var sheet by remember { mutableStateOf<Sheet?>(null) }
+    // Tautan undangan Ruang Pasangan dibuka: langsung ke Ruang Pasangan (kode terisi otomatis di sana)
+    val pendingCoupleInvite by CoupleInviteLink.pending.collectAsState()
+    LaunchedEffect(pendingCoupleInvite) {
+        if (pendingCoupleInvite != null && tab != 7) go(7)
+    }
     // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
@@ -323,7 +336,7 @@ fun AppRoot(
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
-                            onLockApp = { if (AppLockState.enabled) isAppLocked = true else GooseyCenter.toast("Aktifkan PIN atau sidik jari di Profil → Keamanan terlebih dulu") },
+                            onLockApp = { if (AppLockState.enabled) isAppLocked = true else GooseyCenter.toast(tr("Aktifkan PIN atau sidik jari di Profil → Keamanan terlebih dulu")) },
                             isDarkMode = isDark,
                             onToggleTheme = handleToggleTheme
                         )
@@ -352,7 +365,8 @@ fun AppRoot(
                         5 -> EmailAuthScreen(
                             vm = vm,
                             onBack = { goBack() },
-                            onSuccessLogin = { if (tabHistory.split(',').lastOrNull() == "9") goBack() else go(0) }, // login dari DeFi → kembali ke DeFi
+                            // login dari DeFi / Ruang Pasangan → kembali ke layar tersebut
+                            onSuccessLogin = { if (tabHistory.split(',').lastOrNull() in setOf("9", "7")) goBack() else go(0) },
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme,
                             onNavigateToSignUp = { go(8) },
@@ -366,7 +380,8 @@ fun AppRoot(
                             onBack = { goBack() }
                         )
                         7 -> CoupleSpaceRootScreen(
-                            onBack = { goBack() }
+                            onBack = { goBack() },
+                            onLogin = { go(5) }
                         )
                         10 -> DebtScreen(
                             s = s,
@@ -377,7 +392,10 @@ fun AppRoot(
                         8 -> SignUpFlowScreen(
                             vm = vm,
                             onBack = { goBack() },
-                            onSuccessSignUp = { if (tabHistory.split(',').contains("9")) go(9) else go(0) },
+                            onSuccessSignUp = {
+                                val hist = tabHistory.split(',')
+                                if (hist.contains("9")) go(9) else if (hist.contains("7")) go(7) else go(0)
+                            },
                             onGooseyNotify = notify,
                             isDark = isDark,
                             onToggleTheme = handleToggleTheme

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_bills_name">账单提醒</string>
+    <string name="channel_bills_desc">定期账单付款通知</string>
+    <string name="widget_description">余额、本月收支以及快速记账按钮</string>
+    <string name="widget_quick_description">快速记账：支出、收入和转账按钮</string>
+    <string name="widget_budget_description">本月支出上限：已用、剩余和每日额度</string>
+    <string name="widget_recent_description">最近三笔交易和记账按钮</string>
+    <string name="widget_reminder_description">下一个账单提醒</string>
+</resources>

@@ -1,5 +1,5 @@
-/** Dokumen Firestore → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
-import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx } from '../types'
+/** Dokumen (user_docs.data) → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
+import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact } from '../types'
 
 type D = Record<string, unknown>
 const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
@@ -90,6 +90,13 @@ export const parseDebtEntry = (id: string, d: D): DebtEntry | null => {
   }
 }
 
+export const parseContact = (id: string, d: D): Contact | null => {
+  const key = longId(id)
+  if (key == null) return null
+  return { id: key, name: str(d, 'name', 'Tanpa nama'), note: str(d, 'note', '') }
+}
+export const contactDoc = (c: Contact) => ({ id: c.id, name: c.name, ...(c.note ? { note: c.note } : {}) })
+
 /** Model → isi dokumen (semua field ditulis, seperti toMap() di CloudSync.kt). */
 export const txDoc = (t: Tx) => ({
   id: t.id, accountId: t.accountId, categoryId: t.categoryId, amount: t.amount, type: t.type, note: t.note, date: t.date,
@@ -99,7 +106,7 @@ export const txDoc = (t: Tx) => ({
 export const accountDoc = (a: Account) => ({ id: a.id, name: a.name, initialBalance: a.initialBalance, isArchived: a.isArchived, type: a.type, ...(a.icon ? { icon: a.icon } : {}) })
 export const pocketDoc = (p: Pocket) => ({ id: p.id, name: p.name, goal: p.goal, color: p.color, ...(p.icon ? { icon: p.icon } : {}) })
 export const limitDoc = (l: SpendLimit) => ({ id: l.id, categoryId: l.categoryId, monthlyLimit: l.monthlyLimit, periodMonth: l.periodMonth })
-// "icon" hanya dikirim bila diisi (sama dengan CloudSync.kt): kompatibel dengan aturan Firestore lama
+// "icon" hanya dikirim bila diisi (sama dengan CloudSync.kt): kompatibel dengan data lama
 export const subcategoryDoc = (s: Subcategory) => ({ id: s.id, parentCategoryId: s.parentCategoryId, name: s.name, isArchived: s.isArchived, sortOrder: s.sortOrder, ...(s.icon ? { icon: s.icon } : {}) })
 export const debtDoc = (x: Debt) => ({
   id: x.id, type: x.type, personName: x.personName, amount: x.amount, accountId: x.accountId, date: x.date, dueDate: x.dueDate, note: x.note,

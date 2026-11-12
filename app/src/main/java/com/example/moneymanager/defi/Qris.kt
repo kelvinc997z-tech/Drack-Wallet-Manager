@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 /**
  * Pembaca kode QRIS (standar Bank Indonesia, berbasis EMVCo Merchant-Presented QR).
  * Hanya membaca dan memeriksa isi kode: nama merchant, kota, NMID, nominal, dan checksum CRC.
@@ -53,13 +55,13 @@ object Qris {
 
     fun parse(raw: String): Result {
         val s = raw.trim()
-        if (!s.startsWith("000201")) return Result.Error("Ini bukan kode QRIS (format EMVCo tidak dikenali).")
-        val t = tlv(s) ?: return Result.Error("Kode QRIS rusak atau terpotong.")
+        if (!s.startsWith("000201")) return Result.Error(tr("Ini bukan kode QRIS (format EMVCo tidak dikenali)."))
+        val t = tlv(s) ?: return Result.Error(tr("Kode QRIS rusak atau terpotong."))
         val crcField = t["63"]
         val crcValid = crcField != null && s.endsWith("6304$crcField") &&
             crc16(s.substring(0, s.length - 4)).equals(crcField, ignoreCase = true)
-        if (t["58"] != null && t["58"] != "ID") return Result.Error("Kode ini bukan QRIS Indonesia (negara: ${t["58"]}).")
-        if (t["53"] != null && t["53"] != "360") return Result.Error("Mata uang kode ini bukan Rupiah.")
+        if (t["58"] != null && t["58"] != "ID") return Result.Error(tr("Kode ini bukan QRIS Indonesia (negara: {0}).", t["58"]))
+        if (t["53"] != null && t["53"] != "360") return Result.Error(tr("Mata uang kode ini bukan Rupiah."))
         // Informasi akun merchant ada di id 26–51; QRIS memakai GUI "ID.CO.QRIS.WWW" untuk NMID
         var nmid: String? = null
         var acquirer: String? = null
@@ -70,12 +72,12 @@ object Qris {
             else if (acquirer == null && gui.isNotBlank()) acquirer = gui
         }
         val name = t["59"]?.trim().orEmpty()
-        if (name.isEmpty()) return Result.Error("Nama merchant tidak ditemukan di kode QRIS.")
+        if (name.isEmpty()) return Result.Error(tr("Nama merchant tidak ditemukan di kode QRIS."))
         val amount = t["54"]?.toBigDecimalOrNull()?.let { if (it.signum() > 0) it.setScale(0, java.math.RoundingMode.HALF_UP).toLong() else null }
         val tip = when (t["55"]) {
-            "01" -> "Merchant meminta tip (diisi saat membayar)"
-            "02" -> t["56"]?.let { "Biaya layanan tetap Rp $it" }
-            "03" -> t["57"]?.let { "Biaya layanan $it%" }
+            "01" -> tr("Merchant meminta tip (diisi saat membayar)")
+            "02" -> t["56"]?.let { tr("Biaya layanan tetap Rp {0}", it) }
+            "03" -> t["57"]?.let { tr("Biaya layanan {0}%", it) }
             else -> null
         }
         return Result.Ok(Info(

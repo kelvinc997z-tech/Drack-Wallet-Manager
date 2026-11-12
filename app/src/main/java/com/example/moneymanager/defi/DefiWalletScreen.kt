@@ -1,5 +1,9 @@
 package com.example.moneymanager.defi
 
+
+
+import com.example.moneymanager.I18n
+import com.example.moneymanager.tr
 import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -130,14 +134,8 @@ internal tailrec fun Context.findActivity(): FragmentActivity? = when (this) {
  */
 @Composable
 fun DefiWalletGate(onBack: () -> Unit, onLogin: () -> Unit) {
-    var uid by remember { mutableStateOf(runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()) }
-    DisposableEffect(Unit) {
-        val auth = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance() }.getOrNull()
-        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener { uid = it.currentUser?.uid }
-        auth?.addAuthStateListener(l)
-        onDispose { auth?.removeAuthStateListener(l) }
-    }
-    val u = uid
+    val account by remember { com.example.moneymanager.Supa.user }.collectAsState(initial = com.example.moneymanager.Supa.currentUser())
+    val u = account?.uid
     if (u == null) DefiLoginRequired(onBack = onBack, onLogin = onLogin)
     else key(u) { DefiWalletScreen(uid = u, onBack = onBack) }
 }
@@ -152,18 +150,18 @@ private fun DefiLoginRequired(onBack: () -> Unit, onLogin: () -> Unit) {
     ) {
         Text("\uD83D\uDD12", fontSize = 44.sp)
         Spacer(Modifier.height(16.dp))
-        Text("Masuk untuk membuka DeFi Wallet", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+        Text(tr("Masuk untuk membuka DeFi Wallet"), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         Spacer(Modifier.height(8.dp))
         Text(
-            "DeFi Wallet terhubung ke akun DRACK Anda. Setiap akun punya dompet sendiri, dan dompet tidak bisa dibuka saat Anda keluar dari akun.",
+            tr("DeFi Wallet terhubung ke akun DRACK Anda. Setiap akun punya dompet sendiri, dan dompet tidak bisa dibuka saat Anda keluar dari akun."),
             color = Dim, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 20.sp
         )
         Spacer(Modifier.height(22.dp))
         Button(onClick = onLogin, modifier = Modifier.fillMaxWidth().height(50.dp).testTag("btn_defi_login"), shape = RoundedCornerShape(16.dp)) {
-            Text("Masuk ke akun DRACK", fontWeight = FontWeight.Bold)
+            Text(tr("Masuk ke akun DRACK"), fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(8.dp))
-        TextButton(onClick = onBack) { Text("Kembali", color = Dim) }
+        TextButton(onClick = onBack) { Text(tr("Kembali"), color = Dim) }
     }
 }
 
@@ -211,7 +209,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             is Qris.Result.Error -> error = r.message
         }
     }
-    fun scanQris() = qrisScanner("Arahkan kamera ke kode QRIS")
+    fun scanQris() = qrisScanner(tr("Arahkan kamera ke kode QRIS"))
     fun back() {
         error = null
         page = when (val p = page) {
@@ -227,8 +225,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     BackHandler { if (!busy) back() }
 
     suspend fun auth(title: String, subtitle: String): Boolean {
-        val act = activity ?: run { error = "Autentikasi tidak tersedia"; return false }
-        if (!c.vault.isDeviceSecure()) { error = "Aktifkan kunci layar (PIN/pola/sidik jari) di pengaturan HP terlebih dulu."; return false }
+        val act = activity ?: run { error = tr("Autentikasi tidak tersedia"); return false }
+        if (!c.vault.isDeviceSecure()) { error = tr("Aktifkan kunci layar (PIN/pola/sidik jari) di pengaturan HP terlebih dulu."); return false }
         return when (val r = DefiAuth.authenticate(act, title, subtitle)) {
             DefiAuth.Result.Success -> true
             is DefiAuth.Result.Error -> { if (!r.cancelled) error = r.message; false }
@@ -242,7 +240,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             error = null
             try { block() } catch (e: VaultException) {
                 error = e.message
-                if (e.invalidated) GooseyCenter.toast(e.message ?: "Brankas tidak valid")
+                if (e.invalidated) GooseyCenter.toast(e.message ?: tr("Brankas tidak valid"))
             } catch (e: RpcException) {
                 error = e.message
             } catch (e: KaspaException) {
@@ -250,9 +248,9 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             } catch (e: SolanaException) {
                 error = e.message
             } catch (e: IllegalStateException) {
-                error = e.message ?: "Terjadi kesalahan"
+                error = e.message ?: tr("Terjadi kesalahan")
             } catch (e: Exception) {
-                error = "Terjadi kesalahan: ${e.javaClass.simpleName}"
+                error = tr("Terjadi kesalahan: {0}", e.javaClass.simpleName)
             } finally { busy = false }
         }
     }
@@ -271,19 +269,19 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
     /** Verifikasi: turunkan ulang alamat dari seed phrase dan cocokkan dengan alamat yang ditampilkan. */
     fun verifyKaspa() = runBusy {
-        GooseyCenter.toast("Memuat SDK resmi Kaspa…", "Kaspa")
+        GooseyCenter.toast(tr("Memuat SDK resmi Kaspa…"), "Kaspa")
         val eng = engine()
         eng.version()
-        if (!auth("Verifikasi alamat Kaspa", "Menurunkan ulang alamat dari seed phrase")) return@runBusy
+        if (!auth(tr("Verifikasi alamat Kaspa"), tr("Menurunkan ulang alamat dari seed phrase"))) return@runBusy
         val fresh = deriveKaspa(eng)
         val old = c.kaspa
         if (old != null && old.receive == fresh.receive && old.change == fresh.change) {
             c.markKaspaVerified()
-            GooseyCenter.toast("Alamat Kaspa cocok dengan seed phrase ✓", "Kaspa")
+            GooseyCenter.toast(tr("Alamat Kaspa cocok dengan seed phrase ✓"), "Kaspa")
         } else {
             c.saveKaspa(fresh)
             c.markKaspaVerified()
-            error = "Alamat yang tersimpan sebelumnya TIDAK cocok dengan seed phrase dan sudah diganti dengan alamat yang benar. Jangan pakai alamat lama."
+            error = tr("Alamat yang tersimpan sebelumnya TIDAK cocok dengan seed phrase dan sudah diganti dengan alamat yang benar. Jangan pakai alamat lama.")
         }
     }
 
@@ -291,14 +289,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         if (!walletHome) DefiHeader(
             title = when (page) {
-                Page.Home -> "DeFi Wallet"
-                Page.Import, is Page.ChooseAccount -> "Impor Seed Phrase"
-                is Page.Create, is Page.VerifyCreate -> "Dompet Baru"
-                Page.Receive -> "Terima"
-                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview -> "Kirim ${c.chain.symbol}"
+                Page.Home -> tr("DeFi Wallet")
+                Page.Import, is Page.ChooseAccount -> tr("Impor Seed Phrase")
+                is Page.Create, is Page.VerifyCreate -> tr("Dompet Baru")
+                Page.Receive -> tr("Terima")
+                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview -> tr("Kirim {0}", c.chain.symbol)
                 is Page.QrisView -> "QRIS"
-                is Page.Sent -> "Terkirim"
-                Page.Reveal -> "Seed Phrase"
+                is Page.Sent -> tr("Terkirim")
+                Page.Reveal -> tr("Seed Phrase")
             },
             onBack = { if (!busy) back() },
             menu = null
@@ -315,7 +313,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 when (p) {
                     Page.Home -> if (c.hasWallet && !unlocked) LockedCard(c.address.orEmpty(), busy) {
                         runBusy {
-                        if (auth("Buka DeFi Wallet", "Verifikasi untuk melihat dompet")) {
+                        if (auth(tr("Buka DeFi Wallet"), tr("Verifikasi untuk melihat dompet"))) {
                             // Alamat Solana dibuat sekali dari seed phrase (dalam jendela autentikasi)
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
@@ -336,26 +334,26 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         onActivateKaspa = {
                             runBusy {
                                 // Muat SDK dulu (langkah terberat) sebelum meminta sidik jari, agar jendela autentikasi tidak habis
-                                kaspaStatus = "Memuat SDK resmi Kaspa…"
+                                kaspaStatus = tr("Memuat SDK resmi Kaspa…")
                                 val ticker = scope.launch {
                                     var sec = 0
-                                    while (true) { kotlinx.coroutines.delay(1000); sec++; kaspaStatus = "Memuat SDK resmi Kaspa… $sec dtk" }
+                                    while (true) { kotlinx.coroutines.delay(1000); sec++; kaspaStatus = tr("Memuat SDK resmi Kaspa… {0} dtk", sec) }
                                 }
                                 val sdkVersion = try {
                                     engine().version()
                                 } catch (e: KaspaException) {
-                                    GooseyCenter.toast(e.message ?: "SDK Kaspa gagal dimuat", "Kaspa")
+                                    GooseyCenter.toast(e.message ?: tr("SDK Kaspa gagal dimuat"), "Kaspa")
                                     throw e
                                 } finally {
                                     ticker.cancel()
                                     kaspaStatus = null
                                 }
                                 val eng = engine()
-                                if (!auth("Aktifkan Kaspa", "Membuat alamat Kaspa dari seed phrase Anda")) return@runBusy
+                                if (!auth(tr("Aktifkan Kaspa"), tr("Membuat alamat Kaspa dari seed phrase Anda"))) return@runBusy
                                 c.saveKaspa(deriveKaspa(eng))
                                 // Alamat baru saja diturunkan dari seed phrase oleh SDK resmi
                                 c.markKaspaVerified()
-                                GooseyCenter.toast("Alamat Kaspa siap (SDK resmi rusty-kaspa $sdkVersion)", "DeFi Wallet")
+                                GooseyCenter.toast(tr("Alamat Kaspa siap (SDK resmi rusty-kaspa {0})", sdkVersion), tr("DeFi Wallet"))
                             }
                         }
                     )
@@ -378,14 +376,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     is Page.ChooseAccount -> ChooseAccount(p.addresses, busy) { index ->
                         runBusy {
-                            if (!auth("Simpan dompet", "Seed phrase akan dienkripsi di HP ini")) return@runBusy
+                            if (!auth(tr("Simpan dompet"), tr("Seed phrase akan dienkripsi di HP ini"))) return@runBusy
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, index, p.addresses[index]) }
                             c.reloadWallet()
                             c.markSeedBackedUp() // seed phrase diimpor = sudah dimiliki pengguna
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
                             unlocked = true
-                            GooseyCenter.toast("DeFi Wallet berhasil diimpor dan dienkripsi", "DeFi Wallet")
+                            GooseyCenter.toast(tr("DeFi Wallet berhasil diimpor dan dienkripsi"), tr("DeFi Wallet"))
                             go(Page.Home)
                         }
                     }
@@ -397,7 +395,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     is Page.VerifyCreate -> VerifyPhrase(p.phrase, p.asks, busy) {
                         runBusy {
-                            if (!auth("Simpan dompet baru", "Seed phrase akan dienkripsi di HP ini")) return@runBusy
+                            if (!auth(tr("Simpan dompet baru"), tr("Seed phrase akan dienkripsi di HP ini"))) return@runBusy
                             val addr = withContext(Dispatchers.Default) { EvmWallet.addresses(p.phrase, 1).first() }
                             withContext(Dispatchers.IO) { c.vault.save(p.phrase, 0, addr) }
                             c.reloadWallet()
@@ -405,7 +403,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
                             runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
                             unlocked = true
-                            GooseyCenter.toast("Dompet baru siap dipakai", "DeFi Wallet")
+                            GooseyCenter.toast(tr("Dompet baru siap dipakai"), tr("DeFi Wallet"))
                             go(Page.Home)
                         }
                     }
@@ -413,56 +411,56 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                     Page.Receive -> {
                         if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
                         if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
-                            "Alamat ini hanya untuk XRP di XRP Ledger. Saat menarik dari bursa, tidak perlu Destination Tag untuk dompet ini. Alamat baru aktif setelah menerima minimal 1 XRP (cadangan akun).")
+                            tr("Alamat ini hanya untuk XRP di XRP Ledger. Saat menarik dari bursa, tidak perlu Destination Tag untuk dompet ini. Alamat baru aktif setelah menerima minimal 1 XRP (cadangan akun)."))
                         else if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
-                            "Alamat ini hanya untuk SOL dan token SPL di jaringan ${c.chain.name}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.")
+                            tr("Alamat ini hanya untuk SOL dan token SPL di jaringan {0}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.", c.chain.name))
                         else if (c.kaspaMode && c.kaspa != null) {
                             KaspaVerifyCard(verified = c.kaspaVerified, busy = busy, onVerify = { verifyKaspa() })
                             ReceivePage(c.kaspa!!.primary, context,
-                                "Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini.")
+                                tr("Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini."))
                         }
                         else ReceivePage(c.address.orEmpty(), context,
-                            "Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan ${c.network.name} (${c.network.symbol}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.")
+                            tr("Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan {0} ({1}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.", c.network.name, c.network.symbol))
                     }
 
                     Page.Send -> if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
                         runBusy {
-                            val from = c.xrpAddress ?: run { error = "Alamat XRP belum tersedia. Buka ulang DeFi Wallet."; return@runBusy }
+                            val from = c.xrpAddress ?: run { error = tr("Alamat XRP belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             XrplWallet.checkAddress(to)?.let { error = it; return@runBusy }
                             val dest = to.trim()
-                            if (dest == from) { error = "Tidak bisa mengirim ke alamat sendiri."; return@runBusy }
+                            if (dest == from) { error = tr("Tidak bisa mengirim ke alamat sendiri."); return@runBusy }
                             val tag = tagText.takeIf { it.isNotBlank() }?.toLongOrNull()
                             val me = XrplApi.account(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it.drops) }
-                            if (!me.activated) { error = "Akun XRP Anda belum aktif. Terima minimal 1 XRP dulu (cadangan akun)."; return@runBusy }
+                            if (!me.activated) { error = tr("Akun XRP Anda belum aktif. Terima minimal 1 XRP dulu (cadangan akun)."); return@runBusy }
                             val reserve = XrplApi.reserve()
                             val fee = XrplApi.fee()
                             val spendable = me.drops - reserve.baseDrops - fee
-                            val drops = if (max) spendable else XrplWallet.parseAmount(amountText) ?: run { error = "Nominal tidak valid (maks. 6 angka desimal)."; return@runBusy }
-                            if (drops <= 0) { error = "Saldo tidak cukup. ${XrplWallet.format(reserve.baseDrops)} XRP wajib tersisa sebagai cadangan akun."; return@runBusy }
-                            if (drops > spendable) { error = "Saldo tidak cukup untuk nominal + biaya. Maksimal ${XrplWallet.format(maxOf(0, spendable))} XRP (cadangan ${XrplWallet.format(reserve.baseDrops)} XRP tidak bisa dikirim)."; return@runBusy }
+                            val drops = if (max) spendable else XrplWallet.parseAmount(amountText) ?: run { error = tr("Nominal tidak valid (maks. 6 angka desimal)."); return@runBusy }
+                            if (drops <= 0) { error = tr("Saldo tidak cukup. {0} XRP wajib tersisa sebagai cadangan akun.", XrplWallet.format(reserve.baseDrops)); return@runBusy }
+                            if (drops > spendable) { error = tr("Saldo tidak cukup untuk nominal + biaya. Maksimal {0} XRP (cadangan {1} XRP tidak bisa dikirim).", XrplWallet.format(maxOf(0, spendable)), XrplWallet.format(reserve.baseDrops)); return@runBusy }
                             val dst = XrplApi.account(dest)
-                            if (!dst.activated && drops < reserve.baseDrops) { error = "Alamat tujuan belum aktif: kirim minimal ${XrplWallet.format(reserve.baseDrops)} XRP agar alamat itu aktif."; return@runBusy }
-                            if (dst.requireDestTag && tag == null) { error = "Alamat tujuan mewajibkan Destination Tag (biasanya alamat bursa). Isi tag dari bursa tujuan."; return@runBusy }
+                            if (!dst.activated && drops < reserve.baseDrops) { error = tr("Alamat tujuan belum aktif: kirim minimal {0} XRP agar alamat itu aktif.", XrplWallet.format(reserve.baseDrops)); return@runBusy }
+                            if (dst.requireDestTag && tag == null) { error = tr("Alamat tujuan mewajibkan Destination Tag (biasanya alamat bursa). Isi tag dari bursa tujuan."); return@runBusy }
                             go(Page.XrpReview(dest, drops, fee, tag, max))
                         }
                     } else if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
                         runBusy {
-                            val from = c.solAddress ?: run { error = "Alamat Solana belum tersedia. Buka ulang DeFi Wallet."; return@runBusy }
+                            val from = c.solAddress ?: run { error = tr("Alamat Solana belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             SolanaWallet.checkAddress(to)?.let { error = it; return@runBusy }
                             val dest = to.trim()
-                            if (dest == from) { error = "Tidak bisa mengirim ke alamat sendiri."; return@runBusy }
+                            if (dest == from) { error = tr("Tidak bisa mengirim ke alamat sendiri."); return@runBusy }
                             val api = SolanaApi(c.chain.sol!!)
                             val bal = api.balance(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it) }
                             val rentMin = api.minRentExempt()
                             val blockhash = api.latestBlockhash()
                             val probe = SolanaWallet.transferMessage(Base58.decode(from), Base58.decode(dest), 1, Base58.decode(blockhash))
                             val fee = api.feeForMessage(android.util.Base64.encodeToString(probe, android.util.Base64.NO_WRAP)) ?: SolanaWallet.SIGNATURE_FEE_LAMPORTS
-                            val lamports = if (max) bal - fee else SolanaWallet.parseAmount(amountText) ?: run { error = "Nominal tidak valid (maks. 9 angka desimal)."; return@runBusy }
-                            if (lamports <= 0) { error = "Saldo tidak cukup untuk biaya jaringan."; return@runBusy }
+                            val lamports = if (max) bal - fee else SolanaWallet.parseAmount(amountText) ?: run { error = tr("Nominal tidak valid (maks. 9 angka desimal)."); return@runBusy }
+                            if (lamports <= 0) { error = tr("Saldo tidak cukup untuk biaya jaringan."); return@runBusy }
                             val remaining = bal - lamports - fee
-                            if (remaining < 0) { error = "Saldo tidak cukup untuk nominal + biaya (${SolanaWallet.format(fee, 9)} SOL)."; return@runBusy }
-                            if (remaining in 1 until rentMin) { error = "Sisa saldo harus 0 atau minimal ${SolanaWallet.format(rentMin, 9)} SOL (aturan rent Solana). Kurangi nominal atau pakai Maks."; return@runBusy }
-                            if (api.balance(dest) == 0L && lamports < rentMin) { error = "Alamat tujuan masih kosong: kirim minimal ${SolanaWallet.format(rentMin, 9)} SOL (aturan rent Solana)."; return@runBusy }
+                            if (remaining < 0) { error = tr("Saldo tidak cukup untuk nominal + biaya ({0} SOL).", SolanaWallet.format(fee, 9)); return@runBusy }
+                            if (remaining in 1 until rentMin) { error = tr("Sisa saldo harus 0 atau minimal {0} SOL (aturan rent Solana). Kurangi nominal atau pakai Maks.", SolanaWallet.format(rentMin, 9)); return@runBusy }
+                            if (api.balance(dest) == 0L && lamports < rentMin) { error = tr("Alamat tujuan masih kosong: kirim minimal {0} SOL (aturan rent Solana).", SolanaWallet.format(rentMin, 9)); return@runBusy }
                             go(Page.SolReview(dest, lamports, fee, max))
                         }
                     } else if (c.kaspaMode) KaspaSendPage(c, busy) { to, amountText, max ->
@@ -470,14 +468,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             val k = c.kaspa ?: return@runBusy
                             val eng = engine()
                             val v = eng.call("validateAddress", org.json.JSONObject().put("address", to.trim()).put("network", "mainnet"))
-                            if (!v.optBoolean("valid")) { error = "Alamat Kaspa tidak valid (harus diawali kaspa: dan checksum benar)."; return@runBusy }
+                            if (!v.optBoolean("valid")) { error = tr("Alamat Kaspa tidak valid (harus diawali kaspa: dan checksum benar)."); return@runBusy }
                             val dest = v.getString("address")
                             val amount: Long? = if (max) null else EvmWallet.parseAmount(amountText, KaspaApi.DECIMALS)?.let {
                                 if (it.bitLength() > 62) null else it.toLong()
-                            } ?: run { error = "Nominal tidak valid (maks. 8 angka desimal)."; return@runBusy }
+                            } ?: run { error = tr("Nominal tidak valid (maks. 8 angka desimal)."); return@runBusy }
                             val bals = c.refreshKaspaBalances()
                             val funded = bals.filterValues { it > 0 }.keys.toList()
-                            if (funded.isEmpty()) { error = "Saldo KAS kosong."; return@runBusy }
+                            if (funded.isEmpty()) { error = tr("Saldo KAS kosong."); return@runBusy }
                             val utxos = KaspaApi.utxos(funded)
                             val feeRate = KaspaApi.feeRate()
                             val args = org.json.JSONObject().put("utxos", utxos).put("to", dest).put("amount", amount?.toString() ?: org.json.JSONObject.NULL)
@@ -498,13 +496,13 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             if (max) {
                                 val q = rpc.gasQuote(from, dest, BigInteger.ZERO)
                                 val v = bal - q.maxCost - buffer
-                                if (v.signum() <= 0) { error = "Saldo tidak cukup untuk membayar biaya jaringan."; return@runBusy }
+                                if (v.signum() <= 0) { error = tr("Saldo tidak cukup untuk membayar biaya jaringan."); return@runBusy }
                                 go(Page.Review(dest, v, q))
                             } else {
-                                val v = EvmWallet.parseAmount(amountText) ?: run { error = "Nominal tidak valid (maks. 18 angka desimal)."; return@runBusy }
-                                if (v > bal) { error = "Saldo tidak cukup."; return@runBusy }
+                                val v = EvmWallet.parseAmount(amountText) ?: run { error = tr("Nominal tidak valid (maks. 18 angka desimal)."); return@runBusy }
+                                if (v > bal) { error = tr("Saldo tidak cukup."); return@runBusy }
                                 val q = rpc.gasQuote(from, dest, v)
-                                if (v + q.maxCost + buffer > bal) { error = "Saldo tidak cukup untuk nominal + biaya jaringan (maks. ${EvmWallet.format(q.maxCost + buffer)} ${c.network.symbol}). Kurangi nominal atau pakai Maks."; return@runBusy }
+                                if (v + q.maxCost + buffer > bal) { error = tr("Saldo tidak cukup untuk nominal + biaya jaringan (maks. {0} {1}). Kurangi nominal atau pakai Maks.", EvmWallet.format(q.maxCost + buffer), c.network.symbol); return@runBusy }
                                 go(Page.Review(dest, v, q))
                             }
                         }
@@ -516,13 +514,13 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             val net = c.network
                             val rpc = EvmRpc(net)
                             // Pastikan node benar-benar jaringan yang dipilih (lindungi dari salah jaringan)
-                            if (rpc.chainId() != net.chainId) { error = "Node RPC tidak sesuai jaringan ${net.name}. Transaksi dibatalkan."; return@runBusy }
+                            if (rpc.chainId() != net.chainId) { error = tr("Node RPC tidak sesuai jaringan {0}. Transaksi dibatalkan.", net.name); return@runBusy }
                             val nonce = rpc.pendingNonce(from)
-                            if (!auth("Konfirmasi kirim", "${EvmWallet.format(p.value)} ${net.symbol} ke ${short(p.to)}")) return@runBusy
+                            if (!auth(tr("Konfirmasi kirim"), "${EvmWallet.format(p.value)} ${net.symbol} ke ${short(p.to)}")) return@runBusy
                             val raw = withContext(Dispatchers.Default) {
                                 c.vault.withPhrase { phrase ->
                                     val key = EvmWallet.keyAt(phrase, c.vault.accountIndex)
-                                    check(EvmWallet.addressOf(key).equals(from, ignoreCase = true)) { "Kunci tidak cocok dengan alamat dompet" }
+                                    check(EvmWallet.addressOf(key).equals(from, ignoreCase = true)) { tr("Kunci tidak cocok dengan alamat dompet") }
                                     EvmWallet.signTransfer(key, net.chainId, nonce, p.to, p.value, p.quote)
                                 }
                             }
@@ -542,11 +540,11 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             val paths = org.json.JSONObject()
                             for (i in 0 until utxos.length()) {
                                 val a = utxos.getJSONObject(i).getString("address")
-                                val path = k.pathOf(a) ?: run { error = "UTXO dari alamat yang tidak dikenal. Dibatalkan."; return@runBusy }
+                                val path = k.pathOf(a) ?: run { error = tr("UTXO dari alamat yang tidak dikenal. Dibatalkan."); return@runBusy }
                                 paths.put(a, org.json.JSONArray(listOf(path.first, path.second)))
                             }
-                            val amountText = p.amount?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: "semua saldo"
-                            if (!auth("Konfirmasi kirim KAS", "$amountText KAS ke ${short(p.to, 12, 6)}")) return@runBusy
+                            val amountText = p.amount?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: tr("semua saldo")
+                            if (!auth(tr("Konfirmasi kirim KAS"), tr("{0} KAS ke {1}", amountText, short(p.to, 12, 6)))) return@runBusy
                             val signed = c.vault.withPhraseSuspend { phrase ->
                                 eng.call("sign", org.json.JSONObject().put("phrase", phrase).put("paths", paths).put("utxos", utxos).put("to", p.to)
                                     .put("amount", p.amount?.toString() ?: org.json.JSONObject.NULL).put("changeAddress", k.primary)
@@ -557,7 +555,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             for (i in 0 until txs.length()) {
                                 val t = txs.getJSONObject(i)
                                 val id = KaspaApi.submit(t.getString("rest"))
-                                check(id.equals(t.getString("id"), ignoreCase = true)) { "ID transaksi dari node tidak cocok. Periksa riwayat di explorer." }
+                                check(id.equals(t.getString("id"), ignoreCase = true)) { tr("ID transaksi dari node tidak cocok. Periksa riwayat di explorer.") }
                                 lastId = id
                             }
                             val sent = signed.optLong("finalAmount", p.finalAmount)
@@ -573,14 +571,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             val from = c.solAddress ?: return@runBusy
                             val ch = c.chain
                             val api = SolanaApi(ch.sol!!)
-                            if (!auth("Konfirmasi kirim SOL", "${SolanaWallet.format(p.lamports, 9)} SOL ke ${short(p.to, 6, 6)}")) return@runBusy
+                            if (!auth(tr("Konfirmasi kirim SOL"), tr("{0} SOL ke {1}", SolanaWallet.format(p.lamports, 9), short(p.to, 6, 6)))) return@runBusy
                             val blockhash = api.latestBlockhash()
                             val idx = c.vault.accountIndex
                             val signed = withContext(Dispatchers.Default) {
                                 c.vault.withPhrase { phrase -> SolanaWallet.signTransfer(phrase, idx, from, p.to, p.lamports, blockhash) }
                             }
                             val sig = api.send(android.util.Base64.encodeToString(signed.raw, android.util.Base64.NO_WRAP))
-                            check(sig == signed.signature) { "Signature dari server tidak cocok. Periksa riwayat di explorer." }
+                            check(sig == signed.signature) { tr("Signature dari server tidak cocok. Periksa riwayat di explorer.") }
                             c.store.add(DefiStore.SentTx(sig, ch.historyId, p.to, java.math.BigInteger.valueOf(p.lamports), System.currentTimeMillis(), "pending"))
                             c.history = c.store.history()
                             go(Page.Sent(sig, ch.name, ch.txUrl(sig)))
@@ -592,7 +590,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         runBusy {
                             val from = c.xrpAddress ?: return@runBusy
                             val ch = c.chain
-                            if (!auth("Konfirmasi kirim XRP", "${XrplWallet.format(p.drops)} XRP ke ${short(p.to, 6, 6)}")) return@runBusy
+                            if (!auth(tr("Konfirmasi kirim XRP"), tr("{0} XRP ke {1}", XrplWallet.format(p.drops), short(p.to, 6, 6)))) return@runBusy
                             val me = XrplApi.account(from)
                             val last = XrplApi.currentLedger() + 20 // kedaluwarsa ±1 menit bila tidak masuk ledger
                             val idx = c.vault.accountIndex
@@ -613,10 +611,10 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     Page.Reveal -> RevealPage(busy, backedUp = c.seedBackedUp, onBackedUp = {
                         c.markSeedBackedUp()
-                        GooseyCenter.toast("Seed phrase ditandai sudah dicatat", "DeFi Wallet")
+                        GooseyCenter.toast(tr("Seed phrase ditandai sudah dicatat"), tr("DeFi Wallet"))
                     }) { onShow ->
                         runBusy {
-                            if (!auth("Tampilkan seed phrase", "Pastikan tidak ada orang di sekitar Anda")) return@runBusy
+                            if (!auth(tr("Tampilkan seed phrase"), tr("Pastikan tidak ada orang di sekitar Anda"))) return@runBusy
                             val words = withContext(Dispatchers.Default) { c.vault.withPhrase { it.split(' ') } }
                             onShow(words)
                         }
@@ -630,11 +628,11 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     if (confirmDelete) DeleteDialog(onDismiss = { confirmDelete = false }) {
         confirmDelete = false
         runBusy {
-            if (!auth("Hapus dompet", "Dompet akan dihapus dari HP ini")) return@runBusy
+            if (!auth(tr("Hapus dompet"), tr("Dompet akan dihapus dari HP ini"))) return@runBusy
             c.vault.delete()
             c.store.clear()
             c.reloadWallet()
-            GooseyCenter.toast("DeFi Wallet dihapus dari perangkat ini", "DeFi Wallet")
+            GooseyCenter.toast(tr("DeFi Wallet dihapus dari perangkat ini"), tr("DeFi Wallet"))
             go(Page.Home)
         }
     }
@@ -647,30 +645,30 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 @Composable
 internal fun Onboarding(deviceSecure: Boolean, onImport: () -> Unit, onCreate: () -> Unit, onOpenSecurity: () -> Unit) {
     HeroCard {
-        Text("DeFi Wallet", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Text("Dompet kripto non-kustodian: hanya Anda yang memegang kunci.", color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
+        Text(tr("DeFi Wallet"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+        Text(tr("Dompet kripto non-kustodian: hanya Anda yang memegang kunci."), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
             listOf("Ethereum", "Base", "Arbitrum", "Optimism", "Polygon", "BNB").forEach { Chip(it) }
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Standar keamanan", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Standar keamanan"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
         Spacer(Modifier.height(8.dp))
-        SecurityPoint("🛡", "Seed phrase dienkripsi AES-256 di Android Keystore (chip keamanan/StrongBox bila ada).")
-        SecurityPoint("🔒", "Setiap kirim & lihat seed phrase wajib sidik jari atau PIN HP.")
-        SecurityPoint("☁", "Tidak pernah dikirim ke server, cloud, Firestore, maupun website DRACK.")
-        SecurityPoint("🙈", "Layar diblokir dari screenshot, rekam layar, dan pratinjau aplikasi terbaru.")
-        SecurityPoint("✅", "Transaksi diperiksa ulang (alamat, nominal, chain ID) sebelum dikirim.")
+        SecurityPoint("🛡", tr("Seed phrase dienkripsi AES-256 di Android Keystore (chip keamanan/StrongBox bila ada)."))
+        SecurityPoint("🔒", tr("Setiap kirim & lihat seed phrase wajib sidik jari atau PIN HP."))
+        SecurityPoint("☁", tr("Tidak pernah dikirim ke server, cloud, Firestore, maupun website DRACK."))
+        SecurityPoint("🙈", tr("Layar diblokir dari screenshot, rekam layar, dan pratinjau aplikasi terbaru."))
+        SecurityPoint("✅", tr("Transaksi diperiksa ulang (alamat, nominal, chain ID) sebelum dikirim."))
     }
     if (!deviceSecure) {
-        WarnBox("HP ini belum memakai kunci layar. Aktifkan PIN/pola/sidik jari agar dompet bisa dienkripsi dengan aman.")
-        DefiButton("Buka pengaturan keamanan", onClick = onOpenSecurity, primary = false)
+        WarnBox(tr("HP ini belum memakai kunci layar. Aktifkan PIN/pola/sidik jari agar dompet bisa dienkripsi dengan aman."))
+        DefiButton(tr("Buka pengaturan keamanan"), onClick = onOpenSecurity, primary = false)
     }
-    DefiButton("Impor seed phrase", onClick = onImport, enabled = deviceSecure)
-    DefiButton("Buat dompet baru", onClick = onCreate, enabled = deviceSecure, primary = false)
+    DefiButton(tr("Impor seed phrase"), onClick = onImport, enabled = deviceSecure)
+    DefiButton(tr("Buat dompet baru"), onClick = onCreate, enabled = deviceSecure, primary = false)
     Text(
-        "Seed phrase 12–24 kata dari MetaMask, Rainbow, Coinbase Wallet, Trust Wallet, atau dompet lain yang Anda pakai lewat WAGMI/WalletConnect bisa diimpor di sini.",
+        tr("Seed phrase 12–24 kata dari MetaMask, Rainbow, Coinbase Wallet, Trust Wallet, atau dompet lain yang Anda pakai lewat WAGMI/WalletConnect bisa diimpor di sini."),
         color = Dim, fontSize = 12.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
     )
 }
@@ -684,9 +682,9 @@ internal fun LockedCard(address: String, busy: Boolean, onUnlock: () -> Unit) {
             AppIcon("🔒", tint = Color.White, size = 40.dp)
         }
     }
-    Text("Dompet terkunci", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(tr("Dompet terkunci"), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     Text(short(address, 8, 6), color = Dim, fontFamily = FontFamily.Monospace, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    DefiButton("Buka dengan sidik jari / PIN", onClick = onUnlock, enabled = !busy, loading = busy)
+    DefiButton(tr("Buka dengan sidik jari / PIN"), onClick = onUnlock, enabled = !busy, loading = busy)
 }
 
 @Composable
@@ -696,10 +694,10 @@ internal fun ImportPhrase(busy: Boolean, onSubmit: (String) -> Unit) {
     var visible by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { text = "" } }
     val count = EvmWallet.wordCount(text)
-    WarnBox("Jangan pernah membagikan seed phrase kepada siapa pun, termasuk yang mengaku dari DRACK. Siapa pun yang memilikinya bisa menguras dompet Anda.")
+    WarnBox(tr("Jangan pernah membagikan seed phrase kepada siapa pun, termasuk yang mengaku dari DRACK. Siapa pun yang memilikinya bisa menguras dompet Anda."))
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Seed phrase (frasa pemulihan)", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text("Pisahkan setiap kata dengan spasi.", color = Dim, fontSize = 12.sp)
+        Text(tr("Seed phrase (frasa pemulihan)"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(tr("Pisahkan setiap kata dengan spasi."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = text,
@@ -717,31 +715,31 @@ internal fun ImportPhrase(busy: Boolean, onSubmit: (String) -> Unit) {
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "$count kata",
+                tr("{0} kata", count),
                 color = if (count in EvmWallet.WORD_COUNTS) Mint else Dim,
                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
             )
-            SmallAction(if (visible) "Sembunyikan" else "Tampilkan", if (visible) "🙈" else "👁") { visible = !visible }
+            SmallAction(if (visible) tr("Sembunyikan") else tr("Tampilkan"), if (visible) "🙈" else "👁") { visible = !visible }
             Spacer(Modifier.width(8.dp))
-            SmallAction("Tempel", "📋") {
+            SmallAction(tr("Tempel"), "📋") {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 val pasted = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
                 if (!pasted.isNullOrBlank()) {
                     text = pasted
                     // Hapus seed phrase dari clipboard agar tidak bisa dibaca aplikasi lain
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) cm.clearPrimaryClip() else cm.setPrimaryClip(ClipData.newPlainText("", ""))
-                    GooseyCenter.toast("Seed phrase ditempel. Clipboard sudah dibersihkan.", "DeFi Wallet")
+                    GooseyCenter.toast(tr("Seed phrase ditempel. Clipboard sudah dibersihkan."), tr("DeFi Wallet"))
                 }
             }
         }
     }
-    DefiButton("Lanjut", onClick = { onSubmit(text) }, enabled = count in EvmWallet.WORD_COUNTS && !busy, loading = busy)
+    DefiButton(tr("Lanjut"), onClick = { onSubmit(text) }, enabled = count in EvmWallet.WORD_COUNTS && !busy, loading = busy)
 }
 
 @Composable
 internal fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int) -> Unit) {
     var selected by remember { mutableIntStateOf(0) }
-    Text("Seed phrase valid. Pilih akun yang alamatnya sama dengan di dompet Anda (mis. MetaMask: Akun 1 = alamat pertama).", color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
+    Text(tr("Seed phrase valid. Pilih akun yang alamatnya sama dengan di dompet Anda (mis. MetaMask: Akun 1 = alamat pertama)."), color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
     GlassCard(Modifier.fillMaxWidth()) {
         addresses.forEachIndexed { i, a ->
             Row(
@@ -759,26 +757,26 @@ internal fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int)
                 ) { if (i == selected) Box(Modifier.size(10.dp).clip(CircleShape).background(DefiPurple)) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Akun ${i + 1}", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(tr("Akun {0}", i + 1), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Text(short(a, 10, 8), color = Dim, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
                     Text(EvmWallet.path(i), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
                 }
             }
         }
     }
-    DefiButton("Simpan dengan sidik jari / PIN", onClick = { onSave(selected) }, enabled = !busy, loading = busy)
+    DefiButton(tr("Simpan dengan sidik jari / PIN"), onClick = { onSave(selected) }, enabled = !busy, loading = busy)
 }
 
 @Composable
 internal fun CreatePhrase(phrase: String, onNext: () -> Unit) {
     var ack by remember { mutableStateOf(false) }
-    WarnBox("Tulis 12 kata ini di kertas sesuai urutan dan simpan di tempat aman. Jangan screenshot atau simpan di cloud. Kehilangan seed phrase = kehilangan dana.")
+    WarnBox(tr("Tulis 12 kata ini di kertas sesuai urutan dan simpan di tempat aman. Jangan screenshot atau simpan di cloud. Kehilangan seed phrase = kehilangan dana."))
     WordGrid(phrase.split(' '))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { ack = !ack }) {
         Checkbox(checked = ack, onCheckedChange = { ack = it }, colors = CheckboxDefaults.colors(checkedColor = DefiPurple))
-        Text("Saya sudah menulis seed phrase ini dengan benar.", color = Ink, fontSize = 13.sp)
+        Text(tr("Saya sudah menulis seed phrase ini dengan benar."), color = Ink, fontSize = 13.sp)
     }
-    DefiButton("Lanjut verifikasi", onClick = onNext, enabled = ack)
+    DefiButton(tr("Lanjut verifikasi"), onClick = onNext, enabled = ack)
 }
 
 @Composable
@@ -786,13 +784,13 @@ internal fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: 
     val words = remember(phrase) { phrase.split(' ') }
     val answers = remember { mutableStateListOf("", "", "") }
     var wrong by remember { mutableStateOf(false) }
-    Text("Masukkan kata sesuai nomornya untuk memastikan catatan Anda benar.", color = Dim, fontSize = 13.sp)
+    Text(tr("Masukkan kata sesuai nomornya untuk memastikan catatan Anda benar."), color = Dim, fontSize = 13.sp)
     GlassCard(Modifier.fillMaxWidth()) {
         asks.forEachIndexed { i, idx ->
             OutlinedTextField(
                 value = answers[i],
                 onValueChange = { answers[i] = it.trim().lowercase(Locale.ROOT); wrong = false },
-                label = { Text("Kata ke-${idx + 1}") },
+                label = { Text(tr("Kata ke-{0}", idx + 1)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (i < 2) ImeAction.Next else ImeAction.Done),
@@ -801,8 +799,8 @@ internal fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: 
             )
         }
     }
-    if (wrong) ErrorBox("Kata belum cocok. Periksa kembali catatan Anda.")
-    DefiButton("Simpan dompet", enabled = answers.all { it.isNotEmpty() } && !busy, loading = busy, onClick = {
+    if (wrong) ErrorBox(tr("Kata belum cocok. Periksa kembali catatan Anda."))
+    DefiButton(tr("Simpan dompet"), enabled = answers.all { it.isNotEmpty() } && !busy, loading = busy, onClick = {
         if (asks.indices.all { answers[it] == words[asks[it]] }) onOk() else wrong = true
     })
 }
@@ -811,10 +809,10 @@ internal fun VerifyPhrase(phrase: String, asks: List<Int>, busy: Boolean, onOk: 
 internal fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
     val hist = c.history
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Riwayat kirim", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Transaksi masuk & lengkap: buka Explorer.", color = Dim, fontSize = 12.sp)
+        Text(tr("Riwayat kirim"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Transaksi masuk & lengkap: buka Explorer."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(6.dp))
-        if (hist.isEmpty()) Text("Belum ada transaksi yang dikirim dari HP ini.", color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+        if (hist.isEmpty()) Text(tr("Belum ada transaksi yang dikirim dari HP ini."), color = Dim, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
         hist.take(15).forEach { tx ->
             val n = tx.network
             val url = if (tx.isKaspa) KaspaApi.txUrl(tx.hash) else n?.txUrl(tx.hash)
@@ -827,12 +825,12 @@ internal fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Ke ${if (tx.isKaspa) short(tx.to, 12, 6) else short(tx.to)}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text("${if (tx.isKaspa) "Kaspa" else n?.name ?: "Chain ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", Locale("id", "ID")).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
+                    Text(tr("Ke {0}", if (tx.isKaspa) short(tx.to, 12, 6) else short(tx.to)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${if (tx.isKaspa) "Kaspa" else n?.name ?: "Chain ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", I18n.locale).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text(if (tx.isKaspa) "-${EvmWallet.format(tx.valueWei, KaspaApi.DECIMALS)} KAS" else "-${EvmWallet.format(tx.valueWei)} ${n?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    val (label, col) = when (tx.status) { "success" -> "Berhasil" to Mint; "failed" -> "Gagal" to Coral; else -> "Diproses" to Amber }
+                    val (label, col) = when (tx.status) { "success" -> tr("Berhasil") to Mint; "failed" -> tr("Gagal") to Coral; else -> tr("Diproses") to Amber }
                     Text(label, color = col, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
@@ -841,7 +839,7 @@ internal fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         AppIcon("🛡", tint = Mint, size = 14.dp)
         Spacer(Modifier.width(6.dp))
-        Text("Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud", color = Dim, fontSize = 11.sp)
+        Text(tr("Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud"), color = Dim, fontSize = 11.sp)
     }
 }
 
@@ -849,17 +847,17 @@ internal fun HistoryCard(c: DefiController, onOpen: (String) -> Unit) {
 internal fun ReceivePage(address: String, context: Context, warning: String) {
     GlassCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Pindai untuk mengirim ke dompet ini", color = Dim, fontSize = 12.sp)
+            Text(tr("Pindai untuk mengirim ke dompet ini"), color = Dim, fontSize = 12.sp)
             Spacer(Modifier.height(12.dp))
             Box(Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(10.dp)) { QrCode(address, 220.dp) }
             Spacer(Modifier.height(14.dp))
             Text(groupedAddress(address), color = Ink, fontFamily = FontFamily.Monospace, fontSize = 14.sp, textAlign = TextAlign.Center, lineHeight = 20.sp)
             Spacer(Modifier.height(14.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                DefiButton("Salin", onClick = { copyAddress(context, address) }, modifier = Modifier.weight(1f))
-                DefiButton("Bagikan", primary = false, modifier = Modifier.weight(1f), onClick = {
+                DefiButton(tr("Salin"), onClick = { copyAddress(context, address) }, modifier = Modifier.weight(1f))
+                DefiButton(tr("Bagikan"), primary = false, modifier = Modifier.weight(1f), onClick = {
                     val i = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, address)
-                    runCatching { context.startActivity(Intent.createChooser(i, "Bagikan alamat")) }
+                    runCatching { context.startActivity(Intent.createChooser(i, tr("Bagikan alamat"))) }
                 })
             }
         }
@@ -875,13 +873,13 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
     var amount by remember { mutableStateOf("") }
     val addrCheck = if (to.isBlank()) null else EvmWallet.checkAddress(to)
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Jaringan: ${net.name}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text("Saldo: ${c.balance?.let { EvmWallet.format(it) } ?: "-"} ${net.symbol}", color = Dim, fontSize = 12.sp)
+        Text(tr("Jaringan: {0}", net.name), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(tr("Saldo: {0} {1}", c.balance?.let { EvmWallet.format(it) } ?: "-", net.symbol), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = to,
             onValueChange = { to = it.trim() },
-            label = { Text("Alamat tujuan (0x…)") },
+            label = { Text(tr("Alamat tujuan (0x…)")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             isError = addrCheck is EvmWallet.AddressCheck.Invalid,
@@ -889,7 +887,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
                 when (addrCheck) {
                     is EvmWallet.AddressCheck.Invalid -> Text(addrCheck.message, color = Coral)
                     is EvmWallet.AddressCheck.Valid -> Text(
-                        if (addrCheck.checksummed.equals(c.address, true)) "Ini alamat Anda sendiri." else "Alamat valid ✓",
+                        if (addrCheck.checksummed.equals(c.address, true)) tr("Ini alamat Anda sendiri.") else tr("Alamat valid ✓"),
                         color = if (addrCheck.checksummed.equals(c.address, true)) Amber else Mint
                     )
                     null -> {}
@@ -899,7 +897,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
                 TextButton(onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = it }
-                }) { Text("Tempel", color = Sky) }
+                }) { Text(tr("Tempel"), color = Sky) }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
             colors = fieldColors(),
@@ -910,19 +908,19 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
         OutlinedTextField(
             value = amount,
             onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' }.take(40) },
-            label = { Text("Nominal (${net.symbol})") },
+            label = { Text(tr("Nominal ({0})", net.symbol)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             supportingText = { EvmWallet.parseAmount(amount)?.let { w -> c.idrValue(w)?.let { Text(it, color = Dim) } } },
-            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && !busy) { Text("Maks", color = Sky) } },
+            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(),
             shape = RoundedCornerShape(14.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    if (net.isTestnet) WarnBox("Sepolia adalah jaringan uji coba: koinnya tidak bernilai. Cocok untuk mencoba alur kirim dengan aman.")
-    DefiButton("Periksa transaksi", onClick = { onNext(to, amount, false) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && amount.isNotBlank() && !busy, loading = busy)
+    if (net.isTestnet) WarnBox(tr("Sepolia adalah jaringan uji coba: koinnya tidak bernilai. Cocok untuk mencoba alur kirim dengan aman."))
+    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && amount.isNotBlank() && !busy, loading = busy)
 }
 
 @Composable
@@ -930,11 +928,11 @@ internal fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConf
     val net = c.network
     val fee = p.quote.maxCost
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Periksa dengan teliti", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Transaksi blockchain tidak bisa dibatalkan.", color = Dim, fontSize = 12.sp)
+        Text(tr("Periksa dengan teliti"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Transaksi blockchain tidak bisa dibatalkan."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        KV("Jaringan", "${net.name} · chain ${net.chainId}")
-        KV("Dari", short(c.address.orEmpty(), 8, 6))
+        KV(tr("Jaringan"), "${net.name} · chain ${net.chainId}")
+        KV(tr("Dari"), short(c.address.orEmpty(), 8, 6))
         Text("Ke", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         // Alamat lengkap, awal & akhir ditebalkan → lindungi dari "address poisoning"
         Text(
@@ -947,17 +945,17 @@ internal fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConf
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp
         )
         Spacer(Modifier.height(8.dp))
-        KV("Nominal", "${EvmWallet.format(p.value, maxFraction = 8)} ${net.symbol}", bold = true)
+        KV(tr("Nominal"), "${EvmWallet.format(p.value, maxFraction = 8)} ${net.symbol}", bold = true)
         c.idrValue(p.value)?.let { KV("", it) }
-        KV("Biaya jaringan (maks.)", "${EvmWallet.format(fee, maxFraction = 8)} ${net.symbol}")
-        KV("Total maks.", "${EvmWallet.format(p.value + fee, maxFraction = 8)} ${net.symbol}", bold = true)
+        KV(tr("Biaya jaringan (maks.)"), "${EvmWallet.format(fee, maxFraction = 8)} ${net.symbol}")
+        KV(tr("Total maks."), "${EvmWallet.format(p.value + fee, maxFraction = 8)} ${net.symbol}", bold = true)
         Text(
-            if (p.quote.eip1559) "EIP-1559 · biaya nyata biasanya lebih kecil dari batas maksimum." else "Legacy gas (EIP-155).",
+            if (p.quote.eip1559) tr("EIP-1559 · biaya nyata biasanya lebih kecil dari batas maksimum.") else tr("Legacy gas (EIP-155)."),
             color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
         )
     }
-    if (p.to.equals(c.address, ignoreCase = true)) WarnBox("Anda mengirim ke alamat sendiri.")
-    DefiButton("Konfirmasi dengan sidik jari / PIN", onClick = onConfirm, enabled = !busy, loading = busy)
+    if (p.to.equals(c.address, ignoreCase = true)) WarnBox(tr("Anda mengirim ke alamat sendiri."))
+    DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
 }
 
 @Composable
@@ -966,11 +964,11 @@ internal fun SentPage(p: Page.Sent, onOpen: () -> Unit, onDone: () -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Box(Modifier.size(84.dp).clip(CircleShape).background(Mint.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) { AppIcon("✅", tint = Mint, size = 44.dp) }
     }
-    Text("Transaksi dikirim ke jaringan", color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    Text("Menunggu konfirmasi di ${p.chainName}. Status diperbarui otomatis di riwayat.", color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(tr("Transaksi dikirim ke jaringan"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    Text(tr("Menunggu konfirmasi di {0}. Status diperbarui otomatis di riwayat.", p.chainName), color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
     GlassCard(Modifier.fillMaxWidth()) { KV("Hash", short(p.hash, 10, 8)) }
-    DefiButton("Lihat di explorer", onClick = onOpen, primary = false)
-    DefiButton("Selesai", onClick = onDone)
+    DefiButton(tr("Lihat di explorer"), onClick = onOpen, primary = false)
+    DefiButton(tr("Selesai"), onClick = onDone)
 }
 
 @Composable
@@ -985,23 +983,23 @@ internal fun RevealPage(busy: Boolean, backedUp: Boolean = true, onBackedUp: () 
             words = null
         }
     }
-    WarnBox("Siapa pun yang melihat seed phrase ini bisa mengambil seluruh aset Anda. Pastikan tidak ada orang atau kamera di sekitar.")
+    WarnBox(tr("Siapa pun yang melihat seed phrase ini bisa mengambil seluruh aset Anda. Pastikan tidak ada orang atau kamera di sekitar."))
     val w = words
     if (w == null) {
-        DefiButton("Tampilkan (sidik jari / PIN)", onClick = { onRequest { words = it } }, enabled = !busy, loading = busy)
+        DefiButton(tr("Tampilkan (sidik jari / PIN)"), onClick = { onRequest { words = it } }, enabled = !busy, loading = busy)
     } else {
         WordGrid(w)
-        Text("Disembunyikan otomatis dalam $left detik", color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        if (!backedUp) DefiButton("Saya sudah mencatatnya di kertas", onClick = { onBackedUp(); words = null })
-        DefiButton("Sembunyikan sekarang", onClick = { words = null }, primary = false)
+        Text(tr("Disembunyikan otomatis dalam {0} detik", left), color = Dim, fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        if (!backedUp) DefiButton(tr("Saya sudah mencatatnya di kertas"), onClick = { onBackedUp(); words = null })
+        DefiButton(tr("Sembunyikan sekarang"), onClick = { words = null }, primary = false)
     }
 }
 
 /** Pengingat: seed phrase belum dicatat. Tanpa catatan ini dana tidak bisa dipulihkan bila HP hilang. */
 @Composable
 internal fun SeedBackupNotice(onOpen: () -> Unit) {
-    WarnBox("Seed phrase belum ditandai sudah dicatat. Bila HP hilang atau aplikasi dihapus, HANYA seed phrase yang bisa memulihkan dana. Catat di kertas sebelum menerima dana.")
-    DefiButton("Lihat & catat seed phrase", onClick = onOpen, primary = false)
+    WarnBox(tr("Seed phrase belum ditandai sudah dicatat. Bila HP hilang atau aplikasi dihapus, HANYA seed phrase yang bisa memulihkan dana. Catat di kertas sebelum menerima dana."))
+    DefiButton(tr("Lihat & catat seed phrase"), onClick = onOpen, primary = false)
 }
 
 /**
@@ -1017,17 +1015,17 @@ internal fun KaspaVerifyCard(verified: Boolean, busy: Boolean, onVerify: () -> U
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            if (verified) "✓ Alamat diverifikasi dari seed phrase (SDK resmi)" else "Verifikasi alamat sebelum menerima dana",
+            if (verified) tr("✓ Alamat diverifikasi dari seed phrase (SDK resmi)") else tr("Verifikasi alamat sebelum menerima dana"),
             color = color, fontWeight = FontWeight.Bold, fontSize = 13.sp
         )
-        Text("Jalur turunan: m/44'/111111'/0'/0/0 (standar Kaspa-NG, Kaspium, Tangem).", color = Dim, fontSize = 12.sp)
+        Text(tr("Jalur turunan: m/44'/111111'/0'/0/0 (standar Kaspa-NG, Kaspium, Tangem)."), color = Dim, fontSize = 12.sp)
         Text(
-            "Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium: alamat penerima pertama " +
-                "harus SAMA PERSIS dengan alamat di bawah. Uji dulu dengan nominal kecil.",
+            tr("Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium: alamat penerima pertama ") +
+                tr("harus SAMA PERSIS dengan alamat di bawah. Uji dulu dengan nominal kecil."),
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp
         )
         DefiButton(
-            if (verified) "Periksa ulang dari seed phrase" else "Periksa dari seed phrase (sidik jari / PIN)",
+            if (verified) tr("Periksa ulang dari seed phrase") else tr("Periksa dari seed phrase (sidik jari / PIN)"),
             onClick = onVerify, enabled = !busy, loading = busy, primary = !verified
         )
     }
@@ -1039,16 +1037,16 @@ internal fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle("Hapus dompet dari HP ini?") },
+        title = { DialogTitle(tr("Hapus dompet dari HP ini?")) },
         text = {
             Column {
-                Text("Dana TIDAK hilang dari blockchain, tetapi Anda hanya bisa mengaksesnya lagi dengan seed phrase. Pastikan seed phrase sudah dicatat.", color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
+                Text(tr("Dana TIDAK hilang dari blockchain, tetapi Anda hanya bisa mengaksesnya lagi dengan seed phrase. Pastikan seed phrase sudah dicatat."), color = Dim, fontSize = 13.sp, lineHeight = 18.sp)
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text("Ketik HAPUS") }, colors = fieldColors(), shape = RoundedCornerShape(12.dp))
+                OutlinedTextField(value = typed, onValueChange = { typed = it }, singleLine = true, label = { Text(tr("Ketik HAPUS")) }, colors = fieldColors(), shape = RoundedCornerShape(12.dp))
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm, enabled = typed.trim() == "HAPUS") { Text("Hapus", color = if (typed.trim() == "HAPUS") Coral else Dim, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal", color = Dim) } }
+        confirmButton = { TextButton(onClick = onConfirm, enabled = typed.trim() == "HAPUS") { Text(tr("Hapus"), color = if (typed.trim() == "HAPUS") Coral else Dim, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
     )
 }
 
@@ -1065,29 +1063,29 @@ internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String
     var amount by remember { mutableStateOf("") }
     val looksValid = to.startsWith("kaspa:") && to.length in 67..69
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Jaringan: Kaspa Mainnet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text("Saldo: ${c.kaspaBalance?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: "-"} KAS", color = Dim, fontSize = 12.sp)
+        Text(tr("Jaringan: Kaspa Mainnet"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Text(tr("Saldo: {0} KAS", c.kaspaBalance?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: "-"), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = to,
             onValueChange = { to = it.trim() },
-            label = { Text("Alamat tujuan (kaspa:…)") },
+            label = { Text(tr("Alamat tujuan (kaspa:…)")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             isError = to.isNotEmpty() && !to.startsWith("kaspa:"),
             supportingText = {
                 when {
                     to.isEmpty() -> {}
-                    !to.startsWith("kaspa:") -> Text("Alamat Kaspa diawali kaspa:", color = Coral)
-                    to == c.kaspa?.primary -> Text("Ini alamat Anda sendiri.", color = Amber)
-                    else -> Text("Checksum diperiksa SDK resmi sebelum lanjut.", color = Dim)
+                    !to.startsWith("kaspa:") -> Text(tr("Alamat Kaspa diawali kaspa:"), color = Coral)
+                    to == c.kaspa?.primary -> Text(tr("Ini alamat Anda sendiri."), color = Amber)
+                    else -> Text(tr("Checksum diperiksa SDK resmi sebelum lanjut."), color = Dim)
                 }
             },
             trailingIcon = {
                 TextButton(onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = it }
-                }) { Text("Tempel", color = Sky) }
+                }) { Text(tr("Tempel"), color = Sky) }
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, capitalization = KeyboardCapitalization.None, imeAction = ImeAction.Next),
             colors = fieldColors(),
@@ -1098,30 +1096,30 @@ internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String
         OutlinedTextField(
             value = amount,
             onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' }.take(24) },
-            label = { Text("Nominal (KAS)") },
+            label = { Text(tr("Nominal (KAS)")) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             supportingText = { EvmWallet.parseAmount(amount, KaspaApi.DECIMALS)?.let { w -> if (w.bitLength() < 63) c.idrKas(w.toLong())?.let { Text(it, color = Dim) } } },
-            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = looksValid && !busy) { Text("Maks", color = Sky) } },
+            trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = looksValid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(),
             shape = RoundedCornerShape(14.dp),
             textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    WarnBox("Mulai dengan nominal kecil. Nominal yang sangat kecil bisa ditolak aturan jaringan Kaspa (storage mass, KIP-9).")
-    DefiButton("Periksa transaksi", onClick = { onNext(to, amount, false) }, enabled = looksValid && amount.isNotBlank() && !busy, loading = busy)
+    WarnBox(tr("Mulai dengan nominal kecil. Nominal yang sangat kecil bisa ditolak aturan jaringan Kaspa (storage mass, KIP-9)."))
+    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = looksValid && amount.isNotBlank() && !busy, loading = busy)
 }
 
 @Composable
 internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boolean, onConfirm: () -> Unit) {
     val fmt = { v: Long -> EvmWallet.format(BigInteger.valueOf(v), KaspaApi.DECIMALS, 8) }
     GlassCard(Modifier.fillMaxWidth()) {
-        Text("Periksa dengan teliti", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-        Text("Transaksi blockchain tidak bisa dibatalkan.", color = Dim, fontSize = 12.sp)
+        Text(tr("Periksa dengan teliti"), color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Text(tr("Transaksi blockchain tidak bisa dibatalkan."), color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
-        KV("Jaringan", "Kaspa Mainnet")
-        KV("Dari", short(c.kaspa?.primary.orEmpty(), 12, 6))
+        KV(tr("Jaringan"), tr("Kaspa Mainnet"))
+        KV(tr("Dari"), short(c.kaspa?.primary.orEmpty(), 12, 6))
         Text("Ke", color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
         Text(
             buildAnnotatedString {
@@ -1133,17 +1131,17 @@ internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boole
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp
         )
         Spacer(Modifier.height(8.dp))
-        KV("Nominal", "${fmt(p.finalAmount)} KAS" + if (p.amount == null) " (semua)" else "", bold = true)
+        KV(tr("Nominal"), "${fmt(p.finalAmount)} KAS" + if (p.amount == null) " (semua)" else "", bold = true)
         c.idrKas(p.finalAmount)?.let { KV("", it) }
-        KV("Biaya jaringan", "${fmt(p.fees)} KAS")
+        KV(tr("Biaya jaringan"), "${fmt(p.fees)} KAS")
         KV("Total", "${fmt(p.finalAmount + p.fees)} KAS", bold = true)
         Text(
-            "Biaya dihitung SDK resmi (fee rate ${"%.1f".format(Locale.US, p.feeRate)} sompi/gram)" + if (p.txCount > 1) " · UTXO digabung dalam ${p.txCount} transaksi." else ".",
+            tr("Biaya dihitung SDK resmi (fee rate {0} sompi/gram)", "%.1f".format(Locale.US, p.feeRate)) + if (p.txCount > 1) tr(" · UTXO digabung dalam {0} transaksi.", p.txCount) else ".",
             color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp)
         )
     }
-    if (p.to == c.kaspa?.primary) WarnBox("Anda mengirim ke alamat sendiri.")
-    DefiButton("Konfirmasi dengan sidik jari / PIN", onClick = onConfirm, enabled = !busy, loading = busy)
+    if (p.to == c.kaspa?.primary) WarnBox(tr("Anda mengirim ke alamat sendiri."))
+    DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1161,7 +1159,7 @@ internal fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable Co
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AppIcon("🛡", tint = Mint, size = 12.dp)
                 Spacer(Modifier.width(4.dp))
-                Text("Non-kustodian · terenkripsi di perangkat", color = Dim, fontSize = 11.sp)
+                Text(tr("Non-kustodian · terenkripsi di perangkat"), color = Dim, fontSize = 11.sp)
             }
         }
         if (menu != null) {
@@ -1318,12 +1316,12 @@ internal fun groupedAddress(a: String): String = when {
 
 internal fun copyAddress(context: Context, address: String) {
     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-    val clip = ClipData.newPlainText("Alamat dompet", address)
+    val clip = ClipData.newPlainText(tr("Alamat dompet"), address)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, false) }
     }
     cm.setPrimaryClip(clip)
-    GooseyCenter.toast("Alamat disalin. Periksa kembali saat menempel.", "DeFi Wallet")
+    GooseyCenter.toast(tr("Alamat disalin. Periksa kembali saat menempel."), tr("DeFi Wallet"))
 }
 
 internal fun openUrl(context: Context, url: String) {

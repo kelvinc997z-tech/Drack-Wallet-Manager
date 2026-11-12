@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import com.example.moneymanager.toJsonObject
+import com.example.moneymanager.toPlainMap
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -47,10 +49,14 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `auth state models handle states correctly`() {
-    val unauth = com.example.ui.viewmodel.AuthState.Unauthenticated
-    val loading = com.example.ui.viewmodel.AuthState.Loading
-    assert(unauth is com.example.ui.viewmodel.AuthState)
-    assert(loading is com.example.ui.viewmodel.AuthState)
+  fun `json conversion keeps firestore-like types for sync`() {
+    val map = mapOf("id" to 5L, "amount" to 25000L, "type" to "OUT", "isTransfer" to false, "pocketId" to null, "rate" to 1.5)
+    val back = map.toJsonObject().toPlainMap()
+    assertEquals(5L, back["id"])
+    assertEquals(25000L, back["amount"])
+    assertEquals("OUT", back["type"])
+    assertEquals(false, back["isTransfer"])
+    assertEquals(null, back["pocketId"])
+    assertEquals(1.5, back["rate"])
   }
 }

@@ -9,13 +9,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.example.notification.ReminderScheduler
-import com.google.firebase.Firebase
-import com.google.firebase.ai.ai
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.functions.functions
+import io.github.jan.supabase.postgrest.from
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -107,7 +108,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Data bawaan hanya untuk mode tamu. Bila sudah masuk akun, data datang dari cloud
             // (CloudSync melengkapi data bawaan sendiri bila akun masih kosong).
-            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+            val signedIn = Supa.currentUser() != null
             if (!signedIn) LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
         }
         viewModelScope.launch {
@@ -164,15 +165,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
-    // Firebase Auth Integration
-    private val auth: FirebaseAuth? = try {
-        FirebaseAuth.getInstance()
-    } catch (_: Exception) {
-        null
-    }
-
-    private val _user = MutableStateFlow<FirebaseUser?>(auth?.currentUser)
-    val user: StateFlow<FirebaseUser?> = _user.asStateFlow()
+    // Akun (Supabase Auth)
+    private val _user = MutableStateFlow(Supa.currentUser())
+    val user: StateFlow<AccountUser?> = _user.asStateFlow()
 
     private val _authLoading = MutableStateFlow(false)
     val authLoading: StateFlow<Boolean> = _authLoading.asStateFlow()
@@ -180,13 +175,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
 
+    /** Email yang perlu verifikasi kode OTP sebelum bisa masuk (daftar baru atau masuk dengan email belum terverifikasi). */
+    private val _pendingVerifyEmail = MutableStateFlow<String?>(null)
+    val pendingVerifyEmail: StateFlow<String?> = _pendingVerifyEmail.asStateFlow()
+    fun clearPendingVerify() { _pendingVerifyEmail.value = null }
+
     init {
-        auth?.addAuthStateListener { firebaseAuth ->
-            _user.value = firebaseAuth.currentUser
+        viewModelScope.launch {
+            runCatching { Supa.user.collect { _user.value = it } }
+                .onFailure { android.util.Log.w("MainViewModel", "Status akun tidak terbaca", it) }
         }
     }
 
-    // Sinkronisasi cloud (Room ⇄ Firestore) — data yang sama dipakai website & perangkat lain
+    // Sinkronisasi cloud (Room ⇄ Supabase) — data yang sama dipakai website & perangkat lain
     private val cloudSync = CloudSync(app, dao, viewModelScope)
     val syncStatus: StateFlow<CloudSync.Status> = cloudSync.status
 
@@ -195,6 +196,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _user.map { it?.uid }.distinctUntilChanged().collect { uid ->
                 if (uid != null) {
                     cloudSync.start(uid)
+                    saveAccountProfile(_user.value)
                     // Alamat publik DeFi Wallet (tanpa kunci) untuk tampilan pantau di dasbor web
                     com.example.moneymanager.defi.WalletAddressSync.push(getApplication())
                 } else cloudSync.stop()
@@ -206,104 +208,100 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _authError.value = null
     }
 
-    /** Pesan error autentikasi yang jelas, termasuk masalah konfigurasi Firebase yang umum. */
-    private fun authErrorMessage(exc: Exception, fallback: String): String {
-        val code = (exc as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+    /** Pesan error autentikasi yang jelas. */
+    private fun authErrorMessage(exc: Throwable, fallback: String): String {
+        val code = (exc as? AuthRestException)?.error.orEmpty()
         return when {
-            code == "ERROR_OPERATION_NOT_ALLOWED" ->
-                "Login Email/Sandi belum diaktifkan. Aktifkan di Firebase Console → Authentication → Sign-in method → Email/Password."
-            exc is com.google.firebase.FirebaseNetworkException -> "Tidak ada koneksi internet. Periksa jaringan lalu coba lagi."
-            exc is com.google.firebase.FirebaseTooManyRequestsException -> "Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."
-            exc is com.google.firebase.auth.FirebaseAuthInvalidUserException -> "Akun tidak ditemukan. Silakan daftar terlebih dahulu."
-            exc is com.google.firebase.auth.FirebaseAuthUserCollisionException -> "Email ini sudah terdaftar. Silakan masuk."
-            exc is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> "Kata sandi terlalu lemah. Gunakan minimal 6 karakter."
-            exc is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
-                if (code == "ERROR_INVALID_EMAIL") "Format email tidak valid." else "Email atau kata sandi tidak sesuai."
-            else -> exc.localizedMessage ?: fallback
+            exc is io.github.jan.supabase.exceptions.HttpRequestException || exc is java.io.IOException ->
+                tr("Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.")
+            code.startsWith("over_") -> tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+            code == "user_already_exists" || code == "email_exists" -> tr("Email ini sudah terdaftar. Silakan masuk.")
+            code == "weak_password" -> tr("Kata sandi terlalu lemah. Gunakan minimal 6 karakter.")
+            code == "email_address_invalid" || code == "validation_failed" -> tr("Format email tidak valid.")
+            code == "invalid_credentials" -> tr("Email atau kata sandi tidak sesuai. Pengguna lama dari sebelum pembaruan sistem perlu membuat kata sandi baru lewat \"Lupa kata sandi?\".")
+            code == "signup_disabled" -> tr("Pendaftaran akun baru sedang ditutup.")
+            else -> fallback
         }
     }
 
     fun signInWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.signInWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                _authLoading.value = false
-                saveAccountProfile(result.user)
-                _user.value = result.user
-                _authError.value = null
+        viewModelScope.launch {
+            try {
+                Supa.client.auth.signInWith(Email) { this.email = email.trim(); this.password = password }
+                _user.value = Supa.currentUser()
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = authErrorMessage(exc, "Gagal masuk. Periksa koneksi internet Anda.")
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                if ((e as? AuthRestException)?.error == "email_not_confirmed") {
+                    // Email belum terverifikasi: kirim kode baru dan minta kodenya
+                    EmailOtpService.pendingEmail = email.trim()
+                    _pendingVerifyEmail.value = email.trim()
+                    _authError.value = tr("Email belum terverifikasi. Masukkan kode yang kami kirim ke email Anda.")
+                } else _authError.value = authErrorMessage(e, tr("Gagal masuk. Periksa koneksi internet Anda."))
+            } finally { _authLoading.value = false }
+        }
     }
 
-    /**
-     * Mencatat akun di database (`users/{uid}`): dipanggil saat daftar (dengan nama & createdAt) dan setiap
-     * masuk (email & updatedAt). Ditulis dengan merge; bila offline, Firestore mengirimnya saat online kembali.
-     */
-    private fun saveAccountProfile(user: FirebaseUser?, name: String? = null, isNew: Boolean = false) {
+    /** Mencatat akun di tabel profiles (email & nama). Dipanggil setiap akun tersambung; gagal = dicoba saat berikutnya. */
+    private fun saveAccountProfile(user: AccountUser?) {
         val u = user ?: return
-        runCatching {
-            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance(getApplication<Application>().getString(com.example.R.string.firestore_database_id))
-            val data = buildMap<String, Any> {
-                put("userId", u.uid)
-                u.email?.let { put("email", it.take(254)) }
-                name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it.take(100)) }
-                if (isNew) put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
-                put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
-            }
-            db.collection("users").document(u.uid).set(data, com.google.firebase.firestore.SetOptions.merge())
-                .addOnFailureListener { e -> android.util.Log.w("MainViewModel", "Gagal menyimpan profil akun", e) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                Supa.client.from("profiles").upsert(kotlinx.serialization.json.buildJsonObject {
+                    put("user_id", kotlinx.serialization.json.JsonPrimitive(u.uid))
+                    u.email?.let { put("email", kotlinx.serialization.json.JsonPrimitive(it.take(254))) }
+                    u.displayName?.let { put("name", kotlinx.serialization.json.JsonPrimitive(it.take(100))) }
+                    put("updated_at", kotlinx.serialization.json.JsonPrimitive(java.time.Instant.now().toString()))
+                }) { onConflict = "user_id" }
+            }.onFailure { e -> android.util.Log.w("MainViewModel", "Gagal menyimpan profil akun", e) }
         }
     }
 
     fun signUpWithEmail(email: String, password: String, name: String = "", onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline."
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.createUserWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                _authLoading.value = false
-                saveAccountProfile(result.user, name = name, isNew = true)
-                _user.value = result.user
-                _authError.value = null
+        viewModelScope.launch {
+            try {
+                val em = email.trim()
+                Supa.client.auth.signUpWith(Email, redirectUrl = Supa.WEB_APP) {
+                    this.email = em; this.password = password
+                    if (name.isNotBlank()) data = kotlinx.serialization.json.buildJsonObject { put("display_name", kotlinx.serialization.json.JsonPrimitive(name.trim().take(60))) }
+                }
+                // Supabase sudah mengirim email berisi kode; sesi dibuat setelah kode benar
+                EmailOtpService.pendingEmail = em
+                EmailOtpService.markSent(em)
+                _user.value = Supa.currentUser()
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = authErrorMessage(exc, "Gagal mendaftar. Periksa koneksi internet Anda.")
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, tr("Gagal mendaftar. Periksa koneksi internet Anda."))
+            } finally { _authLoading.value = false }
+        }
     }
 
     fun sendPasswordReset(email: String, onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = "Layanan autentikasi tidak tersedia pada perangkat ini."
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.sendPasswordResetEmail(email)
-            .addOnSuccessListener {
-                _authLoading.value = false
+        viewModelScope.launch {
+            try {
+                // Tautan membuka dasbor web, tempat kata sandi baru dibuat
+                Supa.client.auth.resetPasswordForEmail(email.trim(), redirectUrl = Supa.WEB_APP)
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = exc.localizedMessage ?: "Gagal mengirim tautan reset kata sandi."
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, tr("Gagal mengirim tautan reset kata sandi."))
+            } finally { _authLoading.value = false }
+        }
+    }
+
+    /** Nama panggilan (metadata akun, sama dengan website). */
+    fun updateDisplayName(name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                Supa.client.auth.updateUser { data = kotlinx.serialization.json.buildJsonObject { put("display_name", kotlinx.serialization.json.JsonPrimitive(name.trim().take(40))) } }
+                _user.value = Supa.currentUser()
+            }.isSuccess
+            onDone(ok)
+        }
     }
 
     private val _signingOut = MutableStateFlow(false)
@@ -319,13 +317,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _signingOut.value = true
             try {
                 val flushed = cloudSync.flush()
-                auth?.signOut()
+                runCatching { Supa.client.auth.signOut() }
                 _user.value = null
                 _authError.value = null
                 cloudSync.clearAfterSignOut()
                 GooseyCenter.toast(
-                    if (flushed) "Anda sudah keluar. Data akun aman di cloud dan dihapus dari HP ini."
-                    else "Anda sudah keluar. Perubahan terakhir akan terkirim saat Anda masuk lagi di HP ini dengan internet."
+                    if (flushed) tr("Anda sudah keluar. Data akun aman di cloud dan dihapus dari HP ini.")
+                    else tr("Anda sudah keluar. Perubahan terakhir akan terkirim saat Anda masuk lagi di HP ini dengan internet.")
                 )
             } finally {
                 _signingOut.value = false
@@ -383,7 +381,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             if (limitAmount <= 0) {
                 dao.deleteGlobalSpendLimit()
-                _events.tryEmit(UiEvent.Message("Batas pengeluaran dinonaktifkan"))
+                _events.tryEmit(UiEvent.Message(tr("Batas pengeluaran dinonaktifkan")))
             } else {
                 val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == null }
                 if (existing != null) {
@@ -391,7 +389,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } else {
                     dao.upsertSpendLimit(SpendLimitEntity(categoryId = null, monthlyLimit = limitAmount))
                 }
-                _events.tryEmit(UiEvent.Message("Batas pengeluaran diatur ke ${limitAmount.rp()}/bulan"))
+                _events.tryEmit(UiEvent.Message(tr("Batas pengeluaran diatur ke {0}/bulan", limitAmount.rp())))
             }
         }
     }
@@ -399,7 +397,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun removeSpendLimit() = viewModelScope.launch {
         writeLock.withLock {
             dao.deleteGlobalSpendLimit()
-            _events.tryEmit(UiEvent.Message("Batas pengeluaran dihapus"))
+            _events.tryEmit(UiEvent.Message(tr("Batas pengeluaran dihapus")))
         }
     }
 
@@ -418,7 +416,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (limitAmount <= 0) {
                 dao.deleteCategorySpendLimit(catId)
                 val catName = budgetTargetName(catId)
-                _events.tryEmit(UiEvent.Message("Batas kategori $catName dinonaktifkan"))
+                _events.tryEmit(UiEvent.Message(tr("Batas kategori {0} dinonaktifkan", catName)))
             } else {
                 val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == catId }
                 if (existing != null) {
@@ -427,7 +425,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     dao.upsertSpendLimit(SpendLimitEntity(categoryId = catId, monthlyLimit = limitAmount))
                 }
                 val catName = budgetTargetName(catId)
-                _events.tryEmit(UiEvent.Message("Batas $catName diatur ke ${limitAmount.rp()}/bulan"))
+                _events.tryEmit(UiEvent.Message(tr("Batas {0} diatur ke {1}/bulan", catName, limitAmount.rp())))
             }
         }
     }
@@ -436,7 +434,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             dao.deleteCategorySpendLimit(catId)
             val catName = budgetTargetName(catId)
-            _events.tryEmit(UiEvent.Message("Batas kategori $catName dihapus"))
+            _events.tryEmit(UiEvent.Message(tr("Batas kategori {0} dihapus", catName)))
         }
     }
 
@@ -587,15 +585,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val accs = dao.accountsOnce()
             val src = accs.firstOrNull { it.id == from && !it.isArchived }
             if (src == null || accs.none { it.id == to && !it.isArchived }) {
-                _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock
+                _events.tryEmit(UiEvent.Message(tr("Rekening tidak ditemukan"))); return@withLock
             }
             val balance = Ledger.accountBalance(src.initialBalance, from, dao.txsOnce())
             if (reject(Ledger.checkTransfer(from, to, amount, balance))) return@withLock
             val tid = Ledger.newTransferId() // mengikat kedua sisi agar dihapus bersama
             val n = note.trim()
             dao.insertTxs(listOf(
-                TxEntity(accountId = from, categoryId = "tf", amount = amount, type = TxType.OUT, note = n.ifBlank { "Transfer keluar" }, date = date, isTransfer = true, transferId = tid),
-                TxEntity(accountId = to, categoryId = "tf", amount = amount, type = TxType.IN, note = n.ifBlank { "Transfer masuk" }, date = date, isTransfer = true, transferId = tid)
+                TxEntity(accountId = from, categoryId = "tf", amount = amount, type = TxType.OUT, note = n.ifBlank { tr("Transfer keluar") }, date = date, isTransfer = true, transferId = tid),
+                TxEntity(accountId = to, categoryId = "tf", amount = amount, type = TxType.IN, note = n.ifBlank { tr("Transfer masuk") }, date = date, isTransfer = true, transferId = tid)
             )) // satu insert batch Room = satu transaksi database
         }
     }
@@ -605,9 +603,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val n = name.trim()
             val existing = state.value.pockets
             when {
-                n.isEmpty() -> { _events.tryEmit(UiEvent.Message("Nama kantong wajib diisi")); return@withLock }
-                existing.any { it.p.name.equals(n, ignoreCase = true) } -> { _events.tryEmit(UiEvent.Message("Nama kantong sudah dipakai")); return@withLock }
-                goal < 0 || goal > Ledger.MAX_AMOUNT -> { _events.tryEmit(UiEvent.Message("Target tidak valid")); return@withLock }
+                n.isEmpty() -> { _events.tryEmit(UiEvent.Message(tr("Nama kantong wajib diisi"))); return@withLock }
+                existing.any { it.p.name.equals(n, ignoreCase = true) } -> { _events.tryEmit(UiEvent.Message(tr("Nama kantong sudah dipakai"))); return@withLock }
+                goal < 0 || goal > Ledger.MAX_AMOUNT -> { _events.tryEmit(UiEvent.Message(tr("Target tidak valid"))); return@withLock }
             }
             val palette = listOf(0xFF2DD4BFL, 0xFFFBBF24L, 0xFFA78BFAL, 0xFF5AA9F0L, 0xFFF87171L)
             dao.insertPocket(PocketEntity(name = n, goal = goal, color = palette[existing.size % palette.size], icon = icon.take(16)))
@@ -633,7 +631,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun movePocket(pocket: PocketEntity, acc: Long, amount: Long, deposit: Boolean) = viewModelScope.launch {
         writeLock.withLock {
             val a = dao.accountsOnce().firstOrNull { it.id == acc && !it.isArchived }
-            if (a == null) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock }
+            if (a == null) { _events.tryEmit(UiEvent.Message(tr("Rekening tidak ditemukan"))); return@withLock }
             val txs = dao.txsOnce()
             val check = Ledger.checkPocketMove(
                 deposit, amount,
@@ -644,7 +642,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             dao.insertTx(TxEntity(
                 accountId = acc, categoryId = "tf", amount = amount,
                 type = if (deposit) TxType.OUT else TxType.IN,
-                note = (if (deposit) "Setor ke " else "Tarik dari ") + pocket.name,
+                note = (if (deposit) tr("Setor ke ") else tr("Tarik dari ")) + pocket.name,
                 date = System.currentTimeMillis(), pocketId = pocket.id, isTransfer = true
             ))
         }
@@ -667,13 +665,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun updateTx(t: TxEntity) = viewModelScope.launch {
         writeLock.withLock {
             val old = dao.txById(t.id)
-            if (old == null) { _events.tryEmit(UiEvent.Message("Transaksi tidak ditemukan")); return@withLock }
+            if (old == null) { _events.tryEmit(UiEvent.Message(tr("Transaksi tidak ditemukan"))); return@withLock }
             if (old.isTransfer || old.transferId != null || old.pocketId != null) {
-                _events.tryEmit(UiEvent.Message("Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang"))
+                _events.tryEmit(UiEvent.Message(tr("Transfer/gerakan kantong tidak bisa diubah, hapus lalu catat ulang")))
                 return@withLock
             }
             if (dao.debtsOnce().any { it.linkedTxId == old.id || it.settleTxId == old.id } || dao.debtEntriesOnce().any { it.txId == old.id }) {
-                _events.tryEmit(UiEvent.Message("Transaksi ini milik Utang & Piutang. Ubah dari menu Utang & Piutang."))
+                _events.tryEmit(UiEvent.Message(tr("Transaksi ini milik Utang & Piutang. Ubah dari menu Utang & Piutang.")))
                 return@withLock
             }
             // Rekening harus ada dan aktif (rekening lama yang sudah diarsipkan tetap boleh dipertahankan)
@@ -690,7 +688,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     date = t.date
                 )
             )
-            _events.tryEmit(UiEvent.Message("Transaksi diperbarui"))
+            _events.tryEmit(UiEvent.Message(tr("Transaksi diperbarui")))
         }
     }
 
@@ -699,10 +697,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
-            if (reject(Ledger.checkName("Nama rekening", n, accs.map { it.name }))) return@withLock
+            if (reject(Ledger.checkName(tr("Nama rekening"), n, accs.map { it.name }))) return@withLock
             if (reject(Ledger.checkInitialBalance(initial))) return@withLock
             dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type, icon = icon.take(16)))
-            _events.tryEmit(UiEvent.Message("Rekening \"$n\" ditambahkan"))
+            _events.tryEmit(UiEvent.Message(tr("Rekening \"{0}\" ditambahkan", n)))
         }
     }
 
@@ -711,7 +709,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
             val old = accs.firstOrNull { it.id == id } ?: return@withLock
-            if (reject(Ledger.checkName("Nama rekening", n, accs.filter { it.id != id }.map { it.name }))) return@withLock
+            if (reject(Ledger.checkName(tr("Nama rekening"), n, accs.filter { it.id != id }.map { it.name }))) return@withLock
             if (reject(Ledger.checkInitialBalance(initial))) return@withLock
             dao.updateAccount(old.copy(name = n, initialBalance = initial, type = type, icon = icon?.take(16) ?: old.icon))
         }
@@ -744,7 +742,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val cats = dao.categoriesOnce()
-            if (reject(Ledger.checkName("Nama kategori", n, cats.filter { it.isIncome == income }.map { it.name }))) return@withLock
+            if (reject(Ledger.checkName(tr("Nama kategori"), n, cats.filter { it.isIncome == income }.map { it.name }))) return@withLock
             dao.upsertCategory(CategoryEntity("c_" + Ledger.shortId(), n, color, income, false, (cats.maxOfOrNull { it.sortOrder } ?: 0) + 1, icon = icon))
         }
     }
@@ -780,7 +778,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val cats = dao.categoriesOnce()
             val old = cats.firstOrNull { it.id == id } ?: return@withLock
             val others = cats.filter { it.id != id && it.isIncome == old.isIncome }.map { it.name }
-            if (reject(Ledger.checkName("Nama kategori", n, others))) return@withLock
+            if (reject(Ledger.checkName(tr("Nama kategori"), n, others))) return@withLock
             dao.upsertCategory(old.copy(name = n, color = color, icon = icon))
         }
     }
@@ -812,7 +810,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             dao.deleteSubcategoriesOf(id)
             dao.deleteCategorySpendLimit(id)
             dao.deleteCategoryById(id)
-            _events.tryEmit(UiEvent.Message("Kategori \"${c.name}\" dihapus"))
+            _events.tryEmit(UiEvent.Message(tr("Kategori \"{0}\" dihapus", c.name)))
             true
         }
         if (deleted) onDeleted()
@@ -826,17 +824,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val clean = Ledger.cleanName(name).take(60)
             if (clean.isBlank()) {
-                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                _events.tryEmit(UiEvent.Message(tr("Nama subkategori tidak boleh kosong")))
                 return@withLock
             }
             if (clean.contains('[') || clean.contains(']')) {
-                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh memuat tanda [ atau ]"))
+                _events.tryEmit(UiEvent.Message(tr("Nama subkategori tidak boleh memuat tanda [ atau ]")))
                 return@withLock
             }
             val all = dao.subcategoriesOnce()
             val existing = all.filter { it.parentCategoryId == parentId }
             if (existing.any { it.name.equals(clean, ignoreCase = true) }) {
-                _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
+                _events.tryEmit(UiEvent.Message(tr("Subkategori '{0}' sudah ada", clean)))
                 return@withLock
             }
             // ID unik antar perangkat (sebelumnya millis % 100000 bisa bentrok)
@@ -845,7 +843,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             dao.upsertSubcategory(
                 SubcategoryEntity(id, parentId, clean, false, (existing.maxOfOrNull { it.sortOrder } ?: -1) + 1, icon = icon.take(16))
             )
-            _events.tryEmit(UiEvent.Message("Subkategori '$clean' berhasil ditambahkan"))
+            _events.tryEmit(UiEvent.Message(tr("Subkategori '{0}' berhasil ditambahkan", clean)))
         }
     }
 
@@ -859,17 +857,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val clean = Ledger.cleanName(name).take(60)
             if (clean.isBlank()) {
-                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh kosong"))
+                _events.tryEmit(UiEvent.Message(tr("Nama subkategori tidak boleh kosong")))
                 return@withLock
             }
             if (clean.contains('[') || clean.contains(']')) {
-                _events.tryEmit(UiEvent.Message("Nama subkategori tidak boleh memuat tanda [ atau ]"))
+                _events.tryEmit(UiEvent.Message(tr("Nama subkategori tidak boleh memuat tanda [ atau ]")))
                 return@withLock
             }
             val all = dao.subcategoriesOnce()
             val old = all.firstOrNull { it.id == id } ?: return@withLock
             if (all.any { it.id != id && it.parentCategoryId == old.parentCategoryId && it.name.equals(clean, ignoreCase = true) }) {
-                _events.tryEmit(UiEvent.Message("Subkategori '$clean' sudah ada"))
+                _events.tryEmit(UiEvent.Message(tr("Subkategori '{0}' sudah ada", clean)))
                 return@withLock
             }
             val renamed = clean != old.name
@@ -884,7 +882,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (touched.isNotEmpty()) dao.insertTxs(touched)
                 }
             }
-            _events.tryEmit(UiEvent.Message(if (renamed) "Subkategori diganti menjadi '$clean'" else "Subkategori '$clean' diperbarui"))
+            _events.tryEmit(UiEvent.Message(if (renamed) tr("Subkategori diganti menjadi '{0}'", clean) else tr("Subkategori '{0}' diperbarui", clean)))
         }
     }
 
@@ -893,7 +891,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             dao.deleteCategorySpendLimit(id)
             dao.deleteSubcategoryById(id)
-            _events.tryEmit(UiEvent.Message("Subkategori dihapus"))
+            _events.tryEmit(UiEvent.Message(tr("Subkategori dihapus")))
         }
     }
 
@@ -953,15 +951,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) = viewModelScope.launch {
         val ok = writeLock.withLock {
             val name = Ledger.cleanName(personName).take(100)
-            if (name.isEmpty()) { _events.tryEmit(UiEvent.Message("Nama wajib diisi")); return@withLock false }
-            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message("Nominal tidak valid")); return@withLock false }
+            if (name.isEmpty()) { _events.tryEmit(UiEvent.Message(tr("Nama wajib diisi"))); return@withLock false }
+            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message(tr("Nominal tidak valid"))); return@withLock false }
             val old = existingId?.let { id -> dao.debtsOnce().firstOrNull { it.id == id } }
-            if (existingId != null && old == null) { _events.tryEmit(UiEvent.Message("Data utang/piutang tidak ditemukan")); return@withLock false }
+            if (existingId != null && old == null) { _events.tryEmit(UiEvent.Message(tr("Data utang/piutang tidak ditemukan"))); return@withLock false }
             val accs = dao.accountsOnce()
             val accValid = accountId != null && accs.any { it.id == accountId && (!it.isArchived || it.id == old?.accountId) }
-            if (accountId != null && !accValid) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock false }
+            if (accountId != null && !accValid) { _events.tryEmit(UiEvent.Message(tr("Rekening tidak ditemukan"))); return@withLock false }
             if (recordToBalance && accountId == null) {
-                _events.tryEmit(UiEvent.Message("Pilih rekening untuk mencatat ke saldo")); return@withLock false
+                _events.tryEmit(UiEvent.Message(tr("Pilih rekening untuk mencatat ke saldo"))); return@withLock false
             }
             val base = (old ?: DebtEntity(personName = name, amount = amount, date = date)).copy(
                 type = if (type.equals(DEBT_TYPE_LEND, ignoreCase = true)) DEBT_TYPE_LEND else DEBT_TYPE_DEBT,
@@ -1004,8 +1002,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 dao.upsertDebt(updated)
             }
-            val label = if (base.isDebt) "Utang" else "Piutang"
-            _events.tryEmit(UiEvent.Message(if (old == null) "$label ke $name ${amount.rp()} dicatat" else "$label $name diperbarui"))
+            val label = if (base.isDebt) tr("Utang") else tr("Piutang")
+            _events.tryEmit(UiEvent.Message(if (old == null) tr("{0} ke {1} {2} dicatat", label, name, amount.rp()) else tr("{0} {1} diperbarui", label, name)))
             true
         }
         if (ok) onSaved()
@@ -1046,8 +1044,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     dao.upsertDebt(d.copy(isSettled = false, settledAt = null, settleTxId = null))
                 }
             }
-            val label = if (d.isDebt) "Utang" else "Piutang"
-            _events.tryEmit(UiEvent.Message(if (settled) "$label ${d.personName} ditandai lunas" else "$label ${d.personName} aktif kembali"))
+            val label = if (d.isDebt) tr("Utang") else tr("Piutang")
+            _events.tryEmit(UiEvent.Message(if (settled) tr("{0} {1} ditandai lunas", label, d.personName) else tr("{0} {1} aktif kembali", label, d.personName)))
         }
     }
 
@@ -1091,17 +1089,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ) = viewModelScope.launch {
         val ok = writeLock.withLock {
             val d = dao.debtsOnce().firstOrNull { it.id == debtId }
-            if (d == null) { _events.tryEmit(UiEvent.Message("Data utang/piutang tidak ditemukan")); return@withLock false }
+            if (d == null) { _events.tryEmit(UiEvent.Message(tr("Data utang/piutang tidak ditemukan"))); return@withLock false }
             val pay = !kind.equals(DEBT_ENTRY_ADD, ignoreCase = true)
-            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message("Nominal tidak valid")); return@withLock false }
+            if (amount <= 0 || amount > Ledger.MAX_AMOUNT) { _events.tryEmit(UiEvent.Message(tr("Nominal tidak valid"))); return@withLock false }
             val entries = dao.debtEntriesOnce().filter { it.debtId == debtId }
             val rawRemaining = d.totalOf(entries) - d.paidOf(entries)
-            if (pay && (d.isSettled || rawRemaining <= 0)) { _events.tryEmit(UiEvent.Message("Catatan ini sudah lunas")); return@withLock false }
+            if (pay && (d.isSettled || rawRemaining <= 0)) { _events.tryEmit(UiEvent.Message(tr("Catatan ini sudah lunas"))); return@withLock false }
             if (pay && amount > rawRemaining) {
-                _events.tryEmit(UiEvent.Message("Pembayaran melebihi sisa ${rawRemaining.rp()}")); return@withLock false
+                _events.tryEmit(UiEvent.Message(tr("Pembayaran melebihi sisa {0}", rawRemaining.rp()))); return@withLock false
             }
             val acc = accountId?.takeIf { a -> dao.accountsOnce().any { it.id == a && !it.isArchived } }
-            if (accountId != null && acc == null) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock false }
+            if (accountId != null && acc == null) { _events.tryEmit(UiEvent.Message(tr("Rekening tidak ditemukan"))); return@withLock false }
             appDb.withTransaction {
                 var e = DebtEntryEntity(
                     debtId = debtId, kind = if (pay) DEBT_ENTRY_PAY else DEBT_ENTRY_ADD, amount = amount,
@@ -1122,8 +1120,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val label = if (d.isDebt) "utang" else "piutang"
             _events.tryEmit(UiEvent.Message(
                 when {
-                    pay && amount >= rawRemaining -> "${d.personName}: $label lunas"
-                    pay -> "Pembayaran ${amount.rp()} dicatat · sisa ${(rawRemaining - amount).rp()}"
+                    pay && amount >= rawRemaining -> tr("{0}: {1} lunas", d.personName, label)
+                    pay -> tr("Pembayaran {0} dicatat · sisa {1}", amount.rp(), (rawRemaining - amount).rp())
                     else -> "${label.replaceFirstChar { it.uppercase() }} ${d.personName} bertambah ${amount.rp()}"
                 }
             ))
@@ -1146,11 +1144,35 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (d.totalOf(rest) - d.paidOf(rest) > 0) dao.upsertDebt(d.copy(isSettled = false, settledAt = null))
                 }
             }
-            _events.tryEmit(UiEvent.Message(if (e.isPayment) "Pembayaran dihapus" else "Penambahan dihapus"))
+            _events.tryEmit(UiEvent.Message(if (e.isPayment) tr("Pembayaran dihapus") else tr("Penambahan dihapus")))
         }
     }
 
     /** Menghapus utang/piutang beserta transaksi saldo yang dibuat untuknya. */
+    // ---------------- Kontak (daftar nama orang untuk Utang & Piutang) ----------------
+    val contacts: StateFlow<List<ContactEntity>> = dao.contacts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Menambah atau mengubah kontak. Nama wajib, maks. 100 karakter, tidak boleh kembar. */
+    fun saveContact(name: String, note: String = "", id: Long? = null, onSaved: (ContactEntity) -> Unit = {}) = viewModelScope.launch {
+        writeLock.withLock {
+            val n = name.replace(Regex("\\s+"), " ").trim()
+            if (n.isEmpty()) { _events.tryEmit(UiEvent.Message(tr("Nama tidak boleh kosong"))); return@withLock }
+            if (n.length > 100) { _events.tryEmit(UiEvent.Message(tr("Nama maksimal 100 karakter"))); return@withLock }
+            val all = contacts.value.ifEmpty { dao.contacts().first() }
+            if (all.any { it.id != id && it.name.equals(n, ignoreCase = true) }) {
+                _events.tryEmit(UiEvent.Message(tr("Kontak \"{0}\" sudah ada", n))); return@withLock
+            }
+            val c = ContactEntity(id = id ?: LocalIds.next(), name = n, note = note.trim().take(200))
+            dao.insertContacts(listOf(c))
+            onSaved(c)
+        }
+    }
+
+    fun deleteContact(id: Long) = viewModelScope.launch {
+        writeLock.withLock { dao.deleteContactById(id) }
+    }
+
     fun deleteDebt(id: Long) = viewModelScope.launch {
         writeLock.withLock {
             val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
@@ -1161,20 +1183,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 dao.deleteDebtEntriesOf(id)
                 dao.deleteDebtById(id)
             }
-            _events.tryEmit(UiEvent.Message("${if (d.isDebt) "Utang" else "Piutang"} ${d.personName} dihapus"))
+            _events.tryEmit(UiEvent.Message(tr("{0} {1} dihapus", if (d.isDebt) tr("Utang") else tr("Piutang"), d.personName)))
         }
     }
 
     fun restore(txs: List<TxEntity>) = viewModelScope.launch { writeLock.withLock { dao.insertTxs(txs) } }
 
-    // --- Firebase AI Logic (Gemini 3.8 Flash) Financial Analysis ---
+    // --- Klepon AI (Supabase Edge Function "klepon") Financial Analysis ---
     private val _aiState = MutableStateFlow<AiAnalysisState>(AiAnalysisState.Idle)
     val aiState: StateFlow<AiAnalysisState> = _aiState.asStateFlow()
-
-    // Fast, low-latency Gemini 3.5 Flash Lite
-    private val geminiModel by lazy {
-        Firebase.ai.generativeModel("gemini-3.5-flash-lite")
-    }
 
     fun resetAiState() {
         _aiState.value = AiAnalysisState.Idle
@@ -1215,7 +1232,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val pct = ((net.toDouble() / income) * 100).toInt()
             if (pct >= 0) "$pct% surplus" else "${kotlin.math.abs(pct)}% defisit"
         } else {
-            if (expense > 0) "Defisit 100%" else "0%"
+            if (expense > 0) tr("Defisit 100%") else "0%"
         }
 
         val status = when {
@@ -1228,33 +1245,33 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val topCat = breakdown.firstOrNull()
         val observations = mutableListOf<String>()
         if (topCat != null) {
-            observations.add("Pos pengeluaran terbesar adalah ${topCat.category.name} (${String.format(Locale.US, "%.1f", topCat.percentage)}% total pengeluaran).")
+            observations.add(tr("Pos pengeluaran terbesar adalah {0} ({1}% total pengeluaran).", topCat.category.name, String.format(Locale.US, "%.1f", topCat.percentage)))
         }
         if (net >= 0) {
-            observations.add("Arus kas bulan $monthName positif, Anda berhasil menyisihkan surplus keuangan.")
+            observations.add(tr("Arus kas bulan {0} positif, Anda berhasil menyisihkan surplus keuangan.", monthName))
         } else {
-            observations.add("Pengeluaran melebihi pemasukan bulan ini sebesar ${kotlin.math.abs(net).rp()}.")
+            observations.add(tr("Pengeluaran melebihi pemasukan bulan ini sebesar {0}.", kotlin.math.abs(net).rp()))
         }
         if (breakdown.size >= 2) {
             val second = breakdown[1]
-            observations.add("Kategori kedua tertinggi adalah ${second.category.name} (${second.totalAmount.rp()}).")
+            observations.add(tr("Kategori kedua tertinggi adalah {0} ({1}).", second.category.name, second.totalAmount.rp()))
         }
 
         val recs = mutableListOf<String>()
         if (topCat != null) {
-            recs.add("Evaluasi pos '${topCat.category.name}' dan buat batas pengeluaran kategori bulanan.")
+            recs.add(tr("Evaluasi pos '{0}' dan buat batas pengeluaran kategori bulanan.", topCat.category.name))
         }
         if (net < 0) {
-            recs.add("Terapkan prinsip alokasi 50/30/20 untuk memprioritaskan kebutuhan pokok dan merem belanja sekunder.")
+            recs.add(tr("Terapkan prinsip alokasi 50/30/20 untuk memprioritaskan kebutuhan pokok dan merem belanja sekunder."))
         } else {
-            recs.add("Alokasikan minimal 20% dari surplus kas bulan ini ke dana darurat atau tabungan kantong.")
+            recs.add(tr("Alokasikan minimal 20% dari surplus kas bulan ini ke dana darurat atau tabungan kantong."))
         }
-        recs.add("Pertahankan pencatatan transaksi secara rutin di DRACK Wallet agar arus kas tetap terukur.")
+        recs.add(tr("Pertahankan pencatatan transaksi secara rutin di DRACK Wallet agar arus kas tetap terukur."))
 
         val summary = if (net >= 0) {
-            "Kondisi finansial bulan $monthName tergolong $status dengan rasio tabungan $savingsRateStr. Arus kas positif menunjukkan disiplin anggaran yang sangat baik."
+            tr("Kondisi finansial bulan {0} tergolong {1} dengan rasio tabungan {2}. Arus kas positif menunjukkan disiplin anggaran yang sangat baik.", monthName, status, savingsRateStr)
         } else {
-            "Kondisi finansial bulan $monthName $status karena total pengeluaran melampaui pemasukan ($savingsRateStr). Diperlukan penyesuaian belanja pada kategori prioritas."
+            tr("Kondisi finansial bulan {0} {1} karena total pengeluaran melampaui pemasukan ({2}). Diperlukan penyesuaian belanja pada kategori prioritas.", monthName, status, savingsRateStr)
         }
 
         return AiAnalysisState.Success(
@@ -1278,48 +1295,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
             try {
                 val breakdownText = if (breakdown.isEmpty()) {
-                    "Tidak ada data pengeluaran tercatat."
+                    tr("Tidak ada data pengeluaran tercatat.")
                 } else {
                     breakdown.take(5).joinToString("\n") {
                         "- ${it.category.name}: Rp ${it.totalAmount} (${String.format(Locale.US, "%.1f", it.percentage)}%)"
                     }
                 }
 
-                val prompt = """
-Analisis keuangan $monthName:
-Pemasukan: Rp $income
-Pengeluaran: Rp $expense
-Arus Kas: Rp $netCashflow
-Kategori:
-$breakdownText
-
-Hasilkan JSON:
-{
-  "healthStatus": "Sangat Sehat | Sehat | Perlu Perhatian | Waspada",
-  "savingsRate": "contoh: 30% surplus",
-  "summary": "2 kalimat ringkasan eksekutif keuangan",
-  "topCategoryObservations": ["observasi kategori pengeluaran terbesar"],
-  "recommendations": ["saran konkret 1", "saran konkret 2"]
-}
-""".trimIndent()
-
-                // Fast response window: 25s timeout
-                val response = withTimeout(25_000L) {
-                    geminiModel.generateContent(prompt)
+                // Klepon AI lewat Supabase Edge Function "klepon" (Gemini di server, khusus pengguna yang login)
+                if (Supa.currentUser() == null) throw IllegalStateException("Mode tamu: pakai analisis lokal")
+                val stats = "Bulan: $monthName\nPemasukan: Rp $income\nPengeluaran: Rp $expense\nArus kas bersih: Rp $netCashflow\nPengeluaran per kategori:\n$breakdownText"
+                val responseText = withTimeout(25_000L) {
+                    Supa.client.functions.invoke("klepon", body = kotlinx.serialization.json.buildJsonObject {
+                        put("mode", kotlinx.serialization.json.JsonPrimitive("analyze")); put("stats", kotlinx.serialization.json.JsonPrimitive(stats))
+                    }).bodyAsText()
                 }
 
-                val responseText = response.text
-                if (!responseText.isNullOrBlank()) {
-                    val cleanJson = responseText.trim()
-                        .removePrefix("```json")
-                        .removePrefix("```")
-                        .removeSuffix("```")
-                        .trim()
-
-                    val json = JSONObject(cleanJson)
+                if (responseText.isNotBlank()) {
+                    val root = JSONObject(responseText)
+                    val report = root.optJSONObject("report")
+                        ?: throw IllegalStateException(root.optJSONObject("error")?.optString("message") ?: "Jawaban Klepon kosong")
+                    // Petakan laporan Edge Function ke bentuk yang dipakai layar Analisis
+                    val json = JSONObject()
+                        .put("summary", report.optString("summary"))
+                        .put("topCategoryObservations", report.optJSONArray("observations") ?: org.json.JSONArray())
+                        .put("recommendations", org.json.JSONArray().apply {
+                            val recs = report.optJSONArray("recommendations")
+                            for (i in 0 until (recs?.length() ?: 0)) {
+                                val r = recs!!.optJSONObject(i) ?: continue
+                                val title = r.optString("title"); val action = r.optString("action")
+                                put(if (title.isNotBlank() && action.isNotBlank()) "$title: $action" else title.ifBlank { action })
+                            }
+                        })
                     val status = json.optString("healthStatus", if (netCashflow >= 0) "Sehat" else "Perlu Perhatian")
                     val savings = json.optString("savingsRate", if (income > 0) "${((netCashflow.toDouble() / income) * 100).toInt()}%" else "0%")
-                    val summary = json.optString("summary", "Analisis pengeluaran bulan ini telah selesai.")
+                    val summary = json.optString("summary", tr("Analisis pengeluaran bulan ini telah selesai."))
 
                     val obsArray = json.optJSONArray("topCategoryObservations")
                     val observations = mutableListOf<String>()
@@ -1341,8 +1351,8 @@ Hasilkan JSON:
                         healthStatus = status,
                         savingsRate = savings,
                         summary = summary,
-                        topCategoryObservations = observations.ifEmpty { listOf("Pengeluaran terkonsentrasi pada beberapa pos utama.") },
-                        recommendations = recs.ifEmpty { listOf("Pertahankan pencatatan transaksi secara rutin.", "Tetapkan batas anggaran untuk pos pengeluaran terbesar.") }
+                        topCategoryObservations = observations.ifEmpty { listOf(tr("Pengeluaran terkonsentrasi pada beberapa pos utama.")) },
+                        recommendations = recs.ifEmpty { listOf(tr("Pertahankan pencatatan transaksi secara rutin."), tr("Tetapkan batas anggaran untuk pos pengeluaran terbesar.")) }
                     )
                     return@launch
                 } else {
@@ -1350,12 +1360,12 @@ Hasilkan JSON:
                     _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
                 }
             } catch (e: TimeoutCancellationException) {
-                Log.w("MainViewModel", "AI inference timeout, serving instant local CFP analysis")
+                Log.w("MainViewModel", tr("AI inference timeout, serving instant local CFP analysis"))
                 _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w("MainViewModel", "AI inference error, serving instant local CFP analysis", e)
+                Log.w("MainViewModel", tr("AI inference error, serving instant local CFP analysis"), e)
                 _aiState.value = generateLocalFinancialHealthReport(monthName, income, expense, breakdown)
             }
         }
@@ -1384,8 +1394,8 @@ Hasilkan JSON:
         .map { allTxs ->
             val today = LocalDate.now(zone)
             val expenses = allTxs.filter { it.type == TxType.OUT && !it.isTransfer }
-            val dtfShort = DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID"))
-            val dtfFull = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale("id", "ID"))
+            val dtfShort = DateTimeFormatter.ofPattern("d MMM", I18n.locale)
+            val dtfFull = DateTimeFormatter.ofPattern("d MMMM yyyy", I18n.locale)
             (29 downTo 0).map { daysAgo ->
                 val targetDate = today.minusDays(daysAgo.toLong())
                 val startOfDay = targetDate.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -1434,7 +1444,7 @@ Hasilkan JSON:
     }
 
     fun testReminderNotification(context: Context, reminder: PaymentReminderEntity? = null) {
-        val title = reminder?.title ?: "Listrik & Internet Rutin"
+        val title = reminder?.title ?: tr("Listrik & Internet Rutin")
         val amount = reminder?.amount ?: 475000L
         ReminderScheduler.sendImmediateReminderNotification(
             context = context,
@@ -1443,7 +1453,7 @@ Hasilkan JSON:
             frequency = reminder?.frequency ?: "MONTHLY",
             reminderId = reminder?.id ?: 888L
         )
-        _events.tryEmit(UiEvent.Message("⏰ Pengingat: $title (${amount.rp()})"))
+        _events.tryEmit(UiEvent.Message(tr("⏰ Pengingat: {0} ({1})", title, amount.rp())))
     }
 
     // --- Recurring Room DB Transactions (Tagihan & Langganan Berulang Otomatis) ---
@@ -1477,13 +1487,13 @@ Hasilkan JSON:
                 while (nextDue != null && nextDue <= now && cycleCount < 36) {
                     val instanceDate = nextDue
                     val freqLabel = when (rule.recurringFrequency?.uppercase()) {
-                        "DAILY" -> "Harian"
-                        "WEEKLY" -> "Mingguan"
-                        "MONTHLY" -> "Bulanan"
-                        else -> "Rutin"
+                        "DAILY" -> tr("Harian")
+                        "WEEKLY" -> tr("Mingguan")
+                        "MONTHLY" -> tr("Bulanan")
+                        else -> tr("Rutin")
                     }
                     val baseNote = rule.note.replace("\\[Tagihan[^\\]]*\\]".toRegex(), "").trim()
-                    val autoNote = if (baseNote.isNotBlank()) "$baseNote [Tagihan $freqLabel]" else "Tagihan $freqLabel [Otomatis]"
+                    val autoNote = if (baseNote.isNotBlank()) tr("{0} [Tagihan {1}]", baseNote, freqLabel) else tr("Tagihan {0} [Otomatis]", freqLabel)
 
                     newInstances.add(
                         TxEntity(
@@ -1511,7 +1521,7 @@ Hasilkan JSON:
             }
 
             if (totalProcessed > 0) {
-                _events.tryEmit(UiEvent.Message("$totalProcessed tagihan rutin berhasil diproses otomatis"))
+                _events.tryEmit(UiEvent.Message(tr("{0} tagihan rutin berhasil diproses otomatis", totalProcessed)))
             }
             totalProcessed
         }
@@ -1520,14 +1530,14 @@ Hasilkan JSON:
     fun triggerRecurringCheck() = viewModelScope.launch {
         val processed = processDueRecurringTransactions()
         if (processed == 0) {
-            _events.tryEmit(UiEvent.Message("Semua transaksi rutin mutakhir, belum ada tagihan jatuh tempo."))
+            _events.tryEmit(UiEvent.Message(tr("Semua transaksi rutin mutakhir, belum ada tagihan jatuh tempo.")))
         }
     }
 
     fun stopRecurring(tx: TxEntity) = viewModelScope.launch {
         writeLock.withLock {
             dao.updateTx(tx.copy(isRecurring = false, recurringFrequency = null, nextRecurringDate = null))
-            _events.tryEmit(UiEvent.Message("Pengulangan transaksi '${tx.note}' dihentikan"))
+            _events.tryEmit(UiEvent.Message(tr("Pengulangan transaksi '{0}' dihentikan", tx.note)))
         }
     }
 }

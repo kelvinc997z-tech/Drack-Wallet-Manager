@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.TextUnit
 val EaseOutEntrance = CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)
 val EaseInOutMove = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
 
-/** Hormati pengaturan sistem "Hapus animasi" (skala animasi = 0). */
+/** Hormati pengaturan sistem tr("Hapus animasi") (skala animasi = 0). */
 @Composable
 fun rememberReduceMotion(): Boolean {
     val ctx = LocalContext.current

@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,20 +31,20 @@ object KaspaApi {
                 val text = res.body?.string().orEmpty()
                 if (!res.isSuccessful) {
                     val msg = runCatching { JSONObject(text).let { it.optString("error").ifBlank { it.optString("detail") } } }.getOrNull()
-                    throw KaspaException(KaspaEngine.friendly(msg?.takeIf { it.isNotBlank() } ?: "Server Kaspa merespons HTTP ${res.code}"))
+                    throw KaspaException(KaspaEngine.friendly(msg?.takeIf { it.isNotBlank() } ?: tr("Server Kaspa merespons HTTP {0}", res.code)))
                 }
                 text
             }
         } catch (e: KaspaException) {
             throw e
         } catch (e: java.io.IOException) {
-            throw KaspaException("Tidak bisa terhubung ke jaringan Kaspa. Periksa internet Anda.")
+            throw KaspaException(tr("Tidak bisa terhubung ke jaringan Kaspa. Periksa internet Anda."))
         }
     }
 
     /** Respons yang tidak sesuai format tidak boleh membuat aplikasi tertutup paksa. */
     private inline fun <T> parse(block: () -> T): T = try { block() } catch (e: KaspaException) { throw e } catch (e: Exception) {
-        throw KaspaException("Respons server Kaspa tidak valid. Coba lagi nanti.")
+        throw KaspaException(tr("Respons server Kaspa tidak valid. Coba lagi nanti."))
     }
 
     private fun addressesBody(addresses: List<String>) = JSONObject().put("addresses", JSONArray(addresses)).toString()
@@ -78,6 +80,6 @@ object KaspaApi {
     suspend fun submit(restJson: String): String {
         val o = request("/transactions", restJson).let { parse { JSONObject(it) } }
         o.optString("error").takeIf { it.isNotBlank() && it != "null" }?.let { throw KaspaException(KaspaEngine.friendly(it)) }
-        return o.optString("transactionId").takeIf { it.length == 64 } ?: throw KaspaException("Server tidak mengembalikan ID transaksi")
+        return o.optString("transactionId").takeIf { it.length == 64 } ?: throw KaspaException(tr("Server tidak mengembalikan ID transaksi"))
     }
 }

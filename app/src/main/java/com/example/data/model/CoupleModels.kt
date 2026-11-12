@@ -1,24 +1,18 @@
 package com.example.data.model
 
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
 
-@IgnoreExtraProperties
 data class UserProfile(
-    @DocumentId val userId: String = "",
+    val userId: String = "",
     val name: String = "",
     val email: String = "",
     val coupleId: String? = null,
     val role: String = "Pasangan",
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: Long? = null,
+    val updatedAt: Long? = null
 )
 
-@IgnoreExtraProperties
 data class CoupleSpace(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val inviteCode: String = "",
     val coupleName: String = "Rumah Tangga Kita",
     val partner1Uid: String = "",
@@ -32,8 +26,8 @@ data class CoupleSpace(
     val memberUids: List<String> = emptyList(),
     val partner1Income: Double = 0.0,
     val partner2Income: Double = 0.0,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAt: Long? = null,
+    val updatedAt: Long? = null
 ) {
     val isPaired: Boolean
         get() = !partner2Uid.isNullOrBlank()
@@ -69,9 +63,8 @@ data class CoupleSpace(
     }
 }
 
-@IgnoreExtraProperties
 data class SharedTransaction(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val title: String = "",
     val amount: Double = 0.0,
     val type: String = "EXPENSE", // EXPENSE or INCOME
@@ -83,32 +76,29 @@ data class SharedTransaction(
     val dateMillis: Long = System.currentTimeMillis(),
     val notes: String = "",
     val reactions: Map<String, String> = emptyMap(), // partnerUid -> "❤️" or "👍"
-    @ServerTimestamp val createdAt: Timestamp? = null
+    val createdAt: Long? = null
 )
 
-@IgnoreExtraProperties
 data class FamilyGoal(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val title: String = "",
     val targetAmount: Double = 0.0,
     val currentAmount: Double = 0.0,
     val category: String = "Tabungan Bersama",
     val targetDateMillis: Long? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null
+    val createdAt: Long? = null
 )
 
-@IgnoreExtraProperties
 data class GroceryItem(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val item: String = "",
     val isDone: Boolean = false,
     val addedByName: String = "",
-    @ServerTimestamp val createdAt: Timestamp? = null
+    val createdAt: Long? = null
 )
 
-@IgnoreExtraProperties
 data class ConversationCard(
-    @DocumentId val id: String = "",
+    val id: String = "",
     val question: String = "",
     val category: String = "Cinta & Masa Depan",
     val answeredBy: List<String> = emptyList()

@@ -38,7 +38,7 @@ fun Title(t: String) = Text(
 
 @Composable
 fun MonthNav(s: UiState, vm: MainViewModel) {
-    val label = s.month.month.getDisplayName(TextStyle.FULL, Locale("id", "ID"))
+    val label = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale)
         .replaceFirstChar { it.uppercase() } + " " + s.month.year
     val isFuture = s.offset > 0
     val isPast = s.offset < 0
@@ -64,7 +64,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
                             .background(Sky.copy(alpha = 0.25f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("Mendatang", color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Mendatang"), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 } else if (isPast) {
                     Box(
@@ -73,12 +73,12 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
                             .background(appControlFill())
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text("Riwayat", color = appTextDim(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text(tr("Riwayat"), color = appTextDim(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
             if (s.offset != 0) {
-                Text("Ketuk untuk kembali ke bulan ini", color = Sky, fontSize = 10.sp)
+                Text(tr("Ketuk untuk kembali ke bulan ini"), color = Sky, fontSize = 10.sp)
             }
         }
         GlassIconButton("›") { vm.shift(1) }
@@ -109,7 +109,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
       SwipeToDeleteRow(
           onDeleteRequest = { isDeleting = true },
           enabled = !isDeleting,
-          label = "Hapus",
+          label = tr("Hapus"),
           onEditRequest = onEdit,
           modifier = Modifier.testTag("tx_row_${t.id}")
       ) {
@@ -134,10 +134,10 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
                                 .padding(horizontal = 5.dp, vertical = 1.dp)
                         ) {
                             val freqText = when (t.recurringFrequency?.uppercase()) {
-                                "DAILY" -> "Harian"
-                                "WEEKLY" -> "Mingguan"
-                                "MONTHLY" -> "Bulanan"
-                                else -> "Rutin"
+                                "DAILY" -> tr("Harian")
+                                "WEEKLY" -> tr("Mingguan")
+                                "MONTHLY" -> tr("Bulanan")
+                                else -> tr("Rutin")
                             }
                             val unlimitedBadge = if (t.isUnlimitedRecurring) " ♾️" else ""
                             Text("🔄 $freqText$unlimitedBadge", color = Sky, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
@@ -159,7 +159,7 @@ fun SwipeDeleteHint(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         AppIcon("↙", tint = appTextDim(), size = 12.dp, modifier = Modifier.graphicsLayer { rotationZ = 45f })
         Spacer(Modifier.width(4.dp))
-        Text("Geser kiri untuk menghapus · kanan untuk mengubah", color = appTextDim(), fontSize = 11.sp)
+        Text(tr("Geser kiri untuk menghapus · kanan untuk mengubah"), color = appTextDim(), fontSize = 11.sp)
     }
 }
 
@@ -246,7 +246,7 @@ fun HomeScreen(
                                 .clip(CircleShape)
                                 .background(Hairline.copy(alpha = 0.08f))
                                 .clickable { showRenameWallet = true }
-                                .semantics { contentDescription = "Ubah nama dompet" }
+                                .semantics { contentDescription = tr("Ubah nama dompet") }
                                 .testTag("btn_edit_wallet_name"),
                             contentAlignment = Alignment.Center
                         ) {
@@ -334,12 +334,12 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("Total Nilai Aset", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(tr("Total Nilai Aset"), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 AppIcon(
                                     emoji = if (hide) "🙈" else "👁",
                                     tint = Color.White.copy(alpha = 0.85f),
                                     size = 16.dp,
-                                    contentDescription = if (hide) "Tampilkan saldo" else "Sembunyikan saldo",
+                                    contentDescription = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
                                     modifier = Modifier.clip(CircleShape).clickable { hide = !hide }
                                 )
                             }
@@ -353,7 +353,7 @@ fun HomeScreen(
                                 AppIcon(if (isSurplus) "📈" else "📉", tint = Color.White, size = 12.dp)
                                 Spacer(Modifier.width(4.dp))
                                 Text(
-                                    text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + " bulan ini",
+                                    text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
                                     color = Color.White,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
@@ -368,7 +368,7 @@ fun HomeScreen(
                             letterSpacing = (-0.5).sp
                         )
                         Text(
-                            text = "Rekening: ${h(s.accountTotal)}  ·  Kantong: ${h(s.pocketAllTime)}",
+                            text = tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
                             color = Color.White.copy(alpha = 0.78f),
                             fontSize = 11.sp
                         )
@@ -382,10 +382,10 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TxActionTile(TxKind.EXPENSE, "Pengeluaran", highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp)
-                        TxActionTile(TxKind.INCOME, "Pemasukan", highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp)
-                        TxActionTile(TxKind.TRANSFER, "Transfer", highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp)
-                        GlassActionButton(icon = "📊", label = "Analisis", onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics")
+                        TxActionTile(TxKind.EXPENSE, tr("Pengeluaran"), highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp)
+                        TxActionTile(TxKind.INCOME, tr("Pemasukan"), highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp)
+                        TxActionTile(TxKind.TRANSFER, tr("Transfer"), highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp)
+                        GlassActionButton(icon = "📊", label = tr("Analisis"), onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics")
                     }
                 }
             }
@@ -401,7 +401,7 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppIcon("↙", tint = appIncomeColor(), size = 14.dp)
                             Spacer(Modifier.width(4.dp))
-                            Text("Pemasukan", color = appTextDim(), fontSize = 12.sp)
+                            Text(tr("Pemasukan"), color = appTextDim(), fontSize = 12.sp)
                         }
                         Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
@@ -410,7 +410,7 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             AppIcon("↗", tint = appExpenseColor(), size = 14.dp)
                             Spacer(Modifier.width(4.dp))
-                            Text("Pengeluaran", color = appTextDim(), fontSize = 12.sp)
+                            Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 12.sp)
                         }
                         Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     }
@@ -419,8 +419,8 @@ fun HomeScreen(
         }
         item {
             Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Transaksi Terbaru", modifier = Modifier.weight(1f))
-                Text("Rekening & Kantong ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
+                SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f))
+                Text(tr("Rekening & Kantong ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
         }
         item {
@@ -430,7 +430,7 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (s.recent.isEmpty()) {
-                        EmptyState(icon = "🧾", title = "Belum ada transaksi di bulan ini")
+                        EmptyState(icon = "🧾", title = tr("Belum ada transaksi di bulan ini"))
                     } else {
                         SwipeDeleteHint()
                     }
@@ -448,7 +448,7 @@ fun HomeScreen(
                             .testTag("btn_see_all_tx"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("Lihat semua di Mutasi ›", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Lihat semua di Mutasi ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
         }
@@ -501,7 +501,7 @@ fun HomeScreen(
                         }
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Batas Pengeluaran", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Batas Pengeluaran"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 if (hasLimit) {
                                     val badgeColor = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint
                                     Box(
@@ -516,10 +516,10 @@ fun HomeScreen(
                             }
                             Text(
                                 text = if (hasLimit) {
-                                    if (isOverLimit) "Pengeluaran melampaui batas anggaran!"
-                                    else if (isNearLimit) "Mendekati batas anggaran bulanan"
-                                    else "Batas bulanan: ${limitAmount.rp()}"
-                                } else "Kendalikan pengeluaran dengan limit bulanan",
+                                    if (isOverLimit) tr("Pengeluaran melampaui batas anggaran!")
+                                    else if (isNearLimit) tr("Mendekati batas anggaran bulanan")
+                                    else tr("Batas bulanan: {0}", limitAmount.rp())
+                                } else tr("Kendalikan pengeluaran dengan limit bulanan"),
                                 color = if (isOverLimit) Coral else appTextDim(),
                                 fontSize = 11.sp
                             )
@@ -536,7 +536,7 @@ fun HomeScreen(
                             .testTag("btn_set_spend_limit"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (hasLimit) "Ubah ›" else "+ Atur Limit", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (hasLimit) tr("Ubah ›") else tr("+ Atur Limit"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -557,11 +557,11 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text("Pengeluaran Bulan Ini", color = appTextDim(), fontSize = 10.sp)
+                            Text(tr("Pengeluaran Bulan Ini"), color = appTextDim(), fontSize = 10.sp)
                             Text(h(s.expense), color = if (isOverLimit) Coral else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(if (isOverLimit) "Melebihi Limit" else "Sisa Anggaran", color = appTextDim(), fontSize = 10.sp)
+                            Text(if (isOverLimit) tr("Melebihi Limit") else tr("Sisa Anggaran"), color = appTextDim(), fontSize = 10.sp)
                             Text(
                                 text = if (isOverLimit) "+ ${(s.expense - limitAmount).rp()}" else h(remainingBudget),
                                 color = if (isOverLimit) Coral else Mint,
@@ -589,7 +589,7 @@ fun HomeScreen(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = "Pengeluaran per Kategori",
+                            text = tr("Pengeluaran per Kategori"),
                             color = appTextPrimary(),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold
@@ -602,7 +602,7 @@ fun HomeScreen(
                                     .padding(horizontal = 6.dp, vertical = 1.dp)
                             ) {
                                 Text(
-                                    text = "${categoryBreakdown.count { it.subcategory == null }} kategori",
+                                    text = tr("{0} kategori", categoryBreakdown.count { it.subcategory == null }),
                                     color = Sky,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -612,7 +612,7 @@ fun HomeScreen(
                     }
 
                     Text(
-                        text = "+ Atur Kategori",
+                        text = tr("+ Atur Kategori"),
                         color = Sky,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -626,8 +626,8 @@ fun HomeScreen(
                 if (categoryBreakdown.isEmpty()) {
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = if (hasLimit) "Belum ada pengeluaran di bulan ini. Ketuk '+ Atur Kategori' untuk membatasi anggaran tiap kategori."
-                               else "Belum ada pengeluaran tercatat di bulan ini.",
+                        text = if (hasLimit) tr("Belum ada pengeluaran di bulan ini. Ketuk '+ Atur Kategori' untuk membatasi anggaran tiap kategori.")
+                               else tr("Belum ada pengeluaran tercatat di bulan ini."),
                         color = appTextDim(),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -680,7 +680,7 @@ fun HomeScreen(
                         }
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text("Tagihan Rutin Otomatis", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Tagihan Rutin Otomatis"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 Box(
                                     modifier = Modifier
                                         .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
@@ -696,7 +696,7 @@ fun HomeScreen(
                                 }
                             }
                             Text(
-                                text = "Otomatis mencatat pengeluaran berkala (Harian, Mingguan, Bulanan) saat jatuh tempo",
+                                text = tr("Otomatis mencatat pengeluaran berkala (Harian, Mingguan, Bulanan) saat jatuh tempo"),
                                 color = appTextDim(),
                                 fontSize = 11.sp
                             )
@@ -720,7 +720,7 @@ fun HomeScreen(
                 if (recurringList.isEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Belum ada tagihan rutin. Anda dapat mengaktifkan pengulangan saat menambahkan transaksi.",
+                        text = tr("Belum ada tagihan rutin. Anda dapat mengaktifkan pengulangan saat menambahkan transaksi."),
                         color = appTextDim(),
                         fontSize = 11.sp,
                         modifier = Modifier.padding(vertical = 4.dp)
@@ -731,10 +731,10 @@ fun HomeScreen(
                         recurringList.forEach { item ->
                             val c = categoryOf(item.categoryId)
                             val freqText = when (item.recurringFrequency?.uppercase()) {
-                                "DAILY" -> "Harian"
-                                "WEEKLY" -> "Mingguan"
-                                "MONTHLY" -> "Bulanan"
-                                else -> "Rutin"
+                                "DAILY" -> tr("Harian")
+                                "WEEKLY" -> tr("Mingguan")
+                                "MONTHLY" -> tr("Bulanan")
+                                else -> tr("Rutin")
                             }
                             Row(
                                 modifier = Modifier
@@ -767,7 +767,7 @@ fun HomeScreen(
                                         }
                                     }
                                     val nextDateStr = item.nextRecurringDate?.fmtDate() ?: "-"
-                                    Text("Jatuh tempo berikutnya: $nextDateStr", color = appTextDim(), fontSize = 10.sp)
+                                    Text(tr("Jatuh tempo berikutnya: {0}", nextDateStr), color = appTextDim(), fontSize = 10.sp)
                                 }
                                 Text("- " + item.amount.rp(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(8.dp))
@@ -799,13 +799,13 @@ fun HomeScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("🛡️", size = 21.dp)
-                    Text("Atur Batas Pengeluaran", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
+                    Text(tr("Atur Batas Pengeluaran"), color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Tentukan batas maksimal total pengeluaran per bulan. Anda akan diperingatkan saat input transaksi mendekati atau melebihi limit.",
+                        tr("Tentukan batas maksimal total pengeluaran per bulan. Anda akan diperingatkan saat input transaksi mendekati atau melebihi limit."),
                         color = appTextDim(),
                         fontSize = 12.sp
                     )
@@ -820,7 +820,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = limitInput,
                         onValueChange = { input -> limitInput = input.filter { it.isDigit() }.take(12) },
-                        placeholder = { Text("Contoh: 3000000", color = appTextDim()) },
+                        placeholder = { Text(tr("Contoh: 3000000"), color = appTextDim()) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("spend_limit_input"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -864,7 +864,7 @@ fun HomeScreen(
                     shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_save_spend_limit")
                 ) {
-                    Text("Simpan Limit", fontWeight = FontWeight.Bold)
+                    Text(tr("Simpan Limit"), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
@@ -876,11 +876,11 @@ fun HomeScreen(
                                 showSetLimitDialog = false
                             }
                         ) {
-                            Text("Hapus Limit", color = Coral)
+                            Text(tr("Hapus Limit"), color = Coral)
                         }
                     }
                     TextButton(onClick = { showSetLimitDialog = false }) {
-                        Text("Batal", color = appTextDim())
+                        Text(tr("Batal"), color = appTextDim())
                     }
                 }
             }
@@ -917,13 +917,13 @@ fun HomeScreen(
             title = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AppIcon("📊", size = 21.dp)
-                    Text("Batas Anggaran Kategori", color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
+                    Text(tr("Batas Anggaran Kategori"), color = appTextPrimary(), fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
                 }
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Pilih kategori (atau salah satu subkategorinya) lalu tentukan batas maksimal pengeluaran bulanannya.",
+                        tr("Pilih kategori (atau salah satu subkategorinya) lalu tentukan batas maksimal pengeluaran bulanannya."),
                         color = appTextDim(),
                         fontSize = 12.sp
                     )
@@ -960,7 +960,7 @@ fun HomeScreen(
                     }
 
                     if (catSubs.isNotEmpty()) {
-                        Text("Berlaku untuk", color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Berlaku untuk"), color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -984,7 +984,7 @@ fun HomeScreen(
                                     Spacer(Modifier.width(4.dp))
                                 }
                                 Text(
-                                    "Semua ${selectedCat.name}",
+                                    tr("Semua {0}", selectedCat.name),
                                     color = if (allSel) appTextPrimary() else appTextDim(),
                                     fontSize = 11.sp,
                                     fontWeight = if (allSel) FontWeight.Bold else FontWeight.Normal
@@ -1015,7 +1015,7 @@ fun HomeScreen(
                         }
                         if (selectedSub != null) {
                             Text(
-                                "Dihitung dari transaksi ${selectedCat.name} yang memakai subkategori ${selectedSub.name}.",
+                                tr("Dihitung dari transaksi {0} yang memakai subkategori {1}.", selectedCat.name, selectedSub.name),
                                 color = appTextDim(), fontSize = 10.sp
                             )
                         }
@@ -1031,7 +1031,7 @@ fun HomeScreen(
                     OutlinedTextField(
                         value = limitInput,
                         onValueChange = { input -> limitInput = input.filter { it.isDigit() }.take(12) },
-                        placeholder = { Text("Contoh: 1500000", color = appTextDim()) },
+                        placeholder = { Text(tr("Contoh: 1500000"), color = appTextDim()) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().testTag("category_limit_input"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -1074,7 +1074,7 @@ fun HomeScreen(
                     shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_save_category_limit")
                 ) {
-                    Text("Simpan Limit ${selectedSub?.name ?: selectedCat.name}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(tr("Simpan Limit {0}", selectedSub?.name ?: selectedCat.name), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             dismissButton = {
@@ -1086,11 +1086,11 @@ fun HomeScreen(
                                 closeLimitDialog()
                             }
                         ) {
-                            Text("Hapus", color = Coral)
+                            Text(tr("Hapus"), color = Coral)
                         }
                     }
                     TextButton(onClick = closeLimitDialog) {
-                        Text("Batal", color = appTextDim())
+                        Text(tr("Batal"), color = appTextDim())
                     }
                 }
             }
@@ -1174,7 +1174,7 @@ fun CategoryBudgetProgressRow(
                                     .background(Sky.copy(alpha = 0.18f))
                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
-                                Text(if (item.subcategory != null) "Subkategori" else "Limit Khusus", color = Sky, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (item.subcategory != null) tr("Subkategori") else tr("Limit Khusus"), color = Sky, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1232,10 +1232,10 @@ fun CategoryBudgetProgressRow(
         ) {
             Text(
                 text = if (item.remaining != null) {
-                    if (item.isOverLimit) "Melebihi limit: + ${(item.spent - item.customLimit!!).rp()}"
-                    else "Sisa ${if (item.subcategory != null) "subkategori" else "kategori"}: ${item.remaining.rp()}"
+                    if (item.isOverLimit) tr("Melebihi limit: + {0}", (item.spent - item.customLimit!!).rp())
+                    else tr("Sisa {0}: {1}", if (item.subcategory != null) "subkategori" else "kategori", item.remaining.rp())
                 } else {
-                    "${item.txCount} transaksi"
+                    tr("{0} transaksi", item.txCount)
                 },
                 color = if (item.isOverLimit) Coral else appTextDim(),
                 fontSize = 10.sp,
@@ -1243,7 +1243,7 @@ fun CategoryBudgetProgressRow(
             )
 
             Text(
-                text = if (item.customLimit != null) "Ubah limit ›" else "+ Atur limit ›",
+                text = if (item.customLimit != null) tr("Ubah limit ›") else tr("+ Atur limit ›"),
                 color = Sky,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Medium
@@ -1274,12 +1274,12 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
     ) {
         item {
             ScreenHeader(
-                title = "Mutasi Rekening",
-                subtitle = "Riwayat transaksi per rekening",
+                title = tr("Mutasi Rekening"),
+                subtitle = tr("Riwayat transaksi per rekening"),
                 actions = {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppChip(text = "Bulan Ini", selected = !showAllTimeHistory) { showAllTimeHistory = false }
-                        AppChip(text = "Semua Database", selected = showAllTimeHistory) { showAllTimeHistory = true }
+                        AppChip(text = tr("Bulan Ini"), selected = !showAllTimeHistory) { showAllTimeHistory = false }
+                        AppChip(text = tr("Semua Database"), selected = showAllTimeHistory) { showAllTimeHistory = true }
                     }
                 }
             )
@@ -1298,7 +1298,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                 FilterChip(
                     selected = selectedAccountId == null,
                     onClick = { selectedAccountId = null },
-                    label = { Text("Semua Rekening ($totalCount)") },
+                    label = { Text(tr("Semua Rekening ({0})", totalCount)) },
                     colors = appFilterChipColors(),
                     border = appFilterChipBorder(selectedAccountId == null)
                 )
@@ -1329,30 +1329,30 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 AppIcon(selAcc.first.displayIcon, tint = Sky, size = 18.dp)
-                                Text("Database: ${selAcc.first.name}", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Database: {0}", selAcc.first.name), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
-                            Text("Saldo: ${selAcc.second.rp()}", color = if (selAcc.second >= 0) Mint else Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Saldo: {0}", selAcc.second.rp()), color = if (selAcc.second >= 0) Mint else Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text("Saldo Awal: ${selAcc.first.initialBalance.rp()}", color = appTextDim(), fontSize = 11.sp)
+                            Text(tr("Saldo Awal: {0}", selAcc.first.initialBalance.rp()), color = appTextDim(), fontSize = 11.sp)
                             val totalRecorded = allDbTxs.count { it.accountId == selAcc.first.id }
-                            Text("$totalRecorded total di DB", color = Sky, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("{0} total di DB", totalRecorded), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Total Masuk: + ${totalIn.rp()}", color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Total Keluar: - ${totalOut.rp()}", color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Total Masuk: + {0}", totalIn.rp()), color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Total Keluar: - {0}", totalOut.rp()), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassCard(Modifier.weight(1f)) {
-                        Text("Total masuk", color = appTextDim(), fontSize = 12.sp)
+                        Text(tr("Total masuk"), color = appTextDim(), fontSize = 12.sp)
                         Text("+ " + totalIn.rp(), color = Mint, fontWeight = FontWeight.SemiBold)
                     }
                     GlassCard(Modifier.weight(1f)) {
-                        Text("Total keluar", color = appTextDim(), fontSize = 12.sp)
+                        Text(tr("Total keluar"), color = appTextDim(), fontSize = 12.sp)
                         Text("- " + totalOut.rp(), color = Coral, fontWeight = FontWeight.SemiBold)
                     }
                 }
@@ -1363,8 +1363,8 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
             item {
                 EmptyState(
                     icon = "🧾",
-                    title = if (selAcc != null) "Belum ada transaksi tercatat untuk rekening ${selAcc.first.name} pada cakupan ini."
-                            else "Belum ada transaksi pada cakupan ini."
+                    title = if (selAcc != null) tr("Belum ada transaksi tercatat untuk rekening {0} pada cakupan ini.", selAcc.first.name)
+                            else tr("Belum ada transaksi pada cakupan ini.")
                 )
             }
         } else {

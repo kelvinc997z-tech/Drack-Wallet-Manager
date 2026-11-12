@@ -240,7 +240,7 @@ fun OkxTokenAssetRow(
                     }
                 }
                 Text(
-                    text = "${accType.title} · Dompet Aktif",
+                    text = tr("{0} · Dompet Aktif", accType.title),
                     color = appTextDim(),
                     fontSize = 11.sp
                 )
@@ -265,7 +265,7 @@ fun OkxTokenAssetRow(
                         .padding(horizontal = 6.dp, vertical = 1.dp)
                 ) {
                     Text(
-                        text = "$proportion% porsi aset",
+                        text = tr("{0}% porsi aset", proportion),
                         color = if (isDark) Mint else Color(0xFF059669),
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold

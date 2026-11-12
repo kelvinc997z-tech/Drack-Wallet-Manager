@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_bills_name">Bill reminders</string>
+    <string name="channel_bills_desc">Notifications for recurring bill payments</string>
+    <string name="widget_description">Balance, this month\'s income &amp; spending, and a quick record button</string>
+    <string name="widget_quick_description">Quick record: Spending, Income, and Transfer buttons</string>
+    <string name="widget_budget_description">This month\'s spending limit: used, left, and daily allowance</string>
+    <string name="widget_recent_description">Last three transactions and a record button</string>
+    <string name="widget_reminder_description">Next bill reminder</string>
+</resources>

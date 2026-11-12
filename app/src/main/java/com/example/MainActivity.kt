@@ -31,8 +31,6 @@ class MainActivity : FragmentActivity() {
         val pendingCrash = CrashReporter.pendingReport(this)
         SafeMode.enabled = CrashReporter.shouldUseSafeMode(this)
 
-        // Wire App Check with launch intent before any UI or Firebase operations
-        configureAppCheck(this, intent)
         // Tombol cepat dari widget layar utama (Pemasukan / Pengeluaran)
         if (savedInstanceState == null) com.example.moneymanager.DrackWidget.handleIntent(intent)
         enableEdgeToEdge()

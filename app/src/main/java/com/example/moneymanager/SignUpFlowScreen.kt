@@ -101,7 +101,7 @@ fun SignUpFlowScreen(
     var resendCooldown by remember { mutableIntStateOf(0) }
     var demoMode by remember { mutableStateOf(false) }
     var sentTo by remember { mutableStateOf("") }
-    // Mode tautan: email verifikasi bawaan Firebase (cadangan bila email OTP tidak terkirim)
+    // Mode tautan (tidak dipakai lagi: Supabase mengirim kode OTP di email pendaftaran)
     var linkMode by remember { mutableStateOf(false) }
     var linkBusy by remember { mutableStateOf(false) }
     var deliveryWatch by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -138,12 +138,12 @@ fun SignUpFlowScreen(
         scope.launch {
             otpService.sendVerificationLink()
                 .onSuccess { to ->
-                    linkMode = true
                     if (to.isNotBlank()) sentTo = to
+                    resendCooldown = EmailOtpService.RESEND_COOLDOWN_S
                     onGooseyNotify(
                         GooseyNotification(
-                            title = "Tautan Verifikasi Dikirim",
-                            message = (reason?.let { "$it " } ?: "") + "Buka email dari Firebase dan klik tautannya.",
+                            title = tr("Kode Baru Dikirim"),
+                            message = (reason?.let { "$it " } ?: "") + tr("Cek kotak masuk {0} (juga folder Spam).", to),
                             iconEmoji = "📬",
                             accentColor = Sky,
                             durationMillis = 7000L
@@ -151,7 +151,7 @@ fun SignUpFlowScreen(
                     )
                 }
                 .onFailure { e ->
-                    onGooseyNotify(GooseyNotification(title = "Gagal Mengirim Tautan", message = e.localizedMessage ?: "Periksa koneksi internet.", iconEmoji = "⚠️", accentColor = Coral))
+                    onGooseyNotify(GooseyNotification(title = tr("Gagal Mengirim Tautan"), message = e.localizedMessage ?: tr("Periksa koneksi internet."), iconEmoji = "⚠️", accentColor = Coral))
                 }
             linkBusy = false
         }
@@ -171,44 +171,26 @@ fun SignUpFlowScreen(
                         sentTo = delivery.email
                         onGooseyNotify(
                             GooseyNotification(
-                                title = "Mengirim Kode OTP",
-                                message = "Cek kotak masuk ${delivery.email} (juga folder Spam).",
+                                title = tr("Mengirim Kode OTP"),
+                                message = tr("Cek kotak masuk {0} (juga folder Spam).", delivery.email),
                                 iconEmoji = "✉️",
                                 accentColor = Mint
                             )
                         )
-                        // Pastikan email benar-benar terkirim; bila tidak terkonfirmasi, kirim tautan Firebase.
-                        deliveryWatch = scope.launch {
-                            when (otpService.awaitMailDelivery(delivery.mailDocId)) {
-                                EmailOtpService.MailStatus.Delivered -> Unit
-                                EmailOtpService.MailStatus.Failed ->
-                                    if (step == 2 && !linkMode) switchToLink("Layanan email OTP gagal mengirim.")
-                                EmailOtpService.MailStatus.Unknown ->
-                                    if (step == 2 && !linkMode) switchToLink("Kode OTP belum terkonfirmasi terkirim.")
-                            }
-                        }
                     }
                     is EmailOtpService.Delivery.LinkSent -> {
+                        // Email sudah terverifikasi: langsung selesai
                         demoMode = false
-                        linkMode = true
                         sentTo = delivery.email
-                        onGooseyNotify(
-                            GooseyNotification(
-                                title = "Tautan Verifikasi Dikirim",
-                                message = "Buka email dari Firebase di ${delivery.email} (cek Spam) lalu klik tautannya.",
-                                iconEmoji = "📬",
-                                accentColor = Sky,
-                                durationMillis = 7000L
-                            )
-                        )
+                        completeViaLink()
                     }
                     is EmailOtpService.Delivery.Demo -> {
                         demoMode = true
                         sentTo = email.trim()
                         onGooseyNotify(
                             GooseyNotification(
-                                title = "Mode Demo · Layanan email belum terhubung",
-                                message = "Kode OTP Anda: ${delivery.code}",
+                                title = tr("Mode Demo · Layanan email belum terhubung"),
+                                message = tr("Kode OTP Anda: {0}", delivery.code),
                                 iconEmoji = "🧪",
                                 accentColor = Amber,
                                 actionLabel = "Isi",
@@ -220,9 +202,9 @@ fun SignUpFlowScreen(
                 }
                 onDone(true)
             }.onFailure { e ->
-                val msg = "Gagal mengirim OTP: ${e.localizedMessage ?: "periksa koneksi internet"}"
+                val msg = tr("Gagal mengirim OTP: {0}", e.localizedMessage ?: "periksa koneksi internet")
                 formError = msg
-                onGooseyNotify(GooseyNotification(title = "Pengiriman Gagal", message = msg, iconEmoji = "⚠️", accentColor = Coral))
+                onGooseyNotify(GooseyNotification(title = tr("Pengiriman Gagal"), message = msg, iconEmoji = "⚠️", accentColor = Coral))
                 onDone(false)
             }
         }
@@ -279,10 +261,8 @@ fun SignUpFlowScreen(
 
         val signedInSameEmail = currentUser?.email?.equals(email.trim(), ignoreCase = true) == true
         when {
-            // Kembali dari langkah OTP: akun sudah dibuat & masuk, cukup kirim ulang kode.
-            signedInSameEmail -> finishToOtp()
-            // Firebase tidak tersedia di perangkat ini → mode demo (perilaku lama tetap bisa diuji).
-            !otpService.isFirebaseAvailable -> finishToOtp()
+            // Kembali dari langkah OTP: akun sudah dibuat, cukup kirim ulang kode.
+            signedInSameEmail || EmailOtpService.pendingEmail.equals(email.trim(), ignoreCase = true) -> finishToOtp()
             else -> {
                 vm.clearAuthError()
                 vm.signUpWithEmail(email.trim(), password, fullName.trim()) { finishToOtp() }
@@ -296,7 +276,7 @@ fun SignUpFlowScreen(
         if (step == 1 && infoPhase == ButtonPhase.Loading) {
             infoPhase = ButtonPhase.Idle
             formError = err
-            onGooseyNotify(GooseyNotification(title = "Pendaftaran Gagal", message = err, iconEmoji = "⚠️", accentColor = Coral))
+            onGooseyNotify(GooseyNotification(title = tr("Pendaftaran Gagal"), message = err, iconEmoji = "⚠️", accentColor = Coral))
         }
     }
 
@@ -314,18 +294,18 @@ fun SignUpFlowScreen(
                 }
                 is EmailOtpService.VerifyResult.Wrong -> {
                     verifyPhase = ButtonPhase.Idle
-                    otpError = "Kode salah. Sisa percobaan: ${r.attemptsLeft}"
+                    otpError = tr("Kode salah. Sisa percobaan: {0}", r.attemptsLeft)
                     otpErrorTick++
                 }
                 EmailOtpService.VerifyResult.Expired -> {
                     verifyPhase = ButtonPhase.Idle
-                    otpError = "Kode sudah kedaluwarsa. Silakan kirim ulang."
+                    otpError = tr("Kode sudah kedaluwarsa. Silakan kirim ulang.")
                     otpErrorTick++
                     resendCooldown = 0
                 }
                 EmailOtpService.VerifyResult.TooManyAttempts -> {
                     verifyPhase = ButtonPhase.Idle
-                    otpError = "Terlalu banyak percobaan. Kirim ulang kode baru."
+                    otpError = tr("Terlalu banyak percobaan. Kirim ulang kode baru.")
                     otpErrorTick++
                     resendCooldown = 0
                 }
@@ -375,7 +355,7 @@ fun SignUpFlowScreen(
         ZigzagStepIndicator(
             currentStep = step,
             modifier = Modifier.fillMaxWidth(),
-            steps = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) listOf("Data Diri", "Verifikasi", "Selesai") else listOf("Data Diri", "Akun", "Selesai")
+            steps = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) listOf(tr("Data Diri"), tr("Verifikasi"), tr("Selesai")) else listOf(tr("Data Diri"), tr("Akun"), tr("Selesai"))
         )
 
         Spacer(Modifier.height(22.dp))
@@ -397,42 +377,42 @@ fun SignUpFlowScreen(
         ) { s ->
             when (s) {
                 1 -> Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    Text("Buat Akun", color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Buat Akun"), color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
-                        if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan."
-                        else "Akun dan data Anda tersimpan aman di database, bisa dibuka lagi kapan saja dengan email ini.",
+                        if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) tr("Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan.")
+                        else tr("Akun dan data Anda tersimpan aman di database, bisa dibuka lagi kapan saja dengan email ini."),
                         color = sub, fontSize = 13.sp
                     )
                     Spacer(Modifier.height(6.dp))
 
                     // 1. FLOATING LABEL
                     FloatingLabelInput(
-                        label = "Nama Lengkap",
+                        label = tr("Nama Lengkap"),
                         value = fullName,
                         onValueChange = { fullName = it; formError = null },
                         icon = "👤",
                         isDark = isDark,
                         isValid = nameValid,
-                        errorText = if (submitAttempted && !nameValid) "Minimal 2 karakter" else null,
+                        errorText = if (submitAttempted && !nameValid) tr("Minimal 2 karakter") else null,
                         imeAction = ImeAction.Next,
                         onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
                         testTag = "input_signup_fullname"
                     )
                     FloatingLabelInput(
-                        label = "Alamat Email",
+                        label = tr("Alamat Email"),
                         value = email,
                         onValueChange = { email = it.trim(); formError = null },
                         icon = "✉️",
                         keyboardType = KeyboardType.Email,
                         isDark = isDark,
                         isValid = emailValid,
-                        errorText = if (submitAttempted && !emailValid) "Format email tidak valid" else null,
+                        errorText = if (submitAttempted && !emailValid) tr("Format email tidak valid") else null,
                         imeAction = ImeAction.Next,
                         onImeAction = { focusManager.moveFocus(FocusDirection.Down) },
                         testTag = "input_signup_email"
                     )
                     FloatingLabelInput(
-                        label = "Kata Sandi",
+                        label = tr("Kata Sandi"),
                         value = password,
                         onValueChange = { password = it; formError = null },
                         icon = "🔒",
@@ -441,7 +421,7 @@ fun SignUpFlowScreen(
                         onTogglePasswordVisibility = { passwordVisible = !passwordVisible },
                         isDark = isDark,
                         isValid = passwordValid,
-                        errorText = if (submitAttempted && !passwordValid) "Minimal 6 karakter" else null,
+                        errorText = if (submitAttempted && !passwordValid) tr("Minimal 6 karakter") else null,
                         imeAction = ImeAction.Done,
                         onImeAction = { submitInfo() },
                         testTag = "input_signup_password"
@@ -461,7 +441,7 @@ fun SignUpFlowScreen(
 
                     // 3. FLOW FILL + 4. LOAD & SUCCESS
                     LoadAndSuccessButton(
-                        text = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Daftar & Kirim OTP" else "Daftar",
+                        text = if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) tr("Daftar & Kirim OTP") else tr("Daftar"),
                         enabled = true,
                         isLoading = infoPhase == ButtonPhase.Loading,
                         isSuccess = infoPhase == ButtonPhase.Success,
@@ -471,7 +451,7 @@ fun SignUpFlowScreen(
                     )
 
                     Text(
-                        "Dengan mendaftar, Anda menyetujui Ketentuan & Kebijakan Privasi DRACK Wallet.",
+                        tr("Dengan mendaftar, Anda menyetujui Ketentuan & Kebijakan Privasi DRACK Wallet."),
                         color = sub, fontSize = 11.sp, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     )
@@ -481,12 +461,12 @@ fun SignUpFlowScreen(
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                     horizontalAlignment = Alignment.Start
                 ) {
-                    Text("Verifikasi Email", color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(tr("Verifikasi Email"), color = text, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
                     Text(
                         buildString {
-                            append("Masukkan 6 digit kode yang kami kirim ke ")
+                            append(tr("Masukkan 6 digit kode yang kami kirim ke "))
                             append(sentTo.ifBlank { email.trim() })
-                            append(". Kode berlaku ${EmailOtpService.OTP_TTL_MS / 60_000} menit.")
+                            append(tr(". Kode berlaku {0} menit.", EmailOtpService.OTP_TTL_MS / 60_000))
                         },
                         color = sub, fontSize = 13.sp
                     )
@@ -503,10 +483,10 @@ fun SignUpFlowScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 AppIcon("📬", tint = Sky, size = 20.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Verifikasi lewat tautan email", color = text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(tr("Verifikasi lewat tautan email"), color = text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(
-                                "Kami mengirim email dari Firebase ke ${sentTo.ifBlank { email.trim() }}. Buka email itu (cek juga folder Spam), klik tautannya, lalu kembali ke sini. Aplikasi akan mendeteksinya otomatis.",
+                                tr("Kami mengirim email verifikasi ke {0}. Buka email itu (cek juga folder Spam), lalu kembali ke sini.", sentTo.ifBlank { email.trim() }),
                                 color = sub, fontSize = 12.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -514,22 +494,22 @@ fun SignUpFlowScreen(
                                     onClick = {
                                         scope.launch {
                                             if (otpService.isEmailVerified()) completeViaLink()
-                                            else onGooseyNotify(GooseyNotification(title = "Belum Terverifikasi", message = "Tautan di email belum diklik. Coba lagi setelah membukanya.", iconEmoji = "⚠️", accentColor = Amber))
+                                            else onGooseyNotify(GooseyNotification(title = tr("Belum Terverifikasi"), message = tr("Tautan di email belum diklik. Coba lagi setelah membukanya."), iconEmoji = "⚠️", accentColor = Amber))
                                         }
                                     },
                                     shape = RoundedCornerShape(12.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
                                     modifier = Modifier.testTag("btn_check_link")
-                                ) { Text("Saya sudah klik", fontWeight = FontWeight.Bold, fontSize = 13.sp) }
+                                ) { Text(tr("Saya sudah klik"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                                 TextButton(onClick = { switchToLink(null) }, enabled = !linkBusy) {
-                                    Text("Kirim ulang tautan", color = Sky, fontSize = 13.sp)
+                                    Text(tr("Kirim ulang tautan"), color = Sky, fontSize = 13.sp)
                                 }
                             }
                         }
                     }
                     if (demoMode) {
                         Text(
-                            "Mode demo: layanan email Firebase belum terhubung di perangkat ini, kode ditampilkan di notifikasi.",
+                            tr("Mode demo: layanan email belum terhubung di perangkat ini, kode ditampilkan di notifikasi."),
                             color = Amber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                         )
                     }
@@ -555,11 +535,11 @@ fun SignUpFlowScreen(
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (resendCooldown > 0) {
-                            Text("Kirim ulang kode dalam ${resendCooldown}d", color = sub, fontSize = 12.sp)
+                            Text(tr("Kirim ulang kode dalam {0}d", resendCooldown), color = sub, fontSize = 12.sp)
                         } else {
-                            Text("Tidak menerima kode? ", color = sub, fontSize = 12.sp)
+                            Text(tr("Tidak menerima kode? "), color = sub, fontSize = 12.sp)
                             Text(
-                                "Kirim Ulang",
+                                tr("Kirim Ulang"),
                                 color = Sky,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
@@ -573,7 +553,7 @@ fun SignUpFlowScreen(
                     }
                     if (!linkMode && !demoMode) {
                         Text(
-                            "Kode tidak kunjung datang? Verifikasi lewat tautan email",
+                            tr("Kode tidak kunjung datang? Verifikasi lewat tautan email"),
                             color = Sky,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -605,8 +585,8 @@ fun SignUpFlowScreen(
                     onFinish = {
                         onGooseyNotify(
                             GooseyNotification(
-                                title = "Akun Berhasil Dibuat",
-                                message = "Selamat datang di DRACK Wallet, ${fullName.trim().ifBlank { "Pengguna" }}!",
+                                title = tr("Akun Berhasil Dibuat"),
+                                message = tr("Selamat datang di DRACK Wallet, {0}!", fullName.trim().ifBlank { "Pengguna" }),
                                 iconEmoji = "🎉",
                                 accentColor = Mint
                             )
@@ -725,7 +705,7 @@ fun FloatingLabelInput(
                     IconButton(onClick = onTogglePasswordVisibility, modifier = Modifier.size(36.dp)) {
                         Icon(
                             if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = if (passwordVisible) "Sembunyikan kata sandi" else "Tampilkan kata sandi",
+                            contentDescription = if (passwordVisible) tr("Sembunyikan kata sandi") else tr("Tampilkan kata sandi"),
                             tint = if (isDark) Dim else Color(0xFF64748B),
                             modifier = Modifier.size(20.dp)
                         )
@@ -756,7 +736,7 @@ fun FloatingLabelInput(
 fun ZigzagStepIndicator(
     currentStep: Int,
     modifier: Modifier = Modifier,
-    steps: List<String> = listOf("Data Diri", "Verifikasi", "Selesai")
+    steps: List<String> = listOf(tr("Data Diri"), tr("Verifikasi"), tr("Selesai"))
 ) {
     val isDark = LocalIsDark.current
     val target = ((currentStep - 1).coerceIn(0, 2)) / 2f
@@ -1220,10 +1200,10 @@ fun CheckDrawCelebrationCard(
                 translationY = (1f - content.value) * 16.dp.toPx()
             }
         ) {
-            Text(if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Email Terverifikasi" else "Akun Berhasil Dibuat", color = text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+            Text(if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) tr("Email Terverifikasi") else tr("Akun Berhasil Dibuat"), color = text, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
             Text(
-                if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) "Halo ${fullName.trim().ifBlank { "Pengguna" }}, email $email berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif."
-                else "Halo ${fullName.trim().ifBlank { "Pengguna" }}, akun $email sudah tersimpan di database.\nMasuk dengan email ini di HP atau website untuk membuka data Anda.",
+                if (EmailOtpService.EMAIL_VERIFICATION_ENABLED) tr("Halo {0}, email {1} berhasil diverifikasi.\nAkun DRACK Wallet Anda sudah aktif.", fullName.trim().ifBlank { "Pengguna" }, email)
+                else tr("Halo {0}, akun {1} sudah tersimpan di database.\nMasuk dengan email ini di HP atau website untuk membuka data Anda.", fullName.trim().ifBlank { "Pengguna" }, email),
                 color = sub, fontSize = 13.sp, textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(8.dp))
@@ -1233,7 +1213,7 @@ fun CheckDrawCelebrationCard(
                 shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Mint, contentColor = Color(0xFF041B36))
             ) {
-                Text("Mulai Kelola Keuangan", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("Mulai Kelola Keuangan"), fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }

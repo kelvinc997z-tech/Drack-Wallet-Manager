@@ -60,7 +60,7 @@ private fun formatWait(ms: Long): String {
 @Composable
 private fun PinDots(length: Int, filled: Int, error: Boolean, shakeX: Float) {
     Row(
-        Modifier.graphicsLayer { translationX = shakeX }.semantics { contentDescription = "$filled dari $length angka PIN" },
+        Modifier.graphicsLayer { translationX = shakeX }.semantics { contentDescription = tr("{0} dari {1} angka PIN", filled, length) },
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         repeat(length) { i ->
@@ -91,7 +91,7 @@ fun PinPad(onDigit: (Char) -> Unit, onDelete: () -> Unit, enabled: Boolean = tru
             Box(Modifier.size(72.dp), contentAlignment = Alignment.Center) { leftKey?.invoke() }
             PadKey("0", enabled) { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onDigit('0') }
             Box(
-                Modifier.size(72.dp).clip(CircleShape).pressScale(enabled = enabled) { onDelete() }.semantics { contentDescription = "Hapus angka" },
+                Modifier.size(72.dp).clip(CircleShape).pressScale(enabled = enabled) { onDelete() }.semantics { contentDescription = tr("Hapus angka") },
                 contentAlignment = Alignment.Center
             ) { Text("⌫", color = Ink, fontSize = 24.sp) }
         }
@@ -145,7 +145,7 @@ fun AppLockScreen(
             when (val r = AppPinManager.verify(context, pin)) {
                 AppPinManager.Result.Ok -> { message = null; onUnlocked() }
                 is AppPinManager.Result.Wrong -> {
-                    error = true; message = "PIN salah. ${r.attemptsBeforeLock} percobaan lagi sebelum dijeda."
+                    error = true; message = tr("PIN salah. {0} percobaan lagi sebelum dijeda.", r.attemptsBeforeLock)
                     shake.animateTo(0f, tween(0)); repeat(3) { shake.animateTo(18f, tween(40)); shake.animateTo(-18f, tween(40)) }; shake.animateTo(0f, tween(40))
                 }
                 is AppPinManager.Result.Locked -> { error = true; lockedMs = r.remainingMs; message = null }
@@ -168,12 +168,12 @@ fun AppLockScreen(
                 contentAlignment = Alignment.Center
             ) { AppIcon("🔒", size = 34.dp) }
             Spacer(Modifier.height(14.dp))
-            Text("DRACK Wallet Terkunci", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Text(tr("DRACK Wallet Terkunci"), color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Text(
                 when {
-                    pinEnabled && biometricEnabled -> "Masukkan PIN atau gunakan sidik jari"
-                    pinEnabled -> "Masukkan PIN 6 digit Anda"
-                    else -> "Gunakan sidik jari / biometrik untuk membuka"
+                    pinEnabled && biometricEnabled -> tr("Masukkan PIN atau gunakan sidik jari")
+                    pinEnabled -> tr("Masukkan PIN 6 digit Anda")
+                    else -> tr("Gunakan sidik jari / biometrik untuk membuka")
                 },
                 color = Dim, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)
             )
@@ -182,7 +182,7 @@ fun AppLockScreen(
                 PinDots(AppPinManager.PIN_LENGTH, entered.length, error, shake.value)
             }
             val note = when {
-                lockedMs > 0 -> "Terlalu banyak salah. Coba lagi dalam ${formatWait(lockedMs)}."
+                lockedMs > 0 -> tr("Terlalu banyak salah. Coba lagi dalam {0}.", formatWait(lockedMs))
                 message != null -> message
                 biometricError != null -> biometricError
                 else -> null
@@ -204,7 +204,7 @@ fun AppLockScreen(
                 },
                 onDelete = { if (entered.isNotEmpty()) entered = entered.dropLast(1) },
                 leftKey = if (biometricEnabled) ({
-                    Box(Modifier.size(72.dp).clip(CircleShape).pressScale { onBiometric() }.semantics { contentDescription = "Buka dengan sidik jari" }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(72.dp).clip(CircleShape).pressScale { onBiometric() }.semantics { contentDescription = tr("Buka dengan sidik jari") }, contentAlignment = Alignment.Center) {
                         AppIcon("👆", tint = Sky, size = 30.dp)
                     }
                 }) else null
@@ -213,11 +213,11 @@ fun AppLockScreen(
             Box(
                 Modifier.fillMaxWidth().height(54.dp).clip(RoundedCornerShape(16.dp)).background(BankBlue).pressScale { onBiometric() },
                 contentAlignment = Alignment.Center
-            ) { Text("Buka dengan Biometrik", color = BankOnPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
+            ) { Text(tr("Buka dengan Biometrik"), color = BankOnPrimary, fontWeight = FontWeight.Bold, fontSize = 15.sp) }
         }
 
         TextButton(onClick = { showForgot = true }, modifier = Modifier.padding(top = 8.dp)) {
-            Text(if (pinEnabled) "Lupa PIN?" else "Tidak bisa membuka?", color = Dim, fontSize = 13.sp)
+            Text(if (pinEnabled) tr("Lupa PIN?") else tr("Tidak bisa membuka?"), color = Dim, fontSize = 13.sp)
         }
     }
 
@@ -225,17 +225,17 @@ fun AppLockScreen(
         AlertDialog(
             onDismissRequest = { showForgot = false },
             containerColor = DialogSurface,
-            title = { DialogTitle("Atur ulang kunci aplikasi?") },
+            title = { DialogTitle(tr("Atur ulang kunci aplikasi?")) },
             text = {
                 Text(
-                    "Demi keamanan, PIN tidak bisa dilihat atau dipulihkan. Anda akan keluar dari akun dan data di HP ini dihapus. " +
-                        "Masuk lagi dengan email & kata sandi untuk memuat kembali semua data dari cloud.\n\n" +
-                        "Data mode tamu (tanpa akun) akan hilang.",
+                    tr("Demi keamanan, PIN tidak bisa dilihat atau dipulihkan. Anda akan keluar dari akun dan data di HP ini dihapus. ") +
+                        tr("Masuk lagi dengan email & kata sandi untuk memuat kembali semua data dari cloud.\n\n") +
+                        tr("Data mode tamu (tanpa akun) akan hilang."),
                     color = Dim, fontSize = 13.sp, lineHeight = 18.sp
                 )
             },
-            confirmButton = { TextButton(onClick = { showForgot = false; onForgot() }) { Text("Keluar & atur ulang", color = Coral, fontWeight = FontWeight.Bold) } },
-            dismissButton = { TextButton(onClick = { showForgot = false }) { Text("Batal", color = Dim) } }
+            confirmButton = { TextButton(onClick = { showForgot = false; onForgot() }) { Text(tr("Keluar & atur ulang"), color = Coral, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton(onClick = { showForgot = false }) { Text(tr("Batal"), color = Dim) } }
         )
     }
 }
@@ -263,20 +263,20 @@ fun PinSetupDialog(mode: PinSetupMode, onDismiss: () -> Unit, onDone: () -> Unit
                         if (mode == PinSetupMode.Remove) {
                             AppPinManager.clear(context)
                             AppLockState.refresh(context)
-                            GooseyCenter.toast("PIN aplikasi dihapus")
+                            GooseyCenter.toast(tr("PIN aplikasi dihapus"))
                             onDone()
                         } else { step = 1; message = null }
                     }
-                    is AppPinManager.Result.Wrong -> message = "PIN lama salah. ${r.attemptsBeforeLock} percobaan lagi."
-                    is AppPinManager.Result.Locked -> message = "Terlalu banyak salah. Coba lagi dalam ${formatWait(r.remainingMs)}."
+                    is AppPinManager.Result.Wrong -> message = tr("PIN lama salah. {0} percobaan lagi.", r.attemptsBeforeLock)
+                    is AppPinManager.Result.Locked -> message = tr("Terlalu banyak salah. Coba lagi dalam {0}.", formatWait(r.remainingMs))
                 }
-                1 -> if (AppPinManager.isWeak(pin)) message = "PIN terlalu mudah ditebak. Hindari angka berurutan atau sama semua."
+                1 -> if (AppPinManager.isWeak(pin)) message = tr("PIN terlalu mudah ditebak. Hindari angka berurutan atau sama semua.")
                      else { first = pin; step = 2; message = null }
-                2 -> if (pin != first) { message = "PIN tidak sama. Ulangi dari awal."; step = 1; first = "" }
+                2 -> if (pin != first) { message = tr("PIN tidak sama. Ulangi dari awal."); step = 1; first = "" }
                      else {
                          AppPinManager.setPin(context, pin)
                          AppLockState.refresh(context)
-                         GooseyCenter.toast(if (mode == PinSetupMode.Create) "PIN aplikasi aktif" else "PIN aplikasi diperbarui")
+                         GooseyCenter.toast(if (mode == PinSetupMode.Create) tr("PIN aplikasi aktif") else tr("PIN aplikasi diperbarui"))
                          onDone()
                      }
             }
@@ -293,18 +293,18 @@ fun PinSetupDialog(mode: PinSetupMode, onDismiss: () -> Unit, onDone: () -> Unit
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onDismiss) { Text("Batal", color = Dim) }
+                    TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) }
                 }
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    when (step) { 0 -> "Masukkan PIN lama"; 1 -> "Buat PIN baru"; else -> "Ulangi PIN baru" },
+                    when (step) { 0 -> tr("Masukkan PIN lama"); 1 -> tr("Buat PIN baru"); else -> tr("Ulangi PIN baru") },
                     color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
                     when (step) {
-                        0 -> if (mode == PinSetupMode.Remove) "Verifikasi untuk menghapus PIN" else "Verifikasi sebelum mengganti PIN"
-                        1 -> "6 angka, jangan berurutan atau sama semua"
-                        else -> "Masukkan sekali lagi untuk konfirmasi"
+                        0 -> if (mode == PinSetupMode.Remove) tr("Verifikasi untuk menghapus PIN") else tr("Verifikasi sebelum mengganti PIN")
+                        1 -> tr("6 angka, jangan berurutan atau sama semua")
+                        else -> tr("Masukkan sekali lagi untuk konfirmasi")
                     },
                     color = Dim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)
                 )
@@ -325,7 +325,7 @@ fun PinSetupDialog(mode: PinSetupMode, onDismiss: () -> Unit, onDone: () -> Unit
                 },
                 onDelete = { if (entered.isNotEmpty()) entered = entered.dropLast(1) }
             )
-            Text("PIN disimpan sebagai hash terenkripsi di HP ini, tidak pernah dikirim ke server.", color = Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text(tr("PIN disimpan sebagai hash terenkripsi di HP ini, tidak pernah dikirim ke server."), color = Dim, fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }

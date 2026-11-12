@@ -15,6 +15,7 @@
     </queries>
 
     <application
+        android:name="com.example.moneymanager.DrackApp"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

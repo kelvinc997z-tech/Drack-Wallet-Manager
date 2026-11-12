@@ -66,27 +66,27 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("Tambah Transaksi", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Tambah Transaksi"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Pengeluaran", "Pemasukan", "Transfer").forEachIndexed { i, l ->
+            listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")).forEachIndexed { i, l ->
                 FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) }, colors = appFilterChipColors(), border = appFilterChipBorder(type == i))
             }
         }
-        AmountField(amount, "Nominal (Rp)") { amount = it }
-        Text(if (type == 2) "Dari akun" else "Akun", color = Dim, fontSize = 12.sp)
+        AmountField(amount, tr("Nominal (Rp)")) { amount = it }
+        Text(if (type == 2) tr("Dari akun") else tr("Akun"), color = Dim, fontSize = 12.sp)
         AccChips(s, from) { from = it }
         if (type == 2) {
-            Text("Ke akun", color = Dim, fontSize = 12.sp)
+            Text(tr("Ke akun"), color = Dim, fontSize = 12.sp)
             AccChips(s, to) { to = it }
-            if (from == to) Text("Akun asal dan tujuan harus berbeda", color = Coral, fontSize = 12.sp)
+            if (from == to) Text(tr("Akun asal dan tujuan harus berbeda"), color = Coral, fontSize = 12.sp)
         } else {
-            Text("Kategori", color = Dim, fontSize = 12.sp)
+            Text(tr("Kategori"), color = Dim, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(CATEGORIES.filter { it.income == (type == 1) }) { c ->
                     FilterChip(selected = cat == c.id, onClick = { cat = c.id }, label = { Text(c.name) }, colors = appFilterChipColors(), border = appFilterChipBorder(cat == c.id))
                 }
             }
-            OutlinedTextField(note, { note = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(), shape = AppFieldShape)
+            OutlinedTextField(note, { note = it }, label = { Text(tr("Catatan (opsional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(), shape = AppFieldShape)
         }
 
         // Date selection
@@ -96,8 +96,8 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             val localDate = java.time.Instant.ofEpochMilli(dateMillis).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
-            val formattedDate = localDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale("id", "ID")))
-            Text("Tanggal: $formattedDate", color = Ink, fontSize = 12.sp)
+            val formattedDate = localDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
+            Text(tr("Tanggal: {0}", formattedDate), color = Ink, fontSize = 12.sp)
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
@@ -119,7 +119,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                     }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text("Pilih Tanggal 📅", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Pilih Tanggal 📅"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
             }
         }
 
@@ -136,7 +136,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                 }
                 onDone()
             }
-        ) { Text("Simpan Transaksi", fontWeight = FontWeight.Bold) }
+        ) { Text(tr("Simpan Transaksi"), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -153,18 +153,18 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
         "new" -> name.isNotBlank()
         else -> amt > 0 && acc != null && !tooMuch
     }
-    val title = when (mode) { "new" -> "Kantong Baru"; "in" -> "Setor ke ${pocket?.p?.name}"; else -> "Tarik dari ${pocket?.p?.name}" }
+    val title = when (mode) { "new" -> tr("Kantong Baru"); "in" -> tr("Setor ke {0}", pocket?.p?.name); else -> tr("Tarik dari {0}", pocket?.p?.name) }
 
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(title, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        if (mode == "new") OutlinedTextField(name, { name = it }, label = { Text("Nama kantong") }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(), shape = AppFieldShape)
+        if (mode == "new") OutlinedTextField(name, { name = it }, label = { Text(tr("Nama kantong")) }, singleLine = true, modifier = Modifier.fillMaxWidth(), colors = appFieldColors(), shape = AppFieldShape)
         if (mode == "new") IconChoiceRow(icon = icon, fallbackIcon = "🐖", tint = Mint, onChange = { icon = it })
-        AmountField(amount, if (mode == "new") "Target (Rp, opsional)" else "Nominal (Rp)") { amount = it }
+        AmountField(amount, if (mode == "new") tr("Target (Rp, opsional)") else tr("Nominal (Rp)")) { amount = it }
         if (mode != "new") {
-            Text(if (mode == "in") "Dari rekening" else "Ke rekening", color = Dim, fontSize = 12.sp)
+            Text(if (mode == "in") tr("Dari rekening") else tr("Ke rekening"), color = Dim, fontSize = 12.sp)
             AccChips(s, acc) { acc = it }
         }
-        if (tooMuch) Text("Saldo kantong tidak cukup (tersedia ${pocket!!.available.rp()})", color = Coral, fontSize = 12.sp)
+        if (tooMuch) Text(tr("Saldo kantong tidak cukup (tersedia {0})", pocket!!.available.rp()), color = Coral, fontSize = 12.sp)
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
@@ -173,7 +173,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
                 if (mode == "new") vm.addPocket(name, amt, icon) else vm.movePocket(pocket!!.p, acc!!, amt, mode == "in")
                 onDone()
             }
-        ) { Text("Simpan", fontWeight = FontWeight.Bold) }
+        ) { Text(tr("Simpan"), fontWeight = FontWeight.Bold) }
     }
 }
 
@@ -229,7 +229,7 @@ fun AccountDetailSheet(
                         .background(Sky.copy(alpha = 0.2f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text("Jenis: ${accType.title}", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Jenis: {0}", accType.title), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -243,30 +243,30 @@ fun AccountDetailSheet(
                     }
                     .padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
-                Text("Ubah Rekening", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Ubah Rekening"), color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
         // Summary Card
         GlassCard(Modifier.fillMaxWidth()) {
-            Text("Saldo Saat Ini", color = Dim, fontSize = 11.sp)
+            Text(tr("Saldo Saat Ini"), color = Dim, fontSize = 11.sp)
             Text(balance.rp(), color = if (balance >= 0) Mint else Coral, fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
-                    Text("Saldo Awal", color = Dim, fontSize = 10.sp)
+                    Text(tr("Saldo Awal"), color = Dim, fontSize = 10.sp)
                     Text(account.initialBalance.rp(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Tercatat di Database", color = Dim, fontSize = 10.sp)
+                    Text(tr("Tercatat di Database"), color = Dim, fontSize = 10.sp)
                     val allCount = allDbTxs.count { it.accountId == account.id }
-                    Text("$allCount transaksi total", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("{0} transaksi total", allCount), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Total Masuk: + ${totalIn.rp()}", color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Text("Total Keluar: - ${totalOut.rp()}", color = Coral, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Total Masuk: + {0}", totalIn.rp()), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Total Keluar: - {0}", totalOut.rp()), color = Coral, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 
@@ -276,18 +276,18 @@ fun AccountDetailSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionTitle("Riwayat Transaksi")
+            SectionTitle(tr("Riwayat Transaksi"))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                AppChip(text = "Bulan Ini", selected = !viewAllTime) { viewAllTime = false }
-                AppChip(text = "Semua Database", selected = viewAllTime) { viewAllTime = true }
+                AppChip(text = tr("Bulan Ini"), selected = !viewAllTime) { viewAllTime = false }
+                AppChip(text = tr("Semua Database"), selected = viewAllTime) { viewAllTime = true }
             }
         }
 
         if (accountTxs.isEmpty()) {
             EmptyState(
                 icon = "🧾",
-                title = if (viewAllTime) "Belum ada transaksi tersimpan untuk rekening ini di database"
-                        else "Belum ada transaksi di bulan ini. Ketuk 'Semua Database' untuk melihat riwayat lengkap."
+                title = if (viewAllTime) tr("Belum ada transaksi tersimpan untuk rekening ini di database")
+                        else tr("Belum ada transaksi di bulan ini. Ketuk 'Semua Database' untuk melihat riwayat lengkap.")
             )
         } else {
             Column(
@@ -302,6 +302,6 @@ fun AccountDetailSheet(
             }
         }
 
-        AppPrimaryButton(text = "Tutup", onClick = onDone, modifier = Modifier.fillMaxWidth())
+        AppPrimaryButton(text = tr("Tutup"), onClick = onDone, modifier = Modifier.fillMaxWidth())
     }
 }

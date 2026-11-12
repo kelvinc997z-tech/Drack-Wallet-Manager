@@ -1,0 +1,22 @@
+# Cloudflare Pages: header keamanan (pengganti bagian "headers" di firebase.json)
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://tpiuiwaxlihmhyfwvkcr.supabase.co wss://tpiuiwaxlihmhyfwvkcr.supabase.co https://*.publicnode.com https://api.mainnet-beta.solana.com https://api.kaspa.org https://api.coingecko.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), hid=(), interest-cohort=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+  Origin-Agent-Cluster: ?1
+  Cache-Control: no-cache
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/fonts/*
+  Cache-Control: public, max-age=604800
+
+/net/*
+  Cache-Control: public, max-age=604800

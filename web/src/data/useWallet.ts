@@ -1,17 +1,17 @@
 import { tr } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
+import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
-import { friendlyFirestoreError } from './backend'
-import { accountDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
+import { friendlySyncError } from './backend'
+import { accountDoc, contactDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
   accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
   makeCategoryOf, newNumericId,
   newSubcategoryId, newTransferId, pocketBalance, type Check,
 } from '../ledger'
 
-const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], walletName: DEFAULT_WALLET_NAME }
+const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], walletName: DEFAULT_WALLET_NAME }
 
 export interface TxInput { accountId: number; categoryId: string; amount: number; type: TxType; note: string; date: number }
 
@@ -56,7 +56,7 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
     const write = (ops: Op[]) => {
       if (!backend) return
       // Tidak ditunggu: perubahan tampil seketika (latency compensation) dan dikirim saat online.
-      backend.write(ops).catch((e) => errRef.current(friendlyFirestoreError(e)))
+      backend.write(ops).catch((e) => errRef.current(friendlySyncError(e)))
     }
     const cats = () => allCategories(dataRef.current)
     const activeAccount = (id: number) => dataRef.current.accounts.find((a) => a.id === id && !a.isArchived)
@@ -433,6 +433,19 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         write(ops)
         return OK
       },
+
+      /** Tambah/ubah kontak Utang & Piutang. Nama wajib, maks. 100 karakter, tidak boleh kembar. */
+      saveContact(name: string, id?: number): Result {
+        const n = name.replace(/\s+/g, ' ').trim()
+        if (!n) return fail('Nama tidak boleh kosong')
+        if (n.length > 100) return fail('Nama maksimal 100 karakter')
+        if (dataRef.current.contacts.some((c) => c.id !== id && c.name.toLowerCase() === n.toLowerCase())) return fail(tr('Kontak "{name}" sudah ada', { name: n }))
+        const old = dataRef.current.contacts.find((c) => c.id === id)
+        const c: Contact = { id: id ?? newNumericId(), name: n, note: old?.note ?? '' }
+        write([{ kind: 'set', col: 'contacts', id: c.id, data: contactDoc(c) }])
+        return OK
+      },
+      deleteContact(id: number) { write([{ kind: 'del', col: 'contacts', id }]) },
 
       /** Hapus utang/piutang beserta riwayat dan semua transaksi saldo yang terkait. */
       deleteDebt(d: Debt): DebtSnapshot {

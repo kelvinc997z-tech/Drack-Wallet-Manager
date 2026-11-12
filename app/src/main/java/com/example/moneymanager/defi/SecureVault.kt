@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+
+import com.example.moneymanager.tr
 import android.app.KeyguardManager
 import android.content.Context
 import android.os.Build
@@ -86,9 +88,9 @@ class SecureVault(context: Context, private val uid: String) {
     private inline fun <T> keystoreOp(block: () -> T): T = try {
         block()
     } catch (e: UserNotAuthenticatedException) {
-        throw VaultException("Verifikasi sidik jari/PIN dulu.", needsAuth = true)
+        throw VaultException(tr("Verifikasi sidik jari/PIN dulu."), needsAuth = true)
     } catch (e: KeyPermanentlyInvalidatedException) {
-        throw VaultException("Kunci keamanan perangkat berubah (mis. kunci layar diganti). Demi keamanan, impor ulang seed phrase.", invalidated = true)
+        throw VaultException(tr("Kunci keamanan perangkat berubah (mis. kunci layar diganti). Demi keamanan, impor ulang seed phrase."), invalidated = true)
     }
 
     /** Menyimpan seed phrase terenkripsi. Panggil SETELAH autentikasi berhasil. */
@@ -109,7 +111,7 @@ class SecureVault(context: Context, private val uid: String) {
             .putLong(KEY_CREATED, System.currentTimeMillis())
             .putString(KEY_ALIAS, newAlias)
             .commit()
-        if (!ok) throw VaultException("Gagal menyimpan dompet ke penyimpanan perangkat.")
+        if (!ok) throw VaultException(tr("Gagal menyimpan dompet ke penyimpanan perangkat."))
     }
 
     /**
@@ -128,14 +130,14 @@ class SecureVault(context: Context, private val uid: String) {
     }
 
     private fun decrypt(): CharBuffer = keystoreOp {
-        val key = existingKey() ?: throw VaultException("Dompet tidak ditemukan di perangkat ini.", invalidated = true)
-        val ct = Base64.decode(prefs.getString(KEY_CT, null) ?: throw VaultException("Dompet tidak ditemukan."), Base64.NO_WRAP)
-        val iv = Base64.decode(prefs.getString(KEY_IV, null) ?: throw VaultException("Dompet rusak."), Base64.NO_WRAP)
+        val key = existingKey() ?: throw VaultException(tr("Dompet tidak ditemukan di perangkat ini."), invalidated = true)
+        val ct = Base64.decode(prefs.getString(KEY_CT, null) ?: throw VaultException(tr("Dompet tidak ditemukan.")), Base64.NO_WRAP)
+        val iv = Base64.decode(prefs.getString(KEY_IV, null) ?: throw VaultException(tr("Dompet rusak.")), Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
         cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
         cipher.updateAAD((address ?: "").lowercase().toByteArray(Charsets.US_ASCII))
         val plain = try { cipher.doFinal(ct) } catch (e: javax.crypto.AEADBadTagException) {
-            throw VaultException("Data dompet tidak utuh (gagal verifikasi). Impor ulang seed phrase.", invalidated = true)
+            throw VaultException(tr("Data dompet tidak utuh (gagal verifikasi). Impor ulang seed phrase."), invalidated = true)
         }
         try { Charsets.UTF_8.decode(ByteBuffer.wrap(plain)) } finally { plain.fill(0) }
     }
