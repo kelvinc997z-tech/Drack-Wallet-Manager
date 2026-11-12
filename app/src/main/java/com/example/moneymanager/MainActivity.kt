@@ -80,7 +80,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     val colorScheme = if (isDark) {
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF1F2733), onSecondaryContainer = Color.White,
+            secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
             tertiary = Mint, background = BankBg, onBackground = Color.White,
             surface = BankSurface, onSurface = Color.White,
             surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
@@ -88,7 +88,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     } else {
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Color(0xFF0284C7), secondaryContainer = Color(0xFFE0F2FE), onSecondaryContainer = Color(0xFF0369A1),
+            secondary = Color(0xFF6D4AE8), secondaryContainer = Color(0xFFECE6FC), onSecondaryContainer = Color(0xFF4C2FB0),
             tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
             surface = Color.White, onSurface = Color(0xFF0F172A),
             surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)

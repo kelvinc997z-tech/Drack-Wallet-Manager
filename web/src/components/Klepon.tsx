@@ -13,7 +13,7 @@ const TONE: Record<string, string> = { 'Sangat Sehat': 'var(--mint)', Sehat: 'va
 const VERDICT: Record<Verdict, string> = { Wajar: 'var(--mint)', 'Perlu dikurangi': 'var(--amber)', Boros: 'var(--coral)' }
 const PRIO: Record<Priority, string> = { Tinggi: 'var(--coral)', Sedang: 'var(--amber)', Rendah: 'var(--sky)' }
 const SUGGEST = ['Kategori mana yang paling boros?', 'Berapa aman dipakai per hari?', 'Buatkan rencana hemat 3 langkah']
-const pct = (v: number | null, digits = 0) => (v == null ? '—' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}%`)
+const pct = (v: number | null, digits = 0) => (v == null ? '-' : `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(digits)}%`)
 
 function Gauge({ score, tone }: { score: number; tone: string }) {
   const r = 34, c = 2 * Math.PI * r
@@ -98,11 +98,11 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
             <div><small>Arus kas bersih</small><b className={m.net >= 0 ? 'pos' : 'neg'}>{rp(m.net)}</b><em>{m.savingsRatePct == null ? 'tanpa pemasukan' : `rasio tabungan ${m.savingsRatePct.toFixed(0)}%`}</em></div>
             <div><small>Pengeluaran vs bulan lalu</small><b className={(m.expenseChangePct ?? 0) > 0 ? 'neg' : 'pos'}>{pct(m.expenseChangePct)}</b><em>pemasukan {pct(m.incomeChangePct)}</em></div>
             <div><small>{m.remainingDays > 0 ? 'Proyeksi akhir bulan' : 'Total pengeluaran'}</small><b>{rpShort(m.projection)}</b><em>rata-rata {rpShort(m.dailyAvg)}/hari</em></div>
-            <div><small>{m.safeDaily != null ? 'Jatah aman per hari' : 'Pemakaian anggaran'}</small><b>{m.safeDaily != null ? rpShort(m.safeDaily) : m.budgetUsagePct != null ? `${m.budgetUsagePct.toFixed(0)}%` : '—'}</b><em>{m.budgetUsagePct != null ? `anggaran terpakai ${m.budgetUsagePct.toFixed(0)}%` : 'batas belum diatur'}</em></div>
+            <div><small>{m.safeDaily != null ? 'Jatah aman per hari' : 'Pemakaian anggaran'}</small><b>{m.safeDaily != null ? rpShort(m.safeDaily) : m.budgetUsagePct != null ? `${m.budgetUsagePct.toFixed(0)}%` : '-'}</b><em>{m.budgetUsagePct != null ? `anggaran terpakai ${m.budgetUsagePct.toFixed(0)}%` : 'batas belum diatur'}</em></div>
           </div>
 
           {compact ? (
-            report.recommendations[0] && <div className="klepon-reco"><b>Prioritas utama:</b> {report.recommendations[0].title} — {report.recommendations[0].action}</div>
+            report.recommendations[0] && <div className="klepon-reco"><b>Prioritas utama:</b> {report.recommendations[0].title}: {report.recommendations[0].action}</div>
           ) : (
             <>
               {/* Rekomendasi terstruktur */}

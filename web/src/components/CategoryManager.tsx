@@ -82,7 +82,7 @@ function SubModal({ parent, edit, onClose }: { parent: Category; edit?: Subcateg
           <div className="tile lg" style={{ background: hex + '26' }}><EmojiIcon emoji={icon || parent.icon} color={hex} size={22} /></div>
           <input id="sn" autoFocus maxLength={60} placeholder="mis. Jajanan & Kopi" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }} />
         </div>
-        <div className="hint">Tanpa tanda [ atau ] — dipakai sebagai penanda di catatan transaksi. Ganti nama ikut memperbarui catatan transaksi lama.</div>
+        <div className="hint">Tanpa tanda [ atau ], karena dipakai sebagai penanda di catatan transaksi. Ganti nama ikut memperbarui catatan transaksi lama.</div>
       </div>
       <div className="field"><div className="label">Ikon</div>
         <IconPicker value={icon} onChange={setIcon} color={hex} fallback={parent.icon} fallbackLabel="Ikon induk" />

@@ -168,7 +168,7 @@ fun LiquidBulgeBottomBar(
     val density = LocalDensity.current
     val barBg = if (isDark) Color(0xFF161B24) else Color.White
     val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
-    val liquid = if (isDark) BankBlue else Color(0xFF2563EB)
+    val liquid = if (isDark) BankBlue else Color(0xFF6D4AE8)
     val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)
 
     val topInset = 18.dp
@@ -324,7 +324,7 @@ fun LiquidBulgeBottomBar(
                 .size(56.dp)
                 .shadow(12.dp, CircleShape, spotColor = liquid)
                 .background(
-                    Brush.linearGradient(listOf(liquid, if (isDark) BankBlueMid else Color(0xFF1D4ED8))),
+                    Brush.linearGradient(listOf(liquid, if (isDark) BankBlueMid else Color(0xFF5B3DD6))),
                     CircleShape
                 )
                 .semantics(mergeDescendants = true) { contentDescription = "Catat transaksi" }

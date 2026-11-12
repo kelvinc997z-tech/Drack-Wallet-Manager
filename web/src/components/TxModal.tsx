@@ -105,7 +105,7 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
             </div>
           )}
           <div className="field"><label htmlFor="note">Catatan</label><input id="note" maxLength={120} placeholder={mode === 'TF' ? 'mis. Isi saldo e-wallet' : 'mis. Makan siang'} value={note} onChange={(e) => setNote(e.target.value)} />
-            {sub && <div className="hint">Tersimpan sebagai “{joinSubNote(sub, note)}” — sama dengan aplikasi HP.</div>}</div>
+            {sub && <div className="hint">Tersimpan sebagai “{joinSubNote(sub, note)}”, sama dengan aplikasi HP.</div>}</div>
         </>
       )}
       {error && <div className="err" role="alert">{error}</div>}

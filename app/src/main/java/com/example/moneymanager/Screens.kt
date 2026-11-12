@@ -320,9 +320,9 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .testTag("okx_balance_hero"),
                 background = Brush.linearGradient(
-                    listOf(Color(0xFF1E3A8A), Color(0xFF2563EB), Color(0xFF2E9BEA), Color(0xFF34D3A0))
+                    listOf(Color(0xFF1E1650), Color(0xFF3B2A8C), Color(0xFF5B3DD6), Color(0xFF6D4AE8))
                 ),
-                glowColor = Color(0xFF2E9BEA)
+                glowColor = Color(0xFF8B6CF6)
             ) {
                 TiltCoinDecoration()
                 Column(

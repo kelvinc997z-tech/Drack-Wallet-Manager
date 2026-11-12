@@ -183,7 +183,7 @@ private fun AssetSummaryCard(accountTotal: Long, pocketTotal: Long, wealth: Long
                 .background(Hairline.copy(alpha = 0.06f))
         ) {
             val a = split.value.coerceIn(0f, 1f)
-            if (a > 0f) Box(Modifier.weight(a.coerceAtLeast(0.001f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF2563EB), Sky))))
+            if (a > 0f) Box(Modifier.weight(a.coerceAtLeast(0.001f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF6D4AE8), Sky))))
             if (a < 1f) Box(Modifier.weight((1f - a).coerceAtLeast(0.001f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF34D3A0), Mint))))
         }
         Spacer(Modifier.height(10.dp))

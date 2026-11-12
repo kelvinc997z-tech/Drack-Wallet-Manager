@@ -68,7 +68,7 @@ export function exportXlsx(inp: ExportInput) {
   const inc = income(inp.txs)
   const exp = expense(inp.txs)
   const sheet1: XCell[][] = [
-    [{ v: `Laporan Transaksi — ${inp.walletName}`, s: 'title' }],
+    [{ v: `Laporan Transaksi: ${inp.walletName}`, s: 'title' }],
     [`Periode: ${inp.periodLabel}`],
     [`Dibuat: ${dateLabel(Date.now())} ${timeLabel(Date.now())}${inp.email ? ' · ' + inp.email : ''}`],
     [],

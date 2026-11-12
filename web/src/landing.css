@@ -282,3 +282,4 @@
 .mm.dark .mm-browser { background:#0B0F1A; border-color:rgba(255,255,255,.1); box-shadow:0 50px 100px -50px rgba(139,108,246,.5); }
 .mm.dark .mm-browser-bar { background:#121625; border-color:rgba(255,255,255,.08); } .mm.dark .mm-browser-bar span { background:rgba(255,255,255,.07); color:#A7AEC2; } .mm.dark .mm-browser-bar i { background:#2A3045; }
 @media (max-width:640px) { .mm-browser { border-radius:14px; } .mm-browser-bar { height:30px; } .mm-browser-bar i { width:8px; height:8px; } .mm-browser-bar span { font-size:10px; padding:2px 10px; } }
+.mm-sec, #dasbor, #galeri, #fitur, #defi, #klepon, #keamanan { scroll-margin-top:88px; }

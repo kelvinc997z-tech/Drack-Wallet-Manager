@@ -818,7 +818,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amo
     val addrCheck = if (to.isBlank()) null else EvmWallet.checkAddress(to)
     GlassCard(Modifier.fillMaxWidth()) {
         Text("Jaringan: ${net.name}", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text("Saldo: ${c.balance?.let { EvmWallet.format(it) } ?: "—"} ${net.symbol}", color = Dim, fontSize = 12.sp)
+        Text("Saldo: ${c.balance?.let { EvmWallet.format(it) } ?: "-"} ${net.symbol}", color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = to,
@@ -964,7 +964,7 @@ internal fun KaspaVerifyCard(verified: Boolean, busy: Boolean, onVerify: () -> U
         )
         Text("Jalur turunan: m/44'/111111'/0'/0/0 (standar Kaspa-NG, Kaspium, Tangem).", color = Dim, fontSize = 12.sp)
         Text(
-            "Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium — alamat penerima pertama " +
+            "Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium: alamat penerima pertama " +
                 "harus SAMA PERSIS dengan alamat di bawah. Uji dulu dengan nominal kecil.",
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp
         )
@@ -1008,7 +1008,7 @@ internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String
     val looksValid = to.startsWith("kaspa:") && to.length in 67..69
     GlassCard(Modifier.fillMaxWidth()) {
         Text("Jaringan: Kaspa Mainnet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text("Saldo: ${c.kaspaBalance?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: "—"} KAS", color = Dim, fontSize = 12.sp)
+        Text("Saldo: ${c.kaspaBalance?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: "-"} KAS", color = Dim, fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = to,

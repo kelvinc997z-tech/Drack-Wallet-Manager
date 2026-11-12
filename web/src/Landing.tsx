@@ -66,7 +66,7 @@ const GALLERY: [string, string, string, boolean?][] = [
 /* ---------- obrolan asisten AI ---------- */
 const CHAT: ['me' | 'ai', string][] = [
   ['me', 'Pengeluaranku bulan ini paling banyak di mana?'],
-  ['ai', 'Belanja naik 28% dari Oktober — Rp 457.000. Makan dan transport masih sesuai anggaran.'],
+  ['ai', 'Belanja naik 28% dari Oktober, jadi Rp 457.000. Makan dan transport masih sesuai anggaran.'],
   ['me', 'Berapa yang aman dipakai per hari?'],
   ['ai', 'Sisa anggaran Rp 2,4 jt untuk 23 hari: sekitar Rp 104.000 per hari. 👍'],
   ['me', 'Bagaimana supaya bisa menabung 20%?'],
@@ -115,7 +115,7 @@ export default function Landing() {
     return () => { cancelAnimationFrame(raf); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
   }, [])
   useEffect(() => {
-    document.title = 'DRACK Wallet — Keuangan pribadi & dompet kripto dalam satu aplikasi'
+    document.title = 'DRACK Wallet: keuangan pribadi & dompet kripto dalam satu aplikasi'
   }, [])
   useEffect(() => {
     document.body.classList.toggle('light', !dark)
@@ -152,7 +152,7 @@ export default function Landing() {
             <h2 data-anim="up">Catat dalam <span className="mm-blue">hitungan detik</span>, lihat semua saldo sekaligus</h2>
             <div className="mm-duo" data-anim="stagger">
               <div><h3>Pengeluaran, pemasukan, transfer</h3><p>Sekali ketuk dari beranda, widget, atau dasbor web. Transfer antar-rekening tercatat di kedua sisi.</p></div>
-              <div><h3>Kategori &amp; rekening Anda sendiri</h3><p>Atur kategori, subkategori, dan rekening — bank, e-wallet, tunai — sesuai kebiasaan Anda.</p></div>
+              <div><h3>Kategori &amp; rekening Anda sendiri</h3><p>Atur kategori, subkategori, dan rekening (bank, e-wallet, tunai) sesuai kebiasaan Anda.</p></div>
             </div>
             <p className="mm-note" data-anim="up">Satu akun untuk aplikasi Android dan dasbor web. Perubahan tersimpan di cloud dan langsung tampil di perangkat lain.</p>
           </div>
@@ -162,7 +162,7 @@ export default function Landing() {
       {/* DASBOR WEB TERBARU */}
       <section id="dasbor" className="mm-sec mm-dash-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">TAMPILAN TERBARU</span><h2>Dasbor baru, <span className="mm-blue">semua terlihat sekilas</span></h2>
+          <div className="mm-sec-head" data-anim="up"><h2>Dasbor baru, <span className="mm-blue">semua terlihat sekilas</span></h2>
             <p className="mm-p">Total aset, pemasukan, pengeluaran, anggaran, dan transaksi terbaru tersusun dalam kartu-kartu yang rapi. Tersedia dalam mode terang dan gelap.</p></div>
           <div className="mm-browser" data-anim="up">
             <div className="mm-browser-bar"><i /><i /><i /><span>drack.site/app</span></div>
@@ -175,7 +175,7 @@ export default function Landing() {
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">DI PONSEL ANDA</span><h2>Sama rapinya di <span className="mm-blue">layar kecil</span></h2>
+          <div className="mm-sec-head" data-anim="up"><h2>Sama rapinya di <span className="mm-blue">layar kecil</span></h2>
             <p className="mm-p">Tangkapan layar dasbor DRACK Wallet di ponsel, serta DeFi Wallet dan widget di aplikasi Android. Geser untuk melihat semuanya.</p></div>
           <div className="mm-gallery" data-anim="grid">
             {GALLERY.map(([src, t, d, wide]) => (
@@ -191,7 +191,7 @@ export default function Landing() {
       {/* GRID FITUR */}
       <section id="fitur" className="mm-sec mm-grid-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">FITUR</span><h2>Semua yang Anda butuhkan untuk <span className="mm-blue">mengatur uang</span></h2></div>
+          <div className="mm-sec-head" data-anim="up"><h2>Semua yang Anda butuhkan untuk <span className="mm-blue">mengatur uang</span></h2></div>
           <div className="mm-grid" data-anim="grid">
             {FEATURES.map(([ic, t, d]) => (
               <article className="mm-feat" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>
@@ -242,7 +242,7 @@ export default function Landing() {
       {/* KEAMANAN */}
       <section id="keamanan" className="mm-sec mm-security">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><span className="mm-badge">KEAMANAN</span><h2>Dibangun dengan <span className="mm-blue">keamanan</span> sejak awal</h2>
+          <div className="mm-sec-head" data-anim="up"><h2>Dibangun dengan <span className="mm-blue">keamanan</span> sejak awal</h2>
             <p className="mm-p">Data keuangan hanya bisa diakses pemilik akun. Aturan basis data diuji otomatis, dan sesi web berakhir sendiri saat tidak aktif.</p></div>
           <div className="mm-sec-cards" data-anim="grid">
             {SECURITY.map(([ic, t, d]) => <article className="mm-feat card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>)}
@@ -261,7 +261,7 @@ export default function Landing() {
       <footer className="mm-foot">
         <div className="mm-wrap">
           <div className="mm-foot-top">
-            <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a><p>Keuangan pribadi dan dompet aset digital non-kustodian dalam satu aplikasi. Aset kripto mengandung risiko — simpan frasa pemulihan Anda secara offline.</p></div>
+            <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a><p>Keuangan pribadi dan dompet aset digital non-kustodian dalam satu aplikasi. Aset kripto mengandung risiko. Simpan frasa pemulihan Anda secara offline.</p></div>
             <div className="mm-foot-links"><a href="#fitur">Fitur</a><a href="#defi">DeFi Wallet</a><a href="#keamanan">Keamanan</a><a href="/app">Masuk</a></div>
           </div>
           <div className="mm-foot-bot"><span>© {new Date().getFullYear()} DRACK Wallet. Hak cipta dilindungi.</span><span>drack.site</span></div>

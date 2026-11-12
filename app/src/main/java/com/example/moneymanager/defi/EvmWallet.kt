@@ -91,7 +91,7 @@ object EvmWallet {
         val body = s.substring(2)
         val checksummed = Keys.toChecksumAddress(s)
         val mixed = body.any { it.isUpperCase() } && body.any { it.isLowerCase() }
-        if (mixed && checksummed != s) return AddressCheck.Invalid("Checksum alamat tidak cocok — kemungkinan salah ketik.")
+        if (mixed && checksummed != s) return AddressCheck.Invalid("Checksum alamat tidak cocok, kemungkinan salah ketik.")
         if (body.all { it == '0' }) return AddressCheck.Invalid("Alamat nol tidak boleh dipakai (dana akan hilang).")
         return AddressCheck.Valid(checksummed)
     }

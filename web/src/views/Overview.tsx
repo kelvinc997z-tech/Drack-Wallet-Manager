@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Coins, Gauge, PiggyBank, ShoppingBag, TrendingUp, Users } from 'lucide-react'
+import { Coins, Gauge, PiggyBank, Users } from 'lucide-react'
 import { useApp } from '../ctx'
 import type { Tx } from '../types'
 import { EmojiIcon, Icon, TxIcon } from '../icons'
 import { Donut } from '../components/Donut'
 import { Trend } from '../components/Trend'
 import { StatsCard } from '../components/StatsCard'
+import { CashflowCard } from '../components/CashflowCard'
 import { CardHead, Empty, LinkBtn, Seg } from '../components/ui'
 import { AssetsPanel } from './AssetsPanel'
 import { KleponCard } from '../components/Klepon'
@@ -158,8 +159,6 @@ export function Overview() {
             <div className="lbl">Rekening: {rp(wealth.accounts)} · Kantong: {rp(wealth.pockets)}</div>
             <div className="acts">
               <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={18} />Catat Transaksi</button>
-              <button className="act" onClick={() => openTx({ type: 'OUT' })}><TxIcon kind="out" size={18} color="currentColor" />Pengeluaran</button>
-              <button className="act" onClick={() => openTx({ type: 'IN' })}><TxIcon kind="in" size={18} color="currentColor" />Pemasukan</button>
               <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} color="currentColor" />Transfer</button>
               <button className="act" onClick={() => setView('pie')}><Icon name="chart" size={18} />Analisis</button>
               <button className="act" onClick={() => openExport()} id="btn-export"><Icon name="download" size={18} />Ekspor</button>
@@ -168,8 +167,8 @@ export function Overview() {
         </section>
 
         <div className="stats-cards">
-          <StatsCard title="Pemasukan bulan ini" value={rp(inc)} valueClass="pos" change={incCh} changeLabel={fromPrev} icon={TrendingUp} gradient={GRAD.mint} />
-          <StatsCard title="Pengeluaran bulan ini" value={rp(exp)} valueClass="neg" change={expCh} changeLabel={fromPrev} invert icon={ShoppingBag} gradient={GRAD.coral} />
+          <CashflowCard income={{ value: rp(inc), change: incCh }} expense={{ value: rp(exp), change: expCh }} changeLabel={fromPrev}
+            ratio={inc > 0 ? exp / inc : null} note={inc > 0 ? `Bulan ini · pengeluaran ${Math.round((exp / inc) * 100)}% dari pemasukan` : undefined} />
           <StatsCard title="Selisih bulan ini" value={rp(net)} valueClass={net < 0 ? 'neg' : undefined} change={netCh} changeLabel={fromPrev} icon={PiggyBank} gradient={GRAD.lav}>
             {inc > 0 && net > 0 ? `${Math.round((net / inc) * 100)}% pemasukan tersimpan` : undefined}
           </StatsCard>

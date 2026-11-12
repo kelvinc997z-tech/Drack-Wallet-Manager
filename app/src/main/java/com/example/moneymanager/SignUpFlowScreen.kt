@@ -650,7 +650,7 @@ fun FloatingLabelInput(
         animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow),
         label = "floatLabel"
     )
-    val accent = if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7)
+    val accent = if (isDark) Color(0xFFC4B5FD) else Color(0xFF6D4AE8)
     val idleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.12f)
     val borderColor by animateColorAsState(
         targetValue = when {
@@ -870,7 +870,7 @@ fun FlowFillWaveCanvas(
     fillProgress: Float,
     isDark: Boolean,
     modifier: Modifier = Modifier,
-    colors: List<Color> = listOf(BankBlue, if (isDark) BankBlueMid else Color(0xFF1D4ED8))
+    colors: List<Color> = listOf(BankBlue, if (isDark) BankBlueMid else Color(0xFF5B3DD6))
 ) {
     val fill by animateFloatAsState(
         targetValue = fillProgress.coerceIn(0f, 1f),
@@ -1096,7 +1096,7 @@ fun BoxBounceOtpGroup(
                 val border by animateColorAsState(
                     targetValue = when {
                         isError -> Coral
-                        active -> if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7)
+                        active -> if (isDark) Color(0xFFC4B5FD) else Color(0xFF6D4AE8)
                         filled -> Mint
                         else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF0F172A).copy(alpha = 0.14f)
                     },
@@ -1131,7 +1131,7 @@ fun BoxBounceOtpGroup(
                                 .width(2.dp)
                                 .height(22.dp)
                                 .graphicsLayer { alpha = cursorAlpha }
-                                .background(if (isDark) Color(0xFF8AB4F8) else Color(0xFF0284C7))
+                                .background(if (isDark) Color(0xFFC4B5FD) else Color(0xFF6D4AE8))
                         )
                     }
                 }
