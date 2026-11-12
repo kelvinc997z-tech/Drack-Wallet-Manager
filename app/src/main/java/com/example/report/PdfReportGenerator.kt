@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import androidx.compose.ui.graphics.toArgb
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -37,249 +38,223 @@ object PdfReportGenerator {
         val publicUri: Uri? = null
     )
 
+    /** Warna laporan (sama dengan ekspor PDF di website, lihat DESIGN.md). */
+    private object PdfColors {
+        val ink = Color.rgb(17, 17, 20); val body = Color.rgb(71, 76, 92); val dim = Color.rgb(118, 122, 138)
+        val line = Color.rgb(230, 226, 242); val band = Color.rgb(244, 240, 255); val accent = Color.rgb(109, 74, 232)
+        val accentSoft = Color.rgb(236, 230, 252); val inc = Color.rgb(4, 120, 87); val exp = Color.rgb(185, 28, 28)
+    }
+
+    private val DAYS = arrayOf("Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu")
+    private val TAG = Regex("^\\[([^\\]]+)\\]\\s*(.*)$", RegexOption.DOT_MATCHES_ALL)
+
+    private fun ellipsize(text: String, paint: Paint, maxW: Float): String {
+        if (paint.measureText(text) <= maxW) return text
+        var end = text.length
+        while (end > 0 && paint.measureText(text.substring(0, end) + "…") > maxW) end--
+        return text.substring(0, end).trimEnd() + "…"
+    }
+
+    private fun signed(v: Long): String = (if (v > 0) "+ " else if (v < 0) "- " else "") + kotlin.math.abs(v).rp()
+
     /**
-     * Generates and downloads formatted monthly PDF report using stored Room database data
+     * Membuat laporan PDF (desain sama dengan ekspor PDF website): kop lavender dengan logo, ringkasan,
+     * batang pengeluaran per kategori, lalu rincian transaksi per hari beserta subtotalnya.
+     * [accountNames] opsional untuk kolom rekening; [periodLabel] dipakai sebagai judul periode.
      */
     fun generateAndDownloadMonthlyReport(
         context: Context,
         monthTitle: String,
         txs: List<TxEntity>,
         totalIncome: Long,
-        totalExpense: Long
+        totalExpense: Long,
+        accountNames: Map<Long, String> = emptyMap(),
+        periodLabel: String = monthTitle
     ): GeneratedPdfResult {
         val pdfDocument = PdfDocument()
-        val pageWidth = 595
-        val pageHeight = 842
+        val pageW = 595f
+        val pageH = 842f
+        val m = 40f
+        val net = totalIncome - totalExpense
 
-        val timeFormat = SimpleDateFormat("dd MMMM yyyy HH:mm", Locale("id", "ID"))
-        val dateFormat = SimpleDateFormat("dd/MM/yyyy", Locale("id", "ID"))
-        val netBalance = totalIncome - totalExpense
+        val tfRegular = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_regular) }.getOrNull() ?: android.graphics.Typeface.DEFAULT
+        val tfSemi = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_semibold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
+        val tfBold = runCatching { androidx.core.content.res.ResourcesCompat.getFont(context, com.example.R.font.inter_bold) }.getOrNull() ?: android.graphics.Typeface.DEFAULT_BOLD
+        fun text(tf: android.graphics.Typeface, size: Float, color: Int, align: Paint.Align = Paint.Align.LEFT) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = tf; textSize = size; this.color = color; textAlign = align
+        }
+        fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color; style = Paint.Style.FILL }
+        val logo = runCatching { android.graphics.BitmapFactory.decodeResource(context.resources, com.example.R.drawable.drack_logo_pdf) }.getOrNull()
+        val now = Date()
+        val nowLabel = SimpleDateFormat("d MMM yyyy, HH.mm", Locale("id", "ID")).format(now)
+        val dayFmt = SimpleDateFormat("d MMM yyyy", Locale("id", "ID"))
+        val timeFmt = SimpleDateFormat("HH.mm", Locale("id", "ID"))
 
-        // Calculate Category Breakdown
-        val expenses = txs.filter { it.type == TxType.OUT && !it.isTransfer }
-        val categoryBreakdown = if (totalExpense > 0) {
-            expenses.groupBy { it.categoryId }.map { (catId, list) ->
-                val sum = list.sumOf { it.amount }
-                val pct = (sum.toDouble() / totalExpense) * 100.0
-                categoryOf(catId).name to Pair(sum, pct)
-            }.sortedByDescending { it.second.first }.take(4)
-        } else {
-            emptyList()
+        val realIncomeCount = txs.count { it.type == TxType.IN && !it.isTransfer && it.pocketId == null }
+        val realExpenseCount = txs.count { it.type == TxType.OUT && !it.isTransfer && it.pocketId == null }
+        val expenses = txs.filter { it.type == TxType.OUT && !it.isTransfer && it.pocketId == null }
+        val slices = expenses.groupBy { it.categoryId }
+            .map { (id, list) -> categoryOf(id) to list.sumOf { it.amount } }
+            .sortedByDescending { it.second }
+
+        // Baris rincian: kepala hari (dengan subtotal tanpa transfer/kantong) diikuti transaksinya
+        data class Line(val dayLabel: String? = null, val dayNet: Long = 0L, val tx: TxEntity? = null)
+        val lines = mutableListOf<Line>()
+        val cal = java.util.Calendar.getInstance()
+        txs.groupBy { dayFmt.format(Date(it.date)) }.forEach { (_, dayTxs) ->
+            cal.timeInMillis = dayTxs.first().date
+            val dayNet = dayTxs.filter { !it.isTransfer && it.pocketId == null }.sumOf { if (it.type == TxType.IN) it.amount else -it.amount }
+            lines += Line(dayLabel = "${DAYS[cal.get(java.util.Calendar.DAY_OF_WEEK) - 1]}, ${dayFmt.format(Date(dayTxs.first().date))}", dayNet = dayNet)
+            dayTxs.forEach { lines += Line(tx = it) }
         }
 
-        // Paints
-        val brandHeaderPaint = Paint().apply {
-            color = Color.parseColor("#0B4F8A") // Primary700
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
-        val brandStripePaint = Paint().apply {
-            color = Color.parseColor("#083A66") // Primary900
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
-        val textTitlePaint = Paint().apply {
-            color = Color.WHITE
-            textSize = 17f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
-        val textSubtitlePaint = Paint().apply {
-            color = Color.parseColor("#DCEBF8")
-            textSize = 9.5f
-            isAntiAlias = true
-        }
-        val cardBgPaint = Paint().apply {
-            color = Color.parseColor("#F8FAFC")
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
-        val rowDividerPaint = Paint().apply {
-            color = Color.parseColor("#E2E8F0")
-            strokeWidth = 0.6f
-        }
-        val tableHeaderPaint = Paint().apply {
-            color = Color.parseColor("#0F63AE") // Primary600
-            style = Paint.Style.FILL
-            isAntiAlias = true
-        }
-        val tableHeaderText = Paint().apply {
-            color = Color.WHITE
-            textSize = 9f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
-        val textHeaderPaint = Paint().apply {
-            color = Color.parseColor("#101828")
-            textSize = 11.5f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
-        val textBodyPaint = Paint().apply {
-            color = Color.parseColor("#334155")
-            textSize = 8.5f
-            isAntiAlias = true
-        }
-        val textBoldPaint = Paint().apply {
-            color = Color.parseColor("#0F172A")
-            textSize = 8.5f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
-        val textIncomePaint = Paint().apply {
-            color = Color.parseColor("#16A34A")
-            textSize = 8.5f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
-        val textExpensePaint = Paint().apply {
-            color = Color.parseColor("#DC2626")
-            textSize = 8.5f
-            isFakeBoldText = true
-            isAntiAlias = true
-        }
+        // Kolom tabel
+        val colTime = m + 6f; val colNote = m + 46f; val colCat = m + 200f; val colKind = m + 380f; val colAmt = pageW - m - 6f
+        val rowH = 22f; val dayH = 24f; val footerTop = pageH - 52f
 
-        // Pagination calculations
-        val rowsOnFirstPage = if (categoryBreakdown.isNotEmpty()) 16 else 19
-        val rowsOnSubsequentPages = 24
-        val remainingAfterFirst = (txs.size - rowsOnFirstPage).coerceAtLeast(0)
-        val additionalPages = if (remainingAfterFirst == 0) 0 else ((remainingAfterFirst - 1) / rowsOnSubsequentPages) + 1
-        val totalPages = 1 + additionalPages
+        val pages = mutableListOf<PdfDocument.Page>()
+        var page: PdfDocument.Page? = null
+        var canvas: Canvas? = null
+        var y = 0f
 
-        var txIndex = 0
-
-        for (currentPage in 1..totalPages) {
-            val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, currentPage).create()
-            val page = pdfDocument.startPage(pageInfo)
-            val canvas = page.canvas
-
-            var y = 0f
-
-            if (currentPage == 1) {
-                // Header Banner
-                canvas.drawRect(0f, 0f, pageWidth.toFloat(), 88f, brandHeaderPaint)
-                canvas.drawRect(0f, 84f, pageWidth.toFloat(), 88f, brandStripePaint)
-
-                canvas.drawText("DRACK WALLET - LAPORAN KEUANGAN BULANAN", 30f, 34f, textTitlePaint)
-                canvas.drawText("Periode: $monthTitle | Dicetak: ${timeFormat.format(Date())}", 30f, 52f, textSubtitlePaint)
-                canvas.drawText("Dokumen resmi ringkasan mutasi, pengeluaran & pemasukan DRACK Wallet", 30f, 68f, textSubtitlePaint)
-
-                y = 104f
-
-                // 3 KPI Cards: Pemasukan, Pengeluaran, Saldo Bersih
-                val cardWidth = (pageWidth - 60f - 20f) / 3f
-                val cardHeight = 58f
-
-                drawKpiCard(
-                    canvas, 30f, y, cardWidth, cardHeight,
-                    "Total Pemasukan", formatRupiah(totalIncome.toDouble()),
-                    Color.parseColor("#E8F8EE"), Color.parseColor("#16A34A")
-                )
-                drawKpiCard(
-                    canvas, 30f + cardWidth + 10f, y, cardWidth, cardHeight,
-                    "Total Pengeluaran", formatRupiah(totalExpense.toDouble()),
-                    Color.parseColor("#FDECEC"), Color.parseColor("#DC2626")
-                )
-                val netBg = if (netBalance >= 0) Color.parseColor("#EBF3FA") else Color.parseColor("#FDECEC")
-                val netColor = if (netBalance >= 0) Color.parseColor("#0F63AE") else Color.parseColor("#DC2626")
-                drawKpiCard(
-                    canvas, 30f + (cardWidth * 2) + 20f, y, cardWidth, cardHeight,
-                    "Arus Kas Bersih", (if (netBalance >= 0) "+" else "") + formatRupiah(netBalance.toDouble()),
-                    netBg, netColor
-                )
-
-                y += cardHeight + 16f
-
-                // Top Spending Categories (if any)
-                if (categoryBreakdown.isNotEmpty()) {
-                    canvas.drawText("Pos Pengeluaran Terbesar:", 30f, y + 2f, textHeaderPaint.apply { textSize = 9.5f })
-                    y += 12f
-                    var catX = 30f
-                    categoryBreakdown.forEach { (catName, pair) ->
-                        val (amount, pct) = pair
-                        val chipText = "$catName: ${formatRupiah(amount.toDouble())} (${String.format(Locale.US, "%.1f", pct)}%)"
-                        val chipW = textBodyPaint.measureText(chipText) + 14f
-                        val chipRect = RectF(catX, y, catX + chipW, y + 16f)
-                        canvas.drawRoundRect(chipRect, 4f, 4f, Paint().apply { color = Color.parseColor("#F1F5F9"); isAntiAlias = true })
-                        canvas.drawText(chipText, catX + 7f, y + 11.5f, textBodyPaint)
-                        catX += chipW + 6f
-                    }
-                    y += 24f
-                }
-
-                // Table Title
-                canvas.drawText("Rincian Transaksi (${txs.size} catatan)", 30f, y, textHeaderPaint.apply { textSize = 11f })
-                y += 12f
-            } else {
-                // Subsequent pages header
-                canvas.drawRect(0f, 0f, pageWidth.toFloat(), 34f, brandHeaderPaint)
-                canvas.drawText("DRACK Wallet - Laporan Keuangan ($monthTitle)", 30f, 22f, textTitlePaint.apply { textSize = 11f })
-                y = 50f
+        fun drawTableHead(c: Canvas) {
+            val hp = text(tfSemi, 8f, PdfColors.dim)
+            c.drawText("Waktu", colTime, y + 12f, hp); c.drawText("Keterangan", colNote, y + 12f, hp)
+            c.drawText("Kategori · Rekening", colCat, y + 12f, hp); c.drawText("Jenis", colKind, y + 12f, hp)
+            c.drawText("Nominal", colAmt, y + 12f, text(tfSemi, 8f, PdfColors.dim, Paint.Align.RIGHT))
+            c.drawRect(m, y + 19f, pageW - m, y + 19.8f, fill(PdfColors.line))
+            y += 24f
+        }
+        fun newPage(first: Boolean) {
+            page?.let { pdfDocument.finishPage(it) }
+            val p = pdfDocument.startPage(PdfDocument.PageInfo.Builder(pageW.toInt(), pageH.toInt(), pages.size + 1).create())
+            pages += p; page = p; canvas = p.canvas
+            y = if (first) 0f else 44f
+            if (!first) {
+                canvas!!.drawText(ellipsize("Laporan Transaksi · $periodLabel", text(tfSemi, 8.5f, PdfColors.dim), pageW - 2 * m), m, 30f, text(tfSemi, 8.5f, PdfColors.dim))
+                drawTableHead(canvas!!)
             }
-
-            // Table Header Bar
-            val tableLeft = 30f
-            val tableRight = pageWidth - 30f
-            val headerH = 20f
-
-            canvas.drawRoundRect(RectF(tableLeft, y, tableRight, y + headerH), 3f, 3f, tableHeaderPaint)
-            canvas.drawText("No", 35f, y + 13f, tableHeaderText)
-            canvas.drawText("Tanggal", 56f, y + 13f, tableHeaderText)
-            canvas.drawText("Keterangan", 120f, y + 13f, tableHeaderText)
-            canvas.drawText("Kategori", 285f, y + 13f, tableHeaderText)
-            canvas.drawText("Tipe", 415f, y + 13f, tableHeaderText)
-            canvas.drawText("Nominal", 485f, y + 13f, tableHeaderText)
-
-            y += headerH + 3f
-
-            val rowsThisPage = if (currentPage == 1) rowsOnFirstPage else rowsOnSubsequentPages
-            val endIdx = minOf(txIndex + rowsThisPage, txs.size)
-
-            if (txs.isEmpty()) {
-                canvas.drawText("Belum ada catatan transaksi pada bulan ini.", 36f, y + 20f, textBodyPaint)
-            } else {
-                for (i in txIndex until endIdx) {
-                    val tx = txs[i]
-                    val cat = categoryOf(tx.categoryId)
-                    val rowY = y + 12f
-
-                    if ((i % 2) == 1) {
-                        canvas.drawRect(tableLeft, y - 2f, tableRight, y + 15f, cardBgPaint)
-                    }
-
-                    canvas.drawText("${i + 1}", 35f, rowY, textBodyPaint)
-                    canvas.drawText(dateFormat.format(Date(tx.date)), 56f, rowY, textBodyPaint)
-
-                    val noteStr = tx.note.ifBlank { cat.name }
-                    val cleanNote = if (noteStr.length > 28) noteStr.take(26) + ".." else noteStr
-                    canvas.drawText(cleanNote, 120f, rowY, textBoldPaint)
-
-                    val cleanCat = if (cat.name.length > 20) cat.name.take(18) + ".." else cat.name
-                    canvas.drawText(cleanCat, 285f, rowY, textBodyPaint)
-
-                    val isIncome = tx.type == TxType.IN
-                    if (isIncome) {
-                        canvas.drawText("Pemasukan", 415f, rowY, textIncomePaint)
-                        canvas.drawText("+ " + tx.amount.rp(), 485f, rowY, textIncomePaint)
-                    } else {
-                        canvas.drawText(if (tx.isTransfer) "Transfer" else "Pengeluaran", 415f, rowY, textExpensePaint)
-                        canvas.drawText("- " + tx.amount.rp(), 485f, rowY, textExpensePaint)
-                    }
-
-                    canvas.drawLine(tableLeft, y + 16f, tableRight, y + 16f, rowDividerPaint)
-                    y += 18f
-                }
-                txIndex = endIdx
-            }
-
-            // Footer
-            val footerY = pageHeight - 25f
-            canvas.drawLine(30f, footerY - 8f, pageWidth - 30f, footerY - 8f, rowDividerPaint)
-            canvas.drawText("DRACK Wallet © Laporan Keuangan Resmi.", 30f, footerY + 5f, textBodyPaint.apply { textSize = 7.5f })
-            canvas.drawText("Halaman $currentPage dari $totalPages", pageWidth - 100f, footerY + 5f, textBodyPaint.apply { textSize = 7.5f })
-
-            pdfDocument.finishPage(page)
         }
+
+        // ---- Halaman pertama: kop ----
+        newPage(first = true)
+        val c0 = canvas!!
+        c0.drawRect(0f, 0f, pageW, 118f, fill(PdfColors.band))
+        if (logo != null) c0.drawBitmap(logo, null, RectF(m, 30f, m + 26f, 56f), Paint(Paint.FILTER_BITMAP_FLAG))
+        c0.drawText("DRACK Wallet", m + (if (logo != null) 34f else 0f), 47f, text(tfBold, 11f, PdfColors.ink))
+        c0.drawText("Dibuat $nowLabel", pageW - m, 41f, text(tfRegular, 8.5f, PdfColors.dim, Paint.Align.RIGHT))
+        c0.drawText("Laporan Transaksi", m, 88f, text(tfBold, 22f, PdfColors.ink))
+        c0.drawText(ellipsize(periodLabel, text(tfRegular, 10f, PdfColors.body), pageW - 2 * m), m, 105f, text(tfRegular, 10f, PdfColors.body))
+
+        // ---- Ringkasan: tiga kartu ----
+        y = 140f
+        val gap = 12f
+        val tw = (pageW - 2 * m - gap * 2) / 3f
+        data class Tile(val label: String, val value: String, val sub: String, val color: Int)
+        val tiles = listOf(
+            Tile("Pemasukan", totalIncome.rp(), "$realIncomeCount transaksi", PdfColors.inc),
+            Tile("Pengeluaran", totalExpense.rp(), if (totalIncome > 0) "${Math.round(totalExpense * 100.0 / totalIncome)}% dari pemasukan" else "$realExpenseCount transaksi", PdfColors.exp),
+            Tile("Selisih", signed(net), when { totalIncome > 0 && net > 0 -> "${Math.round(net * 100.0 / totalIncome)}% pemasukan tersisa"; net < 0 -> "Pengeluaran melebihi pemasukan"; else -> "Belum ada pemasukan" }, if (net < 0) PdfColors.exp else PdfColors.accent)
+        )
+        val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PdfColors.line; style = Paint.Style.STROKE; strokeWidth = 0.8f }
+        tiles.forEachIndexed { i, t ->
+            val x = m + i * (tw + gap)
+            val r = RectF(x, y, x + tw, y + 66f)
+            c0.drawRoundRect(r, 9f, 9f, fill(Color.WHITE)); c0.drawRoundRect(r, 9f, 9f, border)
+            c0.drawText(t.label, x + 14f, y + 20f, text(tfSemi, 8.5f, PdfColors.dim))
+            c0.drawText(ellipsize(t.value, text(tfBold, 15f, t.color), tw - 28f), x + 14f, y + 40f, text(tfBold, 15f, t.color))
+            c0.drawText(ellipsize(t.sub, text(tfRegular, 8f, PdfColors.dim), tw - 28f), x + 14f, y + 55f, text(tfRegular, 8f, PdfColors.dim))
+        }
+        y += 80f
+
+        // Batang pengeluaran terhadap pemasukan
+        if (totalIncome > 0) {
+            val bw = pageW - 2 * m
+            c0.drawRoundRect(RectF(m, y, m + bw, y + 7f), 3.5f, 3.5f, fill(PdfColors.accentSoft))
+            val ratio = (totalExpense.toFloat() / totalIncome).coerceAtMost(1f)
+            if (ratio > 0f) c0.drawRoundRect(RectF(m, y, m + maxOf(7f, bw * ratio), y + 7f), 3.5f, 3.5f, fill(if (totalExpense > totalIncome) PdfColors.exp else PdfColors.accent))
+            c0.drawText("${txs.size} transaksi dalam periode ini", m, y + 20f, text(tfRegular, 8f, PdfColors.dim))
+            c0.drawText("Pengeluaran ${Math.round(totalExpense * 100.0 / totalIncome)}% dari pemasukan", pageW - m, y + 20f, text(tfRegular, 8f, PdfColors.dim, Paint.Align.RIGHT))
+            y += 34f
+        } else y += 6f
+
+        // ---- Pengeluaran per kategori ----
+        if (slices.isNotEmpty()) {
+            c0.drawText("Pengeluaran per kategori", m, y + 10f, text(tfBold, 12f, PdfColors.ink))
+            y += 24f
+            val top = slices.take(8)
+            val restSum = slices.drop(8).sumOf { it.second }
+            val max = top.first().second.coerceAtLeast(1L)
+            val nameW = 130f; val valW = 120f; val barX = m + nameW; val barW = pageW - 2 * m - nameW - valW
+            val rows = top.map { Triple(it.first.name, it.second, it.first.color.toArgb()) } +
+                (if (restSum > 0) listOf(Triple("${slices.size - 8} kategori lain", restSum, Color.rgb(154, 163, 178))) else emptyList())
+            rows.forEach { (name, amount, color) ->
+                c0.drawText(ellipsize(name, text(tfSemi, 9f, PdfColors.ink), nameW - 8f), m, y + 8f, text(tfSemi, 9f, PdfColors.ink))
+                c0.drawRoundRect(RectF(barX, y + 1f, barX + barW, y + 10f), 4.5f, 4.5f, fill(PdfColors.accentSoft))
+                c0.drawRoundRect(RectF(barX, y + 1f, barX + maxOf(9f, barW * amount / max), y + 10f), 4.5f, 4.5f, fill(color))
+                c0.drawText(amount.rp(), pageW - m - 34f, y + 8f, text(tfSemi, 9f, PdfColors.ink, Paint.Align.RIGHT))
+                c0.drawText("${if (totalExpense > 0) Math.round(amount * 100.0 / totalExpense) else 0}%", pageW - m, y + 8f, text(tfRegular, 8.5f, PdfColors.dim, Paint.Align.RIGHT))
+                y += 19f
+            }
+            y += 10f
+        }
+
+        // ---- Rincian transaksi ----
+        c0.drawText("Rincian transaksi", m, y + 10f, text(tfBold, 12f, PdfColors.ink))
+        y += 18f
+        drawTableHead(c0)
+        if (lines.isEmpty()) c0.drawText("Tidak ada transaksi pada periode ini.", m, y + 16f, text(tfRegular, 10f, PdfColors.dim))
+        val divider = fill(PdfColors.line)
+        lines.forEachIndexed { idx, ln ->
+            val h = if (ln.dayLabel != null) dayH else rowH
+            // Kepala hari tidak boleh sendirian di bawah halaman
+            val need = if (ln.dayLabel != null) dayH + rowH else h
+            if (y + need > footerTop) newPage(first = false)
+            val c = canvas!!
+            if (ln.dayLabel != null) {
+                c.drawRect(m, y, pageW - m, y + dayH, fill(PdfColors.band))
+                c.drawText(ln.dayLabel, colTime, y + 16f, text(tfBold, 8.5f, PdfColors.ink))
+                val nc = if (ln.dayNet < 0) PdfColors.exp else if (ln.dayNet > 0) PdfColors.inc else PdfColors.dim
+                c.drawText(signed(ln.dayNet), colAmt, y + 16f, text(tfBold, 8.5f, nc, Paint.Align.RIGHT))
+            } else {
+                val tx = ln.tx!!
+                val cat = categoryOf(tx.categoryId)
+                val match = TAG.find(tx.note.trim())
+                val sub = match?.groupValues?.get(1).orEmpty()
+                val rest = match?.groupValues?.get(2) ?: tx.note
+                val title = rest.ifBlank { sub.ifBlank { cat.name } }
+                val kind = when { tx.pocketId != null -> "Kantong"; tx.isTransfer -> "Transfer"; tx.type == TxType.IN -> "Pemasukan"; else -> "Pengeluaran" }
+                val catLine = cat.name + (if (sub.isNotBlank()) " › $sub" else "") + (accountNames[tx.accountId]?.let { " · $it" } ?: "")
+                val amount = if (tx.type == TxType.IN) tx.amount else -tx.amount
+                val amtColor = if (tx.isTransfer || tx.pocketId != null) PdfColors.dim else if (amount >= 0) PdfColors.inc else PdfColors.exp
+                c.drawText(timeFmt.format(Date(tx.date)), colTime, y + 14.5f, text(tfRegular, 8.5f, PdfColors.body))
+                c.drawText(ellipsize(title, text(tfSemi, 8.5f, PdfColors.ink), colCat - colNote - 10f), colNote, y + 14.5f, text(tfSemi, 8.5f, PdfColors.ink))
+                c.drawText(ellipsize(catLine, text(tfRegular, 8f, PdfColors.dim), colKind - colCat - 10f), colCat, y + 14.5f, text(tfRegular, 8f, PdfColors.dim))
+                c.drawText(kind, colKind, y + 14.5f, text(tfRegular, 8.5f, PdfColors.body))
+                c.drawText(signed(amount), colAmt, y + 14.5f, text(tfSemi, 8.5f, amtColor, Paint.Align.RIGHT))
+                val nextIsTx = lines.getOrNull(idx + 1)?.tx != null
+                if (nextIsTx) c.drawRect(m, y + rowH - 0.4f, pageW - m, y + rowH, divider)
+            }
+            y += h
+        }
+        // Baris selisih akhir (tanpa transfer & kantong)
+        if (lines.isNotEmpty()) {
+            if (y + 26f > footerTop) newPage(first = false)
+            val c = canvas!!
+            c.drawRect(m, y, pageW - m, y + 26f, fill(PdfColors.band))
+            c.drawText("Selisih ${txs.size} transaksi (tanpa transfer & kantong)", colTime, y + 17f, text(tfBold, 9f, PdfColors.ink))
+            c.drawText(signed(net), colAmt, y + 17f, text(tfBold, 9f, PdfColors.ink, Paint.Align.RIGHT))
+        }
+
+        // ---- Kaki halaman (semua halaman) ----
+        val total = pages.size
+        pages.forEachIndexed { i, p ->
+            val c = p.canvas
+            c.drawRect(m, pageH - 36f, pageW - m, pageH - 35.4f, divider)
+            c.drawText("DRACK Wallet · drack.site · data yang sama dengan dasbor web", m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim))
+            c.drawText("Halaman ${i + 1} dari $total", pageW - m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim, Paint.Align.RIGHT))
+        }
+        page?.let { pdfDocument.finishPage(it) }
 
         // Save internal file
         val reportsDir = File(context.filesDir, "reports")
