@@ -56,11 +56,14 @@ fun ManualAddTxScreen(
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
     var txTypeIndex by remember(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
     var amountString by remember { mutableStateOf("") }
-    var selectedFromAccountId by remember(s.accounts) {
-        mutableStateOf(s.accounts.firstOrNull()?.first?.id)
-    }
-    var selectedToAccountId by remember(s.accounts) {
-        mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id)
+    // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
+    // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
+    var selectedFromAccountId by remember { mutableStateOf(s.accounts.firstOrNull()?.first?.id) }
+    var selectedToAccountId by remember { mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id) }
+    LaunchedEffect(s.accounts) {
+        val ids = s.accounts.map { it.first.id }
+        if (selectedFromAccountId !in ids) selectedFromAccountId = ids.firstOrNull()
+        if (selectedToAccountId !in ids) selectedToAccountId = ids.getOrNull(1) ?: ids.firstOrNull()
     }
     var selectedCategoryId by remember { mutableStateOf<String?>(null) }
     var note by remember { mutableStateOf("") }
@@ -130,6 +133,7 @@ fun ManualAddTxScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding() // kolom & tombol tidak tertutup keyboard (edge-to-edge)
             .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 8.dp)
             .padding(bottom = 120.dp),

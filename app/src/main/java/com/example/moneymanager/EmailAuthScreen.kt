@@ -87,6 +87,7 @@ fun EmailAuthScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding() // kolom & tombol tidak tertutup keyboard (edge-to-edge)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .padding(bottom = 80.dp),
