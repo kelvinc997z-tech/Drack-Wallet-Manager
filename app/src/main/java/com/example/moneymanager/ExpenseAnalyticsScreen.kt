@@ -95,6 +95,8 @@ fun ExpenseAnalyticsScreen(
                                     val res = PdfReportGenerator.generateAndDownloadMonthlyReport(
                                         context = context,
                                         monthTitle = monthName,
+                                        accountNames = (s.accounts + s.archivedAccounts).associate { it.first.id to it.first.name },
+                                        periodLabel = monthName,
                                         txs = s.monthTx,
                                         totalIncome = s.income,
                                         totalExpense = s.expense
@@ -240,6 +242,8 @@ fun ExpenseAnalyticsScreen(
                                 val res = PdfReportGenerator.generateAndDownloadMonthlyReport(
                                     context = context,
                                     monthTitle = monthName,
+                                    accountNames = (s.accounts + s.archivedAccounts).associate { it.first.id to it.first.name },
+                                    periodLabel = monthName,
                                     txs = s.monthTx,
                                     totalIncome = s.income,
                                     totalExpense = s.expense

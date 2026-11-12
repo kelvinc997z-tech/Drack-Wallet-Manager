@@ -115,6 +115,17 @@ object TransactionExportHelper {
                 val pdfResult = PdfReportGenerator.generateAndDownloadMonthlyReport(
                     context = context,
                     monthTitle = "Kustom_${filter.type.label}",
+                    accountNames = accounts.associate { it.id to it.name },
+                    periodLabel = run {
+                        val df = SimpleDateFormat("d MMM yyyy", Locale("id", "ID"))
+                        val range = when {
+                            filter.startMillis != null && filter.endMillis != null -> "${df.format(Date(filter.startMillis))} - ${df.format(Date(filter.endMillis))}"
+                            filter.startMillis != null -> "Sejak ${df.format(Date(filter.startMillis))}"
+                            filter.endMillis != null -> "Sampai ${df.format(Date(filter.endMillis))}"
+                            else -> "Semua waktu"
+                        }
+                        if (filter.type == FilterType.ALL) range else "$range · ${filter.type.label}"
+                    },
                     txs = filtered,
                     totalIncome = totalIncome,
                     totalExpense = totalExpense
@@ -192,7 +203,9 @@ object TransactionExportHelper {
         }
     }
 
-    private fun escapeCsv(str: String): String {
+    private fun escapeCsv(raw: String): String {
+        // Teks diawali = + - @ dibaca Excel sebagai rumus (CSV injection): awali dengan petik satu
+        val str = if (raw.isNotEmpty() && raw[0] in "=+-@\t\r" && raw.toLongOrNull() == null) "'$raw" else raw
         return if (str.contains(",") || str.contains("\"") || str.contains("\n")) {
             "\"" + str.replace("\"", "\"\"") + "\""
         } else {
