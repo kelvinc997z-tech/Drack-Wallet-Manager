@@ -2,52 +2,61 @@ package com.example.moneymanager
 
 import android.content.Context
 import android.util.Log
-import com.example.R
-import com.google.firebase.firestore.CollectionReference
-import com.google.firebase.firestore.DocumentChange
-import com.google.firebase.firestore.DocumentReference
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.FirebaseFirestoreException
-import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.WriteBatch
-import com.google.firebase.firestore.snapshots
+import com.example.notification.ReminderScheduler
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.postgrest.exception.PostgrestRestException
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import com.example.notification.ReminderScheduler
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Sinkronisasi cloud dua arah: Room (lokal) ⇄ Firestore `users/{uid}/…`.
+ * Sinkronisasi cloud dua arah: Room (lokal) ⇄ Supabase tabel `user_docs` (user_id, coll, doc_id, data).
  *
  * - Room tetap menjadi sumber data layar, sehingga aplikasi bekerja penuh saat offline.
- *   Firestore menyimpan antrean tulis offline dan mengirimnya saat online.
- * - Perubahan lokal (dari jalur mana pun: tambah, hapus, transfer, restore, transaksi rutin…)
- *   terdeteksi dari aliran tabel Room lalu diunggah sebagai selisih.
- * - Perubahan dari perangkat lain / website datang lewat snapshot listener dan ditulis ke Room.
+ * - Perubahan lokal (dari jalur mana pun) terdeteksi dari aliran tabel Room. Dokumen yang berubah
+ *   dicatat di antrean persisten (SharedPreferences) lalu dikirim; bila gagal (offline), dikirim ulang
+ *   otomatis dengan jeda bertahap, juga setelah aplikasi dibuka ulang. Data dari cloud tidak menimpa
+ *   dokumen yang masih ada di antrean (perubahan lokal menang).
+ * - Perubahan dari perangkat lain / website datang lewat Supabase Realtime dan ditulis ke Room.
+ *   Setiap kali Realtime (kembali) tersambung, semua data dimuat ulang agar tidak ada yang terlewat.
  * - Tiap dokumen dibandingkan lewat hash isinya, sehingga data yang baru diterima dari cloud
  *   tidak diunggah balik (tidak ada loop).
  * - Data di HP = salinan data akun yang sedang masuk. Saat akun lain masuk, data lokal akun
  *   sebelumnya dicadangkan ke file lokal lalu dibersihkan, dan data akun baru diunduh dari cloud.
- *   Saat keluar, perubahan tertunda dikirim dulu lalu data akun dihapus dari HP.
- * - HP baru (hanya berisi data bawaan) tidak mencampur rekening/kategori bawaan ke akun.
  *
- * Struktur dokumen sama persis dengan nama field entity Room, sehingga website memakai skema yang sama.
+ * Isi dokumen = nama field entity Room, sama dengan website (web/src/data/parse.ts).
  */
 class CloudSync(
     private val app: Context,
@@ -67,46 +76,144 @@ class CloudSync(
 
     private var job: Job? = null
     private var currentUid: String? = null
-    private var profileRef: DocumentReference? = null
+    private var engines: List<Engine<*>> = emptyList()
+    private val kick = Channel<Unit>(Channel.CONFLATED)
     private val prefs get() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-
-    private val db: FirebaseFirestore? by lazy {
-        try {
-            FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
-        } catch (e: Exception) {
-            Log.w(TAG, "Firestore tidak tersedia", e)
-            null
-        }
-    }
+    private val sb get() = Supa.client
 
     fun start(uid: String) {
         if (currentUid == uid && job?.isActive == true) return
         stop()
-        val firestore = db ?: run {
-            _status.value = Status.Error("Layanan Firestore tidak tersedia di perangkat ini.")
-            return
-        }
         currentUid = uid
         active = this
         _status.value = Status.Connecting
 
-        val root = firestore.collection("users").document(uid)
-        profileRef = root
+        val list = specs().map { Engine(it, uid) }
+        engines = list
         job = parentScope.launch(Dispatchers.Default + SupervisorJob()) {
             val fresh = prepareLocalFor(uid)
-            val firsts = ArrayList<CompletableDeferred<Unit>>()
-            launch { guarded("profil") { syncProfile(root) } }
-            specs().forEach { spec ->
-                val first = CompletableDeferred<Unit>().also { firsts += it }
-                launch { guarded(spec.name) { runCollection(firestore, root.collection(spec.name), spec, first) } }
-            }
+            list.forEach { it.loadQueue() }
+            val loaded = CompletableDeferred<Unit>()
+
+            // 1) Cloud → HP: Realtime + muat ulang penuh setiap kali tersambung
+            launch { guarded("realtime") { listen(uid, list, loaded) } }
+            // 2) HP → antrean (dimulai setelah data cloud pertama diterapkan, agar tidak menghapus data cloud)
+            list.forEach { e -> launch { loaded.await(); guarded(e.name) { e.watchLocal { kick.trySend(Unit) } } } }
+            // 3) Antrean → cloud, dengan percobaan ulang
+            launch { loaded.await(); pushLoop() }
+            // Profil (nama dompet)
+            launch { loaded.await(); guarded("profil") { pullProfile(uid) } }
             // Setelah data cloud pertama masuk: lengkapi data bawaan bila akun masih kosong
             launch {
-                firsts.forEach { it.await() }
+                loaded.await()
                 LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
-                if (fresh) GooseyCenter.toast("Data akun Anda sudah dimuat dari cloud", "Sinkronisasi")
+                if (fresh) GooseyCenter.toast(tr("Data akun Anda sudah dimuat dari cloud"), tr("Sinkronisasi"))
             }
         }
+    }
+
+    private suspend fun listen(uid: String, list: List<Engine<*>>, loaded: CompletableDeferred<Unit>) {
+        val byName = list.associateBy { it.name }
+        val ch: RealtimeChannel = sb.channel("user_docs_$uid")
+        val docs = ch.postgresChangeFlow<PostgresAction>(schema = "public") {
+            table = "user_docs"
+            filter("user_id", FilterOperator.EQ, uid)
+        }
+        val profile = ch.postgresChangeFlow<PostgresAction>(schema = "public") {
+            table = "profiles"
+            filter("user_id", FilterOperator.EQ, uid)
+        }
+        try {
+            coroutineScopeLaunch {
+                launch {
+                    docs.collect { a ->
+                        val row = when (a) {
+                            is PostgresAction.Insert -> a.record
+                            is PostgresAction.Update -> a.record
+                            is PostgresAction.Delete -> a.oldRecord
+                            else -> null
+                        } ?: return@collect
+                        val coll = (row["coll"] as? JsonPrimitive)?.contentOrNull ?: return@collect
+                        val id = (row["doc_id"] as? JsonPrimitive)?.contentOrNull ?: return@collect
+                        val e = byName[coll] ?: return@collect
+                        if (a is PostgresAction.Delete) e.applyRemoteDelete(id)
+                        else (row["data"] as? JsonObject)?.let { e.applyRemote(id, it.toPlainMap()) }
+                        _status.value = Status.Active(System.currentTimeMillis())
+                    }
+                }
+                launch {
+                    profile.collect { a ->
+                        val rec = (a as? PostgresAction.Insert)?.record ?: (a as? PostgresAction.Update)?.record ?: return@collect
+                        val n = (rec["wallet_name"] as? JsonPrimitive)?.contentOrNull
+                        if (!n.isNullOrBlank() && n != WalletProfile.name) WalletProfile.applyRemoteName(app, n)
+                    }
+                }
+                launch {
+                    // Muat ulang semua setiap kali kanal (kembali) tersambung
+                    var wasSubscribed = false
+                    ch.status.collect { st ->
+                        if (st == RealtimeChannel.Status.SUBSCRIBED && !wasSubscribed) {
+                            wasSubscribed = true
+                            pullAllWithRetry(list)
+                            loaded.complete(Unit)
+                            kick.trySend(Unit)
+                        } else if (st != RealtimeChannel.Status.SUBSCRIBED) wasSubscribed = false
+                    }
+                }
+                ch.subscribe(blockUntilSubscribed = false)
+                // Bila Realtime tidak tersambung (mis. jaringan membatasi WebSocket), tetap muat data lewat HTTP
+                launch {
+                    delay(8_000)
+                    if (!loaded.isCompleted) { pullAllWithRetry(list); loaded.complete(Unit); kick.trySend(Unit) }
+                }
+            }
+        } finally {
+            withContext(NonCancellable) { runCatching { ch.unsubscribe(); sb.realtime.removeChannel(ch) } }
+        }
+    }
+
+    private suspend fun coroutineScopeLaunch(block: suspend CoroutineScope.() -> Unit) = kotlinx.coroutines.coroutineScope { block() }
+
+    private suspend fun pullAllWithRetry(list: List<Engine<*>>) {
+        var wait = 2_000L
+        while (true) {
+            try {
+                list.forEach { it.pull() }
+                _status.value = Status.Active(System.currentTimeMillis())
+                return
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                Log.w(TAG, "Memuat data cloud gagal", e)
+                _status.value = statusFor(e)
+                if (_status.value is Status.Error) return
+                delay(wait); wait = (wait * 2).coerceAtMost(60_000)
+            }
+        }
+    }
+
+    private suspend fun pushLoop() {
+        var wait = 3_000L
+        while (true) {
+            kick.receive()
+            while (engines.any { it.hasPending() }) {
+                try {
+                    engines.forEach { it.push() }
+                    wait = 3_000L
+                    _status.value = Status.Active(System.currentTimeMillis())
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                    Log.w(TAG, "Mengunggah perubahan gagal", e)
+                    _status.value = statusFor(e)
+                    delay(wait); wait = (wait * 2).coerceAtMost(60_000)
+                }
+            }
+        }
+    }
+
+    private fun statusFor(e: Exception): Status = when {
+        e is PostgrestRestException && (e.code == "42501" || e.statusCode == 401 || e.statusCode == 403) ->
+            Status.Error(tr("Akses database ditolak. Keluar lalu masuk lagi."))
+        e is HttpRequestException || e is java.io.IOException || e.cause is java.io.IOException ->
+            Status.Paused(tr("Offline · perubahan dikirim saat online"))
+        else -> Status.Paused(tr("Sinkronisasi tertunda: {0}", e.localizedMessage ?: e.javaClass.simpleName))
     }
 
     /**
@@ -121,6 +228,7 @@ class CloudSync(
                 // Data milik akun lain: cadangkan ke file lokal, lalu bersihkan
                 runCatching { backupLocal(owner) }.onFailure { Log.w(TAG, "Cadangan lokal gagal", it) }
                 LocalData.wipe(app, dao)
+                clearQueues(owner)
             }
             LocalData.isPristine(dao) -> LocalData.wipe(app, dao) // HP baru: jangan campur data bawaan
             else -> Unit // data mode tamu digabungkan ke akun ini
@@ -130,27 +238,35 @@ class CloudSync(
     }
 
     /** Mengirim perubahan yang masih tertunda ke cloud. true bila semuanya sudah terkirim. */
-    suspend fun flush(timeoutMs: Long = 8_000): Boolean {
-        val f = db ?: return true
-        return try {
-            withTimeout(timeoutMs) { f.waitForPendingWrites().await() }
-            true
-        } catch (e: Exception) {
-            Log.w(TAG, "Perubahan tertunda belum terkirim", e)
-            false
+    suspend fun flush(timeoutMs: Long = 8_000): Boolean = try {
+        withTimeout(timeoutMs) {
+            kick.trySend(Unit)
+            while (engines.any { it.hasPending() }) delay(200)
         }
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Perubahan tertunda belum terkirim", e)
+        false
     }
 
     /** Setelah keluar: hentikan sinkronisasi, hapus data akun dari HP, siapkan data bawaan mode tamu. */
     suspend fun clearAfterSignOut() {
         val running = job
+        val owner = prefs.getString(KEY_OWNER, null)
         stop()
         running?.cancelAndJoin()
         LocalDataLock.mutex.withLock {
             LocalData.wipe(app, dao)
             LocalData.seedDefaultsIfEmpty(dao)
+            owner?.let { clearQueues(it) }
             prefs.edit().remove(KEY_OWNER).commit()
         }
+    }
+
+    private fun clearQueues(uid: String) {
+        val e = prefs.edit()
+        prefs.all.keys.filter { it.startsWith("q_${uid}_") }.forEach { e.remove(it) }
+        e.commit()
     }
 
     /** Cadangan JSON data lokal (di penyimpanan privat aplikasi) sebelum dibersihkan. */
@@ -169,14 +285,29 @@ class CloudSync(
         job?.cancel()
         job = null
         currentUid = null
-        profileRef = null
+        engines = emptyList()
         if (active === this) active = null
         if (_status.value !is Status.Paused) _status.value = Status.Off
     }
 
     /** Dipanggil saat nama dompet diubah di HP. */
     fun pushWalletName(name: String) {
-        profileRef?.set(mapOf("walletName" to name, "updatedAt" to System.currentTimeMillis()), SetOptions.merge())
+        val uid = currentUid ?: return
+        parentScope.launch(Dispatchers.IO) {
+            runCatching {
+                sb.from("profiles").upsert(buildJsonObject {
+                    put("user_id", uid); put("wallet_name", name.take(60)); put("updated_at", java.time.Instant.now().toString())
+                }) { onConflict = "user_id" }
+            }.onFailure { Log.w(TAG, "Nama dompet belum terkirim", it) }
+        }
+    }
+
+    private suspend fun pullProfile(uid: String) {
+        val rows = sb.from("profiles").select(Columns.list("wallet_name")) { filter { eq("user_id", uid) } }.decodeList<JsonObject>()
+        val remote = (rows.firstOrNull()?.get("wallet_name") as? JsonPrimitive)?.contentOrNull
+        if (!remote.isNullOrBlank()) {
+            if (remote != WalletProfile.name) WalletProfile.applyRemoteName(app, remote)
+        } else if (WalletProfile.name != WalletProfile.DEFAULT_NAME) pushWalletName(WalletProfile.name)
     }
 
     private suspend fun guarded(label: String, block: suspend () -> Unit) {
@@ -186,99 +317,155 @@ class CloudSync(
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Sinkronisasi $label gagal", e)
-            val denied = (e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-            _status.value = Status.Error(
-                if (denied) "Akses Firestore ditolak. Deploy ulang firestore.rules terbaru di Firebase Console."
-                else "Sinkronisasi gagal: ${e.localizedMessage ?: e.javaClass.simpleName}"
-            )
+            _status.value = statusFor(e)
         }
     }
 
-    private suspend fun syncProfile(root: DocumentReference) {
-        var pushedInitial = false
-        root.snapshots().collect { snap ->
-            val remoteName = snap.getString("walletName")
-            if (!remoteName.isNullOrBlank()) {
-                if (remoteName != WalletProfile.name) WalletProfile.applyRemoteName(app, remoteName)
-            } else if (!pushedInitial && WalletProfile.name != WalletProfile.DEFAULT_NAME) {
-                pushWalletName(WalletProfile.name)
+    // ---------------------------------------------------------------------------------------------
+    // Mesin per koleksi: hash dokumen di server, antrean tulis persisten, penerapan perubahan
+    // ---------------------------------------------------------------------------------------------
+
+    private inner class Engine<T : Any>(private val spec: Spec<T>, private val uid: String) {
+        val name get() = spec.name
+        private val mutex = Mutex()
+        /** Hash isi dokumen yang diketahui ada di server. */
+        private val remoteKnown = HashMap<String, Int>()
+        /** Dokumen yang berubah di HP dan belum terkirim. */
+        private val dirty = LinkedHashSet<String>()
+        /** Dokumen yang dihapus di HP dan penghapusannya belum terkirim. */
+        private val pendingDel = LinkedHashSet<String>()
+        private var lastLocal: Map<String, T> = emptyMap()
+        private val kDirty = "q_${uid}_${spec.name}_dirty"
+        private val kDel = "q_${uid}_${spec.name}_del"
+
+        fun loadQueue() {
+            dirty += prefs.getStringSet(kDirty, emptySet()).orEmpty()
+            pendingDel += prefs.getStringSet(kDel, emptySet()).orEmpty()
+        }
+        private fun saveQueue() {
+            prefs.edit().putStringSet(kDirty, HashSet(dirty)).putStringSet(kDel, HashSet(pendingDel)).apply()
+        }
+        suspend fun hasPending() = mutex.withLock { dirty.isNotEmpty() || pendingDel.isNotEmpty() }
+
+        /** Memuat semua dokumen koleksi dari server dan menerapkannya ke Room. */
+        suspend fun pull() {
+            val remote = HashMap<String, T>()
+            var from = 0L
+            while (true) {
+                val page = sb.from("user_docs").select(Columns.list("doc_id", "data")) {
+                    filter { eq("user_id", uid); eq("coll", spec.name) }
+                    range(from, from + 999)
+                }.decodeList<JsonObject>()
+                for (r in page) {
+                    val id = (r["doc_id"] as? JsonPrimitive)?.contentOrNull ?: continue
+                    val data = r["data"]?.jsonObject?.toPlainMap() ?: continue
+                    spec.fromDoc(id, data)?.let { remote[id] = it }
+                }
+                if (page.size < 1000) break
+                from += 1000
             }
-            pushedInitial = true
+            mutex.withLock {
+                val upserts = ArrayList<T>()
+                for ((id, entity) in remote) {
+                    if (id in dirty || id in pendingDel) continue
+                    val h = entity.hashCode()
+                    if (remoteKnown[id] != h) { remoteKnown[id] = h; upserts += entity }
+                }
+                // Dihapus di perangkat lain selama kanal terputus
+                val gone = remoteKnown.keys.filter { it !in remote && it !in dirty }
+                gone.forEach { remoteKnown.remove(it) }
+                if (upserts.isNotEmpty()) spec.upsert(upserts)
+                if (gone.isNotEmpty()) spec.delete(gone)
+            }
         }
-    }
 
-    private suspend fun <T : Any> runCollection(
-        firestore: FirebaseFirestore,
-        ref: CollectionReference,
-        spec: Spec<T>,
-        firstDone: CompletableDeferred<Unit>
-    ) = coroutineScope {
-        val remoteKnown = HashMap<String, Int>()
-        val mutex = Mutex()
-        val firstRemote = CompletableDeferred<Unit>()
+        suspend fun applyRemote(id: String, data: Map<String, Any?>) = mutex.withLock {
+            if (id in dirty || id in pendingDel) return@withLock
+            val entity = spec.fromDoc(id, data) ?: return@withLock
+            val h = entity.hashCode()
+            if (remoteKnown[id] != h) { remoteKnown[id] = h; spec.upsert(listOf(entity)) }
+        }
 
-        // 1) Cloud → HP
-        launch {
-            ref.snapshots().collect { snap ->
+        suspend fun applyRemoteDelete(id: String) = mutex.withLock {
+            if (id in dirty) return@withLock
+            pendingDel.remove(id)
+            if (remoteKnown.remove(id) != null) spec.delete(listOf(id))
+        }
+
+        /** Mengamati Room: dokumen yang berbeda dari server masuk antrean. */
+        suspend fun watchLocal(onQueued: () -> Unit) {
+            var prev: Set<String>? = null
+            spec.local.collect { list ->
+                var changed = false
                 mutex.withLock {
-                    val upserts = ArrayList<T>()
-                    val deletes = ArrayList<String>()
-                    for (change in snap.documentChanges) {
-                        val id = change.document.id
-                        if (change.type == DocumentChange.Type.REMOVED) {
-                            if (remoteKnown.remove(id) != null) deletes += id
-                        } else {
-                            val entity = spec.fromDoc(id, change.document.data) ?: continue
-                            val h = entity.hashCode()
-                            if (remoteKnown[id] != h) {
-                                remoteKnown[id] = h
-                                upserts += entity
-                            }
+                    val now = list.associateBy(spec.idOf)
+                    lastLocal = now
+                    for ((id, entity) in now) {
+                        if (remoteKnown[id] != entity.hashCode() && dirty.add(id)) changed = true
+                        if (pendingDel.remove(id)) changed = true
+                    }
+                    prev?.forEach { id ->
+                        if (id !in now) {
+                            if (dirty.remove(id)) changed = true
+                            if (remoteKnown.containsKey(id) && pendingDel.add(id)) changed = true
                         }
                     }
-                    if (upserts.isNotEmpty()) spec.upsert(upserts)
-                    if (deletes.isNotEmpty()) spec.delete(deletes)
+                    prev = now.keys
+                    if (changed) saveQueue()
                 }
-                firstRemote.complete(Unit)
-                firstDone.complete(Unit)
-                _status.value = Status.Active(System.currentTimeMillis())
+                if (changed) onQueued()
             }
         }
 
-        // 2) HP → Cloud (dimulai setelah data cloud pertama diterapkan, agar tidak menghapus data cloud)
-        firstRemote.await()
-        var localPrev: Set<String>? = null
-        spec.local.collect { list ->
-            mutex.withLock {
-                val now = list.associateBy(spec.idOf)
-                val ops = ArrayList<(WriteBatch) -> Unit>()
-                for ((id, entity) in now) {
-                    val h = entity.hashCode()
-                    if (remoteKnown[id] != h) {
-                        remoteKnown[id] = h
-                        val data = spec.toMap(entity)
-                        ops.add { b -> b.set(ref.document(id), data) }
-                    }
-                }
-                localPrev?.forEach { id ->
-                    if (id !in now && remoteKnown.remove(id) != null) ops.add { b -> b.delete(ref.document(id)) }
-                }
-                localPrev = now.keys
-                // Batch maksimal 500 operasi; tidak di-await agar tetap jalan saat offline (antrean Firestore)
-                ops.chunked(450).forEach { chunk ->
-                    val batch = firestore.batch()
-                    chunk.forEach { it(batch) }
-                    batch.commit().addOnFailureListener { e ->
-                        Log.e(TAG, "Unggah ${spec.name} gagal", e)
-                        val denied = (e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
-                        _status.value = Status.Error(
-                            if (denied) "Akses Firestore ditolak. Deploy ulang firestore.rules terbaru di Firebase Console."
-                            else "Gagal mengunggah data: ${e.localizedMessage ?: "periksa koneksi"}"
-                        )
-                    }
-                }
-                if (ops.isNotEmpty() && _status.value !is Status.Error) _status.value = Status.Active(System.currentTimeMillis())
+        /** Mengirim antrean ke server. Melempar exception bila gagal (dicoba lagi nanti). */
+        suspend fun push() {
+            val (ups, dels) = mutex.withLock {
+                dirty.mapNotNull { id -> lastLocal[id]?.let { id to it } } to pendingDel.toList()
             }
+            for (chunk in ups.chunked(500)) {
+                val rows = chunk.map { (id, e) -> row(id, e) }
+                try {
+                    sb.from("user_docs").upsert(rows) { onConflict = "user_id,coll,doc_id" }
+                } catch (e: PostgrestRestException) {
+                    if (e.code != "23514") throw e
+                    // Ada dokumen yang ditolak validasi server: kirim satu per satu, lewati yang tidak valid
+                    for ((i, r) in rows.withIndex()) {
+                        try { sb.from("user_docs").upsert(r) { onConflict = "user_id,coll,doc_id" } }
+                        catch (x: PostgrestRestException) {
+                            if (x.code != "23514") throw x
+                            Log.e(TAG, "Dokumen ${spec.name}/${chunk[i].first} ditolak server, dilewati", x)
+                            mutex.withLock { dirty.remove(chunk[i].first); saveQueue() }
+                        }
+                    }
+                }
+                mutex.withLock {
+                    for ((id, e) in chunk) {
+                        val h = e.hashCode()
+                        remoteKnown[id] = h
+                        if (lastLocal[id]?.hashCode() == h) dirty.remove(id)
+                    }
+                    saveQueue()
+                }
+            }
+            // Antrean berisi id yang sudah tidak ada di HP (mis. dibuat lalu dihapus saat offline)
+            mutex.withLock { if (dirty.removeAll { it !in lastLocal }) saveQueue() }
+            for (chunk in dels.chunked(200)) {
+                sb.from("user_docs").delete {
+                    filter { eq("user_id", uid); eq("coll", spec.name); isIn("doc_id", chunk) }
+                }
+                mutex.withLock {
+                    chunk.forEach { pendingDel.remove(it); remoteKnown.remove(it) }
+                    saveQueue()
+                }
+            }
+        }
+
+        private fun row(id: String, e: T): JsonObject = buildJsonObject {
+            put("user_id", uid)
+            put("coll", spec.name)
+            put("doc_id", id)
+            put("data", spec.toMap(e).toJsonObject())
+            put("updated_at", java.time.Instant.now().toString())
         }
     }
 
@@ -301,7 +488,7 @@ class CloudSync(
             name = "accounts",
             local = dao.accounts(),
             idOf = { it.id.toString() },
-            // "icon" hanya dikirim bila diisi: tetap kompatibel dengan aturan Firestore lama sebelum di-deploy ulang
+            // "icon" hanya dikirim bila diisi (sama dengan website)
             toMap = { buildMap<String, Any?> { put("id", it.id); put("name", it.name); put("initialBalance", it.initialBalance); put("isArchived", it.isArchived); put("type", it.type); if (it.icon.isNotBlank()) put("icon", it.icon) } },
             fromDoc = { id, d ->
                 id.toLongOrNull()?.let { key ->
@@ -326,7 +513,7 @@ class CloudSync(
             name = "subcategories",
             local = dao.subcategoriesAll(),
             idOf = { it.id },
-            // "icon" hanya dikirim bila diisi: tetap kompatibel dengan aturan Firestore lama sebelum di-deploy ulang
+            // "icon" hanya dikirim bila diisi (sama dengan website)
             toMap = { buildMap<String, Any?> { put("id", it.id); put("parentCategoryId", it.parentCategoryId); put("name", it.name); put("isArchived", it.isArchived); put("sortOrder", it.sortOrder); if (it.icon.isNotBlank()) put("icon", it.icon) } },
             fromDoc = { id, d ->
                 SubcategoryEntity(id = id, parentCategoryId = d.str("parentCategoryId", "other"), name = d.str("name", id), isArchived = d.bool("isArchived"), sortOrder = d.long("sortOrder").toInt(), icon = d.str("icon", ""))

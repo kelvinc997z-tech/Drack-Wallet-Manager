@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ID klien OAuth Google tipe "Web application" (Google Cloud Console → Credentials).
+         Isi yang sama dengan Supabase → Authentication → Providers → Google → Client IDs.
+         Kosong = tombol Masuk dengan Google menampilkan pesan belum dikonfigurasi. -->
+    <string name="google_web_client_id" translatable="false"></string>
+</resources>

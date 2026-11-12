@@ -82,11 +82,12 @@ import com.example.ui.theme.SerumaRose
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential.Companion.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-import com.google.firebase.Firebase
-import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.auth.auth
+import com.example.moneymanager.Supa
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.Google
+import io.github.jan.supabase.auth.providers.builtin.IDToken
+import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
 import android.util.Log
 import androidx.credentials.exceptions.NoCredentialException
@@ -105,7 +106,8 @@ fun CoupleAuthAndPairingScreen(
     val credentialManager = remember { CredentialManager.create(context) }
     var isSigningIn by remember { mutableStateOf(false) }
 
-    val currentUser = Firebase.auth.currentUser
+    val currentUserState = remember { Supa.user }.collectAsState(initial = Supa.currentUser())
+    val currentUser = currentUserState.value
 
     // 1. Google Sign-In Gate (Masing-masing dari akun berbeda)
     if (currentUser == null) {
@@ -186,16 +188,26 @@ fun CoupleAuthAndPairingScreen(
                                 GooseyCenter.toast(tr("Sistem Activity tidak tersedia untuk login"))
                                 return@launch
                             }
-                            val clientId = context.getString(R.string.default_web_client_id)
-                            val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).build()
+                            val clientId = context.getString(R.string.google_web_client_id)
+                            if (clientId.isBlank()) {
+                                GooseyCenter.toast(tr("Masuk dengan Google belum dikonfigurasi. Gunakan email dan kata sandi."))
+                                return@launch
+                            }
+                            // Nonce: Supabase memeriksa bahwa token Google dibuat untuk permintaan ini
+                            val rawNonce = java.util.UUID.randomUUID().toString()
+                            val hashedNonce = java.security.MessageDigest.getInstance("SHA-256").digest(rawNonce.toByteArray()).joinToString("") { "%02x".format(it) }
+                            val signInOption = GetSignInWithGoogleOption.Builder(serverClientId = clientId).setNonce(hashedNonce).build()
                             val request = GetCredentialRequest.Builder().addCredentialOption(signInOption).build()
 
                             val result = credentialManager.getCredential(targetActivity, request)
                             val credential = result.credential
                             if (credential is CustomCredential && credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                                 val googleIdToken = GoogleIdTokenCredential.createFrom(credential.data).idToken
-                                val authCredential = GoogleAuthProvider.getCredential(googleIdToken, null)
-                                Firebase.auth.signInWithCredential(authCredential).await()
+                                Supa.client.auth.signInWith(IDToken) {
+                                    idToken = googleIdToken
+                                    provider = Google
+                                    nonce = rawNonce
+                                }
                                 onSignedIn()
                             } else {
                                 GooseyCenter.toast(tr("Tipe kredensial tidak valid"))

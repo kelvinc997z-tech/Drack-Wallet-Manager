@@ -9,13 +9,14 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.example.notification.ReminderScheduler
-import com.google.firebase.Firebase
-import com.google.firebase.ai.ai
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.functions.functions
+import io.github.jan.supabase.postgrest.from
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -107,7 +108,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             // Data bawaan hanya untuk mode tamu. Bila sudah masuk akun, data datang dari cloud
             // (CloudSync melengkapi data bawaan sendiri bila akun masih kosong).
-            val signedIn = runCatching { FirebaseAuth.getInstance().currentUser != null }.getOrDefault(false)
+            val signedIn = Supa.currentUser() != null
             if (!signedIn) LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
         }
         viewModelScope.launch {
@@ -164,15 +165,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
-    // Firebase Auth Integration
-    private val auth: FirebaseAuth? = try {
-        FirebaseAuth.getInstance()
-    } catch (_: Exception) {
-        null
-    }
-
-    private val _user = MutableStateFlow<FirebaseUser?>(auth?.currentUser)
-    val user: StateFlow<FirebaseUser?> = _user.asStateFlow()
+    // Akun (Supabase Auth)
+    private val _user = MutableStateFlow(Supa.currentUser())
+    val user: StateFlow<AccountUser?> = _user.asStateFlow()
 
     private val _authLoading = MutableStateFlow(false)
     val authLoading: StateFlow<Boolean> = _authLoading.asStateFlow()
@@ -180,13 +175,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _authError = MutableStateFlow<String?>(null)
     val authError: StateFlow<String?> = _authError.asStateFlow()
 
+    /** Email yang perlu verifikasi kode OTP sebelum bisa masuk (daftar baru atau masuk dengan email belum terverifikasi). */
+    private val _pendingVerifyEmail = MutableStateFlow<String?>(null)
+    val pendingVerifyEmail: StateFlow<String?> = _pendingVerifyEmail.asStateFlow()
+    fun clearPendingVerify() { _pendingVerifyEmail.value = null }
+
     init {
-        auth?.addAuthStateListener { firebaseAuth ->
-            _user.value = firebaseAuth.currentUser
+        viewModelScope.launch {
+            runCatching { Supa.user.collect { _user.value = it } }
+                .onFailure { android.util.Log.w("MainViewModel", "Status akun tidak terbaca", it) }
         }
     }
 
-    // Sinkronisasi cloud (Room ⇄ Firestore) — data yang sama dipakai website & perangkat lain
+    // Sinkronisasi cloud (Room ⇄ Supabase) — data yang sama dipakai website & perangkat lain
     private val cloudSync = CloudSync(app, dao, viewModelScope)
     val syncStatus: StateFlow<CloudSync.Status> = cloudSync.status
 
@@ -195,6 +196,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _user.map { it?.uid }.distinctUntilChanged().collect { uid ->
                 if (uid != null) {
                     cloudSync.start(uid)
+                    saveAccountProfile(_user.value)
                     // Alamat publik DeFi Wallet (tanpa kunci) untuk tampilan pantau di dasbor web
                     com.example.moneymanager.defi.WalletAddressSync.push(getApplication())
                 } else cloudSync.stop()
@@ -206,104 +208,100 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _authError.value = null
     }
 
-    /** Pesan error autentikasi yang jelas, termasuk masalah konfigurasi Firebase yang umum. */
-    private fun authErrorMessage(exc: Exception, fallback: String): String {
-        val code = (exc as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+    /** Pesan error autentikasi yang jelas. */
+    private fun authErrorMessage(exc: Throwable, fallback: String): String {
+        val code = (exc as? AuthRestException)?.error.orEmpty()
         return when {
-            code == "ERROR_OPERATION_NOT_ALLOWED" ->
-                tr("Login Email/Sandi belum diaktifkan. Aktifkan di Firebase Console → Authentication → Sign-in method → Email/Password.")
-            exc is com.google.firebase.FirebaseNetworkException -> tr("Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.")
-            exc is com.google.firebase.FirebaseTooManyRequestsException -> tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
-            exc is com.google.firebase.auth.FirebaseAuthInvalidUserException -> tr("Akun tidak ditemukan. Silakan daftar terlebih dahulu.")
-            exc is com.google.firebase.auth.FirebaseAuthUserCollisionException -> tr("Email ini sudah terdaftar. Silakan masuk.")
-            exc is com.google.firebase.auth.FirebaseAuthWeakPasswordException -> tr("Kata sandi terlalu lemah. Gunakan minimal 6 karakter.")
-            exc is com.google.firebase.auth.FirebaseAuthInvalidCredentialsException ->
-                if (code == "ERROR_INVALID_EMAIL") tr("Format email tidak valid.") else tr("Email atau kata sandi tidak sesuai.")
-            else -> exc.localizedMessage ?: fallback
+            exc is io.github.jan.supabase.exceptions.HttpRequestException || exc is java.io.IOException ->
+                tr("Tidak ada koneksi internet. Periksa jaringan lalu coba lagi.")
+            code.startsWith("over_") -> tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.")
+            code == "user_already_exists" || code == "email_exists" -> tr("Email ini sudah terdaftar. Silakan masuk.")
+            code == "weak_password" -> tr("Kata sandi terlalu lemah. Gunakan minimal 6 karakter.")
+            code == "email_address_invalid" || code == "validation_failed" -> tr("Format email tidak valid.")
+            code == "invalid_credentials" -> tr("Email atau kata sandi tidak sesuai. Pengguna lama dari sebelum pembaruan sistem perlu membuat kata sandi baru lewat \"Lupa kata sandi?\".")
+            code == "signup_disabled" -> tr("Pendaftaran akun baru sedang ditutup.")
+            else -> fallback
         }
     }
 
     fun signInWithEmail(email: String, password: String, onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = tr("Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline.")
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.signInWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                _authLoading.value = false
-                saveAccountProfile(result.user)
-                _user.value = result.user
-                _authError.value = null
+        viewModelScope.launch {
+            try {
+                Supa.client.auth.signInWith(Email) { this.email = email.trim(); this.password = password }
+                _user.value = Supa.currentUser()
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = authErrorMessage(exc, tr("Gagal masuk. Periksa koneksi internet Anda."))
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                if ((e as? AuthRestException)?.error == "email_not_confirmed") {
+                    // Email belum terverifikasi: kirim kode baru dan minta kodenya
+                    EmailOtpService.pendingEmail = email.trim()
+                    _pendingVerifyEmail.value = email.trim()
+                    _authError.value = tr("Email belum terverifikasi. Masukkan kode yang kami kirim ke email Anda.")
+                } else _authError.value = authErrorMessage(e, tr("Gagal masuk. Periksa koneksi internet Anda."))
+            } finally { _authLoading.value = false }
+        }
     }
 
-    /**
-     * Mencatat akun di database (`users/{uid}`): dipanggil saat daftar (dengan nama & createdAt) dan setiap
-     * masuk (email & updatedAt). Ditulis dengan merge; bila offline, Firestore mengirimnya saat online kembali.
-     */
-    private fun saveAccountProfile(user: FirebaseUser?, name: String? = null, isNew: Boolean = false) {
+    /** Mencatat akun di tabel profiles (email & nama). Dipanggil setiap akun tersambung; gagal = dicoba saat berikutnya. */
+    private fun saveAccountProfile(user: AccountUser?) {
         val u = user ?: return
-        runCatching {
-            val db = com.google.firebase.firestore.FirebaseFirestore.getInstance(getApplication<Application>().getString(com.example.R.string.firestore_database_id))
-            val data = buildMap<String, Any> {
-                put("userId", u.uid)
-                u.email?.let { put("email", it.take(254)) }
-                name?.trim()?.takeIf { it.isNotEmpty() }?.let { put("name", it.take(100)) }
-                if (isNew) put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
-                put("updatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp())
-            }
-            db.collection("users").document(u.uid).set(data, com.google.firebase.firestore.SetOptions.merge())
-                .addOnFailureListener { e -> android.util.Log.w("MainViewModel", tr("Gagal menyimpan profil akun"), e) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                Supa.client.from("profiles").upsert(kotlinx.serialization.json.buildJsonObject {
+                    put("user_id", kotlinx.serialization.json.JsonPrimitive(u.uid))
+                    u.email?.let { put("email", kotlinx.serialization.json.JsonPrimitive(it.take(254))) }
+                    u.displayName?.let { put("name", kotlinx.serialization.json.JsonPrimitive(it.take(100))) }
+                    put("updated_at", kotlinx.serialization.json.JsonPrimitive(java.time.Instant.now().toString()))
+                }) { onConflict = "user_id" }
+            }.onFailure { e -> android.util.Log.w("MainViewModel", "Gagal menyimpan profil akun", e) }
         }
     }
 
     fun signUpWithEmail(email: String, password: String, name: String = "", onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = tr("Layanan autentikasi tidak tersedia pada perangkat ini. Gunakan mode offline.")
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.createUserWithEmailAndPassword(email, password)
-            .addOnSuccessListener { result ->
-                _authLoading.value = false
-                saveAccountProfile(result.user, name = name, isNew = true)
-                _user.value = result.user
-                _authError.value = null
+        viewModelScope.launch {
+            try {
+                val em = email.trim()
+                Supa.client.auth.signUpWith(Email, redirectUrl = Supa.WEB_APP) {
+                    this.email = em; this.password = password
+                    if (name.isNotBlank()) data = kotlinx.serialization.json.buildJsonObject { put("display_name", kotlinx.serialization.json.JsonPrimitive(name.trim().take(60))) }
+                }
+                // Supabase sudah mengirim email berisi kode; sesi dibuat setelah kode benar
+                EmailOtpService.pendingEmail = em
+                EmailOtpService.markSent(em)
+                _user.value = Supa.currentUser()
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = authErrorMessage(exc, tr("Gagal mendaftar. Periksa koneksi internet Anda."))
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, tr("Gagal mendaftar. Periksa koneksi internet Anda."))
+            } finally { _authLoading.value = false }
+        }
     }
 
     fun sendPasswordReset(email: String, onSuccess: () -> Unit = {}) {
-        val a = auth ?: run {
-            _authError.value = tr("Layanan autentikasi tidak tersedia pada perangkat ini.")
-            return
-        }
         _authLoading.value = true
         _authError.value = null
-
-        a.sendPasswordResetEmail(email)
-            .addOnSuccessListener {
-                _authLoading.value = false
+        viewModelScope.launch {
+            try {
+                // Tautan membuka dasbor web, tempat kata sandi baru dibuat
+                Supa.client.auth.resetPasswordForEmail(email.trim(), redirectUrl = Supa.WEB_APP)
                 onSuccess()
-            }
-            .addOnFailureListener { exc ->
-                _authLoading.value = false
-                _authError.value = exc.localizedMessage ?: tr("Gagal mengirim tautan reset kata sandi.")
-            }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                _authError.value = authErrorMessage(e, tr("Gagal mengirim tautan reset kata sandi."))
+            } finally { _authLoading.value = false }
+        }
+    }
+
+    /** Nama panggilan (metadata akun, sama dengan website). */
+    fun updateDisplayName(name: String, onDone: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                Supa.client.auth.updateUser { data = kotlinx.serialization.json.buildJsonObject { put("display_name", kotlinx.serialization.json.JsonPrimitive(name.trim().take(40))) } }
+                _user.value = Supa.currentUser()
+            }.isSuccess
+            onDone(ok)
+        }
     }
 
     private val _signingOut = MutableStateFlow(false)
@@ -319,7 +317,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             _signingOut.value = true
             try {
                 val flushed = cloudSync.flush()
-                auth?.signOut()
+                runCatching { Supa.client.auth.signOut() }
                 _user.value = null
                 _authError.value = null
                 cloudSync.clearAfterSignOut()
@@ -1167,14 +1165,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restore(txs: List<TxEntity>) = viewModelScope.launch { writeLock.withLock { dao.insertTxs(txs) } }
 
-    // --- Firebase AI Logic (Gemini 3.8 Flash) Financial Analysis ---
+    // --- Klepon AI (Supabase Edge Function "klepon") Financial Analysis ---
     private val _aiState = MutableStateFlow<AiAnalysisState>(AiAnalysisState.Idle)
     val aiState: StateFlow<AiAnalysisState> = _aiState.asStateFlow()
-
-    // Fast, low-latency Gemini 3.5 Flash Lite
-    private val geminiModel by lazy {
-        Firebase.ai.generativeModel("gemini-3.5-flash-lite")
-    }
 
     fun resetAiState() {
         _aiState.value = AiAnalysisState.Idle
@@ -1285,38 +1278,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
 
-                val prompt = """
-Analisis keuangan $monthName:
-Pemasukan: Rp $income
-Pengeluaran: Rp $expense
-Arus Kas: Rp $netCashflow
-Kategori:
-$breakdownText
-
-Hasilkan JSON:
-{
-  "healthStatus": "Sangat Sehat | Sehat | Perlu Perhatian | Waspada",
-  "savingsRate": "contoh: 30% surplus",
-  "summary": "2 kalimat ringkasan eksekutif keuangan",
-  "topCategoryObservations": ["observasi kategori pengeluaran terbesar"],
-  "recommendations": ["saran konkret 1", "saran konkret 2"]
-}
-""".trimIndent()
-
-                // Fast response window: 25s timeout
-                val response = withTimeout(25_000L) {
-                    geminiModel.generateContent(prompt)
+                // Klepon AI lewat Supabase Edge Function "klepon" (Gemini di server, khusus pengguna yang login)
+                if (Supa.currentUser() == null) throw IllegalStateException("Mode tamu: pakai analisis lokal")
+                val stats = "Bulan: $monthName\nPemasukan: Rp $income\nPengeluaran: Rp $expense\nArus kas bersih: Rp $netCashflow\nPengeluaran per kategori:\n$breakdownText"
+                val responseText = withTimeout(25_000L) {
+                    Supa.client.functions.invoke("klepon", body = kotlinx.serialization.json.buildJsonObject {
+                        put("mode", kotlinx.serialization.json.JsonPrimitive("analyze")); put("stats", kotlinx.serialization.json.JsonPrimitive(stats))
+                    }).bodyAsText()
                 }
 
-                val responseText = response.text
-                if (!responseText.isNullOrBlank()) {
-                    val cleanJson = responseText.trim()
-                        .removePrefix("```json")
-                        .removePrefix("```")
-                        .removeSuffix("```")
-                        .trim()
-
-                    val json = JSONObject(cleanJson)
+                if (responseText.isNotBlank()) {
+                    val root = JSONObject(responseText)
+                    val report = root.optJSONObject("report")
+                        ?: throw IllegalStateException(root.optJSONObject("error")?.optString("message") ?: "Jawaban Klepon kosong")
+                    // Petakan laporan Edge Function ke bentuk yang dipakai layar Analisis
+                    val json = JSONObject()
+                        .put("summary", report.optString("summary"))
+                        .put("topCategoryObservations", report.optJSONArray("observations") ?: org.json.JSONArray())
+                        .put("recommendations", org.json.JSONArray().apply {
+                            val recs = report.optJSONArray("recommendations")
+                            for (i in 0 until (recs?.length() ?: 0)) {
+                                val r = recs!!.optJSONObject(i) ?: continue
+                                val title = r.optString("title"); val action = r.optString("action")
+                                put(if (title.isNotBlank() && action.isNotBlank()) "$title: $action" else title.ifBlank { action })
+                            }
+                        })
                     val status = json.optString("healthStatus", if (netCashflow >= 0) "Sehat" else "Perlu Perhatian")
                     val savings = json.optString("savingsRate", if (income > 0) "${((netCashflow.toDouble() / income) * 100).toInt()}%" else "0%")
                     val summary = json.optString("summary", tr("Analisis pengeluaran bulan ini telah selesai."))

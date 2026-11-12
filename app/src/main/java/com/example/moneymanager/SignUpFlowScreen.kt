@@ -101,7 +101,7 @@ fun SignUpFlowScreen(
     var resendCooldown by remember { mutableIntStateOf(0) }
     var demoMode by remember { mutableStateOf(false) }
     var sentTo by remember { mutableStateOf("") }
-    // Mode tautan: email verifikasi bawaan Firebase (cadangan bila email OTP tidak terkirim)
+    // Mode tautan (tidak dipakai lagi: Supabase mengirim kode OTP di email pendaftaran)
     var linkMode by remember { mutableStateOf(false) }
     var linkBusy by remember { mutableStateOf(false) }
     var deliveryWatch by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -138,12 +138,12 @@ fun SignUpFlowScreen(
         scope.launch {
             otpService.sendVerificationLink()
                 .onSuccess { to ->
-                    linkMode = true
                     if (to.isNotBlank()) sentTo = to
+                    resendCooldown = EmailOtpService.RESEND_COOLDOWN_S
                     onGooseyNotify(
                         GooseyNotification(
-                            title = tr("Tautan Verifikasi Dikirim"),
-                            message = (reason?.let { "$it " } ?: "") + tr("Buka email dari Firebase dan klik tautannya."),
+                            title = tr("Kode Baru Dikirim"),
+                            message = (reason?.let { "$it " } ?: "") + tr("Cek kotak masuk {0} (juga folder Spam).", to),
                             iconEmoji = "📬",
                             accentColor = Sky,
                             durationMillis = 7000L
@@ -177,30 +177,12 @@ fun SignUpFlowScreen(
                                 accentColor = Mint
                             )
                         )
-                        // Pastikan email benar-benar terkirim; bila tidak terkonfirmasi, kirim tautan Firebase.
-                        deliveryWatch = scope.launch {
-                            when (otpService.awaitMailDelivery(delivery.mailDocId)) {
-                                EmailOtpService.MailStatus.Delivered -> Unit
-                                EmailOtpService.MailStatus.Failed ->
-                                    if (step == 2 && !linkMode) switchToLink(tr("Layanan email OTP gagal mengirim."))
-                                EmailOtpService.MailStatus.Unknown ->
-                                    if (step == 2 && !linkMode) switchToLink(tr("Kode OTP belum terkonfirmasi terkirim."))
-                            }
-                        }
                     }
                     is EmailOtpService.Delivery.LinkSent -> {
+                        // Email sudah terverifikasi: langsung selesai
                         demoMode = false
-                        linkMode = true
                         sentTo = delivery.email
-                        onGooseyNotify(
-                            GooseyNotification(
-                                title = tr("Tautan Verifikasi Dikirim"),
-                                message = tr("Buka email dari Firebase di {0} (cek Spam) lalu klik tautannya.", delivery.email),
-                                iconEmoji = "📬",
-                                accentColor = Sky,
-                                durationMillis = 7000L
-                            )
-                        )
+                        completeViaLink()
                     }
                     is EmailOtpService.Delivery.Demo -> {
                         demoMode = true
@@ -279,10 +261,8 @@ fun SignUpFlowScreen(
 
         val signedInSameEmail = currentUser?.email?.equals(email.trim(), ignoreCase = true) == true
         when {
-            // Kembali dari langkah OTP: akun sudah dibuat & masuk, cukup kirim ulang kode.
-            signedInSameEmail -> finishToOtp()
-            // Firebase tidak tersedia di perangkat ini → mode demo (perilaku lama tetap bisa diuji).
-            !otpService.isFirebaseAvailable -> finishToOtp()
+            // Kembali dari langkah OTP: akun sudah dibuat, cukup kirim ulang kode.
+            signedInSameEmail || EmailOtpService.pendingEmail.equals(email.trim(), ignoreCase = true) -> finishToOtp()
             else -> {
                 vm.clearAuthError()
                 vm.signUpWithEmail(email.trim(), password, fullName.trim()) { finishToOtp() }
@@ -506,7 +486,7 @@ fun SignUpFlowScreen(
                                 Text(tr("Verifikasi lewat tautan email"), color = text, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                             }
                             Text(
-                                tr("Kami mengirim email dari Firebase ke {0}. Buka email itu (cek juga folder Spam), klik tautannya, lalu kembali ke sini. Aplikasi akan mendeteksinya otomatis.", sentTo.ifBlank { email.trim() }),
+                                tr("Kami mengirim email verifikasi ke {0}. Buka email itu (cek juga folder Spam), lalu kembali ke sini.", sentTo.ifBlank { email.trim() }),
                                 color = sub, fontSize = 12.sp
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -529,7 +509,7 @@ fun SignUpFlowScreen(
                     }
                     if (demoMode) {
                         Text(
-                            tr("Mode demo: layanan email Firebase belum terhubung di perangkat ini, kode ditampilkan di notifikasi."),
+                            tr("Mode demo: layanan email belum terhubung di perangkat ini, kode ditampilkan di notifikasi."),
                             color = Amber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                         )
                     }

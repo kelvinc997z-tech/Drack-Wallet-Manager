@@ -14,11 +14,10 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.data.model.UserProfile
-import com.example.data.repository.FirestoreCoupleRepository
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
+import com.example.data.repository.CoupleRepository
+import com.example.moneymanager.AccountUser
+import com.example.moneymanager.Supa
+import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,25 +32,23 @@ import kotlinx.coroutines.launch
 
 class CoupleViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val repository = FirestoreCoupleRepository(application)
-    private val auth = Firebase.auth
+    private val repository = CoupleRepository(application)
 
-    private val _currentUser = MutableStateFlow<FirebaseUser?>(auth.currentUser)
-    val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
+    private val _currentUser = MutableStateFlow<AccountUser?>(Supa.currentUser())
+    val currentUser: StateFlow<AccountUser?> = _currentUser.asStateFlow()
 
     private val _activeCoupleId = MutableStateFlow<String?>(null)
     val activeCoupleId: StateFlow<String?> = _activeCoupleId.asStateFlow()
 
-    private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        val user = firebaseAuth.currentUser
-        _currentUser.value = user
-        if (user == null) {
-            _activeCoupleId.value = null
-        }
-    }
-
     init {
-        auth.addAuthStateListener(authStateListener)
+        viewModelScope.launch {
+            runCatching {
+                Supa.user.collect { user ->
+                    _currentUser.value = user
+                    if (user == null) _activeCoupleId.value = null
+                }
+            }
+        }
 
         // Sync active couple id from user profile safely
         viewModelScope.launch {
@@ -65,11 +62,6 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 Log.e("CoupleViewModel", tr("Error collecting userProfile in init"), e)
             }
         }
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        auth.removeAuthStateListener(authStateListener)
     }
 
     val userProfile: StateFlow<UserProfile?> = _currentUser
@@ -202,7 +194,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         )
     )
 
-    fun onUserSignedIn(user: FirebaseUser) {
+    fun onUserSignedIn(user: AccountUser) {
         _currentUser.value = user
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -223,10 +215,12 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun onUserSignedOut() {
-        try {
-            auth.signOut()
-        } catch (e: Exception) {
-            Log.e("CoupleViewModel", tr("Error signing out"), e)
+        viewModelScope.launch {
+            try {
+                Supa.client.auth.signOut()
+            } catch (e: Exception) {
+                Log.e("CoupleViewModel", tr("Error signing out"), e)
+            }
         }
         _currentUser.value = null
         _activeCoupleId.value = null

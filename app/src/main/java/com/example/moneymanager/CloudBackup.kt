@@ -3,12 +3,21 @@ package com.example.moneymanager
 import android.content.Context
 import android.os.Build
 import android.util.Base64
-import com.example.R
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
-import com.google.firebase.firestore.Source
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.exception.AuthRestException
+import io.github.jan.supabase.auth.providers.builtin.Email
+import io.github.jan.supabase.exceptions.HttpRequestException
+import io.github.jan.supabase.postgrest.exception.PostgrestRestException
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Columns
+import io.github.jan.supabase.postgrest.query.Order
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,7 +25,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
@@ -69,29 +77,23 @@ object CloudBackup {
     private fun markBackedUp(c: Context) = prefs(c).edit().putLong("last_${uid() ?: "-"}", System.currentTimeMillis()).apply()
 
     // ---------------- akun & database ----------------
-    private fun uid(): String? = runCatching { FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()
-    fun signedInEmail(): String? = runCatching { FirebaseAuth.getInstance().currentUser?.email }.getOrNull()
+    private fun uid(): String? = Supa.currentUser()?.uid
+    fun signedInEmail(): String? = Supa.currentUser()?.email
     val isSignedIn: Boolean get() = uid() != null
 
-    private fun db(c: Context): FirebaseFirestore =
-        try { FirebaseFirestore.getInstance(c.getString(R.string.firestore_database_id)) }
-        catch (e: Exception) { throw BackupException(tr("Database tidak tersedia di perangkat ini.")) }
-
-    private fun backups(c: Context) = run {
-        val u = uid() ?: throw BackupException(tr("Masuk dengan email terlebih dulu untuk memakai Cadangan Cloud."))
-        db(c).collection("users").document(u).collection("backups")
-    }
+    private fun requireUid(): String = uid() ?: throw BackupException(tr("Masuk dengan email terlebih dulu untuk memakai Cadangan Cloud."))
 
     private suspend fun <T> net(block: suspend () -> T): T = try {
         withTimeout(NETWORK_TIMEOUT_MS) { block() }
     } catch (_: TimeoutCancellationException) {
         throw BackupException(tr("Koneksi internet terlalu lambat atau terputus. Coba lagi."))
-    } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+    } catch (e: PostgrestRestException) {
         throw BackupException(
-            if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED)
-                tr("Akses database ditolak. Pastikan aturan Firestore terbaru sudah di-deploy.")
+            if (e.code == "42501" || e.statusCode == 401 || e.statusCode == 403) tr("Akses database ditolak. Keluar lalu masuk lagi.")
             else tr("Gagal menghubungi database: {0}", e.message)
         )
+    } catch (e: HttpRequestException) {
+        throw BackupException(tr("Tidak ada koneksi internet."))
     }
 
     // ---------------- kompresi ----------------
@@ -111,71 +113,82 @@ object CloudBackup {
 
     /** Membuat cadangan baru dari data di HP ini, lalu menghapus cadangan lama di luar [KEEP] terbaru. */
     suspend fun backupNow(c: Context): Backup = lock.withLock {
-        val col = backups(c)
+        val u = requireUid()
         val json = GoogleDriveBackupManager.createBackupPayload(c)
         val meta = JSONObject(json)
         val encoded = withContext(Dispatchers.Default) { gzipBase64(json) }
         val chunks = encoded.chunked(PART_CHARS)
         if (chunks.size > MAX_PARTS) throw BackupException(tr("Data terlalu besar untuk satu cadangan cloud. Pakai ekspor file."))
         val id = System.currentTimeMillis().toString() + "_" + UUID.randomUUID().toString().take(8)
-        val ref = col.document(id)
+        val device = "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80)
         net {
-            // Isi dulu, ringkasan terakhir: cadangan hanya muncul di daftar bila sudah lengkap
-            chunks.forEachIndexed { i, part ->
-                ref.collection("parts").document(i.toString()).set(mapOf("index" to i, "data" to part)).await()
+            Supa.client.from("backups").insert(buildJsonObject {
+                put("user_id", u); put("id", id); put("device", device)
+                put("schema", meta.optInt("schema_version", 2)); put("format", "gzip-base64")
+                put("size_bytes", json.toByteArray(Charsets.UTF_8).size); put("parts", chunks.size)
+                put("accounts", meta.optJSONArray("accounts")?.length() ?: 0)
+                put("pockets", meta.optJSONArray("pockets")?.length() ?: 0)
+                put("categories", meta.optJSONArray("categories")?.length() ?: 0)
+                put("transactions", meta.optJSONArray("transactions")?.length() ?: 0)
+                put("sha256", sha256(encoded))
+            })
+            try {
+                chunks.forEachIndexed { i, part ->
+                    Supa.client.from("backup_parts").insert(buildJsonObject { put("user_id", u); put("backup_id", id); put("idx", i); put("data", part) })
+                }
+            } catch (e: Exception) {
+                // Cadangan setengah jadi tidak boleh tertinggal di daftar
+                runCatching { Supa.client.from("backups").delete { filter { eq("user_id", u); eq("id", id) } } }
+                throw e
             }
-            ref.set(
-                mapOf(
-                    "id" to id,
-                    "createdAt" to FieldValue.serverTimestamp(),
-                    "device" to "${Build.MANUFACTURER} ${Build.MODEL}".trim().take(80),
-                    "schema" to meta.optInt("schema_version", 2),
-                    "format" to "gzip-base64",
-                    "sizeBytes" to json.toByteArray(Charsets.UTF_8).size,
-                    "parts" to chunks.size,
-                    "accounts" to (meta.optJSONArray("accounts")?.length() ?: 0),
-                    "pockets" to (meta.optJSONArray("pockets")?.length() ?: 0),
-                    "categories" to (meta.optJSONArray("categories")?.length() ?: 0),
-                    "transactions" to (meta.optJSONArray("transactions")?.length() ?: 0),
-                    "sha256" to sha256(encoded),
-                )
-            ).await()
         }
         markBackedUp(c)
         runCatching { list(c).drop(KEEP).forEach { delete(c, it) } }
-        Backup(id, System.currentTimeMillis(), "${Build.MANUFACTURER} ${Build.MODEL}", json.length.toLong(), chunks.size,
+        Backup(id, System.currentTimeMillis(), device, json.length.toLong(), chunks.size,
             (meta.optJSONArray("transactions")?.length() ?: 0).toLong(), (meta.optJSONArray("accounts")?.length() ?: 0).toLong())
     }
 
     /** Daftar cadangan akun ini, terbaru dulu. */
-    suspend fun list(c: Context): List<Backup> {
-        val snap = net { backups(c).orderBy("createdAt", Query.Direction.DESCENDING).limit(50).get(Source.SERVER).await() }
-        return snap.documents.map { d ->
+    suspend fun list(@Suppress("UNUSED_PARAMETER") c: Context): List<Backup> {
+        val u = requireUid()
+        val rows = net {
+            Supa.client.from("backups").select(Columns.list("id", "created_at", "device", "size_bytes", "parts", "transactions", "accounts")) {
+                filter { eq("user_id", u) }
+                order("created_at", Order.DESCENDING)
+                limit(50)
+            }.decodeList<JsonObject>()
+        }
+        fun JsonObject.s(k: String) = (this[k] as? JsonPrimitive)?.contentOrNull
+        fun JsonObject.l(k: String) = (this[k] as? JsonPrimitive)?.longOrNull ?: 0L
+        return rows.map { r ->
             Backup(
-                id = d.id,
-                createdAt = d.getTimestamp("createdAt")?.toDate()?.time ?: 0L,
-                device = d.getString("device").orEmpty(),
-                sizeBytes = d.getLong("sizeBytes") ?: 0L,
-                parts = (d.getLong("parts") ?: 0L).toInt(),
-                txCount = d.getLong("transactions") ?: 0L,
-                accountCount = d.getLong("accounts") ?: 0L,
+                id = r.s("id").orEmpty(),
+                createdAt = r.s("created_at")?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L,
+                device = r.s("device").orEmpty(),
+                sizeBytes = r.l("size_bytes"),
+                parts = ((r["parts"] as? JsonPrimitive)?.intOrNull ?: 0),
+                txCount = r.l("transactions"),
+                accountCount = r.l("accounts"),
             )
         }
     }
 
     /** Memulihkan satu cadangan ke database lokal (lalu ikut tersinkron ke akun). Panggil hanya setelah [confirmPassword]. */
     suspend fun restore(c: Context, backup: Backup): Result<BackupStats> = try {
-        val ref = backups(c).document(backup.id)
+        val u = requireUid()
         val (encoded, expected) = net {
-            val meta = ref.get(Source.SERVER).await()
-            if (!meta.exists()) throw BackupException(tr("Cadangan tidak ditemukan."))
-            val parts = (meta.getLong("parts") ?: 0L).toInt()
+            val meta = Supa.client.from("backups").select(Columns.list("parts", "sha256")) {
+                filter { eq("user_id", u); eq("id", backup.id) }
+            }.decodeList<JsonObject>().firstOrNull() ?: throw BackupException(tr("Cadangan tidak ditemukan."))
+            val parts = (meta["parts"] as? JsonPrimitive)?.intOrNull ?: 0
+            val rows = Supa.client.from("backup_parts").select(Columns.list("idx", "data")) {
+                filter { eq("user_id", u); eq("backup_id", backup.id) }
+                order("idx", Order.ASCENDING)
+            }.decodeList<JsonObject>()
+            val byIdx = rows.associate { ((it["idx"] as? JsonPrimitive)?.intOrNull ?: -1) to (it["data"] as? JsonPrimitive)?.contentOrNull }
             val text = StringBuilder()
-            for (i in 0 until parts) {
-                val p = ref.collection("parts").document(i.toString()).get(Source.SERVER).await()
-                text.append(p.getString("data") ?: throw BackupException(tr("Cadangan rusak (bagian {0} hilang).", i + 1)))
-            }
-            text.toString() to meta.getString("sha256")
+            for (i in 0 until parts) text.append(byIdx[i] ?: throw BackupException(tr("Cadangan rusak (bagian {0} hilang).", i + 1)))
+            text.toString() to (meta["sha256"] as? JsonPrimitive)?.contentOrNull
         }
         if (expected != null && expected != sha256(encoded)) throw BackupException(tr("Cadangan rusak (checksum tidak cocok)."))
         val json = withContext(Dispatchers.Default) { gunzipBase64(encoded) }
@@ -184,33 +197,25 @@ object CloudBackup {
         Result.failure(e)
     }
 
-    suspend fun delete(c: Context, backup: Backup) {
-        val ref = backups(c).document(backup.id)
-        net {
-            ref.delete().await()
-            for (i in 0 until maxOf(backup.parts, 1)) ref.collection("parts").document(i.toString()).delete().await()
-        }
+    /** Menghapus cadangan (bagiannya ikut terhapus lewat foreign key). */
+    suspend fun delete(@Suppress("UNUSED_PARAMETER") c: Context, backup: Backup) {
+        val u = requireUid()
+        net { Supa.client.from("backups").delete { filter { eq("user_id", u); eq("id", backup.id) } } }
     }
 
     /**
-     * Konfirmasi pemilik akun sebelum memulihkan: kata sandi akun diperiksa ulang oleh Firebase Auth
-     * (verifikasi email OTP sementara ditunda).
+     * Konfirmasi pemilik akun sebelum memulihkan: kata sandi akun diperiksa ulang oleh Supabase Auth.
      */
     suspend fun confirmPassword(password: String) {
-        val user = runCatching { FirebaseAuth.getInstance().currentUser }.getOrNull()
-            ?: throw BackupException(tr("Masuk dengan email terlebih dulu."))
-        val email = user.email ?: throw BackupException(tr("Akun ini tidak memakai email."))
+        val email = Supa.currentUser()?.email ?: throw BackupException(tr("Masuk dengan email terlebih dulu."))
         try {
-            withTimeout(30_000) {
-                user.reauthenticate(com.google.firebase.auth.EmailAuthProvider.getCredential(email, password)).await()
-            }
+            // Masuk ulang dengan kata sandi yang sama = konfirmasi pemilik akun (sesi tetap akun yang sama)
+            withTimeout(30_000) { Supa.client.auth.signInWith(Email) { this.email = email; this.password = password } }
         } catch (_: TimeoutCancellationException) {
             throw BackupException(tr("Koneksi internet terlalu lambat. Coba lagi."))
-        } catch (_: com.google.firebase.auth.FirebaseAuthInvalidCredentialsException) {
-            throw BackupException(tr("Kata sandi salah."))
-        } catch (_: com.google.firebase.FirebaseTooManyRequestsException) {
-            throw BackupException(tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi."))
-        } catch (e: com.google.firebase.FirebaseNetworkException) {
+        } catch (e: AuthRestException) {
+            throw BackupException(if (e.error.startsWith("over_")) tr("Terlalu banyak percobaan. Tunggu beberapa menit lalu coba lagi.") else tr("Kata sandi salah."))
+        } catch (_: HttpRequestException) {
             throw BackupException(tr("Tidak ada koneksi internet."))
         }
     }

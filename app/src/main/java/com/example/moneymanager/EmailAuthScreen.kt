@@ -27,8 +27,6 @@ import android.app.DatePickerDialog
 import androidx.compose.ui.platform.LocalContext
 import com.example.report.TransactionExportHelper
 import com.example.security.BiometricAuthManager
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -131,6 +129,19 @@ fun EmailAuthScreen(
                 )
             }
         } else {
+            // Masuk dengan email yang belum terverifikasi: minta kode OTP dari email
+            val pendingVerify by vm.pendingVerifyEmail.collectAsState()
+            pendingVerify?.let { pe ->
+                EmailVerifyDialog(
+                    email = pe,
+                    onDismiss = { vm.clearPendingVerify() },
+                    onVerified = {
+                        vm.clearPendingVerify()
+                        vm.clearAuthError()
+                        onGooseyNotify?.invoke(GooseyNotification(title = tr("Email Terverifikasi"), message = tr("{0} berhasil diverifikasi.", pe), iconEmoji = "✅", accentColor = Mint))
+                    },
+                )
+            }
             // Header Branding
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,

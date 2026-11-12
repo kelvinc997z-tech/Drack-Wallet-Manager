@@ -134,14 +134,8 @@ internal tailrec fun Context.findActivity(): FragmentActivity? = when (this) {
  */
 @Composable
 fun DefiWalletGate(onBack: () -> Unit, onLogin: () -> Unit) {
-    var uid by remember { mutableStateOf(runCatching { com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid }.getOrNull()) }
-    DisposableEffect(Unit) {
-        val auth = runCatching { com.google.firebase.auth.FirebaseAuth.getInstance() }.getOrNull()
-        val l = com.google.firebase.auth.FirebaseAuth.AuthStateListener { uid = it.currentUser?.uid }
-        auth?.addAuthStateListener(l)
-        onDispose { auth?.removeAuthStateListener(l) }
-    }
-    val u = uid
+    val account by remember { com.example.moneymanager.Supa.user }.collectAsState(initial = com.example.moneymanager.Supa.currentUser())
+    val u = account?.uid
     if (u == null) DefiLoginRequired(onBack = onBack, onLogin = onLogin)
     else key(u) { DefiWalletScreen(uid = u, onBack = onBack) }
 }
