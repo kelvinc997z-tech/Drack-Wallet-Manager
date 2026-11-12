@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { fluidSimulation } from './fluid'
 import './fluid-hero.css'
 
-const HEADING = 'Uang harian dan aset kripto Anda, tercatat di satu tempat'
-const SUB = 'Catat pemasukan dan pengeluaran, pantau anggaran, analisis dengan Klepon AI, dan kelola dompet kripto non-kustodian, di HP maupun web.'
+const HEADING = 'Uang harian dan dompet kripto Anda, di satu tempat'
+const SUB = 'Catat pemasukan dan pengeluaran di HP atau web, lalu tanya Klepon AI ke mana uang Anda pergi. Dompet kripto non-kustodian ada di aplikasi Android.'
 
 /** Teks yang muncul kata demi kata (tiap kata punya jeda sendiri). */
 function Words({ text, base, stagger, cls }: { text: string; base: number; stagger: number; cls: string }) {
@@ -77,11 +77,11 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
             </div>
           </form>
         </div>
-        <p className="fs-facts fs-rv" style={{ transitionDelay: '1550ms' }}>Aplikasi Android dan dasbor web · 8 jaringan kripto · Asisten Klepon</p>
+        <p className="fs-facts fs-rv" style={{ transitionDelay: '1550ms' }}>Satu akun untuk Android dan web · Dompet kripto di 8 jaringan</p>
       </div>
 
       <a className="fs-foot fs-rv" style={{ transitionDelay: '1650ms' }} href="#fitur">
-        Gulir untuk melihat semua fitur
+        Lihat daftar fitur
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </a>
     </section>
