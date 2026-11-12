@@ -18,7 +18,7 @@ import java.text.NumberFormat
 import java.util.Locale
 
 /**
- * Status DeFi Wallet: jaringan terpilih, alamat per ekosistem (EVM / Solana / Kaspa),
+ * Status DeFi Wallet: jaringan terpilih, alamat per ekosistem (EVM / Solana / Kaspa / XRP Ledger),
  * saldo semua jaringan, harga Rupiah, dan riwayat kirim.
  */
 @Stable
@@ -37,6 +37,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var kaspa by mutableStateOf(store.kaspaAddresses(vault.address))
     var kaspaBalances by mutableStateOf<Map<String, Long>>(emptyMap())
     var solAddress by mutableStateOf(store.solanaAddress(vault.address, vault.accountIndex))
+    var xrpAddress by mutableStateOf(store.xrpAddress(vault.address, vault.accountIndex))
     val balances = mutableStateMapOf<String, BigInteger>()
     val errors = mutableStateMapOf<String, String>()
     var tokens by mutableStateOf<List<SplToken>>(emptyList())
@@ -67,6 +68,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         ChainKind.EVM -> address
         ChainKind.SOLANA -> solAddress
         ChainKind.KASPA -> kaspa?.primary
+        ChainKind.XRPL -> xrpAddress
     }
 
     val visibleChains: List<Chain> get() = Chains.all.filter { showTestnets || !it.isTestnet || it.id == chain.id }
@@ -90,6 +92,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         address = vault.address
         kaspa = store.kaspaAddresses(vault.address)
         solAddress = store.solanaAddress(vault.address, vault.accountIndex)
+        xrpAddress = store.xrpAddress(vault.address, vault.accountIndex)
         balances.clear(); errors.clear(); tokens = emptyList()
         kaspaBalances = emptyMap()
         history = store.history()
@@ -118,6 +121,16 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         syncPublic()
     }
 
+    /** Membuat alamat XRP Ledger dari seed phrase (dipanggil tepat setelah autentikasi berhasil). */
+    fun ensureXrpAddress() {
+        if (xrpAddress != null || !vault.hasWallet) return
+        val owner = vault.address ?: return
+        val idx = vault.accountIndex
+        val addr = vault.withPhrase { XrplWallet.address(it, idx) }
+        store.saveXrpAddress(owner, idx, addr)
+        xrpAddress = addr
+    }
+
     suspend fun refreshKaspaBalances(): Map<String, Long> {
         val k = kaspa ?: return emptyMap()
         val b = KaspaApi.balances(k.all)
@@ -131,6 +144,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         ChainKind.EVM -> address?.let { EvmRpc(ch.evm!!).balance(it) }
         ChainKind.SOLANA -> solAddress?.let { BigInteger.valueOf(SolanaApi(ch.sol!!).balance(it)) }
         ChainKind.KASPA -> if (kaspa == null) null else { refreshKaspaBalances(); balances[KASPA_ID] }
+        ChainKind.XRPL -> xrpAddress?.let { BigInteger.valueOf(XrplApi.account(it).drops) }
     }
 
     /** Memuat saldo jaringan terpilih dulu, lalu semua jaringan lain (untuk portofolio & pemilih jaringan). */
@@ -173,6 +187,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
                     ChainKind.KASPA -> KaspaApi.accepted(tx.hash)
                     ChainKind.SOLANA -> SolanaApi(ch.sol!!).status(tx.hash)
                     ChainKind.EVM -> EvmRpc(ch.evm!!).receiptStatus(tx.hash)
+                    ChainKind.XRPL -> XrplApi.status(tx.hash)
                 }
                 if (st != null) store.setStatus(tx.hash, if (st) "success" else "failed")
             } catch (_: Exception) { }

@@ -31,6 +31,13 @@ class DefiStore(context: Context, uid: String) {
         prefs.edit().putString("sol_${owner.lowercase()}_$account", address).apply()
     }
 
+    fun xrpAddress(owner: String?, account: Int): String? =
+        if (owner == null) null else prefs.getString("xrp_${owner.lowercase()}_$account", null)
+
+    fun saveXrpAddress(owner: String, account: Int, address: String) {
+        prefs.edit().putString("xrp_${owner.lowercase()}_$account", address).apply()
+    }
+
     var hideBalance: Boolean
         get() = prefs.getBoolean("hide_balance", false)
         set(v) { prefs.edit().putBoolean("hide_balance", v).apply() }

@@ -71,6 +71,7 @@ private val SolGreen = Color(0xFF14F195)
 internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
     ChainKind.SOLANA -> R.drawable.ic_net_sol
     ChainKind.KASPA -> R.drawable.ic_net_kas
+    ChainKind.XRPL -> null // lingkaran warna + simbol "XRP" (tanpa logo merek)
     ChainKind.EVM -> when (ch.id) {
         "eth", "sepolia" -> R.drawable.ic_net_eth
         "base" -> R.drawable.ic_net_base
@@ -130,6 +131,7 @@ internal fun DefiHome(
     onBack: () -> Unit,
     onReceive: () -> Unit,
     onSend: () -> Unit,
+    onScanQris: () -> Unit = {},
     onOpen: (String) -> Unit,
     onReveal: () -> Unit,
     onDelete: () -> Unit,
@@ -209,7 +211,7 @@ internal fun DefiHome(
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
         RoundAction("Terima", "↙", ready, onReceive)
         RoundAction("Kirim", "↗", ready, onSend)
-        RoundAction("Salin", "📋", ready) { addr?.let { copyAddress(context, it) } }
+        RoundAction("Pindai QRIS", "📷", true, onScanQris)
         RoundAction(if (c.loading) "Memuat" else "Muat ulang", "🔄", !c.loading) { c.refresh() }
     }
 
