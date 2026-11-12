@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { fluidSimulation } from './fluid'
 import './fluid-hero.css'
 
-const HEADING = 'Kendali Penuh atas Keuangan & Aset Digital Anda'
+const HEADING = 'Uang harian dan aset kripto Anda, tercatat di satu tempat'
 const SUB = 'Catat pemasukan dan pengeluaran, pantau anggaran, analisis dengan Klepon AI, dan kelola dompet kripto non-kustodian, di HP maupun web.'
 
 /** Teks yang muncul kata demi kata (tiap kata punya jeda sendiri). */
@@ -54,7 +54,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
       <header className="fs-nav fs-rv" style={{ transitionDelay: '150ms' }}>
         <a className="fs-brand" href="/"><img src="/logo.png" alt="" width={28} height={28} />DRACK Wallet</a>
         <nav className="fs-links" aria-label="Navigasi">
-          <a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a>
+          <a href="#dasbor">Dasbor</a><a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a>
         </nav>
         <div className="fs-right">
           <button type="button" className="fs-theme" onClick={onToggleTheme} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
@@ -67,17 +67,17 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
       </header>
 
       <div className="fs-center">
-        <p className="fs-badge fs-rv" style={{ transitionDelay: '320ms' }}>8 jaringan kripto · Android &amp; Web · Klepon AI</p>
         <h1 className="fs-h1"><Words text={HEADING} base={480} stagger={85} cls="h" /></h1>
         <p className="fs-sub"><Words text={SUB} base={1150} stagger={22} cls="s" /></p>
         <div className="fs-form-wrap fs-rv" style={{ transitionDelay: '1450ms' }}>
           <form className="fs-form" onSubmit={submit}>
             <div className="fs-bar">
               <input type="email" placeholder="Masukkan email Anda" aria-label="Email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              <button className="fs-pill" type="submit">Daftar Gratis</button>
+              <button className="fs-pill" type="submit">Buat akun gratis</button>
             </div>
           </form>
         </div>
+        <p className="fs-facts fs-rv" style={{ transitionDelay: '1550ms' }}>Aplikasi Android dan dasbor web · 8 jaringan kripto · Asisten Klepon</p>
       </div>
 
       <a className="fs-foot fs-rv" style={{ transitionDelay: '1650ms' }} href="#fitur">

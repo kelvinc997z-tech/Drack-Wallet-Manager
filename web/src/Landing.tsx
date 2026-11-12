@@ -23,7 +23,7 @@ const I = {
   shield: <><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></>,
   sync: <><path d="M20 8a8 8 0 0 0-14.5-2.5L4 7" /><path d="M4 3v4h4" /><path d="M4 16a8 8 0 0 0 14.5 2.5L20 17" /><path d="M20 21v-4h-4" /></>,
   moon: <><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></>,
-  spark: <><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6" /></>,
+  spark: <><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" /><path d="M8 10h8M8 13h5" /></>,
 }
 
 const NETS: [string, string][] = [['eth', 'Ethereum'], ['base', 'Base'], ['arb', 'Arbitrum'], ['op', 'Optimism'], ['polygon', 'Polygon'], ['bsc', 'BNB Chain'], ['sol', 'Solana'], ['kas', 'Kaspa']]
@@ -73,18 +73,22 @@ const CHAT: ['me' | 'ai', string][] = [
   ['ai', 'Batasi belanja ke Rp 300.000 dan sisihkan Rp 1,7 jt di awal bulan ke kantong Dana Darurat.'],
 ]
 
+/** Tiga fitur yang paling sering dipakai, ditampilkan lebih besar. */
+const LEAD_FEATURES: [ReactNode, string, string][] = [
+  [I.sync, 'Sinkron HP ⇄ web', 'Catat di ponsel, tinjau di laptop. Data yang sama, di mana pun Anda masuk.'],
+  [I.doc, 'Utang & piutang', 'Catat pinjaman lengkap dengan rekening, tanggal, dan jam. Bayar sebagian atau tambah kapan saja.'],
+  [I.bell, 'Anggaran & pengingat', 'Batas bulanan dengan jatah harian, plus pengingat sebelum tagihan jatuh tempo.'],
+]
+
 const FEATURES: [ReactNode, string, string][] = [
   [I.piggy, 'Kantong tabungan', 'Pisahkan dana darurat, liburan, atau DP rumah lengkap dengan target dan progresnya.'],
   [I.chart, 'Analisis & tren', 'Proporsi pengeluaran per kategori, tren 30 hari, dan perbandingan dengan bulan lalu.'],
-  [I.bell, 'Anggaran & pengingat', 'Batas bulanan dengan jatah harian, plus pengingat sebelum tagihan jatuh tempo.'],
   [I.grid, 'Widget layar utama', 'Saldo, catat cepat, anggaran, transaksi terakhir, dan pengingat tanpa membuka aplikasi.'],
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Cadangan terjadwal ke Google Drive dan cloud DRACK, pulihkan kapan saja.'],
   [I.heart, 'Ruang pasangan', 'Kelola keuangan bersama pasangan dengan undangan kode yang aman.'],
-  [I.doc, 'Utang & piutang', 'Catat pinjaman lengkap dengan rekening, tanggal, dan jam. Bayar sebagian atau tambah kapan saja.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
   [I.sun, 'Mode terang & gelap', 'Tampilan yang nyaman di mata, siang maupun malam.'],
-  [I.sync, 'Sinkron HP ⇄ web', 'Catat di ponsel, tinjau di laptop. Data yang sama, di mana pun Anda masuk.'],
 ]
 
 const SECURITY: [ReactNode, string, string][] = [
@@ -154,7 +158,7 @@ export default function Landing() {
               <div><h3>Pengeluaran, pemasukan, transfer</h3><p>Sekali ketuk dari beranda, widget, atau dasbor web. Transfer antar-rekening tercatat di kedua sisi.</p></div>
               <div><h3>Kategori &amp; rekening Anda sendiri</h3><p>Atur kategori, subkategori, dan rekening (bank, e-wallet, tunai) sesuai kebiasaan Anda.</p></div>
             </div>
-            <p className="mm-note" data-anim="up">Satu akun untuk aplikasi Android dan dasbor web. Perubahan tersimpan di cloud dan langsung tampil di perangkat lain.</p>
+            <p className="mm-note">Satu akun untuk aplikasi Android dan dasbor web. Perubahan tersimpan di cloud dan langsung tampil di perangkat lain.</p>
           </div>
         </div>
       </section>
@@ -192,11 +196,16 @@ export default function Landing() {
       <section id="fitur" className="mm-sec mm-grid-sec">
         <div className="mm-wrap">
           <div className="mm-sec-head" data-anim="up"><h2>Semua yang Anda butuhkan untuk <span className="mm-blue">mengatur uang</span></h2></div>
-          <div className="mm-grid" data-anim="grid">
-            {FEATURES.map(([ic, t, d]) => (
-              <article className="mm-feat" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>
+          <div className="mm-feat-lead" data-anim="grid">
+            {LEAD_FEATURES.map(([ic, t, d]) => (
+              <article className="mm-feat card mm-feat-lead-card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>
             ))}
           </div>
+          <ul className="mm-flist" data-anim="grid">
+            {FEATURES.map(([ic, t, d]) => (
+              <li key={t}><span className="mm-flist-ic" aria-hidden="true"><Line d={ic} size={18} /></span><div><h3>{t}</h3><p>{d}</p></div></li>
+            ))}
+          </ul>
         </div>
       </section>
 
@@ -206,12 +215,12 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-copy">
             <h2 data-anim="up"><span className="mm-blue">Dompet kripto</span> non-kustodian, kunci tetap di tangan Anda</h2>
-            <p className="mm-p" data-anim="up">Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi Android Keystore dan tidak pernah dikirim ke server.</p>
+            <p className="mm-p">Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi Android Keystore dan tidak pernah dikirim ke server.</p>
             <div className="mm-nets" data-anim="nets">
               {NETS.map(([id, n]) => <figure key={id}><img src={`/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
             </div>
-            <p className="mm-small" data-anim="up">Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.</p>
-            <div data-anim="up"><a className="mm-btn-pill" href="/app">Pantau di dasbor web</a></div>
+            <p className="mm-small">Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.</p>
+            <div><a className="mm-btn-pill" href="/app">Pantau di dasbor web</a></div>
           </div>
           <div className="mm-art"><Shot className="solo tilt" src="/shots/defi.webp" alt="Layar DeFi Wallet aplikasi DRACK" w={300} /></div>
         </div>
@@ -222,13 +231,13 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art">
             <div className="mm-chat-panel">
-              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>Klepon 1.0</b><small>Asisten keuangan AI</small></div></div>
+              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>Klepon 1.0</b><small>Contoh percakapan dengan data demo</small></div></div>
               <div className="mm-chat">{CHAT.map(([who, t], i) => <div key={i} className={'mm-bub ' + who} data-bubble>{t}</div>)}</div>
             </div>
           </div>
           <div className="mm-copy">
             <h2 data-anim="up">Asisten AI yang <span className="mm-blue">memahami keuangan Anda</span></h2>
-            <p className="mm-p" data-anim="up">Tanyakan apa saja tentang pengeluaran, anggaran, atau kebiasaan belanja. Klepon membaca data Anda sendiri dan menjawab dalam bahasa sehari-hari.</p>
+            <p className="mm-p">Tanyakan apa saja tentang pengeluaran, anggaran, atau kebiasaan belanja. Klepon membaca data Anda sendiri dan menjawab dalam bahasa sehari-hari.</p>
             <div className="mm-quad" data-anim="stagger">
               <div><h3>Analisis otomatis</h3><p>Kategori yang paling boros dan perubahannya dari bulan lalu.</p></div>
               <div><h3>Jatah harian</h3><p>Berapa yang aman dipakai hari ini agar anggaran tidak jebol.</p></div>
@@ -240,7 +249,7 @@ export default function Landing() {
       </section>
 
       {/* KEAMANAN */}
-      <section id="keamanan" className="mm-sec mm-security">
+      <section id="keamanan" className="mm-sec mm-security mm-security-split">
         <div className="mm-wrap">
           <div className="mm-sec-head" data-anim="up"><h2>Dibangun dengan <span className="mm-blue">keamanan</span> sejak awal</h2>
             <p className="mm-p">Data keuangan hanya bisa diakses pemilik akun. Aturan basis data diuji otomatis, dan sesi web berakhir sendiri saat tidak aktif.</p></div>
