@@ -117,10 +117,18 @@ export interface WalletData {
   limits: SpendLimit[]
   debts: Debt[]
   debtEntries: DebtEntry[]
+  contacts: Contact[]
   walletName: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries'
+/** Nama orang untuk Utang & Piutang (dipilih cepat saat mencatat). Sama dengan ContactEntity di Android. */
+export interface Contact {
+  id: number
+  name: string
+  note: string
+}
+
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts'
 
 export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
   { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },

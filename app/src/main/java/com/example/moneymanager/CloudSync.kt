@@ -670,6 +670,16 @@ class CloudSync(
             upsert = { dao.insertDebtEntries(it) },
             delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteDebtEntryById(it) } }
         )
+        ,
+        Spec(
+            name = "contacts",
+            local = dao.contacts(),
+            idOf = { it.id.toString() },
+            toMap = { buildMap<String, Any?> { put("id", it.id); put("name", it.name); if (it.note.isNotBlank()) put("note", it.note) } },
+            fromDoc = { id, d -> id.toLongOrNull()?.let { key -> ContactEntity(id = key, name = d.str("name", "Tanpa nama"), note = d.str("note", "")) } },
+            upsert = { dao.insertContacts(it) },
+            delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteContactById(it) } }
+        )
     )
 
     companion object {

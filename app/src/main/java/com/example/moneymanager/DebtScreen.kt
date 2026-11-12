@@ -626,6 +626,7 @@ private fun DebtEditorSheet(
                 modifier = Modifier.fillMaxWidth().testTag("debt_name_input"),
                 shape = AppFieldShape
             )
+            ContactPicker(name = name, vm = vm, accent = accent, onPick = { name = it })
 
             FormLabel(tr("Jumlah"))
             Text(amount.rp(), color = accent, fontSize = 24.sp, fontWeight = FontWeight.Black)

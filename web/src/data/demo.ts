@@ -79,6 +79,7 @@ export function demoData(): WalletData {
 
   return {
     walletName: 'Dompet DRACK',
+    contacts: [{ id: 9001, name: 'Rina', note: '' }, { id: 9002, name: 'Budi', note: '' }],
     accounts: [
       { id: 1, name: 'Bank Utama', initialBalance: 6_000_000, isArchived: false, type: 'BANK' },
       { id: 2, name: 'Tunai', initialBalance: 400_000, isArchived: false, type: 'TUNAI' },

@@ -171,6 +171,14 @@ data class DebtEntity(
     val settleTxId: Long? = null
 )
 
+/** Daftar nama orang untuk Utang & Piutang (dipilih cepat saat mencatat). */
+@Entity(tableName = "contacts")
+data class ContactEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
+    val name: String,
+    val note: String = ""
+)
+
 const val DEBT_TYPE_DEBT = "DEBT"
 const val DEBT_TYPE_LEND = "LEND"
 
@@ -313,6 +321,10 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertDebt(d: DebtEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDebts(list: List<DebtEntity>)
     @Query("DELETE FROM debts WHERE id = :id") suspend fun deleteDebtById(id: Long)
+    @Query("SELECT * FROM contacts ORDER BY name COLLATE NOCASE") fun contacts(): Flow<List<ContactEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertContacts(list: List<ContactEntity>)
+    @Query("DELETE FROM contacts WHERE id = :id") suspend fun deleteContactById(id: Long)
+    @Query("DELETE FROM contacts") suspend fun clearContacts()
     @Query("DELETE FROM debts") suspend fun clearDebts()
 
     // Riwayat pembayaran / penambahan utang-piutang
@@ -327,8 +339,8 @@ interface AppDao {
 }
 
 @Database(
-    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class],
-    version = 11,
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class, ContactEntity::class],
+    version = 12,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -403,6 +415,13 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        // v12: daftar kontak untuk Utang & Piutang
+        val MIGRATION_11_12 = object : Migration(11, 12) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `contacts` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `note` TEXT NOT NULL)")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -413,7 +432,7 @@ abstract class AppDb : RoomDatabase() {
          */
         fun build(c: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
                 .build()
                 .also { instance = it }
         }

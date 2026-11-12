@@ -234,6 +234,66 @@ function EntryModal({ debt, kind, onClose }: { debt: Debt; kind: DebtEntryKind; 
   )
 }
 
+/** Pilihan cepat nama dari daftar kontak (tersinkron dengan HP). */
+function ContactChips({ name, onPick }: { name: string; onPick: (n: string) => void }) {
+  const { data, actions, notify } = useApp()
+  const [manage, setManage] = useState(false)
+  const q = name.trim().toLowerCase()
+  const shown = data.contacts.filter((c) => !q || (c.name.toLowerCase().includes(q) && c.name.toLowerCase() !== q)).slice(0, 12)
+  const known = data.contacts.some((c) => c.name.toLowerCase() === q)
+  const save = () => { const r = actions.saveContact(name); if (!r.ok) notify(r.message, 'err'); else notify(tr('Kontak "{name}" tersimpan', { name: name.trim() }), 'ok') }
+  return (
+    <>
+      <div className="range-chips contact-chips" role="group" aria-label={tr('Pilih dari kontak')}>
+        {shown.map((c) => <button type="button" key={c.id} className="fchip" onClick={() => onPick(c.name)}>{c.name}</button>)}
+        {q && !known && <button type="button" className="fchip on" onClick={save} id="btn-save-contact">{tr('+ Simpan ke kontak')}</button>}
+        <button type="button" className="fchip" onClick={() => setManage(true)} id="btn-manage-contacts">{data.contacts.length ? tr('Kelola kontak') : tr('Kontak')}</button>
+      </div>
+      {manage && <ContactsModal onClose={() => setManage(false)} onPick={(n) => { onPick(n); setManage(false) }} />}
+    </>
+  )
+}
+
+function ContactsModal({ onClose, onPick }: { onClose: () => void; onPick?: (n: string) => void }) {
+  const { data, actions, notify } = useApp()
+  const [name, setName] = useState('')
+  const [edit, setEdit] = useState<{ id: number; name: string } | null>(null)
+  const add = () => { const r = actions.saveContact(name); if (!r.ok) notify(r.message, 'err'); else setName('') }
+  return (
+    <Modal title={tr('Kontak')} sub={tr('Simpan nama orang yang sering pinjam-meminjam dengan Anda, lalu pilih cepat saat mencatat.')} onClose={onClose} small>
+      <form className="inline" onSubmit={(e) => { e.preventDefault(); add() }}>
+        <input id="contact-new" maxLength={100} placeholder={tr('Nama baru, mis. Budi')} value={name} onChange={(e) => setName(e.target.value)} />
+        <button className="btn primary" disabled={!name.trim()} type="submit">{tr('Tambah')}</button>
+      </form>
+      {!data.contacts.length && <p className="muted">{tr('Belum ada kontak.')}</p>}
+      <ul className="contact-list">
+        {data.contacts.map((c) => {
+          const count = data.debts.filter((d) => d.personName.toLowerCase() === c.name.toLowerCase()).length
+          return (
+            <li key={c.id}>
+              {edit?.id === c.id ? (
+                <form className="inline" onSubmit={(e) => { e.preventDefault(); const r = actions.saveContact(edit.name, c.id); if (!r.ok) notify(r.message, 'err'); else setEdit(null) }}>
+                  <input autoFocus maxLength={100} value={edit.name} onChange={(e) => setEdit({ id: c.id, name: e.target.value })} aria-label={tr('Ubah nama kontak')} />
+                  <button className="btn primary sm" type="submit">{tr('Simpan')}</button>
+                </form>
+              ) : (
+                <>
+                  <button type="button" className="contact-name" disabled={!onPick} onClick={() => onPick?.(c.name)}>
+                    <b>{c.name}</b><small>{count ? tr('{n} catatan utang/piutang', { n: count }) : tr('Belum ada catatan')}</small>
+                  </button>
+                  <button type="button" className="iconbtn sm" title={tr('Ubah')} aria-label={tr('Ubah') + ' ' + c.name} onClick={() => setEdit({ id: c.id, name: c.name })}><Icon name="edit" size={16} /></button>
+                  <button type="button" className="iconbtn sm" title={tr('Hapus')} aria-label={tr('Hapus') + ' ' + c.name} onClick={() => actions.deleteContact(c.id)}><Icon name="trash" size={16} /></button>
+                </>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="hint">{tr('Menghapus kontak tidak menghapus catatan utang/piutang dengan nama itu.')}</p>
+    </Modal>
+  )
+}
+
 function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: DebtType; onClose: () => void }) {
   const { data, actions, notify } = useApp()
   const accounts = data.accounts.filter((a) => !a.isArchived || a.id === edit?.accountId)
@@ -265,7 +325,8 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
   return (
     <Modal title={edit ? tr('Ubah Utang/Piutang') : lend ? tr('Catat Piutang') : tr('Catat Utang')} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
       <Seg label={tr('Jenis catatan')} value={type} onChange={(v) => { setType(v); setError('') }} options={[{ v: 'DEBT', label: tr('Utang (saya meminjam)') }, { v: 'LEND', label: tr('Piutang (saya meminjamkan)') }]} />
-      <div className="field"><label htmlFor="dn">{tr('Nama')}</label><input id="dn" autoFocus maxLength={100} placeholder={lend ? tr('Dipinjamkan ke siapa?') : tr('Pinjam dari siapa?')} value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="dn">{tr('Nama')}</label><input id="dn" autoFocus maxLength={100} placeholder={lend ? tr('Dipinjamkan ke siapa?') : tr('Pinjam dari siapa?')} value={name} onChange={(e) => setName(e.target.value)} />
+        <ContactChips name={name} onPick={setName} /></div>
       <div className="field"><label htmlFor="da">{hasEntries ? tr('Jumlah awal') : tr('Jumlah')}</label>
         <input id="da" className="bigamt" inputMode="numeric" placeholder={tr('Rp 0')} value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
         {hasEntries && <div className="hint">{tr('Pembayaran dan penambahan dicatat terpisah di riwayat.')}</div>}

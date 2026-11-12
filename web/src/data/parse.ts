@@ -1,5 +1,5 @@
 /** Dokumen (user_docs.data) → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
-import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx } from '../types'
+import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact } from '../types'
 
 type D = Record<string, unknown>
 const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
@@ -89,6 +89,13 @@ export const parseDebtEntry = (id: string, d: D): DebtEntry | null => {
     txId: numOrNull(d, 'txId'),
   }
 }
+
+export const parseContact = (id: string, d: D): Contact | null => {
+  const key = longId(id)
+  if (key == null) return null
+  return { id: key, name: str(d, 'name', 'Tanpa nama'), note: str(d, 'note', '') }
+}
+export const contactDoc = (c: Contact) => ({ id: c.id, name: c.name, ...(c.note ? { note: c.note } : {}) })
 
 /** Model → isi dokumen (semua field ditulis, seperti toMap() di CloudSync.kt). */
 export const txDoc = (t: Tx) => ({

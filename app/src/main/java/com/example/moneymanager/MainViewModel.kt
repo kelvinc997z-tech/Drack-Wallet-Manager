@@ -1149,6 +1149,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Menghapus utang/piutang beserta transaksi saldo yang dibuat untuknya. */
+    // ---------------- Kontak (daftar nama orang untuk Utang & Piutang) ----------------
+    val contacts: StateFlow<List<ContactEntity>> = dao.contacts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Menambah atau mengubah kontak. Nama wajib, maks. 100 karakter, tidak boleh kembar. */
+    fun saveContact(name: String, note: String = "", id: Long? = null, onSaved: (ContactEntity) -> Unit = {}) = viewModelScope.launch {
+        writeLock.withLock {
+            val n = name.replace(Regex("\\s+"), " ").trim()
+            if (n.isEmpty()) { _events.tryEmit(UiEvent.Message(tr("Nama tidak boleh kosong"))); return@withLock }
+            if (n.length > 100) { _events.tryEmit(UiEvent.Message(tr("Nama maksimal 100 karakter"))); return@withLock }
+            val all = contacts.value.ifEmpty { dao.contacts().first() }
+            if (all.any { it.id != id && it.name.equals(n, ignoreCase = true) }) {
+                _events.tryEmit(UiEvent.Message(tr("Kontak \"{0}\" sudah ada", n))); return@withLock
+            }
+            val c = ContactEntity(id = id ?: LocalIds.next(), name = n, note = note.trim().take(200))
+            dao.insertContacts(listOf(c))
+            onSaved(c)
+        }
+    }
+
+    fun deleteContact(id: Long) = viewModelScope.launch {
+        writeLock.withLock { dao.deleteContactById(id) }
+    }
+
     fun deleteDebt(id: Long) = viewModelScope.launch {
         writeLock.withLock {
             val d = dao.debtsOnce().firstOrNull { it.id == id } ?: return@withLock
