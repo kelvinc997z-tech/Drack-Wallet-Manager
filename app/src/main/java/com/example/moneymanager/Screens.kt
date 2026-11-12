@@ -201,8 +201,6 @@ fun HomeScreen(
     var selectedSubForEdit by remember { mutableStateOf<String?>(null) }
     var editingTx by remember { mutableStateOf<TxEntity?>(null) }
     val budgetSubs by vm.subcategories.collectAsState()
-    val debtList by vm.debts.collectAsState()
-    val debtEntryList by vm.debtEntries.collectAsState()
 
     editingTx?.let { et -> EditTransactionSheet(tx = et, s = s, vm = vm, onDismiss = { editingTx = null }) }
 
@@ -392,65 +390,7 @@ fun HomeScreen(
                 }
             }
         }
-        item {
-            // Pintasan ringkas — menggantikan banner besar Analisis AI, Pengingat, dan Ruang Pasangan
-            val remindersList by vm.reminders.collectAsState()
-            val activeRemindersCount = remindersList.count { it.isEnabled }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeShortcut(
-                    icon = "⏰", title = "Pengingat",
-                    subtitle = if (activeRemindersCount > 0) "$activeRemindersCount aktif" else "Atur jadwal",
-                    accent = Warn, onClick = onNavigateToReminders,
-                    modifier = Modifier.weight(1f).testTag("shortcut_reminders")
-                )
-                HomeShortcut(
-                    icon = "✨", title = "Analisis AI", subtitle = "Grafik & insight",
-                    accent = Sky, onClick = onNavigateToAnalytics,
-                    modifier = Modifier.weight(1f).testTag("shortcut_analytics")
-                )
-                HomeShortcut(
-                    icon = "❤", title = "Pasangan", subtitle = "Ruang berdua",
-                    accent = Color(0xFFF472B6), onClick = onNavigateToCoupleSpace,
-                    modifier = Modifier.weight(1f).testTag("shortcut_couple")
-                )
-            }
-        }
-        item {
-            // Utang & Piutang: ringkasan aktif + pintasan ke layar lengkap
-            val activeDebts = debtList.filter { !it.isSettled }
-            val owe = activeDebts.filter { it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
-            val owed = activeDebts.filter { !it.isDebt }.sumOf { it.remainingOf(debtEntryList) }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Hairline.copy(alpha = 0.05f))
-                    .border(1.dp, Hairline.copy(alpha = 0.07f), RoundedCornerShape(18.dp))
-                    .pressScale(onClick = onNavigateToDebts)
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-                    .testTag("shortcut_debts"),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(34.dp).clip(CircleShape).background(Color(0xFFA78BFA).copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) { AppIcon("🤝", tint = Color(0xFFA78BFA), size = 18.dp) }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("Utang & Piutang", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (activeDebts.isEmpty()) "Catat pinjaman ke/dari teman dengan rekening, tanggal & jam"
-                        else "Utang ${h(owe)} · Piutang ${h(owed)}",
-                        color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (activeDebts.isNotEmpty()) {
-                    StatusBadge(text = "${activeDebts.size} aktif", color = Warn)
-                    Spacer(Modifier.width(6.dp))
-                }
-                Text("›", color = appTextDim(), fontSize = 20.sp)
-            }
-        }
+        // Pintasan Pengingat, Analisis, Pasangan, dan Utang & Piutang dihapus: semuanya ada di menu kartu tab bawah
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
             GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {

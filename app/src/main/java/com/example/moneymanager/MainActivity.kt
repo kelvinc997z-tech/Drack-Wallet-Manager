@@ -387,14 +387,6 @@ fun AppRoot(
 
                 // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7)
                 if (tab in listOf(0, 1, 2, 3, 7)) {
-                    QuickAccentBar(
-                        visible = quickBarOpen && tab == 0,
-                        onDismiss = { quickBarOpen = false },
-                        onExpense = { quickBarOpen = false; addTxType = 0; go(4) },
-                        onIncome = { quickBarOpen = false; addTxType = 1; go(4) },
-                        onTransfer = { quickBarOpen = false; addTxType = 2; go(4) },
-                        onDefi = { quickBarOpen = false; go(9) }
-                    )
                     CardDealMenu(
                         visible = navMenuOpen,
                         currentTab = tab,
@@ -413,7 +405,6 @@ fun AppRoot(
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                     )
-                    if (quickBarOpen && tab == 0) androidx.activity.compose.BackHandler { quickBarOpen = false }
                     if (navMenuOpen) androidx.activity.compose.BackHandler { navMenuOpen = false }
                 }
               } // CompositionLocalProvider(LocalHazeState)
