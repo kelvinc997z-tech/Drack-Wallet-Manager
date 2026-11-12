@@ -101,7 +101,11 @@ function decodeValue(v) {
 const decodeFields = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, decodeValue(v)]))
 
 // ------------------------------------------------------------------ Supabase REST
-const sbHeaders = { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }
+// SUPABASE_SECRET_KEY=proxy : kunci asli disisipkan proxy jaringan ke header apikey (nilai tidak pernah terlihat di sini)
+const PROXIED = SB_KEY === 'proxy'
+const sbHeaders = PROXIED
+  ? { apikey: 'sb_secret_placeholder', 'Content-Type': 'application/json' }
+  : { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }
 
 async function sb(method, p, body, extra = {}) {
   if (DRY) return null
