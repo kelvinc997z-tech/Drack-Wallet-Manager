@@ -1,5 +1,14 @@
-export const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-export const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+import { getLang, tr } from './i18n'
+
+const M: Record<string, [string[], string[]]> = {
+  id: [['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']],
+  en: [['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']],
+  ms: [['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'], ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']],
+  zh: [['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'], ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']],
+}
+/** Nama bulan sesuai bahasa aktif (dibaca saat dipakai, jadi ikut berganti bersama bahasa). */
+export const MONTHS: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][0] as unknown as Record<string | symbol, unknown>)[k] })
+export const MONTHS_SHORT: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][1] as unknown as Record<string | symbol, unknown>)[k] })
 
 const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
@@ -8,23 +17,25 @@ export const rp = (v: number) => (v < 0 ? '- ' : '') + 'Rp ' + nf.format(Math.ab
 export const rpShort = (v: number) => {
   const a = Math.abs(v)
   const s = v < 0 ? '-' : ''
-  if (a >= 1e12) return `${s}Rp${trim(a / 1e12)}T`
-  if (a >= 1e9) return `${s}Rp${trim(a / 1e9)}M`
-  if (a >= 1e6) return `${s}Rp${trim(a / 1e6)}jt`
-  if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)}rb`
+  // Singkatan per bahasa: id jt/rb (M = miliar), en & zh K/M/B, ms j/k
+  const u = { id: ['T', 'M', 'jt', 'rb'], en: ['T', 'B', 'M', 'K'], zh: ['T', 'B', 'M', 'K'], ms: ['T', 'B', 'j', 'k'] }[getLang()]
+  if (a >= 1e12) return `${s}Rp${trim(a / 1e12)}${u[0]}`
+  if (a >= 1e9) return `${s}Rp${trim(a / 1e9)}${u[1]}`
+  if (a >= 1e6) return `${s}Rp${trim(a / 1e6)}${u[2]}`
+  if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)}${u[3]}`
   return `${s}Rp${Math.round(a)}`
 }
-const trim = (x: number) => x.toFixed(1).replace(/\.0$/, '').replace('.', ',')
+const trim = (x: number) => { const t = x.toFixed(1).replace(/\.0$/, ''); return getLang() === 'id' ? t.replace('.', ',') : t }
 
 export const dateLabel = (ms: number) => {
   const d = new Date(ms)
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
+  return getLang() === 'zh' ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日` : `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
 }
 export const timeLabel = (ms: number) => {
   const d = new Date(ms)
   return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`
 }
-export const monthLabel = (y: number, m: number) => `${MONTHS[m]} ${y}`
+export const monthLabel = (y: number, m: number) => (getLang() === 'zh' ? `${y}年${m + 1}月` : `${MONTHS[m]} ${y}`)
 
 /** "2026-11-06" untuk <input type="date"> (zona waktu lokal). */
 export const toDateInput = (ms: number) => {
@@ -63,7 +74,7 @@ export const luminance = (hex: string) => {
 
 export const greeting = (d = new Date()) => {
   const h = d.getHours()
-  return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
+  return tr(h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam')
 }
 
 /** "14:05" untuk <input type="time"> (zona waktu lokal). */

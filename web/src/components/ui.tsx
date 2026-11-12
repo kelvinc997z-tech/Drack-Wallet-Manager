@@ -3,6 +3,7 @@ import { EmojiIcon, Icon, type UiIcon } from '../icons'
 import type { Notice } from '../ctx'
 import type { SyncState } from '../data/backend'
 import { monthLabel } from '../format'
+import { tr } from '../i18n'
 
 /** Warna semantik untuk ubin ikon (.ico / .tile). */
 export type Tone = 'sky' | 'mint' | 'coral' | 'amber' | 'blue'
@@ -75,7 +76,7 @@ export function Modal({ title, sub, onClose, children, small }: { title: string;
       <div className={'modal' + (small ? ' sm' : '')} role="dialog" aria-modal="true" aria-label={title}>
         <div className="mhead">
           <h2>{title}</h2>
-          <button className="iconbtn sm" onClick={onClose} aria-label="Tutup"><Icon name="close" /></button>
+          <button className="iconbtn sm" onClick={onClose} aria-label={tr('Tutup')}><Icon name="close" /></button>
         </div>
         {sub && <div className="muted">{sub}</div>}
         {children}
@@ -89,7 +90,7 @@ export function Confirm({ title, children, confirmLabel = 'Hapus', onConfirm, on
   return (
     <Modal title={title} small onClose={onClose}>
       <div className="mtext">{children}</div>
-      <div className="mfoot"><button className="btn ghost" onClick={onClose}>Batal</button><button className="btn danger" onClick={onConfirm} id={confirmId}>{confirmLabel}</button></div>
+      <div className="mfoot"><button className="btn ghost" onClick={onClose}>{tr('Batal')}</button><button className="btn danger" onClick={onConfirm} id={confirmId}>{confirmLabel}</button></div>
     </Modal>
   )
 }
@@ -140,20 +141,20 @@ export function MonthNav({ y, m, onChange, disabled }: { y: number; m: number; o
   const isNow = y === now.getFullYear() && m === now.getMonth()
   return (
     <div className={'monthnav' + (disabled ? ' off' : '')}>
-      <button className="iconbtn sm" onClick={() => shift(-1)} aria-label="Bulan sebelumnya"><Icon name="chevron" className="flip" /></button>
+      <button className="iconbtn sm" onClick={() => shift(-1)} aria-label={tr('Bulan sebelumnya')}><Icon name="chevron" className="flip" /></button>
       <b>{monthLabel(y, m)}</b>
-      <button className="iconbtn sm" onClick={() => shift(1)} disabled={isNow} aria-label="Bulan berikutnya"><Icon name="chevron" /></button>
+      <button className="iconbtn sm" onClick={() => shift(1)} disabled={isNow} aria-label={tr('Bulan berikutnya')}><Icon name="chevron" /></button>
     </div>
   )
 }
 
 export const syncInfo = (s: SyncState): { color: string; title: string; text: string; pulse?: boolean } => {
   switch (s.kind) {
-    case 'synced': return { color: 'var(--mint)', title: 'Tersinkron dengan HP', text: 'Satu database dengan aplikasi' }
-    case 'saving': return { color: 'var(--sky)', title: 'Menyimpan…', text: 'Mengunggah perubahan', pulse: true }
-    case 'connecting': return { color: 'var(--amber)', title: 'Menghubungkan…', text: 'Memuat data akun', pulse: true }
-    case 'offline': return { color: 'var(--amber)', title: 'Offline', text: 'Perubahan dikirim saat online' }
-    case 'error': return { color: 'var(--coral)', title: 'Sinkronisasi bermasalah', text: s.message }
-    case 'demo': return { color: 'var(--amber)', title: 'Mode demo', text: 'Data contoh di peramban ini' }
+    case 'synced': return { color: 'var(--mint)', title: tr('Tersinkron dengan HP'), text: tr('Satu database dengan aplikasi') }
+    case 'saving': return { color: 'var(--sky)', title: tr('Menyimpan…'), text: tr('Mengunggah perubahan'), pulse: true }
+    case 'connecting': return { color: 'var(--amber)', title: tr('Menghubungkan…'), text: tr('Memuat data akun'), pulse: true }
+    case 'offline': return { color: 'var(--amber)', title: tr('Offline'), text: tr('Perubahan dikirim saat online') }
+    case 'error': return { color: 'var(--coral)', title: tr('Sinkronisasi bermasalah'), text: s.message }
+    case 'demo': return { color: 'var(--amber)', title: tr('Mode demo'), text: tr('Data contoh di peramban ini') }
   }
 }

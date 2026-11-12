@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { Icon, type UiIcon } from '../icons'
 import type { View } from '../ctx'
+import { tr } from '../i18n'
 
 interface Item { v: View; icon: UiIcon; label: string; short: string; hint?: string }
 
@@ -30,7 +31,7 @@ export function MobileNav({ view, setView, main, more }: { view: View; setView: 
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.18 }} />
         )}
         {open && (
-          <div key="deck" className="mdeal" id="mnav-menu" role="menu" aria-label="Menu lainnya">
+          <div key="deck" className="mdeal" id="mnav-menu" role="menu" aria-label={tr('Menu lainnya')}>
             {more.map((m, i) => {
               const col = i % 2
               // Kartu berangkat dari tumpukan di atas tombol Menu (kanan bawah), miring, lalu mendarat lurus di tempatnya
@@ -42,20 +43,20 @@ export function MobileNav({ view, setView, main, more }: { view: View; setView: 
                   exit={{ ...from, transition: { duration: 0.16, delay: reduce ? 0 : (n - 1 - i) * 0.04 } }}
                   whileTap={reduce ? undefined : { scale: 0.96 }}>
                   <span className="mdeal-ic"><Icon name={m.icon} size={22} /></span>
-                  <b>{m.label}</b>
-                  {m.hint && <small>{m.hint}</small>}
+                  <b>{tr(m.label)}</b>
+                  {m.hint && <small>{tr(m.hint)}</small>}
                 </motion.button>
               )
             })}
           </div>
         )}
       </AnimatePresence>
-      <nav className="mnav" aria-label="Navigasi utama">
+      <nav className="mnav" aria-label={tr('Navigasi utama')}>
         {main.map((m) => (
-          <button key={m.v} className={view === m.v && !open ? 'on' : ''} onClick={() => go(m.v)} aria-current={view === m.v ? 'page' : undefined}><Icon name={m.icon} />{m.short}</button>
+          <button key={m.v} className={view === m.v && !open ? 'on' : ''} onClick={() => go(m.v)} aria-current={view === m.v ? 'page' : undefined}><Icon name={m.icon} />{tr(m.short)}</button>
         ))}
         <button id="mnav-more" className={open || inMore ? 'on' : ''} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-controls="mnav-menu">
-          <Icon name={open ? 'close' : 'menu'} />{open ? 'Tutup' : 'Menu'}
+          <Icon name={open ? 'close' : 'menu'} />{open ? tr('Tutup') : tr('Menu')}
         </button>
       </nav>
     </>

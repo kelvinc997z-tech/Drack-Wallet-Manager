@@ -112,6 +112,8 @@ dependencies {
   }
   implementation(libs.bouncycastle.prov)
   implementation(libs.zxing.core)
+  // Pemindai kamera untuk QRIS & alamat dompet (Apache-2.0); meminta izin kamera saat dipakai
+  implementation(libs.zxing.android.embedded) { isTransitive = false }
   // Kaspa: SDK resmi rusty-kaspa (WASM di assets/kaspa) dijalankan di WebView terisolasi
   implementation(libs.androidx.webkit)
   // implementation(libs.androidx.datastore.preferences)

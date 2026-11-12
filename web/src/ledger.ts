@@ -1,3 +1,4 @@
+import { tr } from './i18n'
 /**
  * Aturan pembukuan — port dari Ledger.kt agar angka di web SAMA dengan di HP.
  *  - Saldo rekening = saldo awal + Σ IN − Σ OUT (semua transaksi rekening itu).
@@ -154,7 +155,7 @@ export const subExpense = (txs: Tx[], sub: Subcategory) => {
 export const scopedLimits = (limits: SpendLimit[]) => limits.filter((l) => l.categoryId != null && l.monthlyLimit > 0)
 
 // ---------------- Utang & Piutang ----------------
-export const debtLabel = (d: Pick<Debt, 'type'>) => (d.type === 'LEND' ? 'Piutang' : 'Utang')
+export const debtLabel = (d: Pick<Debt, 'type'>) => (d.type === 'LEND' ? tr('Piutang') : tr('Utang'))
 /** Catatan transaksi saldo utang/piutang — sama dengan debtTxNote() di MainViewModel.kt. */
 export const debtTxNote = (d: Pick<Debt, 'type' | 'personName' | 'note'>, settle: boolean) => {
   const label = d.type === 'DEBT' ? (settle ? '[Bayar Utang]' : '[Utang]') : settle ? '[Piutang Lunas]' : '[Piutang]'
@@ -177,7 +178,7 @@ export const entriesOf = (debtId: number, entries: DebtEntry[]) => entries.filte
 
 /** Label entri: Bayar/Terima pembayaran/Tambah utang/Tambah piutang. */
 export const debtEntryLabel = (type: Debt['type'], kind: DebtEntryKind) =>
-  kind === 'PAY' ? (type === 'DEBT' ? 'Bayar utang' : 'Terima pembayaran') : type === 'DEBT' ? 'Tambah utang' : 'Tambah piutang'
+  tr(kind === 'PAY' ? (type === 'DEBT' ? 'Bayar utang' : 'Terima pembayaran') : type === 'DEBT' ? 'Tambah utang' : 'Tambah piutang')
 /** Arah uang entri pada saldo rekening: bayar utang & tambah piutang = keluar; terima piutang & tambah utang = masuk. */
 export const debtEntryIncoming = (type: Debt['type'], kind: DebtEntryKind) => (type === 'DEBT') === (kind === 'ADD')
 /** Catatan transaksi saldo untuk entri riwayat. */

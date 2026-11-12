@@ -437,7 +437,7 @@ private fun DebtEntrySheet(
     val amount = amountText.toLongOrNull() ?: 0L
     val accent = if (pay) Sky else Warn
     val tooMuch = pay && amount > remaining
-    val valid = amount in 1..Ledger.MAX_AMOUNT && !tooMuch && (!debt.recordToBalance || accountId != null)
+    val valid = amount in 1..Ledger.MAX_AMOUNT && !tooMuch
     val title = when {
         pay && debt.isDebt -> "Bayar Utang"
         pay -> "Terima Pembayaran Piutang"
@@ -495,9 +495,10 @@ private fun DebtEntrySheet(
                 }
             }
 
-            FormLabel(if (debt.recordToBalance) "Rekening (saldo ikut berubah)" else "Rekening")
-            AccountBalanceChips(s.accounts, accountId) { a -> accountId = if (a.id == accountId && !debt.recordToBalance) null else a.id }
-            if (debt.recordToBalance) {
+            FormLabel("Rekening")
+            AccountBalanceChips(s.accounts, accountId) { a -> accountId = if (a.id == accountId) null else a.id }
+            if (accountId == null) Text("Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.", color = appTextDim(), fontSize = 11.sp)
+            else {
                 val moneyIn = if (pay) !debt.isDebt else debt.isDebt
                 Text(
                     if (moneyIn) "Saldo rekening terpilih bertambah ${amount.rp()}" else "Saldo rekening terpilih berkurang ${amount.rp()}",
@@ -565,7 +566,6 @@ private fun DebtEditorSheet(
     var dateMillis by remember(key) { mutableLongStateOf(existing?.date ?: System.currentTimeMillis()) }
     var dueDate by remember(key) { mutableStateOf(existing?.dueDate) }
     var note by remember(key) { mutableStateOf(existing?.note ?: "") }
-    var record by remember(key) { mutableStateOf(existing?.recordToBalance ?: true) }
     var pickingDue by remember { mutableStateOf(false) }
 
     val amount = amountText.toLongOrNull() ?: 0L
@@ -573,7 +573,7 @@ private fun DebtEditorSheet(
         s.accounts + s.archivedAccounts.filter { it.first.id == existing?.accountId }
     }
     val accent = if (isDebt) appExpenseColor() else appIncomeColor()
-    val valid = name.isNotBlank() && amount in 1..Ledger.MAX_AMOUNT && (!record || accountId != null)
+    val valid = name.isNotBlank() && amount in 1..Ledger.MAX_AMOUNT
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -642,31 +642,16 @@ private fun DebtEditorSheet(
             )
 
             FormLabel("Rekening")
-            AccountBalanceChips(accountChoices, accountId) { a -> accountId = if (a.id == accountId && !record) null else a.id }
-
-            // Catat ke saldo rekening
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Hairline.copy(alpha = 0.05f))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Catat ke saldo rekening", color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (isDebt) "Saldo rekening bertambah sekarang, berkurang saat lunas"
-                        else "Saldo rekening berkurang sekarang, bertambah saat lunas",
-                        color = appTextDim(), fontSize = 11.sp
-                    )
-                }
-                Switch(
-                    checked = record,
-                    onCheckedChange = { record = it; if (it && accountId == null) accountId = s.accounts.firstOrNull()?.first?.id },
-                    modifier = Modifier.testTag("debt_record_switch")
-                )
-            }
+            // Memilih rekening = saldo ikut berubah; ketuk lagi untuk mengosongkan (hanya dicatat)
+            AccountBalanceChips(accountChoices, accountId) { a -> accountId = if (a.id == accountId) null else a.id }
+            Text(
+                when {
+                    accountId == null -> "Tanpa rekening: hanya dicatat, saldo rekening tidak berubah."
+                    isDebt -> "Saldo rekening ini bertambah sekarang dan berkurang saat lunas."
+                    else -> "Saldo rekening ini berkurang sekarang dan bertambah saat lunas."
+                },
+                color = appTextDim(), fontSize = 11.sp
+            )
 
             FormLabel("Tanggal & Jam")
             DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
@@ -750,7 +735,7 @@ private fun DebtEditorSheet(
                             date = dateMillis,
                             dueDate = dueDate,
                             note = note,
-                            recordToBalance = record,
+                            recordToBalance = accountId != null,
                             onSaved = onDismiss
                         )
                     },

@@ -108,6 +108,8 @@ internal sealed interface Page {
     data class Review(val to: String, val value: BigInteger, val quote: EvmWallet.GasQuote) : Page
     data class Sent(val hash: String, val chainName: String, val url: String) : Page
     data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
+    data class XrpReview(val to: String, val drops: Long, val fee: Long, val tag: Long?, val max: Boolean) : Page
+    data class QrisView(val info: Qris.Info) : Page
     data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int) : Page
     object Reveal : Page
 }
@@ -202,6 +204,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     LaunchedEffect(c.hasWallet, unlocked) { if (c.hasWallet && unlocked) c.refresh() }
 
     fun go(p: Page) { error = null; page = p }
+    // Pemindai QRIS: hanya membaca kode (merchant, nominal, checksum); pembayaran belum tersedia
+    val qrisScanner = rememberQrScanner { raw ->
+        if (raw != null) when (val r = Qris.parse(raw)) {
+            is Qris.Result.Ok -> go(Page.QrisView(r.info))
+            is Qris.Result.Error -> error = r.message
+        }
+    }
+    fun scanQris() = qrisScanner("Arahkan kamera ke kode QRIS")
     fun back() {
         error = null
         page = when (val p = page) {
@@ -285,7 +295,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Import, is Page.ChooseAccount -> "Impor Seed Phrase"
                 is Page.Create, is Page.VerifyCreate -> "Dompet Baru"
                 Page.Receive -> "Terima"
-                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview -> "Kirim ${c.chain.symbol}"
+                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview -> "Kirim ${c.chain.symbol}"
+                is Page.QrisView -> "QRIS"
                 is Page.Sent -> "Terkirim"
                 Page.Reveal -> "Seed Phrase"
             },
@@ -307,6 +318,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         if (auth("Buka DeFi Wallet", "Verifikasi untuk melihat dompet")) {
                             // Alamat Solana dibuat sekali dari seed phrase (dalam jendela autentikasi)
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
                             unlocked = true
                         }
                     }
@@ -316,6 +328,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         onBack = onBack,
                         onReceive = { go(Page.Receive) },
                         onSend = { go(Page.Send) },
+                        onScanQris = { scanQris() },
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
                         onDelete = { confirmDelete = true },
@@ -370,6 +383,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // seed phrase diimpor = sudah dimiliki pengguna
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
                             unlocked = true
                             GooseyCenter.toast("DeFi Wallet berhasil diimpor dan dienkripsi", "DeFi Wallet")
                             go(Page.Home)
@@ -389,6 +403,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // sudah dicatat & diverifikasi di langkah sebelumnya
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
                             unlocked = true
                             GooseyCenter.toast("Dompet baru siap dipakai", "DeFi Wallet")
                             go(Page.Home)
@@ -397,7 +412,9 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     Page.Receive -> {
                         if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
-                        if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
+                        if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
+                            "Alamat ini hanya untuk XRP di XRP Ledger. Saat menarik dari bursa, tidak perlu Destination Tag untuk dompet ini. Alamat baru aktif setelah menerima minimal 1 XRP (cadangan akun).")
+                        else if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
                             "Alamat ini hanya untuk SOL dan token SPL di jaringan ${c.chain.name}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.")
                         else if (c.kaspaMode && c.kaspa != null) {
                             KaspaVerifyCard(verified = c.kaspaVerified, busy = busy, onVerify = { verifyKaspa() })
@@ -408,7 +425,27 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             "Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan ${c.network.name} (${c.network.symbol}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.")
                     }
 
-                    Page.Send -> if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
+                    Page.Send -> if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
+                        runBusy {
+                            val from = c.xrpAddress ?: run { error = "Alamat XRP belum tersedia. Buka ulang DeFi Wallet."; return@runBusy }
+                            XrplWallet.checkAddress(to)?.let { error = it; return@runBusy }
+                            val dest = to.trim()
+                            if (dest == from) { error = "Tidak bisa mengirim ke alamat sendiri."; return@runBusy }
+                            val tag = tagText.takeIf { it.isNotBlank() }?.toLongOrNull()
+                            val me = XrplApi.account(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it.drops) }
+                            if (!me.activated) { error = "Akun XRP Anda belum aktif. Terima minimal 1 XRP dulu (cadangan akun)."; return@runBusy }
+                            val reserve = XrplApi.reserve()
+                            val fee = XrplApi.fee()
+                            val spendable = me.drops - reserve.baseDrops - fee
+                            val drops = if (max) spendable else XrplWallet.parseAmount(amountText) ?: run { error = "Nominal tidak valid (maks. 6 angka desimal)."; return@runBusy }
+                            if (drops <= 0) { error = "Saldo tidak cukup. ${XrplWallet.format(reserve.baseDrops)} XRP wajib tersisa sebagai cadangan akun."; return@runBusy }
+                            if (drops > spendable) { error = "Saldo tidak cukup untuk nominal + biaya. Maksimal ${XrplWallet.format(maxOf(0, spendable))} XRP (cadangan ${XrplWallet.format(reserve.baseDrops)} XRP tidak bisa dikirim)."; return@runBusy }
+                            val dst = XrplApi.account(dest)
+                            if (!dst.activated && drops < reserve.baseDrops) { error = "Alamat tujuan belum aktif: kirim minimal ${XrplWallet.format(reserve.baseDrops)} XRP agar alamat itu aktif."; return@runBusy }
+                            if (dst.requireDestTag && tag == null) { error = "Alamat tujuan mewajibkan Destination Tag (biasanya alamat bursa). Isi tag dari bursa tujuan."; return@runBusy }
+                            go(Page.XrpReview(dest, drops, fee, tag, max))
+                        }
+                    } else if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
                         runBusy {
                             val from = c.solAddress ?: run { error = "Alamat Solana belum tersedia. Buka ulang DeFi Wallet."; return@runBusy }
                             SolanaWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -550,6 +587,27 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.refresh()
                         }
                     }
+
+                    is Page.XrpReview -> XrpReviewPage(c, p, busy) {
+                        runBusy {
+                            val from = c.xrpAddress ?: return@runBusy
+                            val ch = c.chain
+                            if (!auth("Konfirmasi kirim XRP", "${XrplWallet.format(p.drops)} XRP ke ${short(p.to, 6, 6)}")) return@runBusy
+                            val me = XrplApi.account(from)
+                            val last = XrplApi.currentLedger() + 20 // kedaluwarsa ±1 menit bila tidak masuk ledger
+                            val idx = c.vault.accountIndex
+                            val signed = withContext(Dispatchers.Default) {
+                                c.vault.withPhrase { phrase -> XrplWallet.signPayment(phrase, idx, p.to, p.drops, p.fee, me.sequence, last, p.tag) }
+                            }
+                            XrplApi.submit(signed.blobHex)
+                            c.store.add(DefiStore.SentTx(signed.hash, ch.historyId, p.to, java.math.BigInteger.valueOf(p.drops), System.currentTimeMillis(), "pending"))
+                            c.history = c.store.history()
+                            go(Page.Sent(signed.hash, ch.name, ch.txUrl(signed.hash)))
+                            c.refresh()
+                        }
+                    }
+
+                    is Page.QrisView -> QrisPage(c, p.info, onScanAgain = { scanQris() })
 
                     is Page.Sent -> SentPage(p, onOpen = { openUrl(context, p.url) }, onDone = { go(Page.Home) })
 

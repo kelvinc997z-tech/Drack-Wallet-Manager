@@ -4,6 +4,7 @@ import App from './App'
 import JoinLanding from './JoinLanding'
 import Landing from './Landing'
 import './styles.css'
+import { useLang } from './i18n'
 
 // drack.site/        → landing page
 // drack.site/app     → dasbor (masuk / daftar)
@@ -11,4 +12,10 @@ import './styles.css'
 const path = location.pathname.replace(/\/+$/, '') || '/'
 const page = path === '/join' ? <JoinLanding /> : path === '/app' || path === '/masuk' || path.startsWith('/app/') ? <App /> : <Landing />
 
-createRoot(document.getElementById('root')!).render(<StrictMode>{page}</StrictMode>)
+/** Saat bahasa diganti, seluruh halaman dirender ulang dengan teks baru. */
+function Root() {
+  const lang = useLang()
+  return <div key={lang} style={{ display: 'contents' }}>{page}</div>
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><Root /></StrictMode>)

@@ -29,6 +29,8 @@ export interface AppCtxValue {
   confirmDelete: (t: Tx) => void
   /** Buka verifikasi email dengan OTP (akun yang belum terverifikasi). */
   openVerifyEmail: () => void
+  /** Ubah nama panggilan di profil akun (dipakai di sapaan Ringkasan). */
+  updateDisplayName: (name: string) => Promise<{ ok: true } | { ok: false; message: string }>
   dark: boolean
   toggleTheme: () => void
   signOut: () => void | Promise<void>

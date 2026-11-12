@@ -5,6 +5,7 @@ import { Modal, Seg } from './ui'
 import { EmojiIcon } from '../icons'
 import { argbToHex, formatAmountInput, fromDateTimeInput, parseAmount, rp, toDateInput, toTimeInput } from '../format'
 import { joinSubNote, splitSubNote, subIcon } from '../ledger'
+import { tr } from '../i18n'
 
 type Mode = 'OUT' | 'IN' | 'TF'
 
@@ -32,35 +33,35 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
 
   const save = () => {
     const n = parseAmount(amount)
-    if (!date) { setError('Tanggal wajib diisi'); return }
+    if (!date) { setError(tr('Tanggal wajib diisi')); return }
     const when = fromDateTimeInput(date, time)
-    if (when > Date.now() + 60_000) { setError('Waktu transaksi tidak boleh di masa depan'); return }
+    if (when > Date.now() + 60_000) { setError(tr('Waktu transaksi tidak boleh di masa depan')); return }
     const fullNote = joinSubNote(sub, note)
-    if (fullNote.length > 160) { setError('Catatan terlalu panjang'); return }
+    if (fullNote.length > 160) { setError(tr('Catatan terlalu panjang')); return }
     const r = mode === 'TF'
       ? actions.transfer(acc, dest, n, when, note)
       : edit
         ? actions.updateTx(edit, { accountId: acc, categoryId: chosen, amount: n, type: mode, note: fullNote, date: when })
         : actions.addTx({ accountId: acc, categoryId: chosen, amount: n, type: mode, note: fullNote, date: when })
     if (!r.ok) { setError(r.message); return }
-    notify(edit ? 'Transaksi diperbarui' : mode === 'TF' ? 'Transfer tersimpan' : 'Transaksi tersimpan', 'ok')
+    notify(edit ? tr('Transaksi diperbarui') : mode === 'TF' ? tr('Transfer tersimpan') : tr('Transaksi tersimpan'), 'ok')
     onClose()
   }
 
   return (
-    <Modal title={edit ? 'Ubah Transaksi' : 'Catat Transaksi'} sub="Tersimpan ke akun Anda dan langsung muncul di HP." onClose={onClose}>
-      <Seg label="Jenis transaksi" value={mode} onChange={(v) => { setMode(v); setSubId(''); setError('') }} options={edit
-          ? [{ v: 'OUT', label: 'Pengeluaran' }, { v: 'IN', label: 'Pemasukan' }]
-          : [{ v: 'OUT', label: 'Pengeluaran' }, { v: 'IN', label: 'Pemasukan' }, { v: 'TF', label: 'Transfer' }]} />
+    <Modal title={edit ? tr('Ubah Transaksi') : tr('Catat Transaksi')} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
+      <Seg label={tr('Jenis transaksi')} value={mode} onChange={(v) => { setMode(v); setSubId(''); setError('') }} options={edit
+          ? [{ v: 'OUT', label: tr('Pengeluaran') }, { v: 'IN', label: tr('Pemasukan') }]
+          : [{ v: 'OUT', label: tr('Pengeluaran') }, { v: 'IN', label: tr('Pemasukan') }, { v: 'TF', label: tr('Transfer') }]} />
       {active.length === 0 ? (
-        <div className="err">Belum ada rekening. Tambahkan rekening di menu Aset terlebih dulu.</div>
+        <div className="err">{tr('Belum ada rekening. Tambahkan rekening di menu Aset terlebih dulu.')}</div>
       ) : (
         <>
-          <div className="field"><label htmlFor="amt">Nominal</label>
-            <input id="amt" className="bigamt" inputMode="numeric" placeholder="Rp 0" autoFocus value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
+          <div className="field"><label htmlFor="amt">{tr('Nominal')}</label>
+            <input id="amt" className="bigamt" inputMode="numeric" placeholder={tr('Rp 0')} autoFocus value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
           </div>
           {mode !== 'TF' && (
-            <div className="field"><div className="label" id="lbl-cat">Kategori</div>
+            <div className="field"><div className="label" id="lbl-cat">{tr('Kategori')}</div>
               <div className="catgrid" role="radiogroup" aria-labelledby="lbl-cat">
                 {list.map((c) => {
                   const hex = argbToHex(c.color)
@@ -76,9 +77,9 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
           {mode !== 'TF' && subs.length > 0 && (() => {
             const hex = argbToHex(categoryOf(chosen).color)
             return (
-              <div className="field"><div className="label">Subkategori <span className="optional">(opsional)</span></div>
-                <div className="subchips" role="radiogroup" aria-label="Subkategori">
-                  <button type="button" role="radio" aria-checked={!sub} className={'fchip' + (!sub ? ' on' : '')} onClick={() => setSubId('')}>Tanpa subkategori</button>
+              <div className="field"><div className="label">{tr('Subkategori')} <span className="optional">{tr('(opsional)')}</span></div>
+                <div className="subchips" role="radiogroup" aria-label={tr('Subkategori')}>
+                  <button type="button" role="radio" aria-checked={!sub} className={'fchip' + (!sub ? ' on' : '')} onClick={() => setSubId('')}>{tr('Tanpa subkategori')}</button>
                   {subs.map((x) => (
                     <button key={x.id} type="button" role="radio" aria-checked={sub?.id === x.id} className={'fchip' + (sub?.id === x.id ? ' on' : '')} onClick={() => setSubId(x.id)}>
                       <EmojiIcon emoji={subIcon(x, categoryOf)} color={hex} size={15} />{x.name}
@@ -88,30 +89,30 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
               </div>
             )
           })()}
-          <div className="field"><label htmlFor="acc">{mode === 'TF' ? 'Dari rekening' : 'Rekening'}</label>
+          <div className="field"><label htmlFor="acc">{mode === 'TF' ? tr('Dari rekening') : tr('Rekening')}</label>
             <select id="acc" value={acc} onChange={(e) => setAcc(Number(e.target.value))}>
               {active.map((a) => <option key={a.id} value={a.id}>{a.name} · {rp(wealth.balances.get(a.id) ?? 0)}</option>)}
             </select>
           </div>
           <div className="row2">
-            <div className="field"><label htmlFor="date">Tanggal</label><input id="date" type="date" value={date} max={toDateInput(Date.now())} onChange={(e) => setDate(e.target.value)} /></div>
-            <div className="field"><label htmlFor="time">Jam</label><input id="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
+            <div className="field"><label htmlFor="date">{tr('Tanggal')}</label><input id="date" type="date" value={date} max={toDateInput(Date.now())} onChange={(e) => setDate(e.target.value)} /></div>
+            <div className="field"><label htmlFor="time">{tr('Jam')}</label><input id="time" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
           </div>
           {mode === 'TF' && (
-            <div className="field"><label htmlFor="to">Ke rekening</label>
+            <div className="field"><label htmlFor="to">{tr('Ke rekening')}</label>
               <select id="to" value={dest} onChange={(e) => setTo(Number(e.target.value))}>
                 {active.filter((a) => a.id !== acc).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </select>
             </div>
           )}
-          <div className="field"><label htmlFor="note">Catatan</label><input id="note" maxLength={120} placeholder={mode === 'TF' ? 'mis. Isi saldo e-wallet' : 'mis. Makan siang'} value={note} onChange={(e) => setNote(e.target.value)} />
-            {sub && <div className="hint">Tersimpan sebagai “{joinSubNote(sub, note)}”, sama dengan aplikasi HP.</div>}</div>
+          <div className="field"><label htmlFor="note">{tr('Catatan')}</label><input id="note" maxLength={120} placeholder={mode === 'TF' ? tr('mis. Isi saldo e-wallet') : tr('mis. Makan siang')} value={note} onChange={(e) => setNote(e.target.value)} />
+            {sub && <div className="hint">{tr('Tersimpan sebagai “')}{joinSubNote(sub, note)}{tr('”, sama dengan aplikasi HP.')}</div>}</div>
         </>
       )}
       {error && <div className="err" role="alert">{error}</div>}
       <div className="mfoot">
-        <button className="btn ghost" onClick={onClose}>Batal</button>
-        <button className="btn primary" onClick={save} disabled={active.length === 0}>Simpan</button>
+        <button className="btn ghost" onClick={onClose}>{tr('Batal')}</button>
+        <button className="btn primary" onClick={save} disabled={active.length === 0}>{tr('Simpan')}</button>
       </div>
     </Modal>
   )

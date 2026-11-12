@@ -134,7 +134,9 @@ fun LiquidBulgeBottomBar(
     fabOpen: Boolean = false,
     /** Menu kartu (Analisis, Utang & Piutang, DeFi, Pasangan, Pengingat, Akun) sedang terbuka. */
     menuOpen: Boolean = false,
-    onMenuClick: () -> Unit = {}
+    onMenuClick: () -> Unit = {},
+    /** Tombol + di samping bilah. Mati secara bawaan: catat transaksi ada di kartu saldo Beranda. */
+    showFab: Boolean = false
 ) {
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
@@ -317,8 +319,8 @@ fun LiquidBulgeBottomBar(
             }
         }
 
-        // Tombol tambah transaksi
-        Box(
+        // Tombol tambah transaksi (opsional)
+        if (showFab) Box(
             modifier = Modifier
                 .padding(bottom = 4.dp)
                 .size(56.dp)

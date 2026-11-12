@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
+import { onAuthStateChanged, signOut as fbSignOut, updateProfile, type User } from 'firebase/auth'
 import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured, OTP_REQUIRED_SINCE } from './firebase'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
@@ -22,6 +22,7 @@ import { Defi } from './views/Defi'
 import { Debts } from './views/Debts'
 import { MobileNav } from './components/MobileNav'
 import { rp } from './format'
+import { tr } from './i18n'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string }[] = [
   { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
@@ -59,7 +60,8 @@ export default function App() {
     return onAuthStateChanged(auth, (u) => { setUser(u ? toAppUser(u) : null); setAuthReady(true) })
   }, [])
 
-  const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message, tone, action }), [])
+  // Pesan diterjemahkan di sini, jadi teks dari lapisan data (useWallet, ledger) ikut berganti bahasa
+  const notify = useCallback((message: string, tone: Notice['tone'] = 'info', action?: Notice['action']) => setNotice({ id: Date.now(), message: tr(message), tone, action: action && { ...action, label: tr(action.label) } }), [])
   // Pendaftaran baru wajib OTP dulu; akun lama yang belum terverifikasi boleh menyusul dari halaman Akun
   const needsOtp = EMAIL_OTP_ENABLED && !!user && !user.demo && !user.emailVerified && !!user.email && (user.createdAt ?? 0) >= OTP_REQUIRED_SINCE
   const refreshUser = useCallback(async () => {
@@ -68,6 +70,15 @@ export default function App() {
     await u.reload(); await u.getIdToken(true)
     setUser(toAppUser(u))
   }, [])
+  /** Nama panggilan: disimpan di profil Firebase Auth (sama untuk web & HP); di mode demo hanya di sesi ini. */
+  const updateDisplayName = useCallback(async (name: string): Promise<{ ok: true } | { ok: false; message: string }> => {
+    const clean = name.replace(/\s+/g, ' ').trim()
+    if (!clean) return { ok: false, message: tr('Nama tidak boleh kosong') }
+    if (clean.length > 40) return { ok: false, message: tr('Nama maksimal 40 karakter') }
+    if (user?.demo || !auth?.currentUser) { setUser((u) => (u ? { ...u, displayName: clean } : u)); return { ok: true } }
+    try { await updateProfile(auth.currentUser, { displayName: clean }); await refreshUser(); return { ok: true } }
+    catch { return { ok: false, message: tr('Nama gagal disimpan. Periksa koneksi lalu coba lagi.') } }
+  }, [user?.demo, refreshUser])
   // Data akun baru dimuat setelah email terverifikasi
   const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
@@ -93,7 +104,7 @@ export default function App() {
     const timer = setInterval(() => {
       const idle = Date.now() - last
       if (idle >= IDLE_MS) { clearInterval(timer); sessionStorage.setItem('drack_idle_logout', '1'); void signOut() }
-      else if (!warned && idle >= IDLE_MS - WARN_MS) { warned = true; notify('Sesi akan berakhir dalam 1 menit karena tidak ada aktivitas.', 'info') }
+      else if (!warned && idle >= IDLE_MS - WARN_MS) { warned = true; notify(tr('Sesi akan berakhir dalam 1 menit karena tidak ada aktivitas.'), 'info') }
     }, 15_000)
     return () => { clearInterval(timer); events.forEach((e) => window.removeEventListener(e, bump)) }
   }, [user, signOut, notify])
@@ -101,16 +112,16 @@ export default function App() {
   useEffect(() => {
     if (!user && sessionStorage.getItem('drack_idle_logout') === '1') {
       sessionStorage.removeItem('drack_idle_logout')
-      notify('Anda telah keluar otomatis karena tidak ada aktivitas selama 30 menit.', 'info')
+      notify(tr('Anda telah keluar otomatis karena tidak ada aktivitas selama 30 menit.'), 'info')
     }
   }, [user, notify])
 
-  if (!authReady) return <Splash text="Memeriksa sesi…" />
+  if (!authReady) return <Splash text={tr('Memeriksa sesi…')} />
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
-    await refreshUser(); notify('Email terverifikasi. Selamat datang di DRACK Wallet!', 'ok')
+    await refreshUser(); notify(tr('Email terverifikasi. Selamat datang di DRACK Wallet!'), 'ok')
   }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
-  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }} />
+  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser, updateDisplayName }} />
 }
 
 function Splash({ text }: { text: string }) {
@@ -118,10 +129,10 @@ function Splash({ text }: { text: string }) {
 }
 
 type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions' | 'notify' | 'dark' | 'signOut'> & {
-  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void; refreshUser: () => Promise<void>
+  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void; refreshUser: () => Promise<void>; updateDisplayName: AppCtxValue['updateDisplayName']
 }
 
-function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }: DashProps) {
+function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser, updateDisplayName }: DashProps) {
   const [verifyOpen, setVerifyOpen] = useState(false)
   const [verifyBannerHidden, setVerifyBannerHidden] = useState(() => sessionStorage.getItem('drack_verify_banner') === '0')
   const showVerifyBanner = EMAIL_OTP_ENABLED && !user.demo && !user.emailVerified && !!user.email && !verifyBannerHidden
@@ -144,13 +155,13 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       const e = o?.edit
       if (e && (e.isTransfer || e.transferId || e.pocketId != null)) {
         const linkedDebt = debtTxIds.has(e.id)
-        notify(linkedDebt ? 'Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.'
-          : e.pocketId != null ? 'Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.'
-          : 'Transfer tidak bisa diubah. Hapus lalu catat ulang.', 'err')
+        notify(linkedDebt ? tr('Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.')
+          : e.pocketId != null ? tr('Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.')
+          : tr('Transfer tidak bisa diubah. Hapus lalu catat ulang.'), 'err')
         return
       }
       setTxModal(o ?? {})
-    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true),
+    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
     dark, toggleTheme: () => setDark(!dark), signOut,
   }
   const si = syncInfo(sync)
@@ -159,45 +170,45 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
     if (!del) return
     const victims = actions.deleteTx(del)
     setDel(null)
-    notify(victims.length > 1 ? 'Transfer dihapus (2 sisi)' : 'Transaksi dihapus', 'info', { label: 'Urungkan', run: () => actions.restoreTxs(victims) })
+    notify(victims.length > 1 ? tr('Transfer dihapus (2 sisi)') : tr('Transaksi dihapus'), 'info', { label: tr('Urungkan'), run: () => actions.restoreTxs(victims) })
   }
 
   return (
     <AppCtx.Provider value={ctx}>
       <div className="glow" />
       <div className="app">
-        <aside aria-label="Navigasi utama">
+        <aside aria-label={tr('Navigasi utama')}>
           <div className="rail">
-            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>DRACK Wallet</b><small>{data.walletName}</small></span></div>
+            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>{tr('DRACK Wallet')}</b><small>{tr(data.walletName)}</small></span></div>
             <div className="rail-nav">
-              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={n.label} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{n.label}</span></button>)}
+              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={tr(n.label)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{tr(n.label)}</span></button>)}
             </div>
             <div className="side-sep" />
             <div className="sync" tabIndex={0} aria-label={si.title + ' · ' + si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><span className="tip" aria-hidden="true"><b>{si.title}</b><small>{si.text}</small></span></div>
-            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? 'Ganti ke mode siang' : 'Ganti ke mode malam'} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? 'Mode siang' : 'Mode malam'}</span></button>
-            <button className="nav" onClick={signOut} aria-label="Keluar" id="rail-logout"><Icon name="logout" /><span className="tip" aria-hidden="true">Keluar</span></button>
+            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? tr('Mode siang') : tr('Mode malam')}</span></button>
+            <button className="nav" onClick={signOut} aria-label={tr('Keluar')} id="rail-logout"><Icon name="logout" /><span className="tip" aria-hidden="true">{tr('Keluar')}</span></button>
           </div>
         </aside>
         <main>
           <header>
-            <div className="hdr-brand"><Logo size={28} /><b>DRACK</b></div>
-            <div className="search"><Icon name="search" /><input placeholder="Cari transaksi, kategori, rekening…" value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label="Cari transaksi" /></div>
+            <div className="hdr-brand"><Logo size={28} /><b>{tr('DRACK')}</b></div>
+            <div className="search"><Icon name="search" /><input placeholder={tr('Cari transaksi, kategori, rekening…')} value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label={tr('Cari transaksi')} /></div>
             <div className="hdr-right">
-              <button className="toggle" onClick={() => setDark(!dark)} title="Mode siang / malam" aria-label="Ganti mode siang/malam"><i /></button>
-              <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label="Cari"><Icon name="search" /></button>
-              <button className="user" onClick={() => setView('settings')} aria-label="Buka pengaturan akun"><span className="avatar">{initial}</span><div><b>{user.displayName || data.walletName}</b><small>{user.email}</small></div></button>
+              <button className="toggle" onClick={() => setDark(!dark)} title={tr('Mode siang / malam')} aria-label={tr('Ganti mode siang/malam')}><i /></button>
+              <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
+              <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun')}><span className="avatar">{initial}</span><div><b>{user.displayName || tr(data.walletName)}</b><small>{user.email}</small></div></button>
             </div>
           </header>
           <div className="content">
             {sync.kind === 'error' && <div className="err" role="alert">{sync.message}</div>}
             {showVerifyBanner && (
               <div className="verify-banner" role="status">
-                <span><b>Email belum terverifikasi.</b> Verifikasi {user.email} dengan kode OTP untuk mengamankan akun Anda.</span>
-                <button className="btn primary sm" onClick={() => setVerifyOpen(true)} id="btn-verify-banner">Verifikasi sekarang</button>
-                <button className="iconbtn sm" aria-label="Sembunyikan" onClick={() => { sessionStorage.setItem('drack_verify_banner', '0'); setVerifyBannerHidden(true) }}><Icon name="close" size={16} /></button>
+                <span><b>{tr('Email belum terverifikasi.')}</b> {tr('Verifikasi')} {user.email} {tr('dengan kode OTP untuk mengamankan akun Anda.')}</span>
+                <button className="btn primary sm" onClick={() => setVerifyOpen(true)} id="btn-verify-banner">{tr('Verifikasi sekarang')}</button>
+                <button className="iconbtn sm" aria-label={tr('Sembunyikan')} onClick={() => { sessionStorage.setItem('drack_verify_banner', '0'); setVerifyBannerHidden(true) }}><Icon name="close" size={16} /></button>
               </div>
             )}
-            {!ready ? <div className="empty loading" role="status"><span className="spinner lg" />Memuat data dari database…</div> : (
+            {!ready ? <div className="empty loading" role="status"><span className="spinner lg" />{tr('Memuat data dari database…')}</div> : (
               <>
                 {view === 'home' && <Overview />}
                 {view === 'list' && <Transactions />}
@@ -215,17 +226,17 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
       {verifyOpen && user.email && (
-        <Modal title="Verifikasi email" small onClose={() => setVerifyOpen(false)}>
+        <Modal title={tr('Verifikasi email')} small onClose={() => setVerifyOpen(false)}>
           <VerifyEmail variant="modal" email={user.email} onSignOut={() => setVerifyOpen(false)} onVerified={async () => {
-            await refreshUser(); setVerifyOpen(false); notify('Email berhasil diverifikasi', 'ok')
+            await refreshUser(); setVerifyOpen(false); notify(tr('Email berhasil diverifikasi'), 'ok')
           }} />
         </Modal>
       )}
       {del && (
-        <Confirm title="Hapus transaksi?" onClose={() => setDel(null)} onConfirm={doDelete} confirmId="btn-confirm-delete">
+        <Confirm title={tr('Hapus transaksi?')} onClose={() => setDel(null)} onConfirm={doDelete} confirmId="btn-confirm-delete">
           {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
-          {deletionGroup(data.txs, del).length > 1 && <><br />Kedua sisi transfer akan ikut terhapus.</>}
-          {debtTxIds.has(del.id) && <><br />Transaksi ini milik Utang &amp; Piutang; catatan utang/piutangnya tidak ikut terhapus.</>}<br />Penghapusan juga berlaku di aplikasi HP.
+          {deletionGroup(data.txs, del).length > 1 && <><br />{tr('Kedua sisi transfer akan ikut terhapus.')}</>}
+          {debtTxIds.has(del.id) && <><br />{tr('Transaksi ini milik Utang & Piutang; catatan utang/piutangnya tidak ikut terhapus.')}</>}<br />{tr('Penghapusan juga berlaku di aplikasi HP.')}
         </Confirm>
       )}
       <Island notice={notice} onDone={() => setNotice(null)} />
