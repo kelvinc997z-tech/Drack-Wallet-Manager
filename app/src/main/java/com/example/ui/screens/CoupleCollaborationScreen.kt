@@ -1,108 +1,124 @@
 package com.example.ui.screens
 
-
-import com.example.moneymanager.tr
-import com.example.moneymanager.GooseyCenter
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Calculate
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.HealthAndSafety
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.QuestionAnswer
-import androidx.compose.material.icons.filled.Savings
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ConversationCard
 import com.example.data.model.CoupleSpace
 import com.example.data.model.FamilyGoal
-import com.example.data.model.FinanceConstants
 import com.example.data.model.FinancialHealthReport
 import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
-import com.example.report.PdfReportGenerator
-import com.example.ui.theme.CategoryColors
-import com.example.ui.theme.ColorExpense
-import com.example.ui.theme.ColorIncome
-import com.example.ui.theme.EmeraldPrimary
-import com.example.ui.theme.SerumaRose
+import com.example.moneymanager.AppBadgeShape
+import com.example.moneymanager.AppChip
+import com.example.moneymanager.AppFieldShape
+import com.example.moneymanager.AppPrimaryButton
+import com.example.moneymanager.AppSpace
+import com.example.moneymanager.AppTonalButton
+import com.example.moneymanager.AppType
+import com.example.moneymanager.Coral
+import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.DialogTitle
+import com.example.moneymanager.Dim
+import com.example.moneymanager.EmptyState
+import com.example.moneymanager.FormLabel
+import com.example.moneymanager.GlassCard
+import com.example.moneymanager.GooseyCenter
+import com.example.moneymanager.Hairline
+import com.example.moneymanager.Ink
+import com.example.moneymanager.OnSky
+import com.example.moneymanager.SectionTitle
+import com.example.moneymanager.Sky
+import com.example.moneymanager.StatusBadge
+import com.example.moneymanager.Warn
+import com.example.moneymanager.appExpenseColor
+import com.example.moneymanager.appFieldColors
+import com.example.moneymanager.appIncomeColor
+import com.example.moneymanager.appTextDim
+import com.example.moneymanager.appTextPrimary
+import com.example.moneymanager.appTrackColor
+import com.example.moneymanager.rp
+import com.example.moneymanager.fmtDate
+import com.example.moneymanager.LocalIsDark
+import com.example.moneymanager.tr
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Ruang bawah daftar agar isi terakhir tidak tertutup tab bar. */
+private val ListPadding = PaddingValues(start = AppSpace.screen, top = 4.dp, end = AppSpace.screen, bottom = AppSpace.bottomBar)
+
+/** Kategori cepat transaksi bersama (disimpan apa adanya, ditampilkan lewat tr()). */
+private val EXPENSE_CATEGORIES = listOf("Makanan & Minuman", "Kebutuhan Rumah Tangga", "Tagihan", "Transportasi", "Kesehatan", "Hiburan", "Lainnya")
+private val INCOME_CATEGORIES = listOf("Gaji", "Bonus", "Usaha", "Lainnya")
+
+private fun Double.rupiah(): String = kotlin.math.round(this).toLong().rp()
+
 @Composable
 fun CoupleCollaborationScreen(
     coupleSpace: CoupleSpace,
@@ -122,570 +138,281 @@ fun CoupleCollaborationScreen(
     onToggleGrocery: (String, Boolean) -> Unit,
     onDeleteGrocery: (String) -> Unit,
     onAnswerCard: (String) -> Unit,
-    onInvitePartnerClick: () -> Unit
+    onInvitePartnerClick: () -> Unit,
+    onJoinWithCodeClick: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    var selectedTab by remember { mutableIntStateOf(0) } // 0 = Keuangan & Split, 1 = Kesehatan Finansial, 2 = Kalkulator Fair Share, 3 = Target Impian, 4 = Belanjaan, 5 = Kartu Bicara
-
-    // Dialog sheets
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddTxSheet by remember { mutableStateOf(false) }
     var showAddGoalSheet by remember { mutableStateOf(false) }
     var depositGoalTarget by remember { mutableStateOf<FamilyGoal?>(null) }
-    var newGroceryText by remember { mutableStateOf("") }
-    var showLinkDialog by remember { mutableStateOf(false) }
+    var confirmDeleteTx by remember { mutableStateOf<SharedTransaction?>(null) }
 
-    // 1. Add Shared Transaction Sheet
-    if (showAddTxSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var title by remember { mutableStateOf("") }
-        var amountText by remember { mutableStateOf("") }
-        var type by remember { mutableStateOf("EXPENSE") }
-        var category by remember { mutableStateOf(tr("Makanan & Minuman")) }
-        var wallet by remember { mutableStateOf(SerumaConstants.WALLETS.first()) }
-        var splitType by remember { mutableStateOf(SerumaConstants.SPLIT_OPTIONS.first()) }
-        var notes by remember { mutableStateOf("") }
+    val tabs = listOf(
+        tr("Kas Bersama"),
+        tr("Kesehatan"),
+        tr("Bagi Adil"),
+        tr("Impian"),
+        tr("Belanja"),
+        tr("Kartu Obrolan")
+    )
 
-        var categoryExpanded by remember { mutableStateOf(false) }
-        var walletExpanded by remember { mutableStateOf(false) }
-        var splitExpanded by remember { mutableStateOf(false) }
-
-        ModalBottomSheet(
-            onDismissRequest = { showAddTxSheet = false },
-            sheetState = sheetState
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(
-                    text = tr("Catat Transaksi Berdua"),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.ExtraBold
-                )
-
-                // Type Toggle (Pengeluaran vs Pemasukan)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
-                        .padding(4.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (type == "EXPENSE") ColorExpense else Color.Transparent)
-                            .clickable { type = "EXPENSE" }
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = tr("Pengeluaran"),
-                            fontWeight = FontWeight.Bold,
-                            color = if (type == "EXPENSE") Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (type == "INCOME") ColorIncome else Color.Transparent)
-                            .clickable { type = "INCOME" }
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = tr("Pemasukan"),
-                            fontWeight = FontWeight.Bold,
-                            color = if (type == "INCOME") Color.White else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    label = { Text(tr("Deskripsi Transaksi")) },
-                    placeholder = { Text(tr("cth: Belanja sayur mingguan, bayar listrik")) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                OutlinedTextField(
-                    value = amountText,
-                    onValueChange = { amountText = it.filter { char -> char.isDigit() } },
-                    label = { Text(tr("Nominal (Rp)")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                // Wallet Selection
-                ExposedDropdownMenuBox(
-                    expanded = walletExpanded,
-                    onExpandedChange = { walletExpanded = !walletExpanded }
-                ) {
-                    OutlinedTextField(
-                        value = wallet,
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(tr("Sumber Kantong/Rekening")) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = walletExpanded) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth(),
-                        shape = RoundedCornerShape(12.dp)
-                    )
-                    ExposedDropdownMenu(
-                        expanded = walletExpanded,
-                        onDismissRequest = { walletExpanded = false }
-                    ) {
-                        SerumaConstants.WALLETS.forEach { w ->
-                            DropdownMenuItem(
-                                text = { Text(w) },
-                                onClick = {
-                                    wallet = w
-                                    walletExpanded = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                // Split Type Selection (Skema Patungan / Tanggungan)
-                if (type == "EXPENSE") {
-                    ExposedDropdownMenuBox(
-                        expanded = splitExpanded,
-                        onExpandedChange = { splitExpanded = !splitExpanded }
-                    ) {
-                        OutlinedTextField(
-                            value = splitType,
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text(tr("Skema Tanggungan (Split Bill)")) },
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = splitExpanded) },
-                            modifier = Modifier.menuAnchor().fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        ExposedDropdownMenu(
-                            expanded = splitExpanded,
-                            onDismissRequest = { splitExpanded = false }
-                        ) {
-                            SerumaConstants.SPLIT_OPTIONS.forEach { opt ->
-                                DropdownMenuItem(
-                                    text = { Text(opt) },
-                                    onClick = {
-                                        splitType = opt
-                                        splitExpanded = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Button(
-                    onClick = {
-                        val amount = amountText.toDoubleOrNull() ?: 0.0
-                        if (title.isNotBlank() && amount > 0) {
-                            onAddSharedTransaction(title, amount, type, category, wallet, splitType, notes)
-                            showAddTxSheet = false
-                        } else {
-                            GooseyCenter.toast(tr("Lengkapi deskripsi dan nominal transaksi"))
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text(tr("Simpan Transaksi Bersama"), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    // 2. Add Family Goal Sheet
-    if (showAddGoalSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        var goalTitle by remember { mutableStateOf("") }
-        var targetAmountText by remember { mutableStateOf("") }
-        var category by remember { mutableStateOf(tr("Tabungan Impian")) }
-
-        ModalBottomSheet(
-            onDismissRequest = { showAddGoalSheet = false },
-            sheetState = sheetState
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 32.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                Text(tr("Tambah Target Impian Bersama"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-
-                OutlinedTextField(
-                    value = goalTitle,
-                    onValueChange = { goalTitle = it },
-                    label = { Text(tr("Nama Impian")) },
-                    placeholder = { Text(tr("cth: Rumah Idaman, DP Mobil, Umroh/Liburan, Dana Bayi")) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                OutlinedTextField(
-                    value = targetAmountText,
-                    onValueChange = { targetAmountText = it.filter { char -> char.isDigit() } },
-                    label = { Text(tr("Target Dana (Rp)")) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    singleLine = true
-                )
-
-                Button(
-                    onClick = {
-                        val target = targetAmountText.toDoubleOrNull() ?: 0.0
-                        if (goalTitle.isNotBlank() && target > 0) {
-                            onAddGoal(goalTitle, target, category)
-                            showAddGoalSheet = false
-                        } else {
-                            GooseyCenter.toast(tr("Lengkapi nama dan target impian"))
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().height(48.dp)
-                ) {
-                    Text(tr("Simpan Target Impian"), fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-    }
-
-    // 3. Deposit to Goal Dialog
-    if (depositGoalTarget != null) {
-        var depositText by remember { mutableStateOf("") }
-        val goal = depositGoalTarget!!
-
-        AlertDialog(
-            onDismissRequest = { depositGoalTarget = null },
-            title = { Text(tr("Setor ke {0}", goal.title), fontWeight = FontWeight.Bold) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(tr("Terkumpul: {0} dari {1}", PdfReportGenerator.formatRupiah(goal.currentAmount), PdfReportGenerator.formatRupiah(goal.targetAmount)))
-                    OutlinedTextField(
-                        value = depositText,
-                        onValueChange = { depositText = it.filter { c -> c.isDigit() } },
-                        label = { Text(tr("Nominal Setoran (Rp)")) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        singleLine = true
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val amount = depositText.toDoubleOrNull() ?: 0.0
-                        if (amount > 0) {
-                            onDepositGoal(goal.id, amount)
-                            depositGoalTarget = null
-                            GooseyCenter.toast(tr("Berhasil menyetor {0} ke impian!", PdfReportGenerator.formatRupiah(amount)))
-                        }
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose)
-                ) {
-                    Text(tr("Setor Dana"))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { depositGoalTarget = null }) {
-                    Text(tr("Batal"))
-                }
-            }
-        )
-    }
-
-    // 4. Share Link Dialog
-    if (showLinkDialog) {
-        AlertDialog(
-            onDismissRequest = { showLinkDialog = false },
-            title = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(imageVector = Icons.Default.Share, contentDescription = null, tint = SerumaRose)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(tr("Tautan Undangan Ruang"), fontWeight = FontWeight.Bold)
-                }
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(tr("Bagikan tautan ini ke pasangan kamu agar langsung terhubung dari akun Google miliknya:"))
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = coupleSpace.inviteLink,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                    Text(tr("Kode Ruang: {0}", coupleSpace.inviteCode), fontWeight = FontWeight.Bold, color = SerumaRose)
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val sendIntent = Intent().apply {
-                            action = Intent.ACTION_SEND
-                            putExtra(
-                                Intent.EXTRA_TEXT,
-                                tr("Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: {0} atau gunakan kode kita: {1}", coupleSpace.inviteLink, coupleSpace.inviteCode)
-                            )
-                            type = "text/plain"
-                        }
-                        context.startActivity(Intent.createChooser(sendIntent, tr("Bagikan Tautan ke Pasangan")))
-                        showLinkDialog = false
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose)
-                ) {
-                    Text(tr("Kirim ke WhatsApp"))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText(tr("Tautan Seruma"), coupleSpace.inviteLink)
-                        clipboard.setPrimaryClip(clip)
-                        GooseyCenter.toast(tr("Tautan berhasil disalin!"))
-                        showLinkDialog = false
-                    }
-                ) {
-                    Text(tr("Salin Tautan"))
-                }
-            }
-        )
-    }
-
-    // Main Column
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        // Couple Status Banner
-        CoupleStatusBar(
-            coupleSpace = coupleSpace,
-            myUid = myUid,
-            onInvitePartnerClick = { showLinkDialog = true },
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-        )
-
-        // Sub Tabs Row ala Seruma
+    Column(Modifier.fillMaxSize()) {
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp),
+            modifier = Modifier.fillMaxWidth().testTag("couple_tabs"),
+            contentPadding = PaddingValues(horizontal = AppSpace.screen, vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val tabs = listOf(
-                tr("👛 Dompet & Split"),
-                tr("🩺 Kesehatan Finansial"),
-                tr("⚖️ Fair Share Gaji"),
-                tr("🎯 Target Impian"),
-                tr("🛒 Belanja Rumah"),
-                tr("💬 Kartu Obrolan")
-            )
-            items(tabs.size) { idx ->
-                val isSelected = selectedTab == idx
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = if (isSelected) SerumaRose else MaterialTheme.colorScheme.surfaceVariant,
-                    modifier = Modifier.clickable { selectedTab = idx }
-                ) {
-                    Text(
-                        text = tabs[idx],
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = 12.sp,
-                        color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
-                    )
-                }
+            itemsIndexed(tabs) { idx, label ->
+                AppChip(text = label, selected = selectedTab == idx, onClick = { selectedTab = idx })
             }
         }
 
-        // Tab Content
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
             when (selectedTab) {
-                0 -> {
-                    // TAB 0: Dompet, Ringkasan & Transaksi Bersama
-                    SharedTransactionsView(
-                        sharedTransactions = sharedTransactions,
-                        myUid = myUid,
-                        onAddTxClick = { showAddTxSheet = true },
-                        onDeleteTx = onDeleteSharedTransaction,
-                        onAddReaction = onAddReaction
-                    )
-                }
-                1 -> {
-                    // TAB 1: Financial Health Check-up Seruma
-                    FinancialHealthView(
-                        health = financialHealth,
-                        transactions = sharedTransactions,
-                        goals = familyGoals
-                    )
-                }
-                2 -> {
-                    // TAB 2: Fair Share Calculator (Rasio Gaji)
-                    FairShareCalculatorView(
-                        coupleSpace = coupleSpace,
-                        onSaveIncomes = onUpdateIncomes
-                    )
-                }
-                3 -> {
-                    // TAB 3: Family Goals (Tabungan Impian)
-                    FamilyGoalsView(
-                        goals = familyGoals,
-                        onAddGoalClick = { showAddGoalSheet = true },
-                        onDepositClick = { depositGoalTarget = it }
-                    )
-                }
-                4 -> {
-                    // TAB 4: Grocery Checklist
-                    GroceriesView(
-                        groceries = groceries,
-                        newGroceryText = newGroceryText,
-                        onGroceryTextChange = { newGroceryText = it },
-                        onAddGrocery = {
-                            if (newGroceryText.isNotBlank()) {
-                                onAddGrocery(newGroceryText.trim())
-                                newGroceryText = ""
-                            }
-                        },
-                        onToggle = onToggleGrocery,
-                        onDelete = onDeleteGrocery
-                    )
-                }
-                5 -> {
-                    // TAB 5: Conversation Cards Berdua
-                    ConversationCardsView(
-                        cards = conversationCards,
-                        onAnswer = onAnswerCard
-                    )
-                }
+                0 -> SharedTransactionsView(
+                    coupleSpace = coupleSpace,
+                    sharedTransactions = sharedTransactions,
+                    myUid = myUid,
+                    onAddTxClick = { showAddTxSheet = true },
+                    onDeleteTx = { confirmDeleteTx = it },
+                    onAddReaction = onAddReaction,
+                    onInvitePartnerClick = onInvitePartnerClick,
+                    onJoinWithCodeClick = onJoinWithCodeClick
+                )
+                1 -> FinancialHealthView(health = financialHealth)
+                2 -> FairShareCalculatorView(coupleSpace = coupleSpace, sharedTransactions = sharedTransactions, onSaveIncomes = onUpdateIncomes)
+                3 -> FamilyGoalsView(
+                    goals = familyGoals,
+                    onAddGoalClick = { showAddGoalSheet = true },
+                    onDepositClick = { depositGoalTarget = it }
+                )
+                4 -> GroceriesView(
+                    groceries = groceries,
+                    onAddGrocery = onAddGrocery,
+                    onToggle = onToggleGrocery,
+                    onDelete = onDeleteGrocery
+                )
+                5 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
             }
+        }
+    }
+
+    if (showAddTxSheet) {
+        AddSharedTransactionSheet(
+            onDismiss = { showAddTxSheet = false },
+            onSave = { title, amount, type, category, wallet, split, notes ->
+                onAddSharedTransaction(title, amount, type, category, wallet, split, notes)
+                showAddTxSheet = false
+            }
+        )
+    }
+
+    if (showAddGoalSheet) {
+        AddGoalSheet(
+            onDismiss = { showAddGoalSheet = false },
+            onSave = { title, target ->
+                onAddGoal(title, target, "Tabungan Bersama")
+                showAddGoalSheet = false
+            }
+        )
+    }
+
+    depositGoalTarget?.let { goal ->
+        DepositGoalDialog(
+            goal = goal,
+            onDismiss = { depositGoalTarget = null },
+            onDeposit = { amount ->
+                onDepositGoal(goal.id, amount)
+                depositGoalTarget = null
+                GooseyCenter.toast(tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
+            }
+        )
+    }
+
+    confirmDeleteTx?.let { tx ->
+        AlertDialog(
+            onDismissRequest = { confirmDeleteTx = null },
+            containerColor = DialogSurface,
+            title = { DialogTitle(tr("Hapus transaksi?")) },
+            text = {
+                Text(
+                    tr("{0} ({1}) akan hilang dari ruang ini untuk kalian berdua.", tx.title, tx.amount.rupiah()),
+                    color = appTextDim(), fontSize = 13.sp
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { onDeleteSharedTransaction(tx.id); confirmDeleteTx = null }) {
+                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteTx = null }) { Text(tr("Batal"), color = Dim) } }
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Status pasangan
+// ---------------------------------------------------------------------------------------------
+
+/** Kartu undangan untuk pembuat ruang selama pasangan belum bergabung. */
+@Composable
+fun InvitePartnerCard(
+    coupleSpace: CoupleSpace,
+    onShare: () -> Unit,
+    onJoinWithCodeClick: () -> Unit
+) {
+    val context = LocalContext.current
+    GlassCard(Modifier.fillMaxWidth().testTag("card_invite_partner")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Menunggu pasangan bergabung"), color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold)
+                Text(coupleSpace.coupleName, color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            StatusBadge(tr("Menunggu"), Warn)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(tr("Kode undangan"), color = Dim, fontSize = AppType.caption, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(6.dp))
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(AppFieldShape)
+                .background(Sky.copy(alpha = 0.10f))
+                .border(1.dp, Sky.copy(alpha = 0.35f), AppFieldShape)
+                .clickable { copyCoupleText(context, coupleSpace.inviteCode, tr("Kode undangan disalin")) }
+                .padding(vertical = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                coupleSpace.inviteCode,
+                color = Sky, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp,
+                modifier = Modifier.testTag("text_invite_code")
+            )
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            tr("Kirim kode atau tautan ini ke pasangan. Sambil menunggu, Anda sudah bisa mencatat di sini."),
+            color = Dim, fontSize = AppType.label, lineHeight = 17.sp
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppPrimaryButton(
+                text = tr("Bagikan"),
+                onClick = onShare,
+                modifier = Modifier.weight(1f).testTag("btn_share_invite")
+            )
+            AppTonalButton(
+                text = tr("Salin tautan"),
+                onClick = { copyCoupleText(context, coupleSpace.inviteLink, tr("Tautan undangan disalin")) },
+                modifier = Modifier.weight(1f).testTag("btn_copy_invite")
+            )
+        }
+        TextButton(onClick = onJoinWithCodeClick, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+            Text(tr("Punya kode dari pasangan? Gabung"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
-/**
- * Tab 0: Shared Transactions List with Wallet breakdown & Love Reactions
- */
+/** Ringkas: dua anggota ruang dengan perannya. */
+@Composable
+private fun PairedCard(coupleSpace: CoupleSpace, myUid: String) {
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HeartBadgeSmall()
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(coupleSpace.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val me = if (myUid == coupleSpace.partner1Uid) 1 else 2
+                Text(
+                    memberLine(coupleSpace.partner1Name, coupleSpace.partner1Role, me == 1) + "  ·  " +
+                        memberLine(coupleSpace.partner2Name.orEmpty(), coupleSpace.partner2Role ?: "Pasangan", me == 2),
+                    color = Dim, fontSize = AppType.label, maxLines = 2
+                )
+            }
+            StatusBadge(tr("Terhubung"), appIncomeColor())
+        }
+    }
+}
+
+private fun memberLine(name: String, role: String, isMe: Boolean): String =
+    if (isMe) tr("{0} ({1}, Anda)", name, tr(role)) else tr("{0} ({1})", name, tr(role))
+
+// ---------------------------------------------------------------------------------------------
+// Tab 0: kas bersama
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 fun SharedTransactionsView(
+    coupleSpace: CoupleSpace,
     sharedTransactions: List<SharedTransaction>,
     myUid: String,
     onAddTxClick: () -> Unit,
-    onDeleteTx: (String) -> Unit,
-    onAddReaction: (txId: String, emoji: String) -> Unit
+    onDeleteTx: (SharedTransaction) -> Unit,
+    onAddReaction: (txId: String, emoji: String) -> Unit,
+    onInvitePartnerClick: () -> Unit,
+    onJoinWithCodeClick: () -> Unit
 ) {
     val totalExpense = sharedTransactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val totalIncome = sharedTransactions.filter { it.type == "INCOME" }.sumOf { it.amount }
+    val balance = totalIncome - totalExpense
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_cash"),
+        contentPadding = ListPadding,
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Summary Card
         item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(tr("Kas Bersama Rumah Tangga"), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = PdfReportGenerator.formatRupiah(totalIncome - totalExpense),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Text(tr("Total Pemasukan"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(PdfReportGenerator.formatRupiah(totalIncome), fontWeight = FontWeight.Bold, color = ColorIncome, fontSize = 13.sp)
-                        }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(tr("Total Pengeluaran"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(PdfReportGenerator.formatRupiah(totalExpense), fontWeight = FontWeight.Bold, color = ColorExpense, fontSize = 13.sp)
-                        }
+            if (coupleSpace.isPaired) PairedCard(coupleSpace, myUid)
+            else InvitePartnerCard(coupleSpace, onShare = onInvitePartnerClick, onJoinWithCodeClick = onJoinWithCodeClick)
+        }
+
+        item {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(tr("Saldo kas bersama"), color = appTextDim(), fontSize = AppType.label)
+                Text(
+                    (if (balance < 0) "- " else "") + kotlin.math.abs(balance).rupiah(),
+                    color = if (balance < 0) appExpenseColor() else appTextPrimary(),
+                    fontSize = 24.sp, fontWeight = FontWeight.Bold
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = AppType.caption)
+                        Text(totalIncome.rupiah(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = AppType.caption)
+                        Text(totalExpense.rupiah(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
 
-        // Action Row
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr("Transaksi Rumah Tangga"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Button(
+            SectionTitle(tr("Transaksi bersama"), modifier = Modifier.padding(top = 4.dp)) {
+                AppTonalButton(
+                    text = tr("Catat"),
                     onClick = onAddTxClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("Catat Berdua"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+                    height = 36.dp,
+                    modifier = Modifier.padding(start = 8.dp).testTag("btn_add_shared_tx")
+                )
             }
         }
 
         if (sharedTransactions.isEmpty()) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(imageVector = Icons.Default.AccountBalanceWallet, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(38.dp))
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(tr("Belum ada transaksi bersama"), fontWeight = FontWeight.Bold)
-                        Text(tr("Catat pengeluaran belanja atau kas bersama agar transparan."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                EmptyState(
+                    icon = "👛",
+                    title = tr("Belum ada transaksi bersama"),
+                    subtitle = tr("Catat belanja atau tagihan rumah agar kalian berdua bisa melihatnya.")
+                )
             }
         } else {
             items(sharedTransactions, key = { it.id }) { tx ->
                 SharedTransactionCard(
                     tx = tx,
                     myUid = myUid,
-                    onDelete = { onDeleteTx(tx.id) },
+                    onDelete = { onDeleteTx(tx) },
                     onAddReaction = { emoji -> onAddReaction(tx.id, emoji) }
                 )
             }
@@ -701,178 +428,126 @@ fun SharedTransactionCard(
     onAddReaction: (String) -> Unit
 ) {
     val isExpense = tx.type == "EXPENSE"
-    val isMyTx = tx.paidByUid == myUid
-
-    ElevatedCard(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = tx.title,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = tr("Oleh {0} • {1}", tx.paidByName, tx.wallet),
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(tx.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = "${if (isExpense) "-" else "+"}${PdfReportGenerator.formatRupiah(tx.amount)}",
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 15.sp,
-                    color = if (isExpense) ColorExpense else ColorIncome
+                    tr("Oleh {0}", tx.paidByName.ifBlank { tr("Pasangan") }) + " · " + tr(tx.wallet) +
+                        if (tx.dateMillis > 0) " · " + tx.dateMillis.fmtDate() else "",
+                    color = Dim, fontSize = AppType.caption, maxLines = 2
                 )
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Split Badge & Reactions Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+            Spacer(Modifier.width(8.dp))
+            Text(
+                (if (isExpense) "- " else "+ ") + tx.amount.rupiah(),
+                color = if (isExpense) appExpenseColor() else appIncomeColor(),
+                fontSize = 15.sp, fontWeight = FontWeight.Bold
+            )
+        }
+        if (tx.notes.isNotBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Text(tx.notes, color = Dim, fontSize = AppType.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isExpense && tx.splitType.isNotBlank()) {
+                Text(
+                    tr(tx.splitType), color = Dim, fontSize = AppType.badge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f, fill = false)
+                        .clip(AppBadgeShape)
+                        .background(Hairline.copy(alpha = 0.07f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            listOf("❤️", "👍", "👏").forEach { emoji ->
+                val mine = tx.reactions[myUid] == emoji
+                val count = tx.reactions.values.count { it == emoji }
+                Box(
+                    Modifier
+                        .padding(start = 4.dp)
+                        .clip(CircleShape)
+                        .background(if (mine) Sky.copy(alpha = 0.18f) else Hairline.copy(alpha = 0.06f))
+                        .border(1.dp, if (mine) Sky else Color.Transparent, CircleShape)
+                        .clickable { onAddReaction(emoji) }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = tx.splitType,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    Text(if (count > 1) "$emoji $count" else emoji, fontSize = 13.sp, color = Ink)
                 }
-
-                // Love & Appreciation Reactions
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    listOf("❤️", "👍", "👏").forEach { emoji ->
-                        val hasMyReaction = tx.reactions[myUid] == emoji
-                        Surface(
-                            shape = CircleShape,
-                            color = if (hasMyReaction) SerumaRose.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                            border = if (hasMyReaction) androidx.compose.foundation.BorderStroke(1.dp, SerumaRose) else null,
-                            modifier = Modifier
-                                .clickable { onAddReaction(emoji) }
-                                .padding(2.dp)
-                        ) {
-                            Text(
-                                text = emoji,
-                                fontSize = 13.sp,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
-
-                    IconButton(
-                        onClick = onDelete,
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(imageVector = Icons.Default.Close, contentDescription = tr("Hapus"), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
-                    }
-                }
+            }
+            IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+                Icon(Icons.Default.Close, contentDescription = tr("Hapus"), tint = Dim, modifier = Modifier.size(16.dp))
             }
         }
     }
 }
 
-/**
- * Tab 1: Seruma Financial Health Check-up
- */
+// ---------------------------------------------------------------------------------------------
+// Tab 1: kesehatan keuangan
+// ---------------------------------------------------------------------------------------------
+
 @Composable
-fun FinancialHealthView(
-    health: FinancialHealthReport,
-    transactions: List<SharedTransaction>,
-    goals: List<FamilyGoal>
-) {
+fun FinancialHealthView(health: FinancialHealthReport) {
+    val good = health.score >= 70
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_health"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            ElevatedCard(
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(imageVector = Icons.Default.HealthAndSafety, contentDescription = null, tint = SerumaRose, modifier = Modifier.size(44.dp))
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Text(tr("Skor Kesehatan Finansial Berdua"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(modifier = Modifier.height(16.dp))
-
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(contentAlignment = Alignment.Center) {
                         CircularProgressIndicator(
                             progress = { health.score / 100f },
-                            modifier = Modifier.size(110.dp),
-                            color = if (health.score >= 70) EmeraldPrimary else SerumaRose,
-                            strokeWidth = 10.dp,
-                            trackColor = MaterialTheme.colorScheme.surfaceVariant
+                            modifier = Modifier.size(92.dp),
+                            color = if (good) Sky else Warn,
+                            strokeWidth = 9.dp,
+                            trackColor = appTrackColor()
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = "${health.score}",
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Black,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text("/100", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("${health.score}", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Black)
+                            Text("/100", color = Dim, fontSize = AppType.caption)
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = SerumaRose.copy(alpha = 0.12f)
-                    ) {
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Skor keuangan berdua"), color = Dim, fontSize = AppType.label)
+                        Text(tr(health.status), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
                         Text(
-                            text = health.status,
-                            color = SerumaRose,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
+                            tr("Dihitung dari transaksi dan target impian di ruang ini."),
+                            color = Dim, fontSize = AppType.caption, lineHeight = 15.sp
                         )
                     }
                 }
             }
         }
-
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(tr("Rekomendasi & Tips Harmonis Berdua"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-                    health.adviceList.forEach { tip ->
-                        Row(verticalAlignment = Alignment.Top) {
-                            Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = EmeraldPrimary, modifier = Modifier.size(16.dp).padding(top = 2.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(tip, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                StatTile(tr("Pemasukan"), health.incomeTotal.rupiah(), appIncomeColor(), Modifier.weight(1f))
+                StatTile(tr("Pengeluaran"), health.expensesTotal.rupiah(), appExpenseColor(), Modifier.weight(1f))
+            }
+        }
+        item {
+            StatTile(tr("Bagian yang ditabung"), "${health.savingsRatio.toInt()}%", Sky, Modifier.fillMaxWidth())
+        }
+        item {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionTitle(tr("Saran"))
+                Spacer(Modifier.height(8.dp))
+                health.adviceList.forEach { tip ->
+                    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                        Box(
+                            Modifier.padding(top = 6.dp).size(6.dp).clip(CircleShape).background(Sky)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(tr(tip), color = Ink, fontSize = 13.sp, lineHeight = 18.sp)
                     }
                 }
             }
@@ -880,126 +555,89 @@ fun FinancialHealthView(
     }
 }
 
-/**
- * Tab 2: Fair Share Calculator (Proporsional Berdasarkan Gaji)
- */
+@Composable
+private fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    GlassCard(modifier) {
+        Text(label, color = appTextDim(), fontSize = AppType.caption)
+        Text(value, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tab 2: bagi adil sesuai penghasilan
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 fun FairShareCalculatorView(
     coupleSpace: CoupleSpace,
+    sharedTransactions: List<SharedTransaction>,
     onSaveIncomes: (Double, Double) -> Unit
 ) {
-    val context = LocalContext.current
-    var husbandIncomeText by remember { mutableStateOf(if (coupleSpace.partner1Income > 0) coupleSpace.partner1Income.toLong().toString() else "8000000") }
-    var wifeIncomeText by remember { mutableStateOf(if (coupleSpace.partner2Income > 0) coupleSpace.partner2Income.toLong().toString() else "5000000") }
-    var sharedExpenseText by remember { mutableStateOf("4500000") }
+    val focus = LocalFocusManager.current
+    val name1 = coupleSpace.partner1Name.ifBlank { tr("Pasangan 1") }
+    val name2 = coupleSpace.partner2Name?.takeIf { it.isNotBlank() } ?: tr("Pasangan 2")
+    // Pengeluaran bersama bulan ini sebagai isian awal
+    val monthExpense = remember(sharedTransactions) {
+        val start = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        sharedTransactions.filter { it.type == "EXPENSE" && it.dateMillis >= start }.sumOf { it.amount }
+    }
+    var income1Text by rememberSaveable(coupleSpace.id) { mutableStateOf(coupleSpace.partner1Income.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
+    var income2Text by rememberSaveable(coupleSpace.id) { mutableStateOf(coupleSpace.partner2Income.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
+    var expenseText by rememberSaveable(coupleSpace.id) { mutableStateOf(monthExpense.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
 
-    val hIncome = husbandIncomeText.toDoubleOrNull() ?: 0.0
-    val wIncome = wifeIncomeText.toDoubleOrNull() ?: 0.0
-    val totalIncome = hIncome + wIncome
-
-    val hRatio = if (totalIncome > 0) (hIncome / totalIncome) * 100.0 else 50.0
-    val wRatio = if (totalIncome > 0) (wIncome / totalIncome) * 100.0 else 50.0
-
-    val expenseAmount = sharedExpenseText.toDoubleOrNull() ?: 0.0
-    val hShareAmount = (expenseAmount * (hRatio / 100.0))
-    val wShareAmount = (expenseAmount * (wRatio / 100.0))
+    val i1 = income1Text.toDoubleOrNull() ?: 0.0
+    val i2 = income2Text.toDoubleOrNull() ?: 0.0
+    val total = i1 + i2
+    val ratio1 = if (total > 0) i1 / total else 0.5
+    val expense = expenseText.toDoubleOrNull() ?: 0.0
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        modifier = Modifier.fillMaxSize().imePadding().testTag("couple_tab_fairshare"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            ElevatedCard(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(imageVector = Icons.Default.Calculate, contentDescription = null, tint = SerumaRose)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(tr("Kalkulator Pembagian Adil (Fair Share)"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    }
-
-                    Text(
-                        text = tr("Metode paling populer di Seruma: pembagian uang belanja patungan disesuaikan dengan proporsi penghasilan masing-masing pasangan."),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    OutlinedTextField(
-                        value = husbandIncomeText,
-                        onValueChange = { husbandIncomeText = it.filter { c -> c.isDigit() } },
-                        label = { Text(tr("Gaji / Pemasukan {0} ({1})", coupleSpace.partner1Name, coupleSpace.partner1Role)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        singleLine = true
-                    )
-
-                    OutlinedTextField(
-                        value = wifeIncomeText,
-                        onValueChange = { wifeIncomeText = it.filter { c -> c.isDigit() } },
-                        label = { Text(tr("Gaji / Pemasukan {0} ({1})", coupleSpace.partner2Name ?: "Pasangan", coupleSpace.partner2Role ?: "Istri")) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        singleLine = true
-                    )
-
-                    OutlinedTextField(
-                        value = sharedExpenseText,
-                        onValueChange = { sharedExpenseText = it.filter { c -> c.isDigit() } },
-                        label = { Text(tr("Target Pengeluaran Bersama Bulanan (Rp)")) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        singleLine = true
-                    )
-
-                    Button(
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionTitle(tr("Bagi adil sesuai penghasilan"))
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    tr("Yang penghasilannya lebih besar menanggung bagian lebih besar dari pengeluaran bersama."),
+                    color = Dim, fontSize = AppType.label, lineHeight = 17.sp
+                )
+                Spacer(Modifier.height(12.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    MoneyField(income1Text, { income1Text = it }, tr("Penghasilan {0} per bulan", name1), "input_income_1")
+                    MoneyField(income2Text, { income2Text = it }, tr("Penghasilan {0} per bulan", name2), "input_income_2")
+                    MoneyField(expenseText, { expenseText = it }, tr("Pengeluaran bersama per bulan"), "input_shared_expense", ImeAction.Done) { focus.clearFocus() }
+                    AppPrimaryButton(
+                        text = tr("Simpan penghasilan"),
+                        enabled = total > 0,
                         onClick = {
-                            onSaveIncomes(hIncome, wIncome)
-                            GooseyCenter.toast(tr("Data rasio gaji tersimpan di akun berdua!"))
+                            focus.clearFocus()
+                            onSaveIncomes(i1, i2)
+                            GooseyCenter.toast(tr("Penghasilan disimpan"))
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(tr("Simpan Rasio Gaji ke Ruang Berdua"))
-                    }
+                        modifier = Modifier.fillMaxWidth().testTag("btn_save_incomes")
+                    )
                 }
             }
         }
-
         item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(tr("Hasil Pembagian Proporsional"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${coupleSpace.partner1Name} (${hRatio.toInt()}%)", fontWeight = FontWeight.SemiBold)
-                        Text(PdfReportGenerator.formatRupiah(hShareAmount), fontWeight = FontWeight.Bold, color = SerumaRose)
-                    }
-
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("${coupleSpace.partner2Name ?: "Pasangan"} (${wRatio.toInt()}%)", fontWeight = FontWeight.SemiBold)
-                        Text(PdfReportGenerator.formatRupiah(wShareAmount), fontWeight = FontWeight.Bold, color = SerumaRose)
-                    }
-
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionTitle(tr("Hasil"))
+                Spacer(Modifier.height(10.dp))
+                if (total <= 0 || expense <= 0) {
+                    Text(tr("Isi penghasilan dan pengeluaran bersama untuk melihat pembagiannya."), color = Dim, fontSize = AppType.label)
+                } else {
+                    ShareRow(name1, ratio1, expense * ratio1)
+                    Spacer(Modifier.height(8.dp))
+                    ShareRow(name2, 1 - ratio1, expense * (1 - ratio1))
+                    Spacer(Modifier.height(12.dp))
                     LinearProgressIndicator(
-                        progress = { (hRatio / 100.0).toFloat() },
+                        progress = { ratio1.toFloat() },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                        color = SerumaRose,
-                        trackColor = EmeraldPrimary
+                        color = Sky,
+                        trackColor = appIncomeColor().copy(alpha = 0.55f)
                     )
                 }
             }
@@ -1007,9 +645,18 @@ fun FairShareCalculatorView(
     }
 }
 
-/**
- * Tab 3: Family Goals (Target Impian)
- */
+@Composable
+private fun ShareRow(name: String, ratio: Double, amount: Double) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("$name (${kotlin.math.round(ratio * 100).toInt()}%)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(amount.rupiah(), color = Sky, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tab 3: target impian
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 fun FamilyGoalsView(
     goals: List<FamilyGoal>,
@@ -1017,241 +664,449 @@ fun FamilyGoalsView(
     onDepositClick: (FamilyGoal) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_goals"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(tr("Target Impian Bersama"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Button(
+            SectionTitle(tr("Target impian bersama")) {
+                AppTonalButton(
+                    text = tr("Target baru"),
                     onClick = onAddGoalClick,
-                    colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(tr("Target Baru"), fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                }
+                    height = 36.dp,
+                    modifier = Modifier.padding(start = 8.dp).testTag("btn_add_goal")
+                )
             }
         }
-
+        if (goals.isEmpty()) {
+            item {
+                EmptyState(
+                    icon = "🎯",
+                    title = tr("Belum ada target impian"),
+                    subtitle = tr("Contoh: dana darurat, DP rumah, atau liburan berdua.")
+                )
+            }
+        }
         items(goals, key = { it.id }) { goal ->
             val progress = if (goal.targetAmount > 0) (goal.currentAmount / goal.targetAmount).toFloat().coerceIn(0f, 1f) else 0f
-            ElevatedCard(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(goal.title, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = EmeraldPrimary.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = "${(progress * 100).toInt()}%",
-                                fontWeight = FontWeight.Bold,
-                                color = EmeraldPrimary,
-                                fontSize = 12.sp,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
+            val done = progress >= 1f
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(goal.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    StatusBadge(if (done) tr("Tercapai") else "${(progress * 100).toInt()}%", if (done) appIncomeColor() else Sky)
+                }
+                Spacer(Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { progress },
+                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                    color = if (done) appIncomeColor() else Sky,
+                    trackColor = appTrackColor()
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Terkumpul"), color = appTextDim(), fontSize = AppType.caption)
+                        Text(
+                            tr("{0} dari {1}", goal.currentAmount.rupiah(), goal.targetAmount.rupiah()),
+                            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                        )
                     }
-
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                        color = EmeraldPrimary,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant
+                    AppTonalButton(
+                        text = tr("Setor"),
+                        onClick = { onDepositClick(goal) },
+                        height = 36.dp,
+                        modifier = Modifier.padding(start = 8.dp).testTag("btn_deposit_goal")
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text(tr("Terkumpul"), fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(PdfReportGenerator.formatRupiah(goal.currentAmount), fontWeight = FontWeight.Bold, color = EmeraldPrimary, fontSize = 14.sp)
-                        }
-                        Button(
-                            onClick = { onDepositClick(goal) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(imageVector = Icons.Default.Savings, contentDescription = null, modifier = Modifier.size(14.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(tr("Setor Tabungan"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
                 }
             }
         }
     }
 }
 
-/**
- * Tab 4: Groceries Checklist
- */
+// ---------------------------------------------------------------------------------------------
+// Tab 4: daftar belanja
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 fun GroceriesView(
     groceries: List<GroceryItem>,
-    newGroceryText: String,
-    onGroceryTextChange: (String) -> Unit,
-    onAddGrocery: () -> Unit,
+    onAddGrocery: (String) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+    var text by rememberSaveable { mutableStateOf("") }
+    val submit = {
+        val item = text.trim()
+        if (item.isNotEmpty()) {
+            onAddGrocery(item)
+            text = ""
+        }
+    }
+    val doneCount = groceries.count { it.isDone }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().imePadding().testTag("couple_tab_groceries"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            OutlinedTextField(
-                value = newGroceryText,
-                onValueChange = onGroceryTextChange,
-                placeholder = { Text(tr("Tambah belanjaan (cth: Beras 5kg, Telur, Sabun)")) },
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(12.dp),
-                singleLine = true
-            )
-            Button(
-                onClick = onAddGrocery,
-                colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.height(52.dp)
-            ) {
-                Text(tr("Tambah"), fontWeight = FontWeight.Bold)
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(120) },
+                    placeholder = { Text(tr("Tambah barang, contoh: beras 5 kg")) },
+                    singleLine = true,
+                    colors = appFieldColors(),
+                    shape = AppFieldShape,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    modifier = Modifier.weight(1f).testTag("input_grocery")
+                )
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .clip(AppFieldShape)
+                        .background(if (text.isBlank()) Hairline.copy(alpha = 0.10f) else Sky)
+                        .clickable(enabled = text.isNotBlank()) { submit() }
+                        .testTag("btn_add_grocery"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = tr("Tambah"), tint = if (text.isBlank()) Dim else OnSky)
+                }
             }
         }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items(groceries, key = { it.id }) { item ->
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Checkbox(
-                                checked = item.isDone,
-                                onCheckedChange = { onToggle(item.id, it) },
-                                colors = CheckboxDefaults.colors(checkedColor = EmeraldPrimary)
-                            )
-                            Text(
-                                text = item.item,
-                                fontWeight = if (item.isDone) FontWeight.Normal else FontWeight.SemiBold,
-                                color = if (item.isDone) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                                style = if (item.isDone) MaterialTheme.typography.bodyMedium.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.LineThrough) else MaterialTheme.typography.bodyMedium
-                            )
-                        }
-                        IconButton(onClick = { onDelete(item.id) }, modifier = Modifier.size(28.dp)) {
-                            Icon(imageVector = Icons.Default.Close, contentDescription = tr("Hapus"), modifier = Modifier.size(16.dp))
-                        }
+        if (groceries.isNotEmpty()) {
+            item {
+                Text(
+                    tr("{0} dari {1} sudah dibeli", doneCount, groceries.size),
+                    color = Dim, fontSize = AppType.label, modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                )
+            }
+        }
+        if (groceries.isEmpty()) {
+            item {
+                EmptyState(
+                    icon = "🛒",
+                    title = tr("Daftar belanja masih kosong"),
+                    subtitle = tr("Barang yang ditambahkan langsung terlihat oleh pasangan.")
+                )
+            }
+        }
+        items(groceries, key = { it.id }) { item ->
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(AppFieldShape)
+                    .background(Hairline.copy(alpha = 0.05f))
+                    .border(1.dp, Hairline.copy(alpha = 0.08f), AppFieldShape)
+                    .clickable { onToggle(item.id, !item.isDone) }
+                    .padding(start = 4.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = item.isDone,
+                    onCheckedChange = { onToggle(item.id, it) },
+                    colors = CheckboxDefaults.colors(checkedColor = Sky, checkmarkColor = OnSky, uncheckedColor = Dim)
+                )
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(
+                        item.item,
+                        color = if (item.isDone) Dim else Ink,
+                        fontSize = 14.sp,
+                        fontWeight = if (item.isDone) FontWeight.Normal else FontWeight.SemiBold,
+                        textDecoration = if (item.isDone) TextDecoration.LineThrough else null
+                    )
+                    if (item.addedByName.isNotBlank()) {
+                        Text(tr("Ditambahkan {0}", item.addedByName), color = Dim, fontSize = AppType.caption)
                     }
+                }
+                IconButton(onClick = { onDelete(item.id) }) {
+                    Icon(Icons.Default.Close, contentDescription = tr("Hapus"), tint = Dim, modifier = Modifier.size(18.dp))
                 }
             }
         }
     }
 }
 
-/**
- * Tab 5: Conversation Cards Berdua
- */
+// ---------------------------------------------------------------------------------------------
+// Tab 5: kartu obrolan
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 fun ConversationCardsView(
     cards: List<ConversationCard>,
     onAnswer: (String) -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_cards"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = tr("Kartu Obrolan & Refleksi Berdua"),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                text = tr("Fitur khas Seruma untuk mempererat komunikasi keuangan, impian, dan apresiasi antar pasangan."),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Column {
+                SectionTitle(tr("Kartu obrolan"))
+                Text(
+                    tr("Pertanyaan ringan untuk dibahas berdua, misalnya saat makan malam."),
+                    color = Dim, fontSize = AppType.label
+                )
+            }
         }
-
+        if (cards.isEmpty()) {
+            item { EmptyState(icon = "💬", title = tr("Belum ada kartu obrolan")) }
+        }
         items(cards, key = { it.id }) { card ->
-            ElevatedCard(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.surface),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = SerumaRose.copy(alpha = 0.12f)
-                    ) {
-                        Text(
-                            text = card.category,
-                            color = SerumaRose,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
+            val discussed = card.answeredBy.isNotEmpty()
+            GlassCard(Modifier.fillMaxWidth()) {
+                StatusBadge(tr(card.category), Sky)
+                Spacer(Modifier.height(10.dp))
+                Text(tr(card.question), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
+                Spacer(Modifier.height(12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "\"${card.question}\"",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        if (discussed) tr("Sudah dibahas: {0}", card.answeredBy.joinToString(", ")) else tr("Belum dibahas"),
+                        color = if (discussed) appIncomeColor() else Dim,
+                        fontSize = AppType.label,
+                        modifier = Modifier.weight(1f)
                     )
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (card.answeredBy.isNotEmpty()) tr("Sudah dibicarakan ❤️") else tr("Belum dibahas"),
-                            fontSize = 11.sp,
-                            color = if (card.answeredBy.isNotEmpty()) EmeraldPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Button(
+                    if (!discussed) {
+                        AppTonalButton(
+                            text = tr("Sudah dibahas"),
                             onClick = { onAnswer(card.id) },
-                            colors = ButtonDefaults.buttonColors(containerColor = SerumaRose),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Text(tr("Sudah Kami Diskusikan ❤️"), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
+                            height = 36.dp,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
                     }
                 }
             }
         }
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lembar & dialog
+// ---------------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun AddSharedTransactionSheet(
+    onDismiss: () -> Unit,
+    onSave: (title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String) -> Unit
+) {
+    var type by rememberSaveable { mutableStateOf("EXPENSE") }
+    var title by rememberSaveable { mutableStateOf("") }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf(EXPENSE_CATEGORIES.first()) }
+    var wallet by rememberSaveable { mutableStateOf(SerumaConstants.WALLETS.first()) }
+    var split by rememberSaveable { mutableStateOf(SerumaConstants.SPLIT_OPTIONS.first()) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    val amount = amountText.toDoubleOrNull() ?: 0.0
+    val isExpense = type == "EXPENSE"
+    val accent = if (isExpense) appExpenseColor() else appIncomeColor()
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DialogSurface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(tr("Catat transaksi bersama"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+
+            CoupleSegmented(
+                options = listOf(tr("Pengeluaran"), tr("Pemasukan")),
+                selected = if (isExpense) 0 else 1,
+                onSelect = {
+                    type = if (it == 0) "EXPENSE" else "INCOME"
+                    category = if (it == 0) EXPENSE_CATEGORIES.first() else INCOME_CATEGORIES.first()
+                },
+                modifier = Modifier.fillMaxWidth(),
+                accentFor = { if (it == 0) appExpenseColor() else appIncomeColor() },
+                onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
+            )
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(100) },
+                label = { Text(tr("Keterangan")) },
+                placeholder = { Text(if (isExpense) tr("Contoh: belanja mingguan") else tr("Contoh: gaji bulan ini")) },
+                singleLine = true,
+                isError = tried && title.isBlank(),
+                colors = appFieldColors(),
+                shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().testTag("input_shared_tx_title")
+            )
+
+            OutlinedTextField(
+                value = amountText,
+                onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(13).trimStart('0') },
+                label = { Text(tr("Jumlah")) },
+                leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
+                supportingText = if (amount > 0) ({ Text(amount.rupiah(), color = Dim) }) else null,
+                singleLine = true,
+                isError = tried && amount <= 0,
+                colors = appFieldColors(),
+                shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth().testTag("input_shared_tx_amount")
+            )
+
+            FormLabel(tr("Kategori"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                (if (isExpense) EXPENSE_CATEGORIES else INCOME_CATEGORIES).forEach { c ->
+                    AppChip(text = tr(c), selected = category == c, onClick = { category = c })
+                }
+            }
+
+            FormLabel(tr("Kantong"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SerumaConstants.WALLETS.forEach { w ->
+                    AppChip(text = tr(w), selected = wallet == w, onClick = { wallet = w })
+                }
+            }
+
+            if (isExpense) {
+                FormLabel(tr("Siapa yang menanggung"))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SerumaConstants.SPLIT_OPTIONS.forEach { s ->
+                        AppChip(text = tr(s), selected = split == s, onClick = { split = s })
+                    }
+                }
+            }
+
+            OutlinedTextField(
+                value = notes,
+                onValueChange = { notes = it.take(300) },
+                label = { Text(tr("Catatan (opsional)")) },
+                colors = appFieldColors(),
+                shape = AppFieldShape,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            if (tried && (title.isBlank() || amount <= 0)) InlineError(tr("Isi keterangan dan jumlah."))
+
+            AppPrimaryButton(
+                text = tr("Simpan"),
+                onClick = {
+                    tried = true
+                    if (title.isNotBlank() && amount > 0) {
+                        onSave(title.trim(), amount, type, category, wallet, if (isExpense) split else "", notes.trim())
+                    }
+                },
+                modifier = Modifier.fillMaxWidth().testTag("btn_save_shared_tx")
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AddGoalSheet(onDismiss: () -> Unit, onSave: (title: String, target: Double) -> Unit) {
+    var title by rememberSaveable { mutableStateOf("") }
+    var targetText by rememberSaveable { mutableStateOf("") }
+    var tried by remember { mutableStateOf(false) }
+    val target = targetText.toDoubleOrNull() ?: 0.0
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DialogSurface
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp)
+                .navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(tr("Target impian baru"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.take(80) },
+                label = { Text(tr("Nama target")) },
+                placeholder = { Text(tr("Contoh: DP rumah")) },
+                singleLine = true,
+                isError = tried && title.isBlank(),
+                colors = appFieldColors(),
+                shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().testTag("input_goal_title")
+            )
+            MoneyField(targetText, { targetText = it }, tr("Target dana"), "input_goal_target", ImeAction.Done, isError = tried && target <= 0)
+            if (tried && (title.isBlank() || target <= 0)) InlineError(tr("Isi nama dan target dana."))
+            AppPrimaryButton(
+                text = tr("Simpan"),
+                onClick = {
+                    tried = true
+                    if (title.isNotBlank() && target > 0) onSave(title.trim(), target)
+                },
+                modifier = Modifier.fillMaxWidth().testTag("btn_save_goal")
+            )
+        }
+    }
+}
+
+@Composable
+private fun DepositGoalDialog(goal: FamilyGoal, onDismiss: () -> Unit, onDeposit: (Double) -> Unit) {
+    var amountText by rememberSaveable { mutableStateOf("") }
+    val amount = amountText.toDoubleOrNull() ?: 0.0
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogSurface,
+        title = { DialogTitle(tr("Setor ke {0}", goal.title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    tr("Terkumpul {0} dari {1}", goal.currentAmount.rupiah(), goal.targetAmount.rupiah()),
+                    color = appTextDim(), fontSize = 13.sp
+                )
+                MoneyField(amountText, { amountText = it }, tr("Jumlah setoran"), "input_goal_deposit", ImeAction.Done)
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { if (amount > 0) onDeposit(amount) }, enabled = amount > 0) {
+                Text(tr("Setor"), color = if (amount > 0) Sky else Dim, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
+    )
+}
+
+@Composable
+private fun MoneyField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    tag: String,
+    imeAction: ImeAction = ImeAction.Next,
+    isError: Boolean = false,
+    onDone: () -> Unit = {}
+) {
+    val amount = value.toDoubleOrNull() ?: 0.0
+    OutlinedTextField(
+        value = value,
+        onValueChange = { v -> onValueChange(v.filter { it.isDigit() }.take(13).trimStart('0')) },
+        label = { Text(label) },
+        leadingIcon = { Text("Rp", color = Sky, fontWeight = FontWeight.Bold) },
+        supportingText = if (amount > 0) ({ Text(amount.rupiah(), color = Dim) }) else null,
+        singleLine = true,
+        isError = isError,
+        colors = appFieldColors(),
+        shape = AppFieldShape,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
+        keyboardActions = KeyboardActions(onDone = { onDone() }),
+        modifier = Modifier.fillMaxWidth().testTag(tag)
+    )
 }

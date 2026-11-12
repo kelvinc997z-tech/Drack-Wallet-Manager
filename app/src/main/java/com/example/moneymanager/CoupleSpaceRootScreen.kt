@@ -1,69 +1,119 @@
 package com.example.moneymanager
 
-import android.app.Activity
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.WifiOff
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.ui.screens.CoupleAuthAndPairingScreen
+import com.example.data.repository.CoupleRepository
 import com.example.ui.screens.CoupleCollaborationScreen
-import com.example.ui.theme.SerumaRose
+import com.example.ui.screens.CouplePairingScreen
+import com.example.ui.screens.CoupleSignInRequired
+import com.example.ui.screens.JoinWithCodeDialog
+import com.example.ui.screens.shareCoupleInvite
+import com.example.ui.viewmodel.CoupleUiState
 import com.example.ui.viewmodel.CoupleViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * Tautan undangan yang membuka aplikasi (https://drack.site/join?code=... atau drackwallet://couple/join?code=...).
+ * MainActivity mengisi [pending]; AppRoot lalu membuka Ruang Pasangan dan kodenya terisi otomatis.
+ */
+object CoupleInviteLink {
+    private val _pending = MutableStateFlow<String?>(null)
+    val pending: StateFlow<String?> = _pending.asStateFlow()
+
+    /** True bila [intent] berisi tautan undangan yang sah. */
+    fun handle(intent: Intent?): Boolean {
+        val data = intent?.data ?: return false
+        val host = data.host.orEmpty().lowercase()
+        val isJoin = (data.scheme == "https" && (host == "drack.site" || host == "www.drack.site") && data.path.orEmpty().startsWith("/join")) ||
+            (data.scheme == "drackwallet" && host == "couple")
+        if (!isJoin) return false
+        val code = CoupleRepository.parseInviteCode(data.toString()) ?: return false
+        _pending.value = code
+        return true
+    }
+
+    fun clear() {
+        _pending.value = null
+    }
+}
 
 @Composable
 fun CoupleSpaceRootScreen(
     coupleVm: CoupleViewModel = viewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onLogin: () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val hostActivity = context as? Activity
+    val uiState by coupleVm.uiState.collectAsState()
     val currentUser by coupleVm.currentUser.collectAsState()
-    val coupleSpace by coupleVm.coupleSpace.collectAsState()
+    val busy by coupleVm.busy.collectAsState()
+    val pendingInvite by CoupleInviteLink.pending.collectAsState()
     val sharedTxs by coupleVm.sharedTransactions.collectAsState()
     val familyGoals by coupleVm.familyGoals.collectAsState()
     val groceries by coupleVm.groceries.collectAsState()
     val conversationCards by coupleVm.conversationCards.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
 
-    BackHandler {
-        onBack()
+    var joinDialogCode by remember { mutableStateOf<String?>(null) }
+
+    BackHandler { onBack() }
+
+    // Tautan undangan dibuka saat sudah punya ruang: sudah berpasangan = beri tahu; belum = tawarkan bergabung
+    LaunchedEffect(pendingInvite, uiState) {
+        val code = pendingInvite ?: return@LaunchedEffect
+        val state = uiState
+        if (state is CoupleUiState.Ready) {
+            if (state.space.isPaired) {
+                GooseyCenter.toast(tr("Anda sudah terhubung dengan pasangan."))
+            } else if (code != state.space.inviteCode) {
+                joinDialogCode = code
+            }
+            CoupleInviteLink.clear()
+        }
     }
 
-    fun shareInvite(inviteCode: String, inviteLink: String) {
-        val sendIntent = Intent().apply {
-            action = Intent.ACTION_SEND
-            putExtra(
-                Intent.EXTRA_TEXT,
-                tr("Hai sayang ❤️ Yuk kelola keuangan dan tabungan impian berdua di DrackWallet! Buka tautan ini untuk langsung terhubung: {0} atau masukkan kode kita: {1}", inviteLink, inviteCode)
-            )
-            type = "text/plain"
-        }
-        context.startActivity(Intent.createChooser(sendIntent, tr("Bagikan Tautan ke Pasangan")))
-    }
+    val state = uiState
+    val readySpace = (state as? CoupleUiState.Ready)?.space
 
     Column(
         modifier = Modifier
@@ -71,157 +121,166 @@ fun CoupleSpaceRootScreen(
             .background(appBgColor())
             .statusBarsPadding()
     ) {
-        // Top App Bar
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .padding(horizontal = AppSpace.screen, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                AppBackButton(
-                    onClick = onBack,
-                    modifier = Modifier.testTag("btn_back_couple_space")
-                )
-                Column {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            text = tr("Ruang Suami - Istri"),
-                            color = Ink,
-                            fontSize = AppType.screenTitle,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(if (coupleSpace?.isPaired == true) Mint else SerumaRose)
-                        )
-                    }
-                    Text(
-                        text = if (coupleSpace?.isPaired == true) {
-                            "${coupleSpace?.partner1Name} ❤️ ${coupleSpace?.partner2Name} (Terhubung)"
-                        } else if (coupleSpace != null) {
-                            tr("Kode Undangan: {0} (Menunggu Pasangan)", coupleSpace?.inviteCode)
-                        } else {
-                            tr("Koneksi 2 Akun Berbeda via Undangan")
-                        },
-                        color = Dim,
-                        fontSize = 11.sp
-                    )
-                }
-            }
-
-            if (coupleSpace != null) {
-                IconButton(
-                    onClick = {
-                        val space = coupleSpace
-                        if (space != null) {
-                            shareInvite(space.inviteCode, space.inviteLink)
-                        }
+            AppBackButton(onClick = onBack, modifier = Modifier.testTag("btn_back_couple_space"), contentDescription = tr("Kembali"))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tr("Ruang Pasangan"), color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
+                Text(
+                    text = when {
+                        readySpace?.isPaired == true -> tr("{0} dan {1}", readySpace.partner1Name, readySpace.partner2Name.orEmpty())
+                        readySpace != null -> tr("Menunggu pasangan bergabung")
+                        else -> tr("Kelola uang bersama pasangan")
                     },
+                    color = Dim,
+                    fontSize = AppType.screenSubtitle,
+                    maxLines = 1
+                )
+            }
+            if (readySpace != null && !readySpace.isPaired) {
+                IconButton(
+                    onClick = { shareCoupleInvite(context, readySpace) },
                     modifier = Modifier.testTag("btn_share_invite_top")
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Share,
-                        contentDescription = tr("Bagikan Tautan Undangan"),
-                        tint = SerumaRose
-                    )
+                    Icon(Icons.Default.Share, contentDescription = tr("Bagikan undangan"), tint = Sky)
                 }
             }
         }
 
-        // Main Content Area
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
         ) {
-            val space = coupleSpace
-            val user = currentUser
+            when (state) {
+                CoupleUiState.SignedOut -> CoupleSignInRequired(onLogin = onLogin)
 
-            if (user == null || space == null || !space.isPaired) {
-                CoupleAuthAndPairingScreen(
-                    coupleSpace = space,
-                    onSignedIn = {
-                        GooseyCenter.toast(tr("Berhasil masuk dengan akun Google!"))
-                    },
-                    onCreateSpace = { partnerName, partnerRole, coupleName ->
+                CoupleUiState.Loading -> CoupleLoading()
+
+                is CoupleUiState.Error -> CoupleLoadError(message = state.message, onRetry = coupleVm::retry)
+
+                CoupleUiState.NoSpace -> CouplePairingScreen(
+                    accountLabel = currentUser?.email.orEmpty(),
+                    defaultName = currentUser?.displayName?.takeIf { it.isNotBlank() }
+                        ?: currentUser?.email?.substringBefore("@").orEmpty(),
+                    initialInviteCode = pendingInvite,
+                    busy = busy,
+                    onCreateSpace = { partnerName, partnerRole, coupleName, onError ->
                         coupleVm.createCoupleSpace(
                             partnerName = partnerName,
                             partnerRole = partnerRole,
                             coupleName = coupleName,
-                            onSuccess = { created ->
-                                GooseyCenter.toast(tr("Ruang dibuat! Kode: {0}", created.inviteCode))
-                            },
-                            onError = { err ->
-                                GooseyCenter.toast(err)
-                            }
+                            onSuccess = { GooseyCenter.toast(tr("Ruang dibuat. Kirim kodenya ke pasangan.")) },
+                            onError = onError
                         )
                     },
-                    onJoinSpace = { inviteInput, partnerName, partnerRole ->
+                    onJoinSpace = { inviteInput, partnerName, partnerRole, onError ->
                         coupleVm.joinCoupleSpace(
                             inviteInput = inviteInput,
                             partnerName = partnerName,
                             partnerRole = partnerRole,
                             onSuccess = { joined ->
-                                GooseyCenter.toast(tr("Selamat! Terhubung dengan {0}", joined.partner1Name))
+                                CoupleInviteLink.clear()
+                                GooseyCenter.toast(tr("Terhubung dengan {0}", joined.partner1Name))
                             },
-                            onError = { err ->
-                                GooseyCenter.toast(err)
-                            }
+                            onError = onError
                         )
-                    },
-                    activity = hostActivity
-                )
-            } else {
-                CoupleCollaborationScreen(
-                    coupleSpace = space,
-                    myUid = user.uid,
-                    sharedTransactions = sharedTxs,
-                    familyGoals = familyGoals,
-                    groceries = groceries,
-                    conversationCards = conversationCards,
-                    financialHealth = financialHealth,
-                    onAddSharedTransaction = { title, amount, type, category, wallet, splitType, notes ->
-                        coupleVm.addSharedTransaction(title, amount, type, category, wallet, splitType, notes)
-                    },
-                    onDeleteSharedTransaction = { txId ->
-                        coupleVm.deleteSharedTransaction(txId)
-                    },
-                    onAddReaction = { txId, emoji ->
-                        coupleVm.addTransactionReaction(txId, emoji)
-                    },
-                    onUpdateIncomes = { p1, p2 ->
-                        coupleVm.updatePartnerIncomes(p1, p2)
-                    },
-                    onAddGoal = { title, target, category ->
-                        coupleVm.addFamilyGoal(title, target, category)
-                    },
-                    onDepositGoal = { goalId, amount ->
-                        coupleVm.depositToGoal(goalId, amount)
-                    },
-                    onAddGrocery = { title ->
-                        coupleVm.addGroceryItem(title)
-                    },
-                    onToggleGrocery = { id, comp ->
-                        coupleVm.toggleGrocery(id, comp)
-                    },
-                    onDeleteGrocery = { id ->
-                        coupleVm.deleteGrocery(id)
-                    },
-                    onAnswerCard = { id ->
-                        coupleVm.answerCard(id)
-                    },
-                    onInvitePartnerClick = {
-                        shareInvite(space.inviteCode, space.inviteLink)
                     }
                 )
+
+                is CoupleUiState.Ready -> {
+                    val space = state.space
+                    CoupleCollaborationScreen(
+                        coupleSpace = space,
+                        myUid = currentUser?.uid.orEmpty(),
+                        sharedTransactions = sharedTxs,
+                        familyGoals = familyGoals,
+                        groceries = groceries,
+                        conversationCards = conversationCards,
+                        financialHealth = financialHealth,
+                        onAddSharedTransaction = { title, amount, type, category, wallet, splitType, notes ->
+                            coupleVm.addSharedTransaction(title, amount, type, category, wallet, splitType, notes)
+                        },
+                        onDeleteSharedTransaction = coupleVm::deleteSharedTransaction,
+                        onAddReaction = coupleVm::addTransactionReaction,
+                        onUpdateIncomes = coupleVm::updatePartnerIncomes,
+                        onAddGoal = coupleVm::addFamilyGoal,
+                        onDepositGoal = coupleVm::depositToGoal,
+                        onAddGrocery = coupleVm::addGroceryItem,
+                        onToggleGrocery = coupleVm::toggleGrocery,
+                        onDeleteGrocery = coupleVm::deleteGrocery,
+                        onAnswerCard = coupleVm::answerCard,
+                        onInvitePartnerClick = { shareCoupleInvite(context, space) },
+                        onJoinWithCodeClick = { joinDialogCode = "" }
+                    )
+                }
             }
         }
+    }
+
+    joinDialogCode?.let { initial ->
+        JoinWithCodeDialog(
+            initialCode = initial,
+            defaultName = readySpace?.partner1Name.orEmpty(),
+            busy = busy,
+            onDismiss = { joinDialogCode = null },
+            onJoin = { inviteInput, partnerName, partnerRole, onError ->
+                coupleVm.joinCoupleSpace(
+                    inviteInput = inviteInput,
+                    partnerName = partnerName,
+                    partnerRole = partnerRole,
+                    onSuccess = { joined ->
+                        joinDialogCode = null
+                        GooseyCenter.toast(tr("Terhubung dengan {0}", joined.partner1Name))
+                    },
+                    onError = onError
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun CoupleLoading() {
+    Column(
+        Modifier.fillMaxSize().padding(AppSpace.xl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        CircularProgressIndicator(color = Sky, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(tr("Memuat ruang pasangan"), color = Dim, fontSize = AppType.body)
+    }
+}
+
+@Composable
+private fun CoupleLoadError(message: String, onRetry: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 28.dp, vertical = AppSpace.xl),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Default.WifiOff, contentDescription = null, tint = Dim, modifier = Modifier.size(40.dp))
+        Spacer(Modifier.height(14.dp))
+        Text(
+            tr("Ruang pasangan belum bisa dimuat"),
+            color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(message, color = Dim, fontSize = AppType.body, textAlign = TextAlign.Center, lineHeight = 20.sp)
+        Spacer(Modifier.height(20.dp))
+        AppPrimaryButton(
+            text = tr("Coba lagi"),
+            onClick = onRetry,
+            modifier = Modifier.fillMaxWidth().testTag("btn_couple_retry")
+        )
     }
 }

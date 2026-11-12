@@ -9,8 +9,10 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.data.model.UserProfile
+import com.example.moneymanager.AccountUser
 import com.example.moneymanager.Supa
 import com.example.moneymanager.toJsonObject
+import com.example.moneymanager.tr
 import com.example.moneymanager.toPlainMap
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
@@ -20,11 +22,13 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -43,25 +47,37 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
 
     private val sb get() = Supa.client
 
-    private fun requireUserId(): String = Supa.currentUser()?.uid ?: throw IllegalStateException("User not authenticated")
+    private fun requireUserId(): String = Supa.currentUser()?.uid ?: throw IllegalStateException(tr("Masuk ke akun DRACK dulu."))
 
     // ------------------------------------------------------------------ util realtime
 
-    /** Flow yang memuat ulang [load] setiap ada perubahan di [table] dengan [column] = [value]. */
-    private fun <T> live(table: String, column: String, value: String, load: suspend () -> T): Flow<T> = callbackFlow {
+    /**
+     * Flow yang memuat ulang [load] setiap ada perubahan di [table] dengan [column] = [value].
+     * Gagal memuat dicoba lagi 3 kali (jeda bertambah); setelah itu galat diteruskan ke pemanggil.
+     */
+    private fun <T> liveOrThrow(table: String, column: String, value: String, load: suspend () -> T): Flow<T> = callbackFlow {
+        // Muat dulu: bila gagal, flow berhenti sebelum kanal realtime dibuat (tidak ada kanal yang bocor)
+        send(load())
         val ch = sb.channel("${table}_${value.take(40)}_${UUID.randomUUID().toString().take(6)}")
         val changes = ch.postgresChangeFlow<PostgresAction>(schema = "public") {
             this.table = table
             filter(column, FilterOperator.EQ, value)
         }
-        trySend(load())
         val job = launch { changes.collect { runCatching { trySend(load()) }.onFailure { Log.w(TAG, "Muat ulang $table gagal", it) } } }
-        ch.subscribe()
+        // Realtime gagal tidak menghalangi data yang sudah dimuat
+        runCatching { ch.subscribe() }.onFailure { Log.w(TAG, "Langganan realtime $table gagal", it) }
         awaitClose {
             job.cancel()
             kotlinx.coroutines.CoroutineScope(NonCancellable).launch { runCatching { ch.unsubscribe(); sb.realtime.removeChannel(ch) } }
         }
-    }.conflate().catch { e -> Log.e(TAG, "Realtime $table gagal", e) }
+    }.conflate().retryWhen { e, attempt ->
+        Log.w(TAG, "Realtime $table gagal (percobaan ${attempt + 1})", e)
+        if (attempt < 3) { delay(1_500L * (attempt + 1)); true } else false
+    }
+
+    /** Seperti [liveOrThrow], tetapi galat hanya dicatat (daftar tetap menampilkan data terakhir). */
+    private fun <T> live(table: String, column: String, value: String, load: suspend () -> T): Flow<T> =
+        liveOrThrow(table, column, value, load).catch { e -> Log.e(TAG, "Realtime $table gagal", e) }
 
     private suspend fun docs(coupleId: String, coll: String): List<Pair<String, Map<String, Any?>>> =
         sb.from("couple_docs").select {
@@ -95,7 +111,9 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
 
     // ------------------------------------------------------------------ profil
 
-    fun observeUserProfile(userId: String): Flow<UserProfile?> = live("profiles", "user_id", userId) {
+    fun observeUserProfile(userId: String): Flow<UserProfile?> = live("profiles", "user_id", userId) { loadUserProfile(userId) }
+
+    private suspend fun loadUserProfile(userId: String): UserProfile? =
         sb.from("profiles").select { filter { eq("user_id", userId) } }.decodeList<JsonObject>().firstOrNull()?.toPlainMap()?.let { p ->
             UserProfile(
                 userId = userId,
@@ -105,7 +123,36 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
                 role = p.s("role", "Pasangan"),
             )
         }
+
+    /**
+     * Pastikan baris `profiles` milik akun ini ada (dibutuhkan agar `couple_id` bisa disimpan), lalu kembalikan isinya.
+     * Kolom yang sudah terisi tidak diubah. Melempar galat bila jaringan/server gagal.
+     */
+    suspend fun ensureUserProfile(user: AccountUser): UserProfile {
+        loadUserProfile(user.uid)?.let { existing ->
+            if (existing.name.isNotBlank()) return existing
+            // Baris dibuat oleh join_couple/fitur lain tanpa nama: lengkapi nama & email saja
+            val name = defaultName(user)
+            sb.from("profiles").update(buildJsonObject {
+                put("name", name.take(100)); put("email", user.email.orEmpty().take(254))
+                put("updated_at", java.time.Instant.now().toString())
+            }) { filter { eq("user_id", user.uid) } }
+            return existing.copy(name = name, email = user.email.orEmpty())
+        }
+        val fresh = UserProfile(userId = user.uid, name = defaultName(user), email = user.email.orEmpty(), coupleId = null, role = "Pasangan")
+        sb.from("profiles").upsert(buildJsonObject {
+            put("user_id", fresh.userId)
+            put("name", fresh.name.take(100))
+            put("email", fresh.email.take(254))
+            put("role", fresh.role)
+            put("updated_at", java.time.Instant.now().toString())
+        }) { onConflict = "user_id" }
+        // Baris bisa saja dibuat bersamaan dari perangkat lain: baca ulang agar couple_id tidak terlewat
+        return loadUserProfile(user.uid) ?: fresh
     }
+
+    private fun defaultName(user: AccountUser): String =
+        user.displayName?.takeIf { it.isNotBlank() } ?: user.email?.substringBefore("@")?.takeIf { it.isNotBlank() } ?: "Pasangan"
 
     suspend fun saveUserProfile(profile: UserProfile): Result<Unit> = runCatching {
         sb.from("profiles").upsert(buildJsonObject {
@@ -177,16 +224,13 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
                 putDoc(coupleId, "cards", c.id, mapOf("question" to c.question, "category" to c.category, "answeredBy" to c.answeredBy))
             }
         }.onFailure { Log.w(TAG, "Could not seed cards", it) }
-        updateUserCoupleId(coupleId)
-        loadSpace(coupleId) ?: throw IllegalStateException("Data ruang pasangan gagal dimuat.")
-    }.onFailure { Log.e(TAG, "createCoupleSpace", it) }
+        updateUserCoupleId(coupleId).getOrThrow()
+        loadSpace(coupleId) ?: throw IllegalStateException(tr("Data ruang pasangan gagal dimuat."))
+    }.recoverCatching { throw friendlyError(it) }.onFailure { Log.e(TAG, "createCoupleSpace", it) }
 
     suspend fun joinCoupleSpace(inviteInput: String, partner2Name: String, partner2Role: String): Result<CoupleSpace> {
-        val code = if (inviteInput.contains("code=")) inviteInput.substringAfter("code=").substringBefore("&").trim().uppercase()
-        else inviteInput.trim().uppercase()
-        if (!INVITE_CODE_REGEX.matches(code)) {
-            return Result.failure(IllegalArgumentException("Kode undangan tidak valid atau sudah kedaluwarsa. Minta pasangan membuka Ruang Berdua untuk mendapatkan kode baru (format DW-XXXXXXXX)."))
-        }
+        val code = parseInviteCode(inviteInput)
+            ?: return Result.failure(IllegalArgumentException(tr("Kode tidak valid. Bentuknya DW- lalu 8 huruf/angka, contoh DW-AB12CD34.")))
         return runCatching {
             requireUserId()
             val coupleId = try {
@@ -198,13 +242,13 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
             } catch (e: Exception) {
                 val m = e.message.orEmpty()
                 throw when {
-                    m.contains("tidak ditemukan") -> IllegalArgumentException("Kode atau tautan undangan tidak ditemukan. Pastikan tautan/kode benar.")
-                    m.contains("penuh") -> IllegalStateException("Ruang ini sudah penuh (maksimal 2 akun) atau kode tidak berlaku lagi.")
-                    m.contains("milik Anda") -> IllegalStateException("Ini ruang milik Anda sendiri. Bagikan kodenya ke pasangan.")
-                    else -> e
+                    m.contains("tidak ditemukan") -> IllegalArgumentException(tr("Kode tidak ditemukan. Cek lagi kode dari pasangan."))
+                    m.contains("penuh") -> IllegalStateException(tr("Ruang ini sudah berisi 2 akun."))
+                    m.contains("milik Anda") -> IllegalStateException(tr("Ini kode ruang Anda sendiri. Kirim kode ini ke pasangan."))
+                    else -> friendlyError(e)
                 }
             }
-            loadSpace(coupleId) ?: throw IllegalStateException("Data ruang pasangan gagal dimuat.")
+            loadSpace(coupleId) ?: throw IllegalStateException(tr("Data ruang pasangan gagal dimuat."))
         }.onFailure { Log.e(TAG, "joinCoupleSpace", it) }
     }
 
@@ -218,7 +262,16 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         }.onFailure { Log.w(TAG, "Gagal memperbarui kode undangan", it) }
     }
 
-    fun observeCoupleSpace(coupleId: String): Flow<CoupleSpace?> = live("couples", "id", coupleId) { loadSpace(coupleId) }
+    /** Galat jaringan diteruskan (tidak ditelan) agar layar bisa menampilkan pesan dan tombol coba lagi. */
+    fun observeCoupleSpace(coupleId: String): Flow<CoupleSpace?> = liveOrThrow("couples", "id", coupleId) { loadSpace(coupleId) }
+
+    /** Hapus ruang milik akun ini yang belum berpasangan (mis. setelah bergabung ke ruang pasangan). */
+    suspend fun deleteOwnUnpairedSpace(space: CoupleSpace): Result<Unit> = runCatching {
+        val uid = requireUserId()
+        if (space.partner1Uid != uid || space.isPaired) return@runCatching
+        sb.from("couples").delete { filter { eq("id", space.id); eq("partner1_uid", uid) } }
+        Unit
+    }.onFailure { Log.w(TAG, "deleteOwnUnpairedSpace", it) }
 
     private suspend fun patchCoupleData(coupleId: String, patch: Map<String, Any?>) {
         val current = sb.from("couples").select { filter { eq("id", coupleId) } }.decodeList<JsonObject>().firstOrNull()
@@ -328,6 +381,42 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         private const val INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // tanpa I, O, 0, 1 (mudah tertukar)
         val INVITE_CODE_REGEX = Regex("^DW-[A-HJ-NP-Z2-9]{8}$")
         private val secureRandom = java.security.SecureRandom()
+
+        /**
+         * Ambil kode undangan dari teks yang ditempel: tautan `https://drack.site/join?code=DW-XXXXXXXX`,
+         * `drackwallet://couple/join?code=...`, kode `DW-XXXXXXXX` (huruf kecil/spasi boleh), atau 8 karakternya saja.
+         * Null bila tidak ada kode yang sah.
+         */
+        fun parseInviteCode(input: String): String? {
+            val raw = input.trim()
+            if (raw.isEmpty()) return null
+            val fromParam = Regex("[?&]code=([^&#\\s]+)", RegexOption.IGNORE_CASE).find(raw)?.groupValues?.get(1)
+            val candidate = (fromParam ?: Regex("DW[-\\s]?[A-Za-z0-9]{8}", RegexOption.IGNORE_CASE).find(raw)?.value ?: raw)
+                .let { runCatching { java.net.URLDecoder.decode(it, "UTF-8") }.getOrDefault(it) }
+                .uppercase().filter { it.isLetterOrDigit() }
+            val body = when {
+                candidate.length == 10 && candidate.startsWith("DW") -> candidate.substring(2)
+                candidate.length == 8 -> candidate
+                else -> return null
+            }
+            return "DW-$body".takeIf { INVITE_CODE_REGEX.matches(it) }
+        }
+
+        /** Pesan galat yang bisa dibaca pengguna (koneksi, sesi habis); pesan lain dibiarkan apa adanya. */
+        fun friendlyError(e: Throwable): Throwable {
+            val chain = generateSequence(e) { it.cause }.take(6).toList()
+            val m = chain.joinToString(" ") { "${it::class.java.simpleName} ${it.message.orEmpty()}" }
+            return when {
+                chain.any { it is java.net.UnknownHostException || it is java.net.ConnectException || it is java.net.SocketTimeoutException } ||
+                    m.contains("HttpRequestException") || m.contains("Unable to resolve host", true) || m.contains("timeout", true) ->
+                    IllegalStateException(tr("Tidak ada koneksi internet. Coba lagi."), e)
+                m.contains("JWT", true) || m.contains("not authenticated", true) ->
+                    IllegalStateException(tr("Sesi masuk habis. Keluar lalu masuk lagi."), e)
+                m.contains("row-level security", true) || m.contains("42501") ->
+                    IllegalStateException(tr("Akses ditolak server. Coba keluar lalu masuk lagi."), e)
+                else -> e
+            }
+        }
 
         /** Kode undangan acak 8 karakter (~1,1 triliun kemungkinan) dari SecureRandom. */
         fun newInviteCode(): String =
