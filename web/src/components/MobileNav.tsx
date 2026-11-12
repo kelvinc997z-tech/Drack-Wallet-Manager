@@ -43,8 +43,8 @@ export function MobileNav({ view, setView, main, more }: { view: View; setView: 
                   exit={{ ...from, transition: { duration: 0.16, delay: reduce ? 0 : (n - 1 - i) * 0.04 } }}
                   whileTap={reduce ? undefined : { scale: 0.96 }}>
                   <span className="mdeal-ic"><Icon name={m.icon} size={22} /></span>
-                  <b>{m.label}</b>
-                  {m.hint && <small>{m.hint}</small>}
+                  <b>{tr(m.label)}</b>
+                  {m.hint && <small>{tr(m.hint)}</small>}
                 </motion.button>
               )
             })}
@@ -53,10 +53,10 @@ export function MobileNav({ view, setView, main, more }: { view: View; setView: 
       </AnimatePresence>
       <nav className="mnav" aria-label={tr('Navigasi utama')}>
         {main.map((m) => (
-          <button key={m.v} className={view === m.v && !open ? 'on' : ''} onClick={() => go(m.v)} aria-current={view === m.v ? 'page' : undefined}><Icon name={m.icon} />{m.short}</button>
+          <button key={m.v} className={view === m.v && !open ? 'on' : ''} onClick={() => go(m.v)} aria-current={view === m.v ? 'page' : undefined}><Icon name={m.icon} />{tr(m.short)}</button>
         ))}
         <button id="mnav-more" className={open || inMore ? 'on' : ''} onClick={() => setOpen((o) => !o)} aria-haspopup="menu" aria-expanded={open} aria-controls="mnav-menu">
-          <Icon name={open ? 'close' : 'menu'} />{open ? 'Tutup' : 'Menu'}
+          <Icon name={open ? 'close' : 'menu'} />{open ? tr('Tutup') : tr('Menu')}
         </button>
       </nav>
     </>

@@ -28,7 +28,7 @@ const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
 
 /** Minimal 8 karakter, berisi huruf dan angka. */
 const passwordProblem = (p: string) =>
-  p.length < 8 ? 'Kata sandi minimal 8 karakter.' : !/[A-Za-z]/.test(p) || !/[0-9]/.test(p) ? 'Kata sandi harus berisi huruf dan angka.' : ''
+  p.length < 8 ? tr('Kata sandi minimal 8 karakter.') : !/[A-Za-z]/.test(p) || !/[0-9]/.test(p) ? tr('Kata sandi harus berisi huruf dan angka.') : ''
 
 const Shield = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></svg>
@@ -85,7 +85,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     const em = email.trim()
     if (mode === 'reset') {
       await sendPasswordResetEmail(auth, em).catch((e) => { if (!String(e?.code).includes('user-not-found')) throw e })
-      setInfo(`Bila ${em} terdaftar, tautan atur ulang kata sandi telah dikirim. Periksa juga folder Spam.`)
+      setInfo(tr('Bila {email} terdaftar, tautan atur ulang kata sandi telah dikirim. Periksa juga folder Spam.', { email: em }))
       return
     }
     if (mode === 'up') {
@@ -104,10 +104,10 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     setFails(0)
   })
 
-  const title = mode === 'in' ? 'Masuk ke akun Anda' : mode === 'up' ? 'Buat akun DRACK' : 'Atur ulang kata sandi'
-  const sub = mode === 'in' ? 'Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.'
-    : mode === 'up' ? (EMAIL_OTP_ENABLED ? 'Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. ' : '') + 'Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
-      : 'Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.'
+  const title = mode === 'in' ? tr('Masuk ke akun Anda') : mode === 'up' ? tr('Buat akun DRACK') : tr('Atur ulang kata sandi')
+  const sub = mode === 'in' ? tr('Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.')
+    : mode === 'up' ? (EMAIL_OTP_ENABLED ? tr('Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. ') : '') + 'Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
+      : tr('Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.')
 
   return (
     <section className="auth">
@@ -150,7 +150,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
               </div>
               <div className="auth-pass">
                 <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
-                <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}><Eye off={show} /></button>
+                <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}><Eye off={show} /></button>
               </div>
               {mode === 'up' && <div className="hint">{tr('Minimal 8 karakter, berisi huruf dan angka.')}</div>}
             </div>
@@ -180,7 +180,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
 
           <button className="btn primary lg block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
             {busy && <span className="spinner" />}
-            {lockLeft > 0 ? `Coba lagi dalam ${lockLeft} dtk` : mode === 'in' ? (isFirebaseConfigured ? 'Masuk' : 'Masuk ke demo') : mode === 'up' ? 'Buat akun' : 'Kirim tautan'}
+            {lockLeft > 0 ? tr('Coba lagi dalam {n} dtk', { n: lockLeft }) : mode === 'in' ? (isFirebaseConfigured ? tr('Masuk') : tr('Masuk ke demo')) : mode === 'up' ? tr('Buat akun') : tr('Kirim tautan')}
           </button>
 
           <div className="auth-switch">

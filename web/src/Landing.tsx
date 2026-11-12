@@ -136,7 +136,7 @@ export default function Landing() {
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
           <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
-          <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
+          <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
           <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>{tr('Masuk')}</a>

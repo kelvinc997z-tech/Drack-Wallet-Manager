@@ -60,7 +60,7 @@ export function Analysis() {
             </CardHead>
             <div className="bars">
               {six.map((s, i) => (
-                <div className="col" key={i} title={`${s.l}: masuk ${rp(s.inc)}, keluar ${rp(s.exp)}`}>
+                <div className="col" key={i} title={tr('{l}: masuk {i}, keluar {e}', { l: s.l, i: rp(s.inc), e: rp(s.exp) })}>
                   <div className="pair"><i style={{ height: (s.inc / mx) * 100 + '%', background: 'linear-gradient(180deg,#5BE6A8,#34D3A055)' }} /><i style={{ height: (s.exp / mx) * 100 + '%', background: 'linear-gradient(180deg,#FF9B9B,#F8717155)' }} /></div>
                   <small className={i === 5 ? 'now' : undefined}>{s.l}</small>
                 </div>
@@ -69,7 +69,7 @@ export function Analysis() {
           </div>
         </div>
         <div className="card c12">
-          <CardHead tone="amber" icon={<Icon name="lock" />} title={tr('Anggaran per Kategori')} sub={gl ? 'Batas bulanan keseluruhan ' + rp(gl.monthlyLimit) + ` · terpakai ${Math.round((exp / gl.monthlyLimit) * 100)}%` : 'Atur batas di menu Akun atau di aplikasi HP'}>
+          <CardHead tone="amber" icon={<Icon name="lock" />} title={tr('Anggaran per Kategori')} sub={gl ? tr('Batas bulanan keseluruhan ') + rp(gl.monthlyLimit) + tr(' · terpakai {p}%', { p: Math.round((exp / gl.monthlyLimit) * 100) }) : tr('Atur batas di menu Akun atau di aplikasi HP')}>
             <button className="btn ghost sm" onClick={() => setView('settings')}>{tr('Atur anggaran')}<Icon name="chevron" size={16} /></button>
           </CardHead>
           {slices.length ? slices.map((s) => {

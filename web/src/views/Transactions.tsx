@@ -32,11 +32,11 @@ export function Transactions() {
       .sort((x, y) => y.date - x.date)
   }, [data.txs, data.accounts, ym, allTime, f, cat, acc, q, categoryOf])
 
-  const label = (allTime ? 'Semua waktu' : monthLabel(ym[0], ym[1])) + (q ? ` · "${search.trim()}"` : '')
+  const label = (allTime ? tr('Semua waktu') : monthLabel(ym[0], ym[1])) + (q ? ` · "${search.trim()}"` : '')
   return (
     <>
-      <PageHead title={tr('Transaksi')} sub={`${list.length} transaksi · ${label}`}>
-        <button className="btn ghost" onClick={() => openExport({ txs: list, label: 'Sesuai filter: ' + label })}><Icon name="download" />{tr('Ekspor')}</button>
+      <PageHead title={tr('Transaksi')} sub={tr('{n} transaksi · {label}', { n: list.length, label })}>
+        <button className="btn ghost" onClick={() => openExport({ txs: list, label: tr('Sesuai filter: ') + label })}><Icon name="download" />{tr('Ekspor')}</button>
         <button className="btn primary" onClick={() => openTx()}><Icon name="add" />{tr('Catat')}</button>
       </PageHead>
       <div className="card">
@@ -44,7 +44,7 @@ export function Transactions() {
           <MonthNav y={ym[0]} m={ym[1]} onChange={(y, m) => setYm([y, m])} disabled={allTime} />
           <button className={'fchip' + (allTime ? ' on' : '')} aria-pressed={allTime} onClick={() => setAllTime(!allTime)}>{tr('Semua waktu')}</button>
           <div className="filters">
-            {(['all', 'out', 'in', 'tf'] as F[]).map((k) => <button key={k} className={'fchip' + (f === k ? ' on' : '')} aria-pressed={f === k} onClick={() => setF(k)}>{{ all: 'Semua', out: 'Pengeluaran', in: 'Pemasukan', tf: 'Transfer' }[k]}</button>)}
+            {(['all', 'out', 'in', 'tf'] as F[]).map((k) => <button key={k} className={'fchip' + (f === k ? ' on' : '')} aria-pressed={f === k} onClick={() => setF(k)}>{{ all: tr('Semua'), out: tr('Pengeluaran'), in: tr('Pemasukan'), tf: tr('Transfer') }[k]}</button>)}
             <select className="fchip" value={cat} onChange={(e) => setCat(e.target.value)} aria-label={tr('Filter kategori')}><option value="">{tr('Semua kategori')}</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
             <select className="fchip" value={acc} onChange={(e) => setAcc(Number(e.target.value))} aria-label={tr('Filter rekening')}><option value={0}>{tr('Semua rekening')}</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
           </div>

@@ -45,13 +45,13 @@ export function Debts() {
   const toggleSettled = (d: Debt) => {
     const r = actions.setDebtSettled(d, !d.isSettled)
     if (!r.ok) { notify(r.message, 'err'); return }
-    notify(d.isSettled ? `${debtLabel(d)} ${d.personName} dibuka kembali` : `${debtLabel(d)} ${d.personName} ditandai lunas`, 'ok', { label: tr('Urungkan'), run: () => actions.setDebtSettled(d, d.isSettled) })
+    notify(d.isSettled ? tr('{label} {name} dibuka kembali', { label: debtLabel(d), name: d.personName }) : tr('{label} {name} ditandai lunas', { label: debtLabel(d), name: d.personName }), 'ok', { label: tr('Urungkan'), run: () => actions.setDebtSettled(d, d.isSettled) })
   }
   const doDelete = () => {
     if (!del) return
     const snap = actions.deleteDebt(del)
     setDel(null)
-    notify(`${debtLabel(del)} dihapus`, 'info', { label: tr('Urungkan'), run: () => actions.restoreDebt(snap) })
+    notify(tr('{label} dihapus', { label: debtLabel(del) }), 'info', { label: tr('Urungkan'), run: () => actions.restoreDebt(snap) })
   }
   const doDeleteEntry = () => {
     if (!delEntry) return
@@ -71,15 +71,15 @@ export function Debts() {
       <div className="grid">
         <div className="c12 stats three">
           <Stat tone="coral" icon={<TxIcon kind="in" size={18} color="currentColor" />} label={tr('Utang aktif')} value={rp(totalDebt)} valueClass="neg" testId="debt-total"
-            hint={countDebt ? `${countDebt} belum lunas · sisa yang harus dibayar` : 'Tidak ada utang'} />
+            hint={countDebt ? tr('{n} belum lunas · sisa yang harus dibayar', { n: countDebt }) : tr('Tidak ada utang')} />
           <Stat tone="mint" icon={<TxIcon kind="out" size={18} color="currentColor" />} label={tr('Piutang aktif')} value={rp(totalLend)} valueClass="pos" testId="lend-total"
-            hint={countLend ? `${countLend} belum lunas · sisa yang akan diterima` : 'Tidak ada piutang'} />
+            hint={countLend ? tr('{n} belum lunas · sisa yang akan diterima', { n: countLend }) : tr('Tidak ada piutang')} />
           <Stat tone="sky" icon={<Icon name="swap" />} label={tr('Posisi bersih')} value={rp(totalLend - totalDebt)} valueClass={totalLend - totalDebt >= 0 ? 'pos' : 'neg'} hint={tr('Piutang − utang')} />
         </div>
         <div className="card c12">
           <CardHead icon={<Icon name="cash" />} title={tr('Daftar catatan')} sub={tr('Bayar sebagian, tambah pokok, atau tandai lunas')}>
             <div className="filters" role="tablist" aria-label={tr('Filter utang & piutang')}>
-              {(['all', 'debt', 'lend', 'settled'] as F[]).map((k) => <button key={k} role="tab" aria-selected={f === k} className={'fchip' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{{ all: 'Semua', debt: 'Utang', lend: 'Piutang', settled: 'Lunas' }[k]}</button>)}
+              {(['all', 'debt', 'lend', 'settled'] as F[]).map((k) => <button key={k} role="tab" aria-selected={f === k} className={'fchip' + (f === k ? ' on' : '')} onClick={() => setF(k)}>{{ all: tr('Semua'), debt: tr('Utang'), lend: tr('Piutang'), settled: tr('Lunas') }[k]}</button>)}
             </div>
           </CardHead>
           {list.length ? (
@@ -89,7 +89,7 @@ export function Debts() {
                 const total = debtTotal(d, entries), paid = debtPaid(d, entries), rest = debtRemaining(d, entries)
                 const pct = total > 0 ? Math.min(100, d.isSettled ? 100 : (paid / total) * 100) : 0
                 const overdue = !d.isSettled && d.dueDate != null && d.dueDate < startOfToday()
-                const status = d.isSettled ? 'Lunas' : overdue ? 'Lewat jatuh tempo' : 'Belum lunas'
+                const status = d.isSettled ? tr('Lunas') : overdue ? tr('Lewat jatuh tempo') : tr('Belum lunas')
                 const statusColor = d.isSettled ? '#5BE6A8' : overdue ? '#FF9B9B' : '#FFD166'
                 const hist = entriesOf(d.id, entries)
                 return (
@@ -98,7 +98,7 @@ export function Debts() {
                       <div className={'tile ' + (lend ? 'mint' : 'coral')}><TxIcon kind={lend ? 'out' : 'in'} size={19} color="currentColor" /></div>
                       <div className="row-main">
                         <b title={d.personName}>{d.personName}</b>
-                        <small>{lend ? 'Piutang · saya meminjamkan' : 'Utang · saya meminjam'}{d.note ? ' · ' + d.note : ''}</small>
+                        <small>{lend ? tr('Piutang · saya meminjamkan') : tr('Utang · saya meminjam')}{d.note ? ' · ' + d.note : ''}</small>
                       </div>
                       <span className="pill tone strong" style={{ ['--c' as string]: statusColor }}>{status}</span>
                     </div>
@@ -109,15 +109,15 @@ export function Debts() {
                     </div>
                     <div className="bar" role="progressbar" aria-label={tr('Progres pembayaran')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: pct + '%', background: d.isSettled ? '#5BE6A8' : lend ? 'linear-gradient(90deg,#2DD4BF,#5BE6A8)' : 'linear-gradient(90deg,#FFD166,#FF9B9B)' }} /></div>
                     <div className="debt-meta">
-                      <span>{d.accountId != null ? accName.get(d.accountId) ?? 'Rekening terhapus' : 'Tanpa rekening'}</span>
+                      <span>{d.accountId != null ? accName.get(d.accountId) ?? tr('Rekening terhapus') : tr('Tanpa rekening')}</span>
                       <span>{dateLabel(d.date)} {timeLabel(d.date)}</span>
                       {d.dueDate != null && <span className={overdue ? 'neg' : undefined}>{tr('Jatuh tempo')} {dateLabel(d.dueDate)}</span>}
                       {d.isSettled && d.settledAt != null && <span>{tr('Lunas')} {dateLabel(d.settledAt)}</span>}
                     </div>
                     <div className="debt-acts">
                       {!d.isSettled && <>
-                        <button className="btn primary sm" onClick={() => setEntryForm({ debt: d, kind: 'PAY' })}><Icon name="cash" size={16} />{lend ? 'Terima pembayaran' : 'Bayar'}</button>
-                        <button className="btn ghost sm" onClick={() => setEntryForm({ debt: d, kind: 'ADD' })}><Icon name="add" size={16} />{lend ? 'Tambah piutang' : 'Tambah utang'}</button>
+                        <button className="btn primary sm" onClick={() => setEntryForm({ debt: d, kind: 'PAY' })}><Icon name="cash" size={16} />{lend ? tr('Terima pembayaran') : tr('Bayar')}</button>
+                        <button className="btn ghost sm" onClick={() => setEntryForm({ debt: d, kind: 'ADD' })}><Icon name="add" size={16} />{lend ? tr('Tambah piutang') : tr('Tambah utang')}</button>
                       </>}
                       <button className="btn ghost sm" onClick={() => toggleSettled(d)}>{d.isSettled ? <><Icon name="swap" size={16} />{tr('Batalkan lunas')}</> : <><Check size={16} />{tr('Tandai lunas')}</>}</button>
                       <div className="rowact">
@@ -135,7 +135,7 @@ export function Debts() {
                               <div className={'tile ' + (pay ? 'mint' : 'amber')}>{pay ? <Check size={15} /> : <Icon name="add" size={16} />}</div>
                               <div className="row-main">
                                 <b>{debtEntryLabel(d.type, e.kind)}</b>
-                                <small>{dateLabel(e.date)} {timeLabel(e.date)} · {e.accountId != null ? accName.get(e.accountId) ?? 'Rekening terhapus' : 'Tanpa rekening'}{e.txId != null ? ' · dicatat ke saldo' : ''}{e.note ? ' · ' + e.note : ''}</small>
+                                <small>{dateLabel(e.date)} {timeLabel(e.date)} · {e.accountId != null ? accName.get(e.accountId) ?? tr('Rekening terhapus') : tr('Tanpa rekening')}{e.txId != null ? tr(' · dicatat ke saldo') : ''}{e.note ? ' · ' + e.note : ''}</small>
                               </div>
                               <span className={'amt ' + (pay ? 'pos' : 'neg')}>{pay ? '− ' : '+ '}{rp(e.amount)}</span>
                               <div className="rowact"><button title={tr('Hapus riwayat')} aria-label={`Hapus ${debtEntryLabel(d.type, e.kind).toLowerCase()} ${rp(e.amount)}`} onClick={() => setDelEntry(e)}><Icon name="trash" size={17} /></button></div>
@@ -149,7 +149,7 @@ export function Debts() {
               })}
             </div>
           ) : (
-            <Empty icon="cash" title={f === 'settled' ? 'Belum ada yang lunas' : 'Belum ada catatan'} text={tr('Catat uang yang Anda pinjam atau pinjamkan agar tidak lupa.')}>
+            <Empty icon="cash" title={f === 'settled' ? tr('Belum ada yang lunas') : tr('Belum ada catatan')} text={tr('Catat uang yang Anda pinjam atau pinjamkan agar tidak lupa.')}>
               <button className="btn primary" onClick={() => setForm({ type: f === 'lend' ? 'LEND' : 'DEBT' })}><Icon name="add" />{tr('Catat')}</button>
             </Empty>
           )}
@@ -166,7 +166,7 @@ export function Debts() {
       )}
       {delEntry && (
         <Confirm title={tr('Hapus riwayat?')} onClose={() => setDelEntry(null)} onConfirm={doDeleteEntry}>
-          {delEntryDebt ? `${debtEntryLabel(delEntryDebt.type, delEntry.kind)} · ${delEntryDebt.personName}` : 'Riwayat'} · {rp(delEntry.amount)} · {dateLabel(delEntry.date)}
+          {delEntryDebt ? `${debtEntryLabel(delEntryDebt.type, delEntry.kind)} · ${delEntryDebt.personName}` : tr('Riwayat')} · {rp(delEntry.amount)} · {dateLabel(delEntry.date)}
           {delEntry.txId != null && <><br />{tr('Transaksi saldo yang terkait juga ikut terhapus.')}</>}<br />{tr('Penghapusan juga berlaku di aplikasi HP.')}
         </Confirm>
       )}
@@ -193,24 +193,24 @@ function EntryModal({ debt, kind, onClose }: { debt: Debt; kind: DebtEntryKind; 
   const save = () => {
     const n = parseAmount(amount)
     if (!n) { setError(tr('Isi nominal')); return }
-    if (pay && n > rest) { setError(`Nominal melebihi sisa (${rp(rest)})`); return }
+    if (pay && n > rest) { setError(tr('Nominal melebihi sisa ({v})', { v: rp(rest) })); return }
     if (!date) { setError(tr('Tanggal wajib diisi')); return }
     const r = actions.addDebtEntry(d, { kind, amount: n, accountId: acc ? acc : null, date: fromDateTimeInput(date, time), note })
     if (!r.ok) { setError(r.message); return }
-    notify(pay ? (n >= rest ? `${debtLabel(d)} ${d.personName} lunas` : `${label} ${rp(n)} tersimpan`) : `${label} ${rp(n)} tersimpan`, 'ok')
+    notify(pay ? (n >= rest ? tr('{label} {name} lunas', { label: debtLabel(d), name: d.personName }) : tr('{label} {v} tersimpan', { label, v: rp(n) })) : tr('{label} {v} tersimpan', { label, v: rp(n) }), 'ok')
     onClose()
   }
 
   const direction = pay ? (lend ? 'masuk ke' : 'keluar dari') : lend ? 'keluar dari' : 'masuk ke'
   return (
-    <Modal title={`${label} · ${d.personName}`} sub={`Sisa saat ini ${rp(rest)} dari total ${rp(debtTotal(d, data.debtEntries))}`} onClose={onClose} small>
+    <Modal title={`${label} · ${d.personName}`} sub={tr('Sisa saat ini {v} dari total {t}', { v: rp(rest), t: rp(debtTotal(d, data.debtEntries)) })} onClose={onClose} small>
       <div className="field"><label htmlFor="ea">{tr('Nominal')}</label>
         <input id="ea" className="bigamt" autoFocus inputMode="numeric" placeholder={tr('Rp 0')} value={amount ? 'Rp ' + amount : ''} onChange={(e) => { setAmount(formatAmountInput(e.target.value)); setError('') }} />
-        <div className="hint">{pay ? `Maksimal ${rp(rest)}. Bila sisa menjadi Rp 0, otomatis ditandai lunas.` : `Menambah pokok ${lend ? 'piutang' : 'utang'}; sisa bertambah.`}</div>
+        <div className="hint">{pay ? tr('Maksimal {v}. Bila sisa menjadi Rp 0, otomatis ditandai lunas.', { v: rp(rest) }) : (lend ? tr('Menambah pokok piutang; sisa bertambah.') : tr('Menambah pokok utang; sisa bertambah.'))}</div>
       </div>
       {pay && rest > 0 && (
         <div className="chiprow" role="group" aria-label={tr('Nominal cepat')}>
-          {[0.25, 0.5, 1].map((p) => <button type="button" key={p} className="fchip" onClick={() => setAmount(formatAmountInput(String(Math.max(1, Math.round(rest * p)))))}>{p === 1 ? 'Semua sisa' : `${p * 100}%`}</button>)}
+          {[0.25, 0.5, 1].map((p) => <button type="button" key={p} className="fchip" onClick={() => setAmount(formatAmountInput(String(Math.max(1, Math.round(rest * p)))))}>{p === 1 ? tr('Semua sisa') : `${p * 100}%`}</button>)}
         </div>
       )}
       <div className="field"><label htmlFor="eacc">{tr('Rekening')}</label>
@@ -218,13 +218,13 @@ function EntryModal({ debt, kind, onClose }: { debt: Debt; kind: DebtEntryKind; 
           <option value={0}>{tr('Tanpa rekening')}</option>
           <AccountOptions accounts={accounts} />
         </select>
-        <div className="hint">{acc ? `Saldo ikut berubah: uang ${direction} rekening ini (bukan pemasukan/pengeluaran).` : 'Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.'}</div>
+        <div className="hint">{acc ? (direction === 'masuk ke' ? tr('Saldo ikut berubah: uang masuk ke rekening ini (bukan pemasukan/pengeluaran).') : tr('Saldo ikut berubah: uang keluar dari rekening ini (bukan pemasukan/pengeluaran).')) : tr('Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.')}</div>
       </div>
       <div className="row2 keep">
         <div className="field"><label htmlFor="ed">{tr('Tanggal')}</label><input id="ed" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="et">{tr('Jam')}</label><input id="et" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
       </div>
-      <div className="field"><label htmlFor="en">{tr('Catatan')} <span className="optional">{tr('(opsional)')}</span></label><input id="en" maxLength={1000} placeholder={pay ? 'mis. Cicilan kedua' : 'mis. Pinjam lagi untuk ongkos'} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+      <div className="field"><label htmlFor="en">{tr('Catatan')} <span className="optional">{tr('(opsional)')}</span></label><input id="en" maxLength={1000} placeholder={pay ? tr('mis. Cicilan kedua') : tr('mis. Pinjam lagi untuk ongkos')} value={note} onChange={(e) => setNote(e.target.value)} /></div>
       {error && <div className="err" role="alert">{error}</div>}
       <div className="mfoot">
         <button className="btn ghost" onClick={onClose}>{tr('Batal')}</button>
@@ -258,15 +258,15 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
     }
     const r = edit ? actions.updateDebt(edit, input) : actions.addDebt(input)
     if (!r.ok) { setError(r.message); return }
-    notify(edit ? 'Catatan diperbarui' : `${lend ? 'Piutang' : 'Utang'} tersimpan`, 'ok')
+    notify(edit ? tr('Catatan diperbarui') : (lend ? tr('Piutang tersimpan') : tr('Utang tersimpan')), 'ok')
     onClose()
   }
 
   return (
-    <Modal title={edit ? 'Ubah Utang/Piutang' : lend ? 'Catat Piutang' : 'Catat Utang'} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
+    <Modal title={edit ? tr('Ubah Utang/Piutang') : lend ? tr('Catat Piutang') : tr('Catat Utang')} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
       <Seg label={tr('Jenis catatan')} value={type} onChange={(v) => { setType(v); setError('') }} options={[{ v: 'DEBT', label: tr('Utang (saya meminjam)') }, { v: 'LEND', label: tr('Piutang (saya meminjamkan)') }]} />
-      <div className="field"><label htmlFor="dn">{tr('Nama')}</label><input id="dn" autoFocus maxLength={100} placeholder={lend ? 'Dipinjamkan ke siapa?' : 'Pinjam dari siapa?'} value={name} onChange={(e) => setName(e.target.value)} /></div>
-      <div className="field"><label htmlFor="da">{hasEntries ? 'Jumlah awal' : 'Jumlah'}</label>
+      <div className="field"><label htmlFor="dn">{tr('Nama')}</label><input id="dn" autoFocus maxLength={100} placeholder={lend ? tr('Dipinjamkan ke siapa?') : tr('Pinjam dari siapa?')} value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="field"><label htmlFor="da">{hasEntries ? tr('Jumlah awal') : tr('Jumlah')}</label>
         <input id="da" className="bigamt" inputMode="numeric" placeholder={tr('Rp 0')} value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
         {hasEntries && <div className="hint">{tr('Pembayaran dan penambahan dicatat terpisah di riwayat.')}</div>}
       </div>

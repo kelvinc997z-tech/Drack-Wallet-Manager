@@ -39,9 +39,9 @@ export function Settings() {
         <div className="card c12 profile">
           <div className="profile-av"><div>{initial}</div></div>
           <div>
-            <div className="profile-name"><b>{data.walletName}</b><button className="iconbtn sm" onClick={() => { setName(data.walletName); setRename(true) }} aria-label={tr('Ubah nama dompet')}><Icon name="edit" size={16} /></button></div>
-            <div className="muted">{user.demo ? 'Mode demo · data hanya di peramban ini' : user.email}</div>
-            {!user.demo && <span className="pill tone strong" style={{ ['--c' as string]: user.emailVerified ? '#5BE6A8' : '#FFD166' }}>{user.emailVerified ? 'Email terverifikasi' : 'Email belum terverifikasi'}</span>}
+            <div className="profile-name"><b>{tr(data.walletName)}</b><button className="iconbtn sm" onClick={() => { setName(data.walletName); setRename(true) }} aria-label={tr('Ubah nama dompet')}><Icon name="edit" size={16} /></button></div>
+            <div className="muted">{user.demo ? tr('Mode demo · data hanya di peramban ini') : user.email}</div>
+            {!user.demo && <span className="pill tone strong" style={{ ['--c' as string]: user.emailVerified ? '#5BE6A8' : '#FFD166' }}>{user.emailVerified ? tr('Email terverifikasi') : tr('Email belum terverifikasi')}</span>}
             {!user.demo && !user.emailVerified && EMAIL_OTP_ENABLED && <div><button className="btn primary sm" onClick={openVerifyEmail} id="btn-verify-settings">{tr('Verifikasi email dengan OTP')}</button></div>}
           </div>
         </div>
@@ -57,20 +57,20 @@ export function Settings() {
             </select>
           </div>
           <div className="sdiv" />
-          <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? 'Aktif · latar hitam' : 'Nonaktif'} right={<button className="toggle" onClick={toggleTheme} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
+          <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? tr('Aktif · latar hitam') : tr('Nonaktif')} right={<button className="toggle" onClick={toggleTheme} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
           <div className="sdiv" />
-          <Row icon="lock" color="#FFD166" title={tr('Batas pengeluaran bulanan')} sub={gl ? rp(gl.monthlyLimit) : 'Belum diatur'} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
+          <Row icon="lock" color="#FFD166" title={tr('Batas pengeluaran bulanan')} sub={gl ? rp(gl.monthlyLimit) : tr('Belum diatur')} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
           <div className="sdiv" />
           <Row icon="download" color="#5BE6A8" title={tr('Ekspor transaksi')} sub={tr('Excel, PDF, atau CSV')} onClick={() => openExport()} right={<Icon name="chevron" color="var(--dim)" />} />
         </div>
         <div className="card c6">
           <CardHead tone="mint" icon={<Icon name="cloud" />} title={tr('Sinkronisasi')} sub={tr('Satu database dengan aplikasi HP')} />
-          <Row icon="cloud" color="#5BE6A8" title={si.title} sub={si.text} right={<span className="pill strong" style={{ color: si.color }}>{sync.kind === 'synced' ? 'Aktif' : sync.kind === 'demo' ? 'Demo' : '…'}</span>} />
+          <Row icon="cloud" color="#5BE6A8" title={si.title} sub={si.text} right={<span className="pill strong" style={{ color: si.color }}>{sync.kind === 'synced' ? tr('Aktif') : sync.kind === 'demo' ? tr('Demo') : '…'}</span>} />
           <div className="prose sm">
             {tr('Website dan aplikasi HP memakai')} <b>{tr('database yang sama')}</b>{tr('. Masuk di HP dengan akun yang sama, buka Profil → Data → Sinkronisasi Cloud untuk memastikan statusnya “Tersinkron dengan website”.')}
           </div>
           <div className="sdiv full" />
-          <Row icon="logout" color="#FF9B9B" title={tr('Keluar')} sub={user.demo ? 'Tutup mode demo' : 'Keluar dari akun di peramban ini'} onClick={signOut} />
+          <Row icon="logout" color="#FF9B9B" title={tr('Keluar')} sub={user.demo ? tr('Tutup mode demo') : tr('Keluar dari akun di peramban ini')} onClick={signOut} />
         </div>
         <BudgetManager />
         <CategoryManager />
@@ -79,21 +79,21 @@ export function Settings() {
         <Modal title={tr('Ubah nama dompet')} onClose={() => setRename(false)} small>
           <div className="field"><label htmlFor="wn">{tr('Nama dompet')}</label><input id="wn" autoFocus maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /><div className="hint">{tr('Nama ini juga muncul di aplikasi HP.')}</div></div>
           <div className="mfoot"><button className="btn ghost" onClick={() => setRename(false)}>{tr('Batal')}</button>
-            <button className="btn primary" onClick={() => { const r = actions.renameWallet(name); notify(r.ok ? 'Nama dompet diperbarui' : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setRename(false) }}>{tr('Simpan')}</button></div>
+            <button className="btn primary" onClick={() => { const r = actions.renameWallet(name); notify(r.ok ? tr('Nama dompet diperbarui') : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setRename(false) }}>{tr('Simpan')}</button></div>
         </Modal>
       )}
       {nickOpen && (
         <Modal title={tr('Ubah nama panggilan')} sub={tr('Nama ini dipakai untuk menyapa Anda di Ringkasan.')} onClose={() => setNickOpen(false)} small>
           <div className="field"><label htmlFor="nick">{tr('Nama panggilan')}</label><input id="nick" autoFocus maxLength={40} autoComplete="nickname" value={nick} onChange={(e) => setNick(e.target.value)} /></div>
           <div className="mfoot"><button className="btn ghost" onClick={() => setNickOpen(false)}>{tr('Batal')}</button>
-            <button className="btn primary" disabled={nickBusy} onClick={async () => { setNickBusy(true); const r = await updateDisplayName(nick); setNickBusy(false); notify(r.ok ? 'Nama panggilan diperbarui' : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setNickOpen(false) }}>{nickBusy ? <span className="spinner" /> : null}{tr('Simpan')}</button></div>
+            <button className="btn primary" disabled={nickBusy} onClick={async () => { setNickBusy(true); const r = await updateDisplayName(nick); setNickBusy(false); notify(r.ok ? tr('Nama panggilan diperbarui') : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setNickOpen(false) }}>{nickBusy ? <span className="spinner" /> : null}{tr('Simpan')}</button></div>
         </Modal>
       )}
       {limitOpen && (
         <Modal title={tr('Batas pengeluaran bulanan')} sub={tr('Kosongkan untuk menghapus batas.')} onClose={() => setLimitOpen(false)} small>
           <div className="field"><label htmlFor="lm">{tr('Batas per bulan')}</label><input id="lm" autoFocus inputMode="numeric" placeholder={tr('Rp 0')} value={limit ? 'Rp ' + limit : ''} onChange={(e) => setLimit(formatAmountInput(e.target.value))} /></div>
           <div className="mfoot"><button className="btn ghost" onClick={() => setLimitOpen(false)}>{tr('Batal')}</button>
-            <button className="btn primary" onClick={() => { const r = actions.setGlobalLimit(parseAmount(limit) || null); notify(r.ok ? 'Batas pengeluaran disimpan' : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setLimitOpen(false) }}>{tr('Simpan')}</button></div>
+            <button className="btn primary" onClick={() => { const r = actions.setGlobalLimit(parseAmount(limit) || null); notify(r.ok ? tr('Batas pengeluaran disimpan') : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setLimitOpen(false) }}>{tr('Simpan')}</button></div>
         </Modal>
       )}
     </>

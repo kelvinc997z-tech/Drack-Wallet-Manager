@@ -1,3 +1,4 @@
+import { tr } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
@@ -249,7 +250,7 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         if (/[[\]]/.test(n)) return fail('Nama subkategori tidak boleh memuat tanda [ atau ]')
         const all = dataRef.current.subcategories
         const siblings = all.filter((s) => s.parentCategoryId === parentId)
-        if (siblings.some((s) => s.name.toLowerCase() === n.toLowerCase())) return fail(`Subkategori '${n}' sudah ada`)
+        if (siblings.some((s) => s.name.toLowerCase() === n.toLowerCase())) return fail(tr("Subkategori '{name}' sudah ada", { name: n }))
         let id = newSubcategoryId(parentId)
         while (all.some((s) => s.id === id)) id = newSubcategoryId(parentId)
         const sortOrder = siblings.reduce((m, s) => Math.max(m, s.sortOrder), -1) + 1
@@ -263,7 +264,7 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         if (!n) return fail('Nama subkategori tidak boleh kosong')
         if (/[[\]]/.test(n)) return fail('Nama subkategori tidak boleh memuat tanda [ atau ]')
         if (dataRef.current.subcategories.some((s) => s.id !== old.id && s.parentCategoryId === old.parentCategoryId && s.name.toLowerCase() === n.toLowerCase()))
-          return fail(`Subkategori '${n}' sudah ada`)
+          return fail(tr("Subkategori '{name}' sudah ada", { name: n }))
         const sub: Subcategory = { ...old, name: n, icon: icon.trim().slice(0, 16) }
         const ops: Op[] = [{ kind: 'set', col: 'subcategories', id: sub.id, data: subcategoryDoc(sub) }]
         // Ganti nama juga mengganti penanda "[Lama]" → "[Baru]" di catatan transaksi kategori induknya (sama dengan HP)

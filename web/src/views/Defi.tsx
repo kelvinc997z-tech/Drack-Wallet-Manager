@@ -17,7 +17,7 @@ export function Defi() {
   const toggleHide = () => { localStorage.setItem('drack_defi_hide', hide ? '0' : '1'); setHide(!hide) }
 
   const copy = async (a: string, label: string) => {
-    try { await navigator.clipboard.writeText(a); notify(`Alamat ${label} disalin`, 'ok') } catch { notify(tr('Gagal menyalin alamat'), 'err') }
+    try { await navigator.clipboard.writeText(a); notify(tr('Alamat {label} disalin', { label }), 'ok') } catch { notify(tr('Gagal menyalin alamat'), 'err') }
   }
   const idrOf = (c: Chain) => {
     const b = s.balances[c.id], p = s.prices[c.cg]
@@ -31,7 +31,7 @@ export function Defi() {
   const header = (
     <PageHead title={tr('DeFi Wallet')} sub={tr('Mode pantau · alamat publik dari aplikasi DRACK di ponsel Anda')}>
       {s.addresses && (<>
-        <button className="btn ghost" onClick={toggleHide} aria-label={hide ? 'Tampilkan saldo' : 'Sembunyikan saldo'}><Icon name="visibility" />{hide ? 'Tampilkan' : 'Sembunyikan'}</button>
+        <button className="btn ghost" onClick={toggleHide} aria-label={hide ? tr('Tampilkan saldo') : tr('Sembunyikan saldo')}><Icon name="visibility" />{hide ? tr('Tampilkan') : tr('Sembunyikan')}</button>
         <button className="btn ghost" onClick={s.refresh} disabled={s.loading} id="btn-defi-refresh">{s.loading ? <span className="spinner" /> : <Icon name="cloud" />}{tr('Muat ulang')}</button>
       </>)}
     </PageHead>
@@ -44,9 +44,9 @@ export function Defi() {
         <div className="card defi-empty">
           <div className="ei"><Icon name="wallet" size={26} /></div>
           <h3>{tr('DeFi Wallet belum terhubung ke akun ini')}</h3>
-          <p className="muted">{user.demo ? 'Mode demo tidak memiliki dompet kripto.' : 'Alamat dompet akan muncul otomatis setelah langkah berikut.'}</p>
+          <p className="muted">{user.demo ? tr('Mode demo tidak memiliki dompet kripto.') : tr('Alamat dompet akan muncul otomatis setelah langkah berikut.')}</p>
           <ol className="defi-steps">
-            <li>{tr('Buka aplikasi')} <b>{tr('DRACK Wallet')}</b> {tr('di ponsel Android dan masuk dengan akun')} <b>{user.email ?? 'yang sama'}</b>.</li>
+            <li>{tr('Buka aplikasi')} <b>{tr('DRACK Wallet')}</b> {tr('di ponsel Android dan masuk dengan akun')} <b>{user.email ?? tr('yang sama')}</b>.</li>
             <li>{tr('Buka menu')} <b>{tr('DeFi Wallet')}</b>{tr(', lalu buat dompet baru atau impor frasa pemulihan.')}</li>
             <li>{tr('Alamat publik (EVM, Solana, Kaspa) tersinkron ke akun Anda dan tampil di sini.')}</li>
           </ol>
@@ -60,7 +60,7 @@ export function Defi() {
   const addrRows: [string, string | undefined, string][] = [
     ['EVM', a.evm, 'Ethereum · Base · Arbitrum · Optimism · Polygon · BNB Chain'],
     ['Solana', a.sol, 'Solana Mainnet'],
-    ['Kaspa', a.kaspa[0], a.kaspa.length > 1 ? `Alamat utama · ${a.kaspa.length} alamat dipantau` : 'Alamat utama'],
+    ['Kaspa', a.kaspa[0], a.kaspa.length > 1 ? tr('Alamat utama · {n} alamat dipantau', { n: a.kaspa.length }) : tr('Alamat utama')],
   ]
 
   return (
@@ -72,7 +72,7 @@ export function Defi() {
             <span className="lbl">{tr('Total aset digital (perkiraan)')}</span>
             <span className="chip"><Icon name="visibility" size={14} />{tr('Hanya pantau')}</span>
           </div>
-          <div className="bal" data-testid="defi-total">{hide ? 'Rp ' + HIDDEN : total == null ? (s.loading ? 'Memuat…' : '-') : rp(Math.round(total))}</div>
+          <div className="bal" data-testid="defi-total">{hide ? 'Rp ' + HIDDEN : total == null ? (s.loading ? tr('Memuat…') : '-') : rp(Math.round(total))}</div>
           <div className="lbl">{tr('Harga CoinGecko dalam Rupiah')}{s.lastRefresh ? ' · diperbarui ' + new Date(s.lastRefresh).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''}</div>
           <div className="defi-hero-note"><Icon name="lock" size={16} />{tr('Untuk mengirim aset, gunakan aplikasi DRACK di ponsel. Kunci privat tidak pernah ada di web.')}</div>
         </div>
@@ -84,7 +84,7 @@ export function Defi() {
               <div className="defi-addr" key={label}>
                 <div>
                   <b>{label}</b><small>{sub}</small>
-                  <code title={addr}>{addr ? short(addr) : 'Belum dibuat di aplikasi HP'}</code>
+                  <code title={addr}>{addr ? short(addr) : tr('Belum dibuat di aplikasi HP')}</code>
                 </div>
                 {addr && <button className="btn ghost sm" onClick={() => copy(addr, label)} aria-label={'Salin alamat ' + label}>{tr('Salin')}</button>}
               </div>

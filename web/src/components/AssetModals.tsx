@@ -16,11 +16,11 @@ export function AccountModal({ edit, onClose }: { edit?: Account; onClose: () =>
     const n = parseAmount(initial)
     const r = edit ? actions.updateAccount(edit, name, n, type) : actions.addAccount(name, n, type)
     if (!r.ok) return setError(r.message)
-    notify(edit ? 'Rekening diperbarui' : `Rekening "${name.trim()}" ditambahkan`, 'ok')
+    notify(edit ? tr('Rekening diperbarui') : tr('Rekening “{name}” ditambahkan', { name: name.trim() }), 'ok')
     onClose()
   }
   return (
-    <Modal title={edit ? 'Ubah Rekening' : 'Tambah Rekening'} onClose={onClose} small>
+    <Modal title={edit ? tr('Ubah Rekening') : tr('Tambah Rekening')} onClose={onClose} small>
       <div className="field"><label htmlFor="an">{tr('Nama rekening')}</label><input id="an" autoFocus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('mis. BCA, GoPay')} /></div>
       <div className="field"><label htmlFor="at">{tr('Jenis')}</label>
         <select id="at" value={type} onChange={(e) => setType(e.target.value)}>{ACCOUNT_TYPES.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>
@@ -41,7 +41,7 @@ export function PocketModal({ onClose }: { onClose: () => void }) {
   const save = () => {
     const r = actions.addPocket(name, parseAmount(goal))
     if (!r.ok) return setError(r.message)
-    notify(`Kantong "${name.trim()}" dibuat`, 'ok')
+    notify(tr('Kantong “{name}” dibuat', { name: name.trim() }), 'ok')
     onClose()
   }
   return (
@@ -65,18 +65,18 @@ export function PocketMoveModal({ pocket, initialDeposit, onClose }: { pocket: P
   const save = () => {
     const r = actions.movePocket(pocket, acc, parseAmount(amount), deposit)
     if (!r.ok) return setError(r.message)
-    notify(deposit ? `Disetor ke ${pocket.name}` : `Ditarik dari ${pocket.name}`, 'ok')
+    notify(deposit ? tr('Disetor ke {name}', { name: pocket.name }) : tr('Ditarik dari {name}', { name: pocket.name }), 'ok')
     onClose()
   }
   return (
-    <Modal title={pocket.name} sub={`Saldo kantong ${rp(avail)}`} onClose={onClose} small>
+    <Modal title={pocket.name} sub={tr('Saldo kantong {v}', { v: rp(avail) })} onClose={onClose} small>
       <Seg label={tr('Arah')} value={deposit ? 1 : 0} onChange={(v) => setDeposit(v === 1)} options={[{ v: 1, label: tr('Setor') }, { v: 0, label: tr('Tarik') }]} />
       <div className="field"><label htmlFor="pma">{tr('Nominal')}</label><input id="pma" className="bigamt" autoFocus inputMode="numeric" value={amount ? 'Rp ' + amount : ''} placeholder={tr('Rp 0')} onChange={(e) => setAmount(formatAmountInput(e.target.value))} /></div>
-      <div className="field"><label htmlFor="pmr">{deposit ? 'Dari rekening' : 'Ke rekening'}</label>
+      <div className="field"><label htmlFor="pmr">{deposit ? tr('Dari rekening') : tr('Ke rekening')}</label>
         <select id="pmr" value={acc} onChange={(e) => setAcc(Number(e.target.value))}>{active.map((a) => <option key={a.id} value={a.id}>{a.name} · {rp(wealth.balances.get(a.id) ?? 0)}</option>)}</select>
       </div>
       {error && <div className="err" role="alert">{error}</div>}
-      <div className="mfoot"><button className="btn ghost" onClick={onClose}>{tr('Batal')}</button><button className="btn primary" onClick={save}>{deposit ? 'Setor' : 'Tarik'}</button></div>
+      <div className="mfoot"><button className="btn ghost" onClick={onClose}>{tr('Batal')}</button><button className="btn primary" onClick={save}>{deposit ? tr('Setor') : tr('Tarik')}</button></div>
     </Modal>
   )
 }

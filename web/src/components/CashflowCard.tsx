@@ -33,7 +33,7 @@ export function CashflowCard({ income, expense, ratio, changeLabel, note }: { in
       </div>
       {ratio != null && (
         <div className="stats-card-foot">
-          <div className="bar" role="img" aria-label={`Pengeluaran ${Math.round(ratio * 100)}% dari pemasukan`}><i style={{ width: pct + '%', background: ratio > 1 ? 'var(--coral)' : ratio >= 0.85 ? 'linear-gradient(90deg,var(--amber),var(--coral))' : 'linear-gradient(90deg,var(--mint),var(--amber))' }} /></div>
+          <div className="bar" role="img" aria-label={tr('Pengeluaran {p}% dari pemasukan', { p: Math.round(ratio * 100) })}><i style={{ width: pct + '%', background: ratio > 1 ? 'var(--coral)' : ratio >= 0.85 ? 'linear-gradient(90deg,var(--amber),var(--coral))' : 'linear-gradient(90deg,var(--mint),var(--amber))' }} /></div>
           {note}
         </div>
       )}

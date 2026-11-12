@@ -77,7 +77,7 @@ export function BudgetModal({ edit, onClose }: { edit?: SpendLimit; onClose: () 
   const exists = !edit && data.limits.some((l) => l.categoryId === target && l.monthlyLimit > 0)
 
   return (
-    <Modal title={edit ? 'Ubah anggaran' : 'Tambah anggaran'} sub={tr('Batas pengeluaran bulanan, sama dengan di aplikasi HP.')} onClose={onClose} small>
+    <Modal title={edit ? tr('Ubah anggaran') : tr('Tambah anggaran')} sub={tr('Batas pengeluaran bulanan, sama dengan di aplikasi HP.')} onClose={onClose} small>
       <div className="field"><label htmlFor="bc">{tr('Kategori')}</label>
         <select id="bc" value={cat} onChange={(e) => { setCat(e.target.value); setScope('') }}>
           {expenseCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -88,7 +88,7 @@ export function BudgetModal({ edit, onClose }: { edit?: SpendLimit; onClose: () 
           <option value="">{tr('Semua')} {catName}</option>
           {subs.map((s) => <option key={s.id} value={s.id}>{catName} › {s.name}</option>)}
         </select>
-        <div className="hint">{target === cat ? 'Semua pengeluaran kategori ini dihitung.' : 'Dihitung dari transaksi yang memakai subkategori ini.'}</div>
+        <div className="hint">{target === cat ? tr('Semua pengeluaran kategori ini dihitung.') : tr('Dihitung dari transaksi yang memakai subkategori ini.')}</div>
       </div>
       <div className="field"><label htmlFor="ba">{tr('Batas per bulan')}</label><input id="ba" autoFocus inputMode="numeric" placeholder={tr('Rp 0')} value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
         {exists && <div className="hint">{tr('Anggaran untuk cakupan ini sudah ada dan akan diganti.')}</div>}</div>

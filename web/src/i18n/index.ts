@@ -27,6 +27,11 @@ function detect(): Lang {
   } catch { /* penyimpanan diblokir */ }
   const nav = (typeof navigator !== 'undefined' ? navigator.languages?.[0] || navigator.language : 'id').toLowerCase()
   if (nav.startsWith('id')) return 'id'
+  // Banyak pengguna di Indonesia memakai peramban berbahasa Inggris: zona waktu WIB/WITA/WIT tetap memilih Bahasa Indonesia
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    if (['Asia/Jakarta', 'Asia/Pontianak', 'Asia/Makassar', 'Asia/Jayapura'].includes(tz) && !nav.startsWith('ms') && !nav.startsWith('zh')) return 'id'
+  } catch { /* Intl tidak tersedia */ }
   if (nav.startsWith('ms')) return 'ms'
   if (nav.startsWith('zh')) return 'zh'
   return 'en'

@@ -9,7 +9,7 @@ export function Assets() {
   const { wealth, openTx, setView } = useApp()
   return (
     <>
-      <PageHead title={<>{tr('Rekening & Kantong')}</>} sub={`Total aset ${rp(wealth.total)} · Rekening ${rp(wealth.accounts)} · Kantong ${rp(wealth.pockets)}`}>
+      <PageHead title={<>{tr('Rekening & Kantong')}</>} sub={tr('Total aset {t} · Rekening {a} · Kantong {p}', { t: rp(wealth.total), a: rp(wealth.accounts), p: rp(wealth.pockets) })}>
         <button className="btn ghost" onClick={() => setView('debts')}><Icon name="cash" />{tr('Utang & Piutang')}</button>
         <button className="btn primary" onClick={() => openTx({ type: 'TF' })}><Icon name="swap" />{tr('Transfer')}</button>
       </PageHead>

@@ -1,4 +1,4 @@
-import { getLang } from './i18n'
+import { getLang, tr } from './i18n'
 
 const M: Record<string, [string[], string[]]> = {
   id: [['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']],
@@ -17,13 +17,15 @@ export const rp = (v: number) => (v < 0 ? '- ' : '') + 'Rp ' + nf.format(Math.ab
 export const rpShort = (v: number) => {
   const a = Math.abs(v)
   const s = v < 0 ? '-' : ''
-  if (a >= 1e12) return `${s}Rp${trim(a / 1e12)}T`
-  if (a >= 1e9) return `${s}Rp${trim(a / 1e9)}M`
-  if (a >= 1e6) return `${s}Rp${trim(a / 1e6)}jt`
-  if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)}rb`
+  // Singkatan per bahasa: id jt/rb (M = miliar), en & zh K/M/B, ms j/k
+  const u = { id: ['T', 'M', 'jt', 'rb'], en: ['T', 'B', 'M', 'K'], zh: ['T', 'B', 'M', 'K'], ms: ['T', 'B', 'j', 'k'] }[getLang()]
+  if (a >= 1e12) return `${s}Rp${trim(a / 1e12)}${u[0]}`
+  if (a >= 1e9) return `${s}Rp${trim(a / 1e9)}${u[1]}`
+  if (a >= 1e6) return `${s}Rp${trim(a / 1e6)}${u[2]}`
+  if (a >= 1e3) return `${s}Rp${Math.round(a / 1e3)}${u[3]}`
   return `${s}Rp${Math.round(a)}`
 }
-const trim = (x: number) => x.toFixed(1).replace(/\.0$/, '').replace('.', ',')
+const trim = (x: number) => { const t = x.toFixed(1).replace(/\.0$/, ''); return getLang() === 'id' ? t.replace('.', ',') : t }
 
 export const dateLabel = (ms: number) => {
   const d = new Date(ms)
@@ -72,7 +74,7 @@ export const luminance = (hex: string) => {
 
 export const greeting = (d = new Date()) => {
   const h = d.getHours()
-  return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'
+  return tr(h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam')
 }
 
 /** "14:05" untuk <input type="time"> (zona waktu lokal). */

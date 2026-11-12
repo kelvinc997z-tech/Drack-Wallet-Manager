@@ -155,9 +155,9 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       const e = o?.edit
       if (e && (e.isTransfer || e.transferId || e.pocketId != null)) {
         const linkedDebt = debtTxIds.has(e.id)
-        notify(linkedDebt ? 'Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.'
-          : e.pocketId != null ? 'Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.'
-          : 'Transfer tidak bisa diubah. Hapus lalu catat ulang.', 'err')
+        notify(linkedDebt ? tr('Transaksi ini terhubung ke Utang & Piutang. Ubah dari menu Utang & Piutang.')
+          : e.pocketId != null ? tr('Setor/tarik kantong tidak bisa diubah. Hapus lalu catat ulang.')
+          : tr('Transfer tidak bisa diubah. Hapus lalu catat ulang.'), 'err')
         return
       }
       setTxModal(o ?? {})
@@ -170,7 +170,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
     if (!del) return
     const victims = actions.deleteTx(del)
     setDel(null)
-    notify(victims.length > 1 ? 'Transfer dihapus (2 sisi)' : 'Transaksi dihapus', 'info', { label: tr('Urungkan'), run: () => actions.restoreTxs(victims) })
+    notify(victims.length > 1 ? tr('Transfer dihapus (2 sisi)') : tr('Transaksi dihapus'), 'info', { label: tr('Urungkan'), run: () => actions.restoreTxs(victims) })
   }
 
   return (
@@ -179,13 +179,13 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       <div className="app">
         <aside aria-label={tr('Navigasi utama')}>
           <div className="rail">
-            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>{tr('DRACK Wallet')}</b><small>{data.walletName}</small></span></div>
+            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>{tr('DRACK Wallet')}</b><small>{tr(data.walletName)}</small></span></div>
             <div className="rail-nav">
-              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={tr(n.label)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{n.label}</span></button>)}
+              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={tr(n.label)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{tr(n.label)}</span></button>)}
             </div>
             <div className="side-sep" />
             <div className="sync" tabIndex={0} aria-label={si.title + ' · ' + si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><span className="tip" aria-hidden="true"><b>{si.title}</b><small>{si.text}</small></span></div>
-            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? 'Ganti ke mode siang' : 'Ganti ke mode malam'} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? 'Mode siang' : 'Mode malam'}</span></button>
+            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? tr('Mode siang') : tr('Mode malam')}</span></button>
             <button className="nav" onClick={signOut} aria-label={tr('Keluar')} id="rail-logout"><Icon name="logout" /><span className="tip" aria-hidden="true">{tr('Keluar')}</span></button>
           </div>
         </aside>
@@ -196,7 +196,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
             <div className="hdr-right">
               <button className="toggle" onClick={() => setDark(!dark)} title={tr('Mode siang / malam')} aria-label={tr('Ganti mode siang/malam')}><i /></button>
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
-              <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun')}><span className="avatar">{initial}</span><div><b>{user.displayName || data.walletName}</b><small>{user.email}</small></div></button>
+              <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun')}><span className="avatar">{initial}</span><div><b>{user.displayName || tr(data.walletName)}</b><small>{user.email}</small></div></button>
             </div>
           </header>
           <div className="content">

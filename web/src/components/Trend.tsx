@@ -64,7 +64,7 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
     c.strokeStyle = amber + '99'; c.setLineDash([8, 6]); c.beginPath(); c.moveTo(0, ay); c.lineTo(pw * reveal, ay); c.stroke(); c.setLineDash([])
     c.fillStyle = amber; c.font = '600 11px Inter, system-ui'; if (reveal > 0.95 && avg > 0) c.fillText('rata-rata', 6, ay - 10)
     c.fillStyle = dim; c.font = '11px Inter, system-ui'; c.textBaseline = 'alphabetic'; c.fillText(days[0].l, 0, H - 4)
-    c.textAlign = 'center'; c.fillText(days[Math.floor(n / 2)].l, pw / 2, H - 4); c.textAlign = 'right'; c.fillStyle = sky; c.fillText('Hari ini', pw, H - 4); c.textAlign = 'left'; c.textBaseline = 'middle'
+    c.textAlign = 'center'; c.fillText(days[Math.floor(n / 2)].l, pw / 2, H - 4); c.textAlign = 'right'; c.fillStyle = sky; c.fillText(tr('Hari ini'), pw, H - 4); c.textAlign = 'left'; c.textBaseline = 'middle'
     if (hover !== null && pts[hover]) {
       const p = pts[hover], d = days[hover]
       c.strokeStyle = sky + '99'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(p[0], top); c.lineTo(p[0], base); c.stroke(); c.setLineDash([])
@@ -78,9 +78,9 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
 
   return (
     <div className="card c8 flexcol">
-      <CardHead icon={<Icon name="trend" />} title={tr('Tren Pengeluaran')} sub={`${range} hari terakhir`}>
+      <CardHead icon={<Icon name="trend" />} title={tr('Tren Pengeluaran')} sub={tr('{n} hari terakhir', { n: range })}>
         <div className="chips" role="group" aria-label={tr('Rentang hari')}>
-          {[7, 14, 30].map((r) => <button key={r} type="button" aria-pressed={r === range} aria-label={`${r} hari`} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>{r}H</button>)}
+          {[7, 14, 30].map((r) => <button key={r} type="button" aria-pressed={r === range} aria-label={tr('{n} hari', { n: r })} className={r === range ? 'on' : ''} onClick={() => setRange(r)}>{r}H</button>)}
         </div>
       </CardHead>
       <div className="trend-kpi">
@@ -88,7 +88,7 @@ export function Trend({ txs, dark }: { txs: Tx[]; dark: boolean }) {
         <div><div className="muted">{tr('Rata-rata/hari')}</div><b className="c-sky">{rpShort(Math.round(total / range))}</b></div>
         <div><div className="muted">{tr('Puncak')}</div><b className="c-amber">{rpShort(peak)}</b></div>
       </div>
-      <div className="trend-plot"><canvas ref={ref} aria-label={`Grafik tren pengeluaran ${range} hari terakhir`} role="img"
+      <div className="trend-plot"><canvas ref={ref} aria-label={tr('Grafik tren pengeluaran {n} hari terakhir', { n: range })} role="img"
         onMouseMove={(e) => { const b = e.currentTarget.getBoundingClientRect(); const i = Math.round(((e.clientX - b.left) / (b.width - 56)) * (range - 1)); setHover(Math.max(0, Math.min(range - 1, i))) }}
         onMouseLeave={() => setHover(null)} /></div>
     </div>

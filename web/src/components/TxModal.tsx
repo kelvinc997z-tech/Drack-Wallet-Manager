@@ -44,12 +44,12 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
         ? actions.updateTx(edit, { accountId: acc, categoryId: chosen, amount: n, type: mode, note: fullNote, date: when })
         : actions.addTx({ accountId: acc, categoryId: chosen, amount: n, type: mode, note: fullNote, date: when })
     if (!r.ok) { setError(r.message); return }
-    notify(edit ? 'Transaksi diperbarui' : mode === 'TF' ? 'Transfer tersimpan' : 'Transaksi tersimpan', 'ok')
+    notify(edit ? tr('Transaksi diperbarui') : mode === 'TF' ? tr('Transfer tersimpan') : tr('Transaksi tersimpan'), 'ok')
     onClose()
   }
 
   return (
-    <Modal title={edit ? 'Ubah Transaksi' : 'Catat Transaksi'} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
+    <Modal title={edit ? tr('Ubah Transaksi') : tr('Catat Transaksi')} sub={tr('Tersimpan ke akun Anda dan langsung muncul di HP.')} onClose={onClose}>
       <Seg label={tr('Jenis transaksi')} value={mode} onChange={(v) => { setMode(v); setSubId(''); setError('') }} options={edit
           ? [{ v: 'OUT', label: tr('Pengeluaran') }, { v: 'IN', label: tr('Pemasukan') }]
           : [{ v: 'OUT', label: tr('Pengeluaran') }, { v: 'IN', label: tr('Pemasukan') }, { v: 'TF', label: tr('Transfer') }]} />
@@ -89,7 +89,7 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
               </div>
             )
           })()}
-          <div className="field"><label htmlFor="acc">{mode === 'TF' ? 'Dari rekening' : 'Rekening'}</label>
+          <div className="field"><label htmlFor="acc">{mode === 'TF' ? tr('Dari rekening') : tr('Rekening')}</label>
             <select id="acc" value={acc} onChange={(e) => setAcc(Number(e.target.value))}>
               {active.map((a) => <option key={a.id} value={a.id}>{a.name} · {rp(wealth.balances.get(a.id) ?? 0)}</option>)}
             </select>
@@ -105,7 +105,7 @@ export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; e
               </select>
             </div>
           )}
-          <div className="field"><label htmlFor="note">{tr('Catatan')}</label><input id="note" maxLength={120} placeholder={mode === 'TF' ? 'mis. Isi saldo e-wallet' : 'mis. Makan siang'} value={note} onChange={(e) => setNote(e.target.value)} />
+          <div className="field"><label htmlFor="note">{tr('Catatan')}</label><input id="note" maxLength={120} placeholder={mode === 'TF' ? tr('mis. Isi saldo e-wallet') : tr('mis. Makan siang')} value={note} onChange={(e) => setNote(e.target.value)} />
             {sub && <div className="hint">{tr('Tersimpan sebagai “')}{joinSubNote(sub, note)}{tr('”, sama dengan aplikasi HP.')}</div>}</div>
         </>
       )}

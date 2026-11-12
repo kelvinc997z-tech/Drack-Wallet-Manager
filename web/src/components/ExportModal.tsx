@@ -33,11 +33,11 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
     { v: 'all', label: tr('Semua'), from: earliest, to: today },
   ]
   const choose = (v: Range) => { const pr = presets.find((x) => x.v === v); if (pr) { setFrom(pr.from); setTo(pr.to) } setRange(v) }
-  const rangeError = range !== 'preset' && from && to && from > to ? 'Tanggal "Dari" tidak boleh setelah tanggal "Sampai".' : ''
+  const rangeError = range !== 'preset' && from && to && from > to ? tr('Tanggal "Dari" tidak boleh setelah tanggal "Sampai".') : ''
   const [busy, setBusy] = useState(false)
 
   const pick = (): { txs: Tx[]; label: string } => {
-    if (range === 'preset' && preset?.txs) return { txs: preset.txs, label: preset.label ?? 'Pilihan' }
+    if (range === 'preset' && preset?.txs) return { txs: preset.txs, label: preset.label ?? tr('Pilihan') }
     let a = 0, b = Infinity, label = 'Semua waktu'
     if (range === 'month') { [a, b] = monthRange(now.getFullYear(), now.getMonth()); label = monthLabel(now.getFullYear(), now.getMonth()) }
     else if (range === 'last') { const d = new Date(now.getFullYear(), now.getMonth() - 1, 1); [a, b] = monthRange(d.getFullYear(), d.getMonth()); label = monthLabel(d.getFullYear(), d.getMonth()) }
@@ -63,7 +63,7 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
     setBusy(true)
     try {
       await runExport(format, { txs, accounts: data.accounts, pockets: data.pockets, categoryOf, walletName: data.walletName, periodLabel: label, email: user.email })
-      notify(`Ekspor ${format.toUpperCase()} berhasil diunduh`, 'ok')
+      notify(tr('Ekspor {f} berhasil diunduh', { f: format.toUpperCase() }), 'ok')
       onClose()
     } catch (e) {
       console.error(e)
@@ -89,7 +89,7 @@ export function ExportModal({ preset, onClose }: { preset?: { txs?: Tx[]; label?
       </div>
       <div className="field"><div className="label">{tr('Rentang tanggal')}</div>
         <div className="range-chips" role="group" aria-label={tr('Pilihan cepat rentang tanggal')}>
-          {preset?.txs && <button type="button" className={'fchip' + (range === 'preset' ? ' on' : '')} aria-pressed={range === 'preset'} onClick={() => setRange('preset')}>{preset.label ?? 'Sesuai filter'}</button>}
+          {preset?.txs && <button type="button" className={'fchip' + (range === 'preset' ? ' on' : '')} aria-pressed={range === 'preset'} onClick={() => setRange('preset')}>{preset.label ?? tr('Sesuai filter')}</button>}
           {presets.map((pr) => <button type="button" key={pr.v} className={'fchip' + (range === pr.v ? ' on' : '')} aria-pressed={range === pr.v} onClick={() => choose(pr.v)}>{pr.label}</button>)}
           <button type="button" className={'fchip' + (range === 'custom' ? ' on' : '')} aria-pressed={range === 'custom'} onClick={() => setRange('custom')}>{tr('Kustom')}</button>
         </div>

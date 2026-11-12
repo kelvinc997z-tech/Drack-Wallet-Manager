@@ -33,7 +33,7 @@ export function CategoryManager() {
             <div className="srow" role="button" tabIndex={0} aria-expanded={isOpen}
               onClick={() => setOpen(isOpen ? null : c.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(isOpen ? null : c.id) } }}>
               <div className="si" style={{ background: hex + '26' }}><EmojiIcon emoji={c.icon} color={hex} size={19} /></div>
-              <div><b>{c.name}</b><small>{subs.length ? `${subs.length} subkategori` : 'Belum ada subkategori'}</small></div>
+              <div><b>{c.name}</b><small>{subs.length ? tr('{n} subkategori', { n: subs.length }) : tr('Belum ada subkategori')}</small></div>
               <Icon name="chevron" className="chev" />
             </div>
             {isOpen && (
@@ -73,11 +73,11 @@ function SubModal({ parent, edit, onClose }: { parent: Category; edit?: Subcateg
   const save = () => {
     const r = edit ? actions.updateSubcategory(edit, name, icon) : actions.addSubcategory(parent.id, name, icon)
     if (!r.ok) { setError(r.message); return }
-    notify(edit ? 'Subkategori diperbarui' : `Subkategori '${name.trim()}' ditambahkan`, 'ok')
+    notify(edit ? tr('Subkategori diperbarui') : tr("Subkategori '{name}' ditambahkan", { name: name.trim() }), 'ok')
     onClose()
   }
   return (
-    <Modal title={edit ? 'Ubah subkategori' : 'Tambah subkategori'} sub={'Kategori: ' + parent.name} onClose={onClose}>
+    <Modal title={edit ? tr('Ubah subkategori') : tr('Tambah subkategori')} sub={'Kategori: ' + parent.name} onClose={onClose}>
       <div className="field"><label htmlFor="sn">{tr('Nama subkategori')}</label>
         <div className="inline">
           <div className="tile lg" style={{ background: hex + '26' }}><EmojiIcon emoji={icon || parent.icon} color={hex} size={22} /></div>

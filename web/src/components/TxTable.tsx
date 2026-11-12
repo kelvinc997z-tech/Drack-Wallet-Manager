@@ -31,16 +31,16 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
           {shown.map((t) => {
             const c = categoryOf(t.categoryId)
             const hex = argbToHex(c.color)
-            const kind = debtTx.has(t.id) ? 'Utang & Piutang' : kindOf(t)
+            const kind = debtTx.has(t.id) ? tr('Utang & Piutang') : tr(kindOf(t))
             const { sub, rest } = t.isTransfer ? { sub: null, rest: t.note } : splitSubNote(t, data.subcategories)
             const catText = sub ? `${c.name} › ${sub.name}` : c.name
-            let accountText = acc.get(t.accountId) ?? 'Rekening terhapus'
+            let accountText = acc.get(t.accountId) ?? tr('Rekening terhapus')
             if (t.transferId) {
               const pair = pairs.get(t.transferId) ?? []
               const from = pair.find((x) => x.type === 'OUT'), to = pair.find((x) => x.type === 'IN')
               accountText = `${acc.get(from?.accountId ?? -1) ?? '?'} → ${acc.get(to?.accountId ?? -1) ?? '?'}`
             } else if (t.pocketId != null) {
-              accountText = t.type === 'OUT' ? `${accountText} → ${pk.get(t.pocketId) ?? 'Kantong'}` : `${pk.get(t.pocketId) ?? 'Kantong'} → ${accountText}`
+              accountText = t.type === 'OUT' ? `${accountText} → ${pk.get(t.pocketId) ?? tr('Kantong')}` : `${pk.get(t.pocketId) ?? tr('Kantong')} → ${accountText}`
             }
             const isMove = t.isTransfer
             const sign = isMove ? '' : t.type === 'IN' ? '+ ' : '- '
@@ -58,7 +58,7 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
                 {!compact && <td className="hide-sm"><span className="pill tone" style={{ ['--c' as string]: hex }}>{isMove ? kind : catText}</span></td>}
                 <td className={'amt' + (isMove ? '' : t.type === 'IN' ? ' pos' : ' neg')}>{sign}{rp(t.amount)}</td>
                 <td className="rowact">
-                  <button title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'} aria-label={tr('Ubah transaksi')} onClick={() => openTx({ edit: t })} className={isMove ? 'faded' : undefined}><Icon name="edit" size={17} /></button>
+                  <button title={isMove ? tr('Transfer/kantong tidak bisa diubah') : tr('Ubah')} aria-label={tr('Ubah transaksi')} onClick={() => openTx({ edit: t })} className={isMove ? 'faded' : undefined}><Icon name="edit" size={17} /></button>
                   <button title={tr('Hapus')} aria-label={tr('Hapus transaksi')} onClick={() => confirmDelete(t)}><Icon name="trash" size={17} /></button>
                 </td>
               </tr>
