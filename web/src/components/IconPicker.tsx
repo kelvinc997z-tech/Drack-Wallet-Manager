@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { EmojiIcon } from '../icons'
 import { ICON_PACK } from '../iconPack'
+import { tr } from '../i18n'
 
 /**
  * Pemilih ikon (paket ikon sama dengan aplikasi HP). Nilai kosong = ikon bawaan (mis. ikon kategori induk).
@@ -18,7 +19,7 @@ export function IconPicker({ value, onChange, color, fallback, fallbackLabel = '
   const g = ICON_PACK[group]
   return (
     <div>
-      <div className="chiprow iconpick-tabs" role="tablist" aria-label="Kelompok ikon">
+      <div className="chiprow iconpick-tabs" role="tablist" aria-label={tr('Kelompok ikon')}>
         {ICON_PACK.map((x, i) => (
           <button key={x.title} type="button" role="tab" aria-selected={i === group} className={'fchip' + (i === group ? ' on' : '')} onClick={() => setGroup(i)} title={x.title} aria-label={x.title}>
             <EmojiIcon emoji={x.icon} size={16} color={i === group ? color : 'currentColor'} /><span className="hide-sm">{x.title.split(' ')[0]}</span>

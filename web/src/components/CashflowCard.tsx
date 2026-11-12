@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'framer-motion'
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react'
 import { TxIcon } from '../icons'
+import { tr } from '../i18n'
 
 interface Side { value: string; change?: number | null }
 
@@ -26,9 +27,9 @@ export function CashflowCard({ income, expense, ratio, changeLabel, note }: { in
   return (
     <motion.div whileHover={reduce ? undefined : { y: -5 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="glass-card stats-card cashflow">
       <div className="cashflow-row">
-        <Half kind="in" title="Pemasukan" side={income} changeLabel={changeLabel} />
+        <Half kind="in" title={tr('Pemasukan')} side={income} changeLabel={changeLabel} />
         <i className="cashflow-sep" aria-hidden="true" />
-        <Half kind="out" title="Pengeluaran" side={expense} changeLabel={changeLabel} />
+        <Half kind="out" title={tr('Pengeluaran')} side={expense} changeLabel={changeLabel} />
       </div>
       {ratio != null && (
         <div className="stats-card-foot">

@@ -1,5 +1,14 @@
-export const MONTHS = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
-export const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+import { getLang } from './i18n'
+
+const M: Record<string, [string[], string[]]> = {
+  id: [['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'], ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']],
+  en: [['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']],
+  ms: [['Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'], ['Jan', 'Feb', 'Mac', 'Apr', 'Mei', 'Jun', 'Jul', 'Ogo', 'Sep', 'Okt', 'Nov', 'Dis']],
+  zh: [['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'], ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月']],
+}
+/** Nama bulan sesuai bahasa aktif (dibaca saat dipakai, jadi ikut berganti bersama bahasa). */
+export const MONTHS: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][0] as unknown as Record<string | symbol, unknown>)[k] })
+export const MONTHS_SHORT: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][1] as unknown as Record<string | symbol, unknown>)[k] })
 
 const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
@@ -18,13 +27,13 @@ const trim = (x: number) => x.toFixed(1).replace(/\.0$/, '').replace('.', ',')
 
 export const dateLabel = (ms: number) => {
   const d = new Date(ms)
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
+  return getLang() === 'zh' ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日` : `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`
 }
 export const timeLabel = (ms: number) => {
   const d = new Date(ms)
   return `${String(d.getHours()).padStart(2, '0')}.${String(d.getMinutes()).padStart(2, '0')}`
 }
-export const monthLabel = (y: number, m: number) => `${MONTHS[m]} ${y}`
+export const monthLabel = (y: number, m: number) => (getLang() === 'zh' ? `${y}年${m + 1}月` : `${MONTHS[m]} ${y}`)
 
 /** "2026-11-06" untuk <input type="date"> (zona waktu lokal). */
 export const toDateInput = (ms: number) => {

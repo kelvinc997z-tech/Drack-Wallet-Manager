@@ -14,6 +14,7 @@ import { buildStats } from '../data/klepon'
 import { kindOf } from '../export'
 import { argbToHex, dateLabel, greeting, monthLabel, MONTHS, MONTHS_SHORT, rp, rpShort } from '../format'
 import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expenseByCategory, globalLimit, inRange, income, monthRange, splitSubNote, subIcon } from '../ledger'
+import { tr } from '../i18n'
 
 /** Nama sapaan: nama depan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
 const displayName = (dn: string | null, email: string | null) => {
@@ -70,8 +71,8 @@ function RecentList({ txs }: { txs: Tx[] }) {
             <div className="feed-top">
               <div className="tile" style={{ background: hex + '26' }}>{isMove ? <Icon name={t.pocketId != null ? 'savings' : 'swap'} color={hex} size={19} /> : <EmojiIcon emoji={sub ? subIcon(sub, categoryOf) : c.icon} color={hex} size={19} />}</div>
               <b title={title}>{title}</b>
-              <button className={'pillbtn' + (isMove ? ' faded' : '')} onClick={() => openTx({ edit: t })} aria-label="Ubah transaksi" title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'}><Icon name="edit" size={13} />Ubah</button>
-              <button className="feed-del" onClick={() => confirmDelete(t)} aria-label="Hapus transaksi" title="Hapus"><Icon name="trash" size={15} /></button>
+              <button className={'pillbtn' + (isMove ? ' faded' : '')} onClick={() => openTx({ edit: t })} aria-label={tr('Ubah transaksi')} title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'}><Icon name="edit" size={13} />{tr('Ubah')}</button>
+              <button className="feed-del" onClick={() => confirmDelete(t)} aria-label={tr('Hapus transaksi')} title={tr('Hapus')}><Icon name="trash" size={15} /></button>
             </div>
             <div className="feed-meta">
               <span>{isMove ? kind : sub ? `${c.name} › ${sub.name}` : c.name} · {dateLabel(t.date)}</span>
@@ -144,24 +145,24 @@ export function Overview() {
   return (
     <div className="bento">
       <div className="bento-main">
-        <section className="bhero" aria-label="Ringkasan aset">
+        <section className="bhero" aria-label={tr('Ringkasan aset')}>
           <HeroShape />
           <div className="bhero-body">
             <h1>{greeting()}, {name}</h1>
-            <p className="bhero-sub">Ringkasan keuangan {monthName} · {data.walletName}</p>
+            <p className="bhero-sub">{tr('Ringkasan keuangan')} {monthName} · {data.walletName}</p>
             <div className="bhero-bal">
               <div>
-                <span className="lbl">Total Nilai Aset</span>
+                <span className="lbl">{tr('Total Nilai Aset')}</span>
                 <div className="bal" data-testid="wealth">{rp(wealth.total)}</div>
               </div>
-              <span className="chip"><Icon name={net >= 0 ? 'trend' : 'trenddown'} size={14} />{net >= 0 ? '+ ' : '- '}{rp(Math.abs(net))} bulan ini</span>
+              <span className="chip"><Icon name={net >= 0 ? 'trend' : 'trenddown'} size={14} />{net >= 0 ? '+ ' : '- '}{rp(Math.abs(net))} {tr('bulan ini')}</span>
             </div>
-            <div className="lbl">Rekening: {rp(wealth.accounts)} · Kantong: {rp(wealth.pockets)}</div>
+            <div className="lbl">{tr('Rekening:')} {rp(wealth.accounts)} {tr('· Kantong:')} {rp(wealth.pockets)}</div>
             <div className="acts">
-              <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={18} />Catat Transaksi</button>
-              <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} color="currentColor" />Transfer</button>
-              <button className="act" onClick={() => setView('pie')}><Icon name="chart" size={18} />Analisis</button>
-              <button className="act" onClick={() => openExport()} id="btn-export"><Icon name="download" size={18} />Ekspor</button>
+              <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={18} />{tr('Catat Transaksi')}</button>
+              <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} color="currentColor" />{tr('Transfer')}</button>
+              <button className="act" onClick={() => setView('pie')}><Icon name="chart" size={18} />{tr('Analisis')}</button>
+              <button className="act" onClick={() => openExport()} id="btn-export"><Icon name="download" size={18} />{tr('Ekspor')}</button>
             </div>
           </div>
         </section>
@@ -169,32 +170,32 @@ export function Overview() {
         <div className="stats-cards">
           <CashflowCard income={{ value: rp(inc), change: incCh }} expense={{ value: rp(exp), change: expCh }} changeLabel={fromPrev}
             ratio={inc > 0 ? exp / inc : null} note={inc > 0 ? `Bulan ini · pengeluaran ${Math.round((exp / inc) * 100)}% dari pemasukan` : undefined} />
-          <StatsCard title="Selisih bulan ini" value={rp(net)} valueClass={net < 0 ? 'neg' : undefined} change={netCh} changeLabel={fromPrev} icon={PiggyBank} gradient={GRAD.lav}>
+          <StatsCard title={tr('Selisih bulan ini')} value={rp(net)} valueClass={net < 0 ? 'neg' : undefined} change={netCh} changeLabel={fromPrev} icon={PiggyBank} gradient={GRAD.lav}>
             {inc > 0 && net > 0 ? `${Math.round((net / inc) * 100)}% pemasukan tersimpan` : undefined}
           </StatsCard>
           {limit ? (
-            <StatsCard title="Batas pengeluaran" value={usage + '%'} valueClass={usage > 100 ? 'neg' : undefined} icon={Gauge} gradient={GRAD.amber}>
+            <StatsCard title={tr('Batas pengeluaran')} value={usage + '%'} valueClass={usage > 100 ? 'neg' : undefined} icon={Gauge} gradient={GRAD.amber}>
               <div className="bar"><i style={{ width: Math.min(100, usage) + '%', background: usage > 100 ? '#FF9B9B' : usage >= 85 ? 'linear-gradient(90deg,#FFD166,#FF9B9B)' : 'linear-gradient(90deg,#5BE6A8,#FFD166)' }} /></div>
-              {rpShort(exp)} dari {rpShort(limit.monthlyLimit)}
+              {rpShort(exp)} {tr('dari')} {rpShort(limit.monthlyLimit)}
             </StatsCard>
           ) : (
-            <StatsCard title="Batas pengeluaran" value="Belum diatur" valueClass="unset" icon={Gauge} gradient={GRAD.amber}>
-              <LinkBtn onClick={() => setView('settings')}>Atur batas</LinkBtn>
+            <StatsCard title={tr('Batas pengeluaran')} value="Belum diatur" valueClass="unset" icon={Gauge} gradient={GRAD.amber}>
+              <LinkBtn onClick={() => setView('settings')}>{tr('Atur batas')}</LinkBtn>
             </StatsCard>
           )}
-          <StatsCard title="Total kantong" value={rp(wealth.pockets)} icon={Coins} gradient={GRAD.sky}>{data.pockets.length} kantong</StatsCard>
+          <StatsCard title={tr('Total kantong')} value={rp(wealth.pockets)} icon={Coins} gradient={GRAD.sky}>{data.pockets.length} {tr('kantong')}</StatsCard>
           {open.length > 0 && (
             <StatsCard title={debtSum > 0 && lendSum > 0 ? 'Piutang aktif' : debtSum > 0 ? 'Utang aktif' : 'Piutang aktif'} value={rp(lendSum > 0 ? lendSum : debtSum)} valueClass={lendSum > 0 ? undefined : 'neg'} icon={Users} gradient={GRAD.pink}>
-              {debtSum > 0 && lendSum > 0 && <>Utang aktif {rp(debtSum)} · </>}<LinkBtn onClick={() => setView('debts')}>Lihat Utang &amp; Piutang</LinkBtn>
+              {debtSum > 0 && lendSum > 0 && <>{tr('Utang aktif')} {rp(debtSum)} · </>}<LinkBtn onClick={() => setView('debts')}>{tr('Lihat Utang & Piutang')}</LinkBtn>
             </StatsCard>
           )}
         </div>
 
         <div className="grid">
           <div className="card c5 bcard">
-            <div className="bcard-hd"><span>Pengeluaran teratas</span><button className="roundbtn" onClick={() => setView('pie')} aria-label="Buka Analisis" title="Buka Analisis"><Icon name="chevron" size={18} /></button></div>
+            <div className="bcard-hd"><span>{tr('Pengeluaran teratas')}</span><button className="roundbtn" onClick={() => setView('pie')} aria-label={tr('Buka Analisis')} title={tr('Buka Analisis')}><Icon name="chevron" size={18} /></button></div>
             <div className="bignum">{rpShort(exp).replace('Rp', 'Rp ')}</div>
-            <div className="muted">{monthName} · {slices.length} kategori</div>
+            <div className="muted">{monthName} · {slices.length} {tr('kategori')}</div>
             {top.length ? (
               <div className="segs">
                 {top.map((s, i) => (
@@ -206,12 +207,12 @@ export function Overview() {
                   </div>
                 ))}
               </div>
-            ) : <Empty compact icon="pie" title="Belum ada pengeluaran" text="Bulan ini masih bersih." />}
+            ) : <Empty compact icon="pie" title={tr('Belum ada pengeluaran')} text={tr('Bulan ini masih bersih.')} />}
           </div>
 
           <div className="card c3 bcard">
-            <div className="bcard-hd"><span>7 hari terakhir</span></div>
-            <div className="bcard-kpi"><b>{rpShort(sum7)}</b><small className="muted">pengeluaran</small></div>
+            <div className="bcard-hd"><span>{tr('7 hari terakhir')}</span></div>
+            <div className="bcard-kpi"><b>{rpShort(sum7)}</b><small className="muted">{tr('pengeluaran')}</small></div>
             <div className="minibars" role="img" aria-label={'Pengeluaran 7 hari terakhir: ' + week7.map((d) => `${DAYS[new Date(d.date).getDay()]} ${rpShort(d.amount)}`).join(', ')}>
               {week7.map((d, i) => (
                 <div className={'mb' + (i === 6 ? ' now' : '')} key={d.date} title={`${dateLabel(d.date)} · ${rp(d.amount)}`}>
@@ -223,31 +224,31 @@ export function Overview() {
           </div>
 
           <div className="card c4 bcard">
-            <div className="bcard-hd"><h3>Statistik</h3>
-              <Seg label="Periode statistik" value={period} onChange={setPeriod} options={[{ v: 'w', label: 'Mingguan' }, { v: 'm', label: 'Bulanan' }]} />
+            <div className="bcard-hd"><h3>{tr('Statistik')}</h3>
+              <Seg label={tr('Periode statistik')} value={period} onChange={setPeriod} options={[{ v: 'w', label: tr('Mingguan') }, { v: 'm', label: tr('Bulanan') }]} />
             </div>
-            <div className="duo"><b data-testid="stat-in">{pIn}</b><i /><b data-testid="stat-out">{pOut}</b><span>transaksi masuk · keluar<br />{period === 'w' ? 'minggu ini' : 'bulan ini'}</span></div>
+            <div className="duo"><b data-testid="stat-in">{pIn}</b><i /><b data-testid="stat-out">{pOut}</b><span>{tr('transaksi masuk · keluar')}<br />{period === 'w' ? 'minggu ini' : 'bulan ini'}</span></div>
             <div className="tiles2">
-              <div><TxIcon kind="in" size={22} color="var(--mint)" /><b className="pos">{rpShort(income(pTx))}</b><small>Pemasukan</small></div>
-              <div><TxIcon kind="out" size={22} color="var(--coral)" /><b className="neg">{rpShort(expense(pTx))}</b><small>Pengeluaran</small></div>
+              <div><TxIcon kind="in" size={22} color="var(--mint)" /><b className="pos">{rpShort(income(pTx))}</b><small>{tr('Pemasukan')}</small></div>
+              <div><TxIcon kind="out" size={22} color="var(--coral)" /><b className="neg">{rpShort(expense(pTx))}</b><small>{tr('Pengeluaran')}</small></div>
             </div>
           </div>
 
           <KleponCard compact stats={kStats} />
           <Trend txs={data.txs} dark={dark} />
           <div className="card c4">
-            <CardHead icon={<Icon name="pie" />} title="Proporsi Pengeluaran" sub={monthName} />
-            {slices.length ? <Donut slices={slices} size={200} /> : <Empty icon="pie" title="Belum ada pengeluaran" text="Bulan ini masih bersih." />}
+            <CardHead icon={<Icon name="pie" />} title={tr('Proporsi Pengeluaran')} sub={monthName} />
+            {slices.length ? <Donut slices={slices} size={200} /> : <Empty icon="pie" title={tr('Belum ada pengeluaran')} text={tr('Bulan ini masih bersih.')} />}
           </div>
         </div>
       </div>
 
-      <aside className="bento-side" aria-label="Aktivitas">
-        <section className="cal" aria-label="Kalender mingguan">
+      <aside className="bento-side" aria-label={tr('Aktivitas')}>
+        <section className="cal" aria-label={tr('Kalender mingguan')}>
           <div className="cal-hd">
             <h2>{MONTHS[selD.getMonth()]}, {selD.getFullYear()}</h2>
-            <button className="roundbtn" onClick={() => shiftWeek(-1)} aria-label="Minggu sebelumnya"><Icon name="chevron" size={18} className="flip" /></button>
-            <button className="roundbtn" onClick={() => shiftWeek(1)} disabled={wk >= thisWeek} aria-label="Minggu berikutnya"><Icon name="chevron" size={18} /></button>
+            <button className="roundbtn" onClick={() => shiftWeek(-1)} aria-label={tr('Minggu sebelumnya')}><Icon name="chevron" size={18} className="flip" /></button>
+            <button className="roundbtn" onClick={() => shiftWeek(1)} disabled={wk >= thisWeek} aria-label={tr('Minggu berikutnya')}><Icon name="chevron" size={18} /></button>
           </div>
           <div className="week">
             {days.map((d) => {
@@ -262,13 +263,13 @@ export function Overview() {
           </div>
           <div className="cal-sum" aria-live="polite">
             <b>{sel === today ? 'Hari ini' : `${DAYS_LONG[selD.getDay()]}, ${selD.getDate()} ${MONTHS_SHORT[selD.getMonth()]}`}</b>
-            {selTx.length ? <span>{selTx.length} transaksi · keluar <em className="neg">{rpShort(expense(selTx))}</em> · masuk <em className="pos">{rpShort(income(selTx))}</em></span> : <span>Tidak ada transaksi</span>}
+            {selTx.length ? <span>{selTx.length} {tr('transaksi · keluar')} <em className="neg">{rpShort(expense(selTx))}</em> {tr('· masuk')} <em className="pos">{rpShort(income(selTx))}</em></span> : <span>{tr('Tidak ada transaksi')}</span>}
           </div>
         </section>
 
         {due.length > 0 && (
           <section className="side-sec">
-            <div className="side-hd"><h2>Jatuh tempo</h2><button className="roundbtn" onClick={() => setView('debts')} aria-label="Buka Utang & Piutang" title="Buka Utang & Piutang"><Icon name="chevron" size={18} /></button></div>
+            <div className="side-hd"><h2>{tr('Jatuh tempo')}</h2><button className="roundbtn" onClick={() => setView('debts')} aria-label={tr('Buka Utang & Piutang')} title={tr('Buka Utang & Piutang')}><Icon name="chevron" size={18} /></button></div>
             <div className="hscroll">
               {due.map(({ d, rest }) => {
                 const overdue = d.dueDate! < today
@@ -286,13 +287,13 @@ export function Overview() {
         )}
 
         <section className="side-sec">
-          <div className="side-hd"><h2>Transaksi Terbaru</h2><button className="btn ghost sm" onClick={() => setView('list')}>Lihat semua<Icon name="chevron" size={16} /></button></div>
-          <div className="muted side-sub">Tersinkron dengan aplikasi HP</div>
-          {data.txs.length ? <RecentList txs={data.txs.slice(0, 7)} /> : <div className="card"><Empty compact icon="list" title="Belum ada transaksi" text="Catat transaksi pertama Anda di sini atau di HP."><button className="btn primary" onClick={() => openTx()}><Icon name="add" />Catat Transaksi</button></Empty></div>}
+          <div className="side-hd"><h2>{tr('Transaksi Terbaru')}</h2><button className="btn ghost sm" onClick={() => setView('list')}>{tr('Lihat semua')}<Icon name="chevron" size={16} /></button></div>
+          <div className="muted side-sub">{tr('Tersinkron dengan aplikasi HP')}</div>
+          {data.txs.length ? <RecentList txs={data.txs.slice(0, 7)} /> : <div className="card"><Empty compact icon="list" title={tr('Belum ada transaksi')} text={tr('Catat transaksi pertama Anda di sini atau di HP.')}><button className="btn primary" onClick={() => openTx()}><Icon name="add" />{tr('Catat Transaksi')}</button></Empty></div>}
         </section>
 
         <section className="card">
-          <CardHead icon={<Icon name="wallet" />} title={<>Rekening &amp; Kantong</>} sub="Semua aset dalam satu tempat" />
+          <CardHead icon={<Icon name="wallet" />} title={<>{tr('Rekening & Kantong')}</>} sub={tr('Semua aset dalam satu tempat')} />
           <AssetsPanel />
         </section>
       </aside>

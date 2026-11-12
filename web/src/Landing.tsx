@@ -3,6 +3,7 @@ import './landing.css'
 import { initLandingMotion } from './landingMotion'
 import { FluidHero } from './FluidHero'
 import Lenis from 'lenis'
+import { tr } from './i18n'
 
 /* ---------- ikon garis (SVG, tajam di layar apa pun) ---------- */
 const Line = ({ d, size = 26 }: { d: ReactNode; size?: number }) => (
@@ -133,12 +134,12 @@ export default function Landing() {
     <div className={'mm' + (dark ? ' dark' : '')} ref={root}>
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
-          <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a>
-          <div className="mm-links"><a href="#dasbor">Dasbor</a><a href="#fitur">Fitur</a><a href="#galeri">Tampilan</a><a href="#defi">DeFi Wallet</a><a href="#klepon">Klepon AI</a><a href="#keamanan">Keamanan</a></div>
+          <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
+          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
           <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'} title={dark ? 'Mode terang' : 'Mode gelap'}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
-          <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>Masuk</a>
+          <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>{tr('Masuk')}</a>
         </div>
       </nav>
 
@@ -150,15 +151,15 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art mm-art-tri">
             <div className="mm-tri" data-par="tri" />
-            <Shot className="solo" src="/shots/beranda.webp" alt="Layar ringkasan DRACK Wallet di ponsel" w={300} />
+            <Shot className="solo" src="/shots/beranda.webp" alt={tr('Layar ringkasan DRACK Wallet di ponsel')} w={300} />
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">Catat transaksi, lalu lihat <span className="mm-blue">semua saldo</span> di satu layar</h2>
+            <h2 data-anim="up">{tr('Catat transaksi, lalu lihat')} <span className="mm-blue">{tr('semua saldo')}</span> {tr('di satu layar')}</h2>
             <div className="mm-duo" data-anim="stagger">
-              <div><h3>Pengeluaran, pemasukan, transfer</h3><p>Catat dari beranda, widget, atau dasbor web. Transfer antar-rekening mengubah saldo kedua rekening sekaligus.</p></div>
-              <div><h3>Kategori &amp; rekening Anda sendiri</h3><p>Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.</p></div>
+              <div><h3>{tr('Pengeluaran, pemasukan, transfer')}</h3><p>{tr('Catat dari beranda, widget, atau dasbor web. Transfer antar-rekening mengubah saldo kedua rekening sekaligus.')}</p></div>
+              <div><h3>{tr('Kategori & rekening Anda sendiri')}</h3><p>{tr('Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.')}</p></div>
             </div>
-            <p className="mm-note">Aplikasi Android dan dasbor web memakai akun yang sama. Data tersimpan di cloud, jadi yang Anda catat di HP juga muncul di laptop.</p>
+            <p className="mm-note">{tr('Aplikasi Android dan dasbor web memakai akun yang sama. Data tersimpan di cloud, jadi yang Anda catat di HP juga muncul di laptop.')}</p>
           </div>
         </div>
       </section>
@@ -166,26 +167,26 @@ export default function Landing() {
       {/* DASBOR WEB TERBARU */}
       <section id="dasbor" className="mm-sec mm-dash-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>Di laptop, <span className="mm-blue">semua angka di satu layar</span></h2>
-            <p className="mm-p">Total aset, pemasukan, pengeluaran, anggaran, dan transaksi terbaru, masing-masing di kartunya sendiri. Ada mode terang dan gelap.</p></div>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Di laptop,')} <span className="mm-blue">{tr('semua angka di satu layar')}</span></h2>
+            <p className="mm-p">{tr('Total aset, pemasukan, pengeluaran, anggaran, dan transaksi terbaru, masing-masing di kartunya sendiri. Ada mode terang dan gelap.')}</p></div>
           <div className="mm-browser" data-anim="up">
-            <div className="mm-browser-bar"><i /><i /><i /><span>drack.site/app</span></div>
-            <img src={dark ? '/shots/dasbor-dark.webp' : '/shots/dasbor-light.webp'} alt="Dasbor web DRACK Wallet: ringkasan keuangan dalam kartu-kartu" width={1920} height={1200} loading="lazy" decoding="async" />
+            <div className="mm-browser-bar"><i /><i /><i /><span>{tr('drack.site/app')}</span></div>
+            <img src={dark ? '/shots/dasbor-dark.webp' : '/shots/dasbor-light.webp'} alt={tr('Dasbor web DRACK Wallet: ringkasan keuangan dalam kartu-kartu')} width={1920} height={1200} loading="lazy" decoding="async" />
           </div>
-          <div className="mm-dash-cta" data-anim="up"><a className="mm-btn-pill lg" href="/app">Buka dasbor</a></div>
+          <div className="mm-dash-cta" data-anim="up"><a className="mm-btn-pill lg" href="/app">{tr('Buka dasbor')}</a></div>
         </div>
       </section>
 
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>Sama rapinya di <span className="mm-blue">layar kecil</span></h2>
-            <p className="mm-p">Dasbor web yang dibuka di ponsel, ditambah DeFi Wallet dan widget dari aplikasi Android. Geser ke samping untuk melihat semuanya.</p></div>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} <span className="mm-blue">{tr('layar kecil')}</span></h2>
+            <p className="mm-p">{tr('Dasbor web yang dibuka di ponsel, ditambah DeFi Wallet dan widget dari aplikasi Android. Geser ke samping untuk melihat semuanya.')}</p></div>
           <div className="mm-gallery" data-anim="grid">
             {GALLERY.map(([src, t, d, wide]) => (
               <figure key={src}>
                 <Shot src={src} alt={'Layar ' + t} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
-                <figcaption>{t}<small>{d}</small></figcaption>
+                <figcaption>{tr(t)}<small>{tr(d)}</small></figcaption>
               </figure>
             ))}
           </div>
@@ -195,15 +196,15 @@ export default function Landing() {
       {/* GRID FITUR */}
       <section id="fitur" className="mm-sec mm-grid-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>Fitur untuk <span className="mm-blue">urusan uang sehari-hari</span></h2></div>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Fitur untuk')} <span className="mm-blue">{tr('urusan uang sehari-hari')}</span></h2></div>
           <div className="mm-feat-lead" data-anim="grid">
             {LEAD_FEATURES.map(([ic, t, d]) => (
-              <article className="mm-feat card mm-feat-lead-card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>
+              <article className="mm-feat card mm-feat-lead-card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{tr(t)}</h3><p>{tr(d)}</p></article>
             ))}
           </div>
           <ul className="mm-flist" data-anim="grid">
             {FEATURES.map(([ic, t, d]) => (
-              <li key={t}><span className="mm-flist-ic" aria-hidden="true"><Line d={ic} size={18} /></span><div><h3>{t}</h3><p>{d}</p></div></li>
+              <li key={t}><span className="mm-flist-ic" aria-hidden="true"><Line d={ic} size={18} /></span><div><h3>{tr(t)}</h3><p>{tr(d)}</p></div></li>
             ))}
           </ul>
         </div>
@@ -214,15 +215,15 @@ export default function Landing() {
         <Facets className="fx-soft" />
         <div className="mm-wrap mm-split-in">
           <div className="mm-copy">
-            <h2 data-anim="up">Dompet kripto non-kustodian: <span className="mm-blue">kuncinya Anda yang pegang</span></h2>
-            <p className="mm-p">Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.</p>
+            <h2 data-anim="up">{tr('Dompet kripto non-kustodian:')} <span className="mm-blue">{tr('kuncinya Anda yang pegang')}</span></h2>
+            <p className="mm-p">{tr('Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.')}</p>
             <div className="mm-nets" data-anim="nets">
               {NETS.map(([id, n]) => <figure key={id}><img src={`/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
             </div>
-            <p className="mm-small">Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.</p>
-            <div><a className="mm-btn-pill" href="/app">Pantau di dasbor web</a></div>
+            <p className="mm-small">{tr('Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.')}</p>
+            <div><a className="mm-btn-pill" href="/app">{tr('Pantau di dasbor web')}</a></div>
           </div>
-          <div className="mm-art"><Shot className="solo tilt" src="/shots/defi.webp" alt="Layar DeFi Wallet aplikasi DRACK" w={300} /></div>
+          <div className="mm-art"><Shot className="solo tilt" src="/shots/defi.webp" alt={tr('Layar DeFi Wallet aplikasi DRACK')} w={300} /></div>
         </div>
       </section>
 
@@ -231,18 +232,18 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art">
             <div className="mm-chat-panel">
-              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>Klepon 1.0</b><small>Contoh percakapan dengan data demo</small></div></div>
-              <div className="mm-chat">{CHAT.map(([who, t], i) => <div key={i} className={'mm-bub ' + who} data-bubble>{t}</div>)}</div>
+              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>{tr('Klepon 1.0')}</b><small>{tr('Contoh percakapan dengan data demo')}</small></div></div>
+              <div className="mm-chat">{CHAT.map(([who, t], i) => <div key={i} className={'mm-bub ' + who} data-bubble>{tr(t)}</div>)}</div>
             </div>
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">Tanya Klepon soal <span className="mm-blue">uang Anda sendiri</span></h2>
-            <p className="mm-p">Tanyakan soal pengeluaran, anggaran, atau kebiasaan belanja. Klepon menjawab dari data yang Anda catat, dengan bahasa sehari-hari.</p>
+            <h2 data-anim="up">{tr('Tanya Klepon soal')} <span className="mm-blue">{tr('uang Anda sendiri')}</span></h2>
+            <p className="mm-p">{tr('Tanyakan soal pengeluaran, anggaran, atau kebiasaan belanja. Klepon menjawab dari data yang Anda catat, dengan bahasa sehari-hari.')}</p>
             <div className="mm-quad" data-anim="stagger">
-              <div><h3>Analisis otomatis</h3><p>Kategori dengan pengeluaran terbesar dan selisihnya dengan bulan lalu.</p></div>
-              <div><h3>Jatah harian</h3><p>Berapa yang aman dipakai hari ini agar anggaran tidak jebol.</p></div>
-              <div><h3>Tanya jawab</h3><p>Ajukan pertanyaan lanjutan tentang data Anda di dasbor web.</p></div>
-              <div><h3>Status kesehatan</h3><p>Penilaian Sangat Sehat hingga Waspada beserta rasio tabungan bulan ini.</p></div>
+              <div><h3>{tr('Analisis otomatis')}</h3><p>{tr('Kategori dengan pengeluaran terbesar dan selisihnya dengan bulan lalu.')}</p></div>
+              <div><h3>{tr('Jatah harian')}</h3><p>{tr('Berapa yang aman dipakai hari ini agar anggaran tidak jebol.')}</p></div>
+              <div><h3>{tr('Tanya jawab')}</h3><p>{tr('Ajukan pertanyaan lanjutan tentang data Anda di dasbor web.')}</p></div>
+              <div><h3>{tr('Status kesehatan')}</h3><p>{tr('Penilaian Sangat Sehat hingga Waspada beserta rasio tabungan bulan ini.')}</p></div>
             </div>
           </div>
         </div>
@@ -251,10 +252,10 @@ export default function Landing() {
       {/* KEAMANAN */}
       <section id="keamanan" className="mm-sec mm-security mm-security-split">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>Data Anda <span className="mm-blue">hanya untuk Anda</span></h2>
-            <p className="mm-p">Data keuangan hanya bisa dibuka oleh pemilik akun. Aturan basis data diuji otomatis, dan semua koneksi memakai HTTPS.</p></div>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Data Anda')} <span className="mm-blue">{tr('hanya untuk Anda')}</span></h2>
+            <p className="mm-p">{tr('Data keuangan hanya bisa dibuka oleh pemilik akun. Aturan basis data diuji otomatis, dan semua koneksi memakai HTTPS.')}</p></div>
           <div className="mm-sec-cards" data-anim="grid">
-            {SECURITY.map(([ic, t, d]) => <article className="mm-feat card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{t}</h3><p>{d}</p></article>)}
+            {SECURITY.map(([ic, t, d]) => <article className="mm-feat card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{tr(t)}</h3><p>{tr(d)}</p></article>)}
           </div>
         </div>
       </section>
@@ -262,18 +263,18 @@ export default function Landing() {
       {/* CTA */}
       <section className="mm-cta">
         <div className="mm-wrap mm-cta-in" data-anim="up">
-          <div><h2>Akun DRACK di ponsel juga berlaku di web</h2><p>Yang belum punya akun bisa mendaftar dari halaman yang sama.</p></div>
-          <a className="mm-btn-pill lg" href="/app">Masuk ke dasbor</a>
+          <div><h2>{tr('Akun DRACK di ponsel juga berlaku di web')}</h2><p>{tr('Yang belum punya akun bisa mendaftar dari halaman yang sama.')}</p></div>
+          <a className="mm-btn-pill lg" href="/app">{tr('Masuk ke dasbor')}</a>
         </div>
       </section>
 
       <footer className="mm-foot">
         <div className="mm-wrap">
           <div className="mm-foot-top">
-            <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />DRACK Wallet</a><p>Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.</p></div>
-            <div className="mm-foot-links"><a href="#fitur">Fitur</a><a href="#defi">DeFi Wallet</a><a href="#keamanan">Keamanan</a><a href="/app">Masuk</a></div>
+            <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
+            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/app">{tr('Masuk')}</a></div>
           </div>
-          <div className="mm-foot-bot"><span>© {new Date().getFullYear()} DRACK Wallet. Hak cipta dilindungi.</span><span>drack.site</span></div>
+          <div className="mm-foot-bot"><span>© {new Date().getFullYear()} {tr('DRACK Wallet. Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
         </div>
       </footer>
     </div>

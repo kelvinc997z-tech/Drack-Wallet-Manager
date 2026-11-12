@@ -6,6 +6,7 @@ import {
 import { auth, EMAIL_OTP_ENABLED, isFirebaseConfigured } from '../firebase'
 import { Logo } from '../icons'
 import { LinkBtn } from '../components/ui'
+import { tr } from '../i18n'
 
 type Mode = 'in' | 'up' | 'reset'
 
@@ -13,16 +14,16 @@ type Mode = 'in' | 'up' | 'reset'
 const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
   const code = (e as { code?: string })?.code ?? ''
   if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login-credentials'))
-    return { text: 'Email atau kata sandi tidak cocok. Gunakan akun yang dibuat dengan email di aplikasi DRACK (bukan Mode Offline).', hint: 'reset' }
-  if (code.includes('invalid-email')) return { text: 'Format email tidak valid.' }
-  if (code.includes('too-many-requests')) return { text: 'Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan. Coba lagi beberapa menit lagi atau atur ulang kata sandi.', hint: 'reset' }
-  if (code.includes('user-disabled')) return { text: 'Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.' }
-  if (code.includes('email-already-in-use')) return { text: 'Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.', hint: 'reset' }
-  if (code.includes('weak-password')) return { text: 'Kata sandi terlalu lemah.' }
-  if (code.includes('network-request-failed')) return { text: 'Tidak ada koneksi internet. Periksa jaringan Anda.' }
-  if (code.includes('unauthorized-domain')) return { text: 'Domain ini belum diizinkan di Firebase Authentication → Settings → Authorized domains.' }
-  if (code.includes('operation-not-allowed')) return { text: 'Masuk dengan email belum diaktifkan di Firebase Authentication.' }
-  return { text: 'Gagal masuk. Silakan coba lagi.' }
+    return { text: tr('Email atau kata sandi tidak cocok. Gunakan akun yang dibuat dengan email di aplikasi DRACK (bukan Mode Offline).'), hint: 'reset' }
+  if (code.includes('invalid-email')) return { text: tr('Format email tidak valid.') }
+  if (code.includes('too-many-requests')) return { text: tr('Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan. Coba lagi beberapa menit lagi atau atur ulang kata sandi.'), hint: 'reset' }
+  if (code.includes('user-disabled')) return { text: tr('Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.') }
+  if (code.includes('email-already-in-use')) return { text: tr('Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.'), hint: 'reset' }
+  if (code.includes('weak-password')) return { text: tr('Kata sandi terlalu lemah.') }
+  if (code.includes('network-request-failed')) return { text: tr('Tidak ada koneksi internet. Periksa jaringan Anda.') }
+  if (code.includes('unauthorized-domain')) return { text: tr('Domain ini belum diizinkan di Firebase Authentication → Settings → Authorized domains.') }
+  if (code.includes('operation-not-allowed')) return { text: tr('Masuk dengan email belum diaktifkan di Firebase Authentication.') }
+  return { text: tr('Gagal masuk. Silakan coba lagi.') }
 }
 
 /** Minimal 8 karakter, berisi huruf dan angka. */
@@ -90,7 +91,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     if (mode === 'up') {
       const p = passwordProblem(pass)
       if (p) { setError({ text: p }); return }
-      if (pass !== pass2) { setError({ text: 'Konfirmasi kata sandi tidak sama.' }); return }
+      if (pass !== pass2) { setError({ text: tr('Konfirmasi kata sandi tidak sama.') }); return }
       await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
       // Dengan OTP aktif, halaman verifikasi OTP tampil otomatis; tanpa OTP, kirim tautan verifikasi bawaan Firebase
       const c = await createUserWithEmailAndPassword(auth, em, pass)
@@ -112,52 +113,52 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     <section className="auth">
       <aside className="auth-brand">
         <div className="auth-glow" />
-        <div className="auth-logo"><Logo size={44} /><div><b>DRACK Wallet</b><small>Dasbor web</small></div></div>
+        <div className="auth-logo"><Logo size={44} /><div><b>{tr('DRACK Wallet')}</b><small>{tr('Dasbor web')}</small></div></div>
         <div className="auth-hero">
-          <div className="auth-kicker">KEUANGAN PRIBADI &amp; ASET DIGITAL</div>
-          <h2>Kendali penuh atas keuangan Anda.</h2>
-          <p>Pantau saldo, anggaran, dan laporan Anda dari peramban dengan data yang sama seperti di aplikasi ponsel.</p>
+          <div className="auth-kicker">{tr('KEUANGAN PRIBADI & ASET DIGITAL')}</div>
+          <h2>{tr('Kendali penuh atas keuangan Anda.')}</h2>
+          <p>{tr('Pantau saldo, anggaran, dan laporan Anda dari peramban dengan data yang sama seperti di aplikasi ponsel.')}</p>
           <ul className="auth-points">
-            <li><span><Lock /></span>Koneksi terenkripsi (HTTPS) dan akses khusus pemilik akun</li>
-            <li><span><Sync /></span>Perubahan tersimpan ke akun dan tampil di perangkat lain</li>
-            <li><span><Shield /></span>Sesi berakhir otomatis setelah 30 menit tidak aktif</li>
+            <li><span><Lock /></span>{tr('Koneksi terenkripsi (HTTPS) dan akses khusus pemilik akun')}</li>
+            <li><span><Sync /></span>{tr('Perubahan tersimpan ke akun dan tampil di perangkat lain')}</li>
+            <li><span><Shield /></span>{tr('Sesi berakhir otomatis setelah 30 menit tidak aktif')}</li>
           </ul>
         </div>
-        <div className="auth-foot">© {new Date().getFullYear()} DRACK Wallet · drack.site</div>
+        <div className="auth-foot">© {new Date().getFullYear()} {tr('DRACK Wallet · drack.site')}</div>
       </aside>
 
       <div className="auth-main">
         <form className="auth-card" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
-          <div className="auth-mobile-logo"><Logo size={40} /><b>DRACK Wallet</b></div>
+          <div className="auth-mobile-logo"><Logo size={40} /><b>{tr('DRACK Wallet')}</b></div>
           <h1>{title}</h1>
           <p className="auth-sub">{sub}</p>
 
           {!isFirebaseConfigured && (
-            <div className="notice"><b>Mode demo.</b> Konfigurasi Firebase web belum diisi (<code>web/.env</code>), jadi website memakai data contoh.</div>
+            <div className="notice"><b>{tr('Mode demo.')}</b> {tr('Konfigurasi Firebase web belum diisi (')}<code>{tr('web/.env')}</code>{tr('), jadi website memakai data contoh.')}</div>
           )}
 
           <div className="field">
-            <label htmlFor="em">Email</label>
-            <input id="em" type="email" autoComplete="username" inputMode="email" required={isFirebaseConfigured} placeholder="nama@email.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <label htmlFor="em">{tr('Email')}</label>
+            <input id="em" type="email" autoComplete="username" inputMode="email" required={isFirebaseConfigured} placeholder={tr('nama@email.com')} value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
           {mode !== 'reset' && (
             <div className="field">
               <div className="auth-label-row">
-                <label htmlFor="pw">Kata sandi</label>
-                {mode === 'in' && <LinkBtn onClick={() => switchMode('reset')}>Lupa kata sandi?</LinkBtn>}
+                <label htmlFor="pw">{tr('Kata sandi')}</label>
+                {mode === 'in' && <LinkBtn onClick={() => switchMode('reset')}>{tr('Lupa kata sandi?')}</LinkBtn>}
               </div>
               <div className="auth-pass">
                 <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
                 <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}><Eye off={show} /></button>
               </div>
-              {mode === 'up' && <div className="hint">Minimal 8 karakter, berisi huruf dan angka.</div>}
+              {mode === 'up' && <div className="hint">{tr('Minimal 8 karakter, berisi huruf dan angka.')}</div>}
             </div>
           )}
 
           {mode === 'up' && (
             <div className="field">
-              <label htmlFor="pw2">Konfirmasi kata sandi</label>
+              <label htmlFor="pw2">{tr('Konfirmasi kata sandi')}</label>
               <input id="pw2" type={show ? 'text' : 'password'} autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} />
             </div>
           )}
@@ -165,14 +166,14 @@ export function Login({ onDemo }: { onDemo: () => void }) {
           {mode !== 'reset' && (
             <label className="auth-remember">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-              <span>Ingat saya di perangkat ini</span>
+              <span>{tr('Ingat saya di perangkat ini')}</span>
             </label>
           )}
 
           {error && (
             <div className="err" role="alert">
               {error.text}
-              {error.hint === 'reset' && mode !== 'reset' && <> <LinkBtn onClick={() => switchMode('reset')}>Atur ulang kata sandi</LinkBtn></>}
+              {error.hint === 'reset' && mode !== 'reset' && <> <LinkBtn onClick={() => switchMode('reset')}>{tr('Atur ulang kata sandi')}</LinkBtn></>}
             </div>
           )}
           {info && <div className="okmsg" role="status">{info}</div>}
@@ -183,12 +184,12 @@ export function Login({ onDemo }: { onDemo: () => void }) {
           </button>
 
           <div className="auth-switch">
-            {mode === 'in' && <>Belum punya akun? <LinkBtn onClick={() => switchMode('up')}>Daftar</LinkBtn></>}
-            {mode === 'up' && <>Sudah punya akun? <LinkBtn onClick={() => switchMode('in')}>Masuk</LinkBtn></>}
-            {mode === 'reset' && <>Ingat kata sandi? <LinkBtn onClick={() => switchMode('in')}>Kembali ke halaman masuk</LinkBtn></>}
+            {mode === 'in' && <>{tr('Belum punya akun?')} <LinkBtn onClick={() => switchMode('up')}>{tr('Daftar')}</LinkBtn></>}
+            {mode === 'up' && <>{tr('Sudah punya akun?')} <LinkBtn onClick={() => switchMode('in')}>{tr('Masuk')}</LinkBtn></>}
+            {mode === 'reset' && <>{tr('Ingat kata sandi?')} <LinkBtn onClick={() => switchMode('in')}>{tr('Kembali ke halaman masuk')}</LinkBtn></>}
           </div>
 
-          <div className="auth-secure"><Lock /> Koneksi aman · data hanya dapat diakses oleh pemilik akun</div>
+          <div className="auth-secure"><Lock /> {tr('Koneksi aman · data hanya dapat diakses oleh pemilik akun')}</div>
         </form>
       </div>
     </section>

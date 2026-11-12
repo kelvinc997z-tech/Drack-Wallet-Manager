@@ -8,6 +8,7 @@ import { CardHead, Empty, MonthNav, PageHead, ProgressRow, Stat } from '../compo
 import { argbToHex, MONTHS, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
 import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, isSubId, limitSpent, limitTarget, monthRange, scopedLimits } from '../ledger'
 import { BudgetRow, sortLimits } from '../components/BudgetManager'
+import { tr } from '../i18n'
 
 export function Analysis() {
   const { data, categories, categoryOf, openExport, setView } = useApp()
@@ -36,26 +37,26 @@ export function Analysis() {
 
   return (
     <>
-      <PageHead title="Analisis" sub={'Ke mana uang Anda pergi · ' + monthLabel(ym[0], ym[1])}>
+      <PageHead title={tr('Analisis')} sub={'Ke mana uang Anda pergi · ' + monthLabel(ym[0], ym[1])}>
         <MonthNav y={ym[0]} m={ym[1]} onChange={(y, m) => setYm([y, m])} />
-        <button className="btn ghost" onClick={() => openExport({ txs: month, label: monthLabel(ym[0], ym[1]) })}><Icon name="download" />Ekspor</button>
+        <button className="btn ghost" onClick={() => openExport({ txs: month, label: monthLabel(ym[0], ym[1]) })}><Icon name="download" />{tr('Ekspor')}</button>
       </PageHead>
       <div className="grid">
         <KleponCard stats={kStats} />
         <div className="card c5">
-          <CardHead icon={<Icon name="pie" />} title="Proporsi Pengeluaran" sub="Persentase tertulis di dalam diagram" />
-          {slices.length ? <Donut slices={slices} size={260} /> : <Empty icon="pie" title="Belum ada pengeluaran" text="Tidak ada pengeluaran di bulan ini." />}
+          <CardHead icon={<Icon name="pie" />} title={tr('Proporsi Pengeluaran')} sub={tr('Persentase tertulis di dalam diagram')} />
+          {slices.length ? <Donut slices={slices} size={260} /> : <Empty icon="pie" title={tr('Belum ada pengeluaran')} text={tr('Tidak ada pengeluaran di bulan ini.')} />}
         </div>
         <div className="c7 stack fill">
           <div className="stats">
-            <Stat tone="mint" icon={<TxIcon kind="in" size={18} color="currentColor" />} label="Pemasukan" value={rp(inc)} valueClass="pos" />
-            <Stat tone="coral" icon={<TxIcon kind="out" size={18} color="currentColor" />} label="Pengeluaran" value={rp(exp)} valueClass="neg" />
-            <Stat tone="sky" icon={<Icon name="swap" />} label="Selisih" value={rp(inc - exp)} valueClass={inc - exp >= 0 ? 'pos' : 'neg'} />
-            <Stat tone="amber" icon={<Icon name="calendar" />} label="Rata-rata harian" value={rp(Math.round(exp / days))} />
+            <Stat tone="mint" icon={<TxIcon kind="in" size={18} color="currentColor" />} label={tr('Pemasukan')} value={rp(inc)} valueClass="pos" />
+            <Stat tone="coral" icon={<TxIcon kind="out" size={18} color="currentColor" />} label={tr('Pengeluaran')} value={rp(exp)} valueClass="neg" />
+            <Stat tone="sky" icon={<Icon name="swap" />} label={tr('Selisih')} value={rp(inc - exp)} valueClass={inc - exp >= 0 ? 'pos' : 'neg'} />
+            <Stat tone="amber" icon={<Icon name="calendar" />} label={tr('Rata-rata harian')} value={rp(Math.round(exp / days))} />
           </div>
           <div className="card flexcol">
-            <CardHead icon={<Icon name="chart" />} title="6 Bulan Terakhir" sub="Pemasukan vs pengeluaran">
-              <div className="legend-inline"><span><i style={{ background: '#5BE6A8' }} />Masuk</span><span><i style={{ background: '#FF9B9B' }} />Keluar</span></div>
+            <CardHead icon={<Icon name="chart" />} title={tr('6 Bulan Terakhir')} sub={tr('Pemasukan vs pengeluaran')}>
+              <div className="legend-inline"><span><i style={{ background: '#5BE6A8' }} />{tr('Masuk')}</span><span><i style={{ background: '#FF9B9B' }} />{tr('Keluar')}</span></div>
             </CardHead>
             <div className="bars">
               {six.map((s, i) => (
@@ -68,20 +69,20 @@ export function Analysis() {
           </div>
         </div>
         <div className="card c12">
-          <CardHead tone="amber" icon={<Icon name="lock" />} title="Anggaran per Kategori" sub={gl ? 'Batas bulanan keseluruhan ' + rp(gl.monthlyLimit) + ` · terpakai ${Math.round((exp / gl.monthlyLimit) * 100)}%` : 'Atur batas di menu Akun atau di aplikasi HP'}>
-            <button className="btn ghost sm" onClick={() => setView('settings')}>Atur anggaran<Icon name="chevron" size={16} /></button>
+          <CardHead tone="amber" icon={<Icon name="lock" />} title={tr('Anggaran per Kategori')} sub={gl ? 'Batas bulanan keseluruhan ' + rp(gl.monthlyLimit) + ` · terpakai ${Math.round((exp / gl.monthlyLimit) * 100)}%` : 'Atur batas di menu Akun atau di aplikasi HP'}>
+            <button className="btn ghost sm" onClick={() => setView('settings')}>{tr('Atur anggaran')}<Icon name="chevron" size={16} /></button>
           </CardHead>
           {slices.length ? slices.map((s) => {
             const lim = categoryLimit(data.limits, s.id)
             const ratio = lim ? s.amount / lim.monthlyLimit : exp ? s.amount / exp : 0
             return (
               <ProgressRow key={s.id} emoji={s.icon} hex={argbToHex(s.color)} ratio={ratio} over={lim ? s.amount > lim.monthlyLimit : false}
-                title={<>{s.name} <span className="muted">· {s.count} transaksi</span></>}
+                title={<>{s.name} <span className="muted">· {s.count} {tr('transaksi')}</span></>}
                 right={<>{rp(s.amount)}{lim && <span className="muted"> / {rpShort(lim.monthlyLimit)}</span>}</>} />
             )
-          }) : <Empty compact icon="pie" title="Belum ada pengeluaran" />}
+          }) : <Empty compact icon="pie" title={tr('Belum ada pengeluaran')} />}
           {extraLimits.length > 0 && (<>
-            <h4 className="sec-title">Anggaran rinci</h4>
+            <h4 className="sec-title">{tr('Anggaran rinci')}</h4>
             {extraLimits.map((l) => <BudgetRow key={l.id} limit={l} spent={limitSpent(month, l.categoryId!, data.subcategories)} />)}
           </>)}
         </div>

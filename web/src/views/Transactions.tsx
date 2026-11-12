@@ -5,6 +5,7 @@ import { TxTable } from '../components/TxTable'
 import { Empty, LinkBtn, MonthNav, PageHead } from '../components/ui'
 import { monthLabel, rp } from '../format'
 import { expense, income, monthRange } from '../ledger'
+import { tr } from '../i18n'
 
 type F = 'all' | 'out' | 'in' | 'tf'
 
@@ -34,29 +35,29 @@ export function Transactions() {
   const label = (allTime ? 'Semua waktu' : monthLabel(ym[0], ym[1])) + (q ? ` · "${search.trim()}"` : '')
   return (
     <>
-      <PageHead title="Transaksi" sub={`${list.length} transaksi · ${label}`}>
-        <button className="btn ghost" onClick={() => openExport({ txs: list, label: 'Sesuai filter: ' + label })}><Icon name="download" />Ekspor</button>
-        <button className="btn primary" onClick={() => openTx()}><Icon name="add" />Catat</button>
+      <PageHead title={tr('Transaksi')} sub={`${list.length} transaksi · ${label}`}>
+        <button className="btn ghost" onClick={() => openExport({ txs: list, label: 'Sesuai filter: ' + label })}><Icon name="download" />{tr('Ekspor')}</button>
+        <button className="btn primary" onClick={() => openTx()}><Icon name="add" />{tr('Catat')}</button>
       </PageHead>
       <div className="card">
         <div className="hd">
           <MonthNav y={ym[0]} m={ym[1]} onChange={(y, m) => setYm([y, m])} disabled={allTime} />
-          <button className={'fchip' + (allTime ? ' on' : '')} aria-pressed={allTime} onClick={() => setAllTime(!allTime)}>Semua waktu</button>
+          <button className={'fchip' + (allTime ? ' on' : '')} aria-pressed={allTime} onClick={() => setAllTime(!allTime)}>{tr('Semua waktu')}</button>
           <div className="filters">
             {(['all', 'out', 'in', 'tf'] as F[]).map((k) => <button key={k} className={'fchip' + (f === k ? ' on' : '')} aria-pressed={f === k} onClick={() => setF(k)}>{{ all: 'Semua', out: 'Pengeluaran', in: 'Pemasukan', tf: 'Transfer' }[k]}</button>)}
-            <select className="fchip" value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Filter kategori"><option value="">Semua kategori</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
-            <select className="fchip" value={acc} onChange={(e) => setAcc(Number(e.target.value))} aria-label="Filter rekening"><option value={0}>Semua rekening</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
+            <select className="fchip" value={cat} onChange={(e) => setCat(e.target.value)} aria-label={tr('Filter kategori')}><option value="">{tr('Semua kategori')}</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+            <select className="fchip" value={acc} onChange={(e) => setAcc(Number(e.target.value))} aria-label={tr('Filter rekening')}><option value={0}>{tr('Semua rekening')}</option>{data.accounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</select>
           </div>
         </div>
         <div className="txsum">
-          <span>Pemasukan <b className="pos">{rp(income(list))}</b></span>
-          <span>Pengeluaran <b className="neg">{rp(expense(list))}</b></span>
-          {q && <span>Pencarian: “{search.trim()}” <LinkBtn onClick={() => setSearch('')}>hapus</LinkBtn></span>}
+          <span>{tr('Pemasukan')} <b className="pos">{rp(income(list))}</b></span>
+          <span>{tr('Pengeluaran')} <b className="neg">{rp(expense(list))}</b></span>
+          {q && <span>{tr('Pencarian: “')}{search.trim()}” <LinkBtn onClick={() => setSearch('')}>{tr('hapus')}</LinkBtn></span>}
         </div>
         {list.length ? (<>
           <TxTable txs={list.slice(0, limit)} />
-          {list.length > limit && <button className="btn ghost block more" onClick={() => setLimit(limit + 100)}>Tampilkan lebih banyak ({list.length - limit} lagi)</button>}
-        </>) : <Empty icon="search" title="Tidak ada transaksi" text="Coba ubah bulan atau filter." />}
+          {list.length > limit && <button className="btn ghost block more" onClick={() => setLimit(limit + 100)}>{tr('Tampilkan lebih banyak (')}{list.length - limit} {tr('lagi)')}</button>}
+        </>) : <Empty icon="search" title={tr('Tidak ada transaksi')} text={tr('Coba ubah bulan atau filter.')} />}
       </div>
     </>
   )

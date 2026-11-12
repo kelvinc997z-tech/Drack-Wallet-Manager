@@ -4,6 +4,7 @@ import { EmojiIcon, Icon } from '../icons'
 import { argbToHex, dateLabel, rp, timeLabel } from '../format'
 import { kindOf } from '../export'
 import { debtOwnedTxIds, splitSubNote, subIcon } from '../ledger'
+import { tr } from '../i18n'
 
 export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
   const { data, categoryOf, openTx, confirmDelete } = useApp()
@@ -24,7 +25,7 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
     <div className="table-wrap">
       <table className="tx">
         <thead>
-          <tr><th>Transaksi</th><th className="hide-sm">Rekening</th><th className="hide-sm">Tanggal</th>{!compact && <th className="hide-sm">Kategori</th>}<th className="num">Nominal</th><th><span className="sr-only">Aksi</span></th></tr>
+          <tr><th>{tr('Transaksi')}</th><th className="hide-sm">{tr('Rekening')}</th><th className="hide-sm">{tr('Tanggal')}</th>{!compact && <th className="hide-sm">{tr('Kategori')}</th>}<th className="num">{tr('Nominal')}</th><th><span className="sr-only">{tr('Aksi')}</span></th></tr>
         </thead>
         <tbody>
           {shown.map((t) => {
@@ -57,8 +58,8 @@ export function TxTable({ txs, compact }: { txs: Tx[]; compact?: boolean }) {
                 {!compact && <td className="hide-sm"><span className="pill tone" style={{ ['--c' as string]: hex }}>{isMove ? kind : catText}</span></td>}
                 <td className={'amt' + (isMove ? '' : t.type === 'IN' ? ' pos' : ' neg')}>{sign}{rp(t.amount)}</td>
                 <td className="rowact">
-                  <button title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'} aria-label="Ubah transaksi" onClick={() => openTx({ edit: t })} className={isMove ? 'faded' : undefined}><Icon name="edit" size={17} /></button>
-                  <button title="Hapus" aria-label="Hapus transaksi" onClick={() => confirmDelete(t)}><Icon name="trash" size={17} /></button>
+                  <button title={isMove ? 'Transfer/kantong tidak bisa diubah' : 'Ubah'} aria-label={tr('Ubah transaksi')} onClick={() => openTx({ edit: t })} className={isMove ? 'faded' : undefined}><Icon name="edit" size={17} /></button>
+                  <button title={tr('Hapus')} aria-label={tr('Hapus transaksi')} onClick={() => confirmDelete(t)}><Icon name="trash" size={17} /></button>
                 </td>
               </tr>
             )

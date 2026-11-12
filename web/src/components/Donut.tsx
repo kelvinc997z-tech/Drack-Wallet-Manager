@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Slice } from '../ledger'
 import { argbToHex, luminance, rp, rpShort } from '../format'
+import { tr } from '../i18n'
 
 /**
  * Donut proporsi pengeluaran. Persentase ditulis DI DALAM irisan (seperti LiquidDonut di app):
@@ -40,7 +41,7 @@ export function Donut({ slices, size = 220, legend = true }: { slices: Slice[]; 
   return (
     <div>
       <div className="donut">
-        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} data-testid="donut" role="img" aria-label="Proporsi pengeluaran">
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} data-testid="donut" role="img" aria-label={tr('Proporsi pengeluaran')}>
           {parts.map(({ s, f, start, hex }) => {
             const on = sel === s.id
             const dim = sel != null && !on
@@ -73,7 +74,7 @@ export function Donut({ slices, size = 220, legend = true }: { slices: Slice[]; 
             </>
           ) : (
             <>
-              <span>Total</span>
+              <span>{tr('Total')}</span>
               <b>{rpShort(total)}</b>
             </>
           )}

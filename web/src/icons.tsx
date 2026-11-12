@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { EMOJI_ICON, PATHS } from './iconPaths'
+import { tr } from './i18n'
 
 export type UiIcon =
   | 'home' | 'list' | 'pie' | 'wallet' | 'heart' | 'search' | 'settings' | 'logout' | 'add' | 'edit' | 'trash'
@@ -39,7 +40,7 @@ export function EmojiIcon({ emoji, color = 'currentColor', size = 20 }: { emoji:
 export function Logo({ size = 36 }: { size?: number }) {
   const id = `l${size}`
   return (
-    <svg width={size} height={size} viewBox="0 0 108 108" style={{ borderRadius: '28%', flex: 'none' }} aria-label="DRACK Wallet">
+    <svg width={size} height={size} viewBox="0 0 108 108" style={{ borderRadius: '28%', flex: 'none' }} aria-label={tr('DRACK Wallet')}>
       <defs>
         <linearGradient id={`${id}b`} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1A2030" /><stop offset="1" stopColor="#0B0E14" /></linearGradient>
         <linearGradient id={`${id}f`} x1="34" y1="30" x2="81" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0" stopColor="#6E8BFF" /><stop offset=".5" stopColor="#2E9BEA" /><stop offset="1" stopColor="#5BE6A8" /></linearGradient>
