@@ -70,7 +70,6 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         const a = dataRef.current.accounts.find((x) => x.id === input.accountId)
         if (!a || (a.isArchived && a.id !== old?.accountId)) return fail('Rekening tidak ditemukan')
       }
-      if (input.recordToBalance && input.accountId == null) return fail('Pilih rekening untuk mencatat ke saldo')
       return OK
     }
 
@@ -97,11 +96,11 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
       isRecurring: false, recurringFrequency: null, nextRecurringDate: null, isUnlimitedRecurring: true,
     })
 
-    /** Entri baru + transaksi saldonya (bila utang dicatat ke saldo dan entri punya rekening). */
+    /** Entri baru + transaksi saldonya (bila entri punya rekening: rekening dipilih = saldo ikut berubah). */
     const buildEntry = (d: Debt, input: DebtEntryInput, ops: Op[]): DebtEntry => {
       const id = newNumericId()
       const e: DebtEntry = { id, debtId: d.id, kind: input.kind, amount: Math.round(input.amount), accountId: input.accountId, date: input.date, note: input.note.trim().slice(0, 1000), txId: null }
-      if (d.recordToBalance && accountExists(e.accountId)) {
+      if (accountExists(e.accountId)) {
         const tx = entryTx(id + 1, d, e)
         e.txId = tx.id
         ops.push({ kind: 'set', col: 'transactions', id: tx.id, data: txDoc(tx) })
@@ -330,10 +329,10 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
           next.linkedTxId = null
           next.settleTxId = null
         }
-        // Transaksi saldo milik entri riwayat mengikuti nama/jenis dan pilihan "catat ke saldo"
+        // Transaksi saldo milik entri riwayat mengikuti nama/jenis; saldo berubah bila entri punya rekening
         let seq = newNumericId() + 1000
         for (const e of entriesOf(old.id, dataRef.current.debtEntries)) {
-          if (next.recordToBalance && accountExists(e.accountId)) {
+          if (accountExists(e.accountId)) {
             const tx = entryTx(e.txId ?? ++seq, next, e)
             ops.push({ kind: 'set', col: 'transactions', id: tx.id, data: txDoc(tx) })
             if (e.txId == null) ops.push({ kind: 'set', col: 'debt_entries', id: e.id, data: debtEntryDoc({ ...e, txId: tx.id }) })

@@ -990,10 +990,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     if (stale.isNotEmpty()) dao.deleteByIds(stale)
                     updated = updated.copy(linkedTxId = null, settleTxId = null)
                 }
-                // Transaksi cicilan/penambahan mengikuti nama & pilihan "catat ke saldo" terbaru
+                // Transaksi cicilan/penambahan mengikuti nama terbaru; saldo berubah bila entri punya rekening
                 dao.debtEntriesOnce().filter { it.debtId == updated.id }.forEach { e ->
                     val acc = e.accountId
-                    if (recordToBalance && acc != null && accs.any { it.id == acc }) {
+                    if (acc != null && accs.any { it.id == acc }) { // rekening entri dipilih = saldo ikut berubah
                         val tx = debtEntryTx(updated, e, acc, e.txId)
                         dao.insertTxs(listOf(tx))
                         if (e.txId != tx.id) dao.upsertDebtEntry(e.copy(txId = tx.id))
@@ -1102,13 +1102,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             val acc = accountId?.takeIf { a -> dao.accountsOnce().any { it.id == a && !it.isArchived } }
             if (accountId != null && acc == null) { _events.tryEmit(UiEvent.Message("Rekening tidak ditemukan")); return@withLock false }
-            if (d.recordToBalance && acc == null) { _events.tryEmit(UiEvent.Message("Pilih rekening untuk mencatat ke saldo")); return@withLock false }
             appDb.withTransaction {
                 var e = DebtEntryEntity(
                     debtId = debtId, kind = if (pay) DEBT_ENTRY_PAY else DEBT_ENTRY_ADD, amount = amount,
                     accountId = acc, date = date, note = note.trim().take(1000)
                 )
-                if (d.recordToBalance && acc != null) {
+                if (acc != null) { // rekening dipilih = saldo ikut berubah
                     val tx = debtEntryTx(d, e, acc, null)
                     dao.insertTxs(listOf(tx))
                     e = e.copy(txId = tx.id)

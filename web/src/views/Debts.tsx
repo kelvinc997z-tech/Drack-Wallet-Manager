@@ -109,7 +109,7 @@ export function Debts() {
                     </div>
                     <div className="bar" role="progressbar" aria-label={tr('Progres pembayaran')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: pct + '%', background: d.isSettled ? '#5BE6A8' : lend ? 'linear-gradient(90deg,#2DD4BF,#5BE6A8)' : 'linear-gradient(90deg,#FFD166,#FF9B9B)' }} /></div>
                     <div className="debt-meta">
-                      <span>{d.accountId != null ? accName.get(d.accountId) ?? 'Rekening terhapus' : 'Tanpa rekening'}{d.recordToBalance ? ' · dicatat ke saldo' : ''}</span>
+                      <span>{d.accountId != null ? accName.get(d.accountId) ?? 'Rekening terhapus' : 'Tanpa rekening'}</span>
                       <span>{dateLabel(d.date)} {timeLabel(d.date)}</span>
                       {d.dueDate != null && <span className={overdue ? 'neg' : undefined}>{tr('Jatuh tempo')} {dateLabel(d.dueDate)}</span>}
                       {d.isSettled && d.settledAt != null && <span>{tr('Lunas')} {dateLabel(d.settledAt)}</span>}
@@ -218,9 +218,7 @@ function EntryModal({ debt, kind, onClose }: { debt: Debt; kind: DebtEntryKind; 
           <option value={0}>{tr('Tanpa rekening')}</option>
           <AccountOptions accounts={accounts} />
         </select>
-        <div className="hint">{d.recordToBalance
-          ? acc ? `Dicatat ke saldo: uang ${direction} rekening ini (bukan pemasukan/pengeluaran).` : 'Tanpa rekening: saldo rekening tidak berubah.'
-          : 'Catatan ini tidak dicatat ke saldo rekening (pengaturan utang/piutang).'}</div>
+        <div className="hint">{acc ? `Saldo ikut berubah: uang ${direction} rekening ini (bukan pemasukan/pengeluaran).` : 'Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.'}</div>
       </div>
       <div className="row2 keep">
         <div className="field"><label htmlFor="ed">{tr('Tanggal')}</label><input id="ed" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
@@ -243,7 +241,6 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
   const [name, setName] = useState(edit?.personName ?? '')
   const [amount, setAmount] = useState(edit ? formatAmountInput(String(edit.amount)) : '')
   const [acc, setAcc] = useState<number>(edit ? edit.accountId ?? 0 : accounts[0]?.id ?? 0)
-  const [record, setRecord] = useState(edit?.recordToBalance ?? false)
   const [date, setDate] = useState(toDateInput(edit?.date ?? Date.now()))
   const [time, setTime] = useState(toTimeInput(edit?.date ?? Date.now()))
   const [due, setDue] = useState(edit?.dueDate != null ? toDateInput(edit.dueDate) : '')
@@ -257,7 +254,7 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
     const accountId = acc ? acc : null
     const input = {
       type, personName: name, amount: parseAmount(amount), accountId, date: fromDateTimeInput(date, time),
-      dueDate: due ? fromDateTimeInput(due, '23:59') : null, note, recordToBalance: record && accountId != null,
+      dueDate: due ? fromDateTimeInput(due, '23:59') : null, note, recordToBalance: accountId != null,
     }
     const r = edit ? actions.updateDebt(edit, input) : actions.addDebt(input)
     if (!r.ok) { setError(r.message); return }
@@ -274,15 +271,12 @@ function DebtModal({ edit, initialType, onClose }: { edit?: Debt; initialType?: 
         {hasEntries && <div className="hint">{tr('Pembayaran dan penambahan dicatat terpisah di riwayat.')}</div>}
       </div>
       <div className="field"><label htmlFor="dacc">{tr('Rekening')}</label>
-        <select id="dacc" value={acc} onChange={(e) => { const v = Number(e.target.value); setAcc(v); if (!v) setRecord(false) }}>
+        <select id="dacc" value={acc} onChange={(e) => setAcc(Number(e.target.value))}>
           <option value={0}>{tr('Tanpa rekening')}</option>
           <AccountOptions accounts={accounts} />
         </select>
+        <div className="hint">{acc ? (lend ? tr('Saldo rekening ini berkurang sekarang dan bertambah saat lunas.') : tr('Saldo rekening ini bertambah sekarang dan berkurang saat lunas.')) : tr('Tanpa rekening: hanya dicatat, saldo rekening tidak berubah.')}</div>
       </div>
-      <label className={'checkrow' + (acc ? '' : ' off')}>
-        <input type="checkbox" checked={record && !!acc} disabled={!acc} onChange={(e) => setRecord(e.target.checked)} />
-        <span><b>{tr('Catat ke saldo rekening')}</b><small>{lend ? 'Saldo berkurang saat dipinjamkan dan bertambah saat dilunasi.' : 'Saldo bertambah saat menerima pinjaman dan berkurang saat dilunasi.'} {tr('Tidak dihitung sebagai pemasukan/pengeluaran.')}</small></span>
-      </label>
       <div className="row2">
         <div className="field"><label htmlFor="dd">{tr('Tanggal')}</label><input id="dd" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         <div className="field"><label htmlFor="dt">{tr('Jam')}</label><input id="dt" type="time" value={time} onChange={(e) => setTime(e.target.value)} /></div>
