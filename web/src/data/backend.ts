@@ -1,8 +1,9 @@
-import { collection, doc, onSnapshot, writeBatch, type Firestore } from 'firebase/firestore'
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import type { CollectionName, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import { parseAccount, parseCategory, parseDebt, parseDebtEntry, parseLimit, parsePocket, parseSubcategory, parseTx } from './parse'
 import { demoData } from './demo'
+import { tr } from '../i18n'
 
 export type SyncState =
   | { kind: 'connecting' }
@@ -19,17 +20,11 @@ export type Op =
 
 export interface Backend {
   subscribe(onData: (patch: Partial<WalletData>) => void, onStatus: (s: SyncState) => void, onReady: () => void): () => void
-  /** Menulis perubahan. Tidak perlu ditunggu: Firestore menampilkan perubahan lokal seketika lalu mengunggahnya. */
+  /** Menulis perubahan. Tampilan diperbarui seketika (optimistis), lalu dikirim ke server. */
   write(ops: Op[]): Promise<void>
 }
 
 const COLLECTIONS: CollectionName[] = ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits', 'debts', 'debt_entries']
-
-/**
- * Koleksi baru yang mungkin belum diizinkan oleh firestore.rules lama di server.
- * Bila ditolak, fitur terkait kosong saja — sinkronisasi data lain tetap berjalan normal.
- */
-const OPTIONAL: ReadonlySet<CollectionName> = new Set(['debts', 'debt_entries'])
 
 const KEY_OF: Record<CollectionName, keyof WalletData> = {
   accounts: 'accounts', categories: 'categories', subcategories: 'subcategories', pockets: 'pockets', transactions: 'txs', spend_limits: 'limits', debts: 'debts', debt_entries: 'debtEntries',
@@ -39,113 +34,140 @@ const PARSER: Record<CollectionName, (id: string, d: Record<string, unknown>) =>
   accounts: parseAccount, categories: parseCategory, subcategories: parseSubcategory, pockets: parsePocket, transactions: parseTx, spend_limits: parseLimit, debts: parseDebt, debt_entries: parseDebtEntry,
 }
 
-export const friendlyFirestoreError = (e: unknown) => {
-  const code = (e as { code?: string })?.code ?? ''
-  if (code.includes('permission-denied'))
-    return 'Akses Firestore ditolak. Deploy ulang firestore.rules terbaru di Firebase Console.'
-  if (code.includes('unavailable')) return 'Server tidak terjangkau. Perubahan disimpan dan dikirim saat online.'
-  return 'Sinkronisasi gagal: ' + ((e as Error)?.message ?? String(e))
+/** Pesan galat sinkronisasi yang bisa dibaca pengguna. */
+export const friendlySyncError = (e: unknown) => {
+  const msg = String((e as { message?: string })?.message ?? e)
+  const code = String((e as { code?: string })?.code ?? '')
+  if (!navigator.onLine || /fetch|network/i.test(msg)) return tr('Server tidak terjangkau. Periksa koneksi lalu coba lagi.')
+  if (code === '42501' || /row-level security|permission/i.test(msg)) return tr('Akses database ditolak. Masuk ulang lalu coba lagi.')
+  if (code === '23514' || /check constraint/i.test(msg)) return tr('Data ditolak server karena tidak valid.')
+  return tr('Sinkronisasi gagal: {m}', { m: msg })
 }
 
-/** Data akun di Firestore: users/{uid}/… — jalur & field sama dengan CloudSync.kt di Android. */
-export function firestoreBackend(db: Firestore, uid: string): Backend {
-  const root = doc(db, 'users', uid)
+type Row = { coll: string; doc_id: string; data: Record<string, unknown> }
+
+/** Data akun di Supabase: tabel user_docs (koleksi + id dokumen + JSON) — field sama dengan CloudSync.kt di Android. */
+export function supabaseBackend(sb: SupabaseClient, uid: string): Backend {
+  const docs = new Map<CollectionName, Map<string, Record<string, unknown>>>(COLLECTIONS.map((c) => [c, new Map()]))
+  let emit: ((c: CollectionName) => void) | null = null
+  let status: ((s: SyncState) => void) | null = null
+  let saving = 0
+  let reload: (() => void) | null = null
+  const apply = (op: Op) => {
+    if (op.kind === 'profile') return
+    const m = docs.get(op.col)
+    if (!m) return
+    if (op.kind === 'del') m.delete(String(op.id)); else m.set(String(op.id), op.data)
+  }
   return {
     subscribe(onData, onStatus, onReady) {
+      status = onStatus
       onStatus({ kind: 'connecting' })
-      const pending = new Set<string>()
-      const cached = new Set<string>()
-      const loaded = new Set<string>()
-      let failed = false
+      let ready = false, closed = false
+      const emitColl = (c: CollectionName) => {
+        const list: unknown[] = []
+        docs.get(c)!.forEach((d, id) => { const v = PARSER[c](id, d); if (v) list.push(v) })
+        onData({ [KEY_OF[c]]: list } as Partial<WalletData>)
+      }
+      emit = emitColl
       const report = () => {
-        if (failed) return
+        if (closed) return
         if (!navigator.onLine) onStatus({ kind: 'offline' })
-        else if (pending.size) onStatus({ kind: 'saving' })
-        else if (loaded.size < COLLECTIONS.length + 1 || cached.size) onStatus({ kind: 'connecting' })
-        else onStatus({ kind: 'synced', at: Date.now() })
+        else if (saving) onStatus({ kind: 'saving' })
+        else if (ready) onStatus({ kind: 'synced', at: Date.now() })
       }
-      const markLoaded = (name: string) => {
-        const first = !loaded.has(name)
-        loaded.add(name)
-        if (first && loaded.size === COLLECTIONS.length + 1) onReady()
+      const loadAll = async () => {
+        try {
+          for (const m of docs.values()) m.clear()
+          for (let from = 0; ; from += 1000) {
+            const { data, error } = await sb.from('user_docs').select('coll,doc_id,data').eq('user_id', uid).in('coll', COLLECTIONS).range(from, from + 999)
+            if (error) throw error
+            for (const r of (data ?? []) as Row[]) docs.get(r.coll as CollectionName)?.set(r.doc_id, r.data)
+            if (!data || data.length < 1000) break
+          }
+          const { data: prof, error: pe } = await sb.from('profiles').select('wallet_name').eq('user_id', uid).maybeSingle()
+          if (pe) throw pe
+          if (closed) return
+          COLLECTIONS.forEach(emitColl)
+          const n = (prof as { wallet_name?: string } | null)?.wallet_name
+          onData({ walletName: n && n.trim() ? n : DEFAULT_WALLET_NAME })
+          if (!ready) { ready = true; onReady() }
+          report()
+        } catch (e) {
+          console.error('Memuat data gagal', e)
+          if (!ready) { ready = true; onReady() }
+          onStatus({ kind: 'error', message: friendlySyncError(e) })
+        }
       }
-      const onErr = (name: string) => (e: unknown) => {
-        console.error('Sinkronisasi ' + name + ' gagal', e)
-        failed = true
-        onStatus({ kind: 'error', message: friendlyFirestoreError(e) })
-        markLoaded(name)
-      }
-      const unsubs = COLLECTIONS.map((name) =>
-        onSnapshot(
-          collection(root, name),
-          { includeMetadataChanges: true },
-          (snap) => {
-            const list: unknown[] = []
-            snap.forEach((d) => {
-              const v = PARSER[name](d.id, d.data())
-              if (v) list.push(v)
-            })
-            onData({ [KEY_OF[name]]: list } as Partial<WalletData>)
-            if (snap.metadata.hasPendingWrites) pending.add(name)
-            else pending.delete(name)
-            if (snap.metadata.fromCache) cached.add(name)
-            else cached.delete(name)
-            markLoaded(name)
-            report()
-          },
-          (e) => {
-            if (OPTIONAL.has(name) && String((e as { code?: string })?.code ?? '').includes('permission-denied')) {
-              console.warn('Koleksi ' + name + ' belum diizinkan aturan Firestore; fitur ini dilewati.', e)
-              onData({ [KEY_OF[name]]: [] } as Partial<WalletData>)
-              markLoaded(name)
-              report()
-              return
-            }
-            onErr(name)(e)
-          },
-        ),
-      )
-      unsubs.push(
-        onSnapshot(
-          root,
-          { includeMetadataChanges: true },
-          (snap) => {
-            const name = snap.get('walletName')
-            onData({ walletName: typeof name === 'string' && name.trim() ? name : DEFAULT_WALLET_NAME })
-            if (snap.metadata.hasPendingWrites) pending.add('profile')
-            else pending.delete('profile')
-            if (snap.metadata.fromCache) cached.add('profile')
-            else cached.delete('profile')
-            markLoaded('profile')
-            report()
-          },
-          onErr('profile'),
-        ),
-      )
+      reload = () => void loadAll()
+      const channel: RealtimeChannel = sb.channel('user_docs:' + uid)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'user_docs', filter: 'user_id=eq.' + uid }, (p) => {
+          const row = (p.eventType === 'DELETE' ? p.old : p.new) as Partial<Row>
+          const c = row.coll as CollectionName | undefined
+          if (!c || !docs.has(c) || !row.doc_id) return
+          if (p.eventType === 'DELETE') docs.get(c)!.delete(row.doc_id)
+          else if (row.data) docs.get(c)!.set(row.doc_id, row.data)
+          emitColl(c)
+          report()
+        })
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: 'user_id=eq.' + uid }, (p) => {
+          const n = (p.new as { wallet_name?: string } | null)?.wallet_name
+          onData({ walletName: n && n.trim() ? n : DEFAULT_WALLET_NAME })
+        })
+        .subscribe((st) => {
+          // Setiap kali (kembali) tersambung, muat ulang semua data agar tidak ada perubahan yang terlewat
+          if (st === 'SUBSCRIBED') void loadAll()
+          else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') { if (!ready) void loadAll(); else onStatus({ kind: navigator.onLine ? 'connecting' : 'offline' }) }
+        })
       const onNet = () => report()
       window.addEventListener('online', onNet)
       window.addEventListener('offline', onNet)
       return () => {
-        unsubs.forEach((u) => u())
+        closed = true; emit = null; status = null; reload = null
+        void sb.removeChannel(channel)
         window.removeEventListener('online', onNet)
         window.removeEventListener('offline', onNet)
       }
     },
     async write(ops) {
-      for (let i = 0; i < ops.length; i += 450) {
-        const batch = writeBatch(db)
-        for (const op of ops.slice(i, i + 450)) {
-          if (op.kind === 'set') batch.set(doc(root, op.col, String(op.id)), op.data)
-          else if (op.kind === 'del') batch.delete(doc(root, op.col, String(op.id)))
-          else batch.set(root, op.data, { merge: true })
+      // Tampilkan dulu di layar (optimistis), lalu kirim
+      ops.forEach(apply)
+      new Set(ops.flatMap((o) => (o.kind === 'profile' ? [] : [o.col]))).forEach((c) => emit?.(c))
+      saving++; status?.({ kind: 'saving' })
+      try {
+        const sets = ops.filter((o): o is Extract<Op, { kind: 'set' }> => o.kind === 'set')
+        for (let i = 0; i < sets.length; i += 500) {
+          const rows = sets.slice(i, i + 500).map((o) => ({ user_id: uid, coll: o.col, doc_id: String(o.id), data: o.data, updated_at: new Date().toISOString() }))
+          const { error } = await sb.from('user_docs').upsert(rows, { onConflict: 'user_id,coll,doc_id' })
+          if (error) throw error
         }
-        await batch.commit()
+        const dels = ops.filter((o): o is Extract<Op, { kind: 'del' }> => o.kind === 'del')
+        for (const c of new Set(dels.map((d) => d.col))) {
+          const ids = dels.filter((d) => d.col === c).map((d) => String(d.id))
+          for (let i = 0; i < ids.length; i += 200) {
+            const { error } = await sb.from('user_docs').delete().eq('user_id', uid).eq('coll', c).in('doc_id', ids.slice(i, i + 200))
+            if (error) throw error
+          }
+        }
+        for (const p of ops.filter((o): o is Extract<Op, { kind: 'profile' }> => o.kind === 'profile')) {
+          const row: Record<string, unknown> = { user_id: uid, updated_at: new Date().toISOString() }
+          if (typeof p.data.walletName === 'string') row.wallet_name = p.data.walletName
+          if (typeof p.data.name === 'string') row.name = p.data.name
+          const { error } = await sb.from('profiles').upsert(row, { onConflict: 'user_id' })
+          if (error) throw error
+        }
+      } catch (e) {
+        reload?.() // kembalikan tampilan ke isi server bila penulisan ditolak
+        throw e
+      } finally {
+        saving--
+        status?.(navigator.onLine ? (saving ? { kind: 'saving' } : { kind: 'synced', at: Date.now() }) : { kind: 'offline' })
       }
     },
   }
 }
 
-/** Mode demo (tanpa konfigurasi Firebase): data contoh di localStorage peramban ini saja. */
+/** Mode demo (tanpa konfigurasi Supabase): data contoh di localStorage peramban ini saja. */
 export function demoBackend(): Backend {
   const KEY = 'drack_demo_data_v1'
   let data: WalletData

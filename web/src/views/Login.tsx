@@ -1,9 +1,6 @@
 import { useEffect, useState } from 'react'
-import {
-  browserLocalPersistence, browserSessionPersistence, createUserWithEmailAndPassword, sendEmailVerification,
-  sendPasswordResetEmail, setPersistence, signInWithEmailAndPassword,
-} from 'firebase/auth'
-import { auth, EMAIL_OTP_ENABLED, isFirebaseConfigured } from '../firebase'
+import { EMAIL_OTP_ENABLED, isBackendConfigured as isConfigured, setRemember as rememberSession, supabase } from '../supabase'
+import { VerifyEmail } from './VerifyEmail'
 import { Logo } from '../icons'
 import { LinkBtn } from '../components/ui'
 import { tr } from '../i18n'
@@ -12,17 +9,17 @@ type Mode = 'in' | 'up' | 'reset'
 
 /** Pesan error yang jelas + petunjuk; tidak membocorkan apakah sebuah email terdaftar. */
 const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
-  const code = (e as { code?: string })?.code ?? ''
-  if (code.includes('invalid-credential') || code.includes('wrong-password') || code.includes('user-not-found') || code.includes('invalid-login-credentials'))
-    return { text: tr('Email atau kata sandi tidak cocok. Gunakan akun yang dibuat dengan email di aplikasi DRACK (bukan Mode Offline).'), hint: 'reset' }
-  if (code.includes('invalid-email')) return { text: tr('Format email tidak valid.') }
-  if (code.includes('too-many-requests')) return { text: tr('Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan. Coba lagi beberapa menit lagi atau atur ulang kata sandi.'), hint: 'reset' }
-  if (code.includes('user-disabled')) return { text: tr('Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.') }
-  if (code.includes('email-already-in-use')) return { text: tr('Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.'), hint: 'reset' }
-  if (code.includes('weak-password')) return { text: tr('Kata sandi terlalu lemah.') }
-  if (code.includes('network-request-failed')) return { text: tr('Tidak ada koneksi internet. Periksa jaringan Anda.') }
-  if (code.includes('unauthorized-domain')) return { text: tr('Domain ini belum diizinkan di Firebase Authentication → Settings → Authorized domains.') }
-  if (code.includes('operation-not-allowed')) return { text: tr('Masuk dengan email belum diaktifkan di Firebase Authentication.') }
+  const code = String((e as { code?: string })?.code ?? '')
+  const msg = String((e as { message?: string })?.message ?? '')
+  if (code === 'invalid_credentials' || /invalid login credentials/i.test(msg))
+    return { text: tr('Email atau kata sandi tidak cocok. Pengguna lama dari sebelum pembaruan sistem perlu membuat kata sandi baru lewat "Lupa kata sandi?".'), hint: 'reset' }
+  if (code === 'email_address_invalid' || /invalid.*email|email.*invalid/i.test(msg)) return { text: tr('Format email tidak valid.') }
+  if (code.startsWith('over_') || /rate limit|too many/i.test(msg)) return { text: tr('Terlalu banyak percobaan. Akun dikunci sementara oleh sistem keamanan. Coba lagi beberapa menit lagi atau atur ulang kata sandi.'), hint: 'reset' }
+  if (code === 'user_banned') return { text: tr('Akun ini dinonaktifkan. Hubungi dukungan DRACK Wallet.') }
+  if (code === 'user_already_exists' || code === 'email_exists') return { text: tr('Email sudah terdaftar. Silakan masuk, atau atur ulang kata sandi bila lupa.'), hint: 'reset' }
+  if (code === 'weak_password') return { text: tr('Kata sandi terlalu lemah.') }
+  if (code === 'signup_disabled') return { text: tr('Pendaftaran akun baru sedang ditutup.') }
+  if (!navigator.onLine || /fetch|network/i.test(msg)) return { text: tr('Tidak ada koneksi internet. Periksa jaringan Anda.') }
   return { text: tr('Gagal masuk. Silakan coba lagi.') }
 }
 
@@ -59,7 +56,8 @@ export function Login({ onDemo }: { onDemo: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<{ text: string; hint?: 'reset' } | null>(null)
   const [info, setInfo] = useState('')
-  // Jeda bertahap di perangkat ini setelah beberapa kali gagal (di samping perlindungan Firebase)
+  const [pending, setPending] = useState<{ email: string; justSent: boolean } | null>(null)
+  // Jeda bertahap di perangkat ini setelah beberapa kali gagal (di samping perlindungan server)
   const [fails, setFails] = useState(0)
   const [lockedUntil, setLockedUntil] = useState(0)
   const [now, setNow] = useState(Date.now())
@@ -81,28 +79,36 @@ export function Login({ onDemo }: { onDemo: () => void }) {
   }
 
   const submit = () => run(async () => {
-    if (!auth) return onDemo()
+    if (!supabase) return onDemo()
     const em = email.trim()
+    const back = location.origin + '/app'
     if (mode === 'reset') {
-      await sendPasswordResetEmail(auth, em).catch((e) => { if (!String(e?.code).includes('user-not-found')) throw e })
+      const { error: e } = await supabase.auth.resetPasswordForEmail(em, { redirectTo: back })
+      if (e && !String(e.message).match(/not found/i)) throw e
       setInfo(tr('Bila {email} terdaftar, tautan atur ulang kata sandi telah dikirim. Periksa juga folder Spam.', { email: em }))
       return
     }
+    rememberSession(remember)
     if (mode === 'up') {
       const p = passwordProblem(pass)
       if (p) { setError({ text: p }); return }
       if (pass !== pass2) { setError({ text: tr('Konfirmasi kata sandi tidak sama.') }); return }
-      await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
-      // Dengan OTP aktif, halaman verifikasi OTP tampil otomatis; tanpa OTP, kirim tautan verifikasi bawaan Firebase
-      const c = await createUserWithEmailAndPassword(auth, em, pass)
-      if (!EMAIL_OTP_ENABLED) await sendEmailVerification(c.user).catch(() => {})
+      const { data, error: e } = await supabase.auth.signUp({ email: em, password: pass, options: { emailRedirectTo: back } })
+      if (e) throw e
+      // Tanpa sesi = harus verifikasi email dengan kode OTP dulu
+      if (!data.session) setPending({ email: em, justSent: true })
       return
     }
     if (lockLeft > 0) return
-    await setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence)
-    await signInWithEmailAndPassword(auth, em, pass)
+    const { error: e } = await supabase.auth.signInWithPassword({ email: em, password: pass })
+    if (e) {
+      if (e.code === 'email_not_confirmed') { setPending({ email: em, justSent: false }); return }
+      throw e
+    }
     setFails(0)
   })
+
+  if (pending) return <VerifyEmail email={pending.email} justSent={pending.justSent} onVerified={async () => {}} onSignOut={() => { setPending(null); setMode('in') }} />
 
   const title = mode === 'in' ? tr('Masuk ke akun Anda') : mode === 'up' ? tr('Buat akun DRACK') : tr('Atur ulang kata sandi')
   const sub = mode === 'in' ? tr('Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.')
@@ -133,13 +139,13 @@ export function Login({ onDemo }: { onDemo: () => void }) {
           <h1>{title}</h1>
           <p className="auth-sub">{sub}</p>
 
-          {!isFirebaseConfigured && (
-            <div className="notice"><b>{tr('Mode demo.')}</b> {tr('Konfigurasi Firebase web belum diisi (')}<code>{tr('web/.env')}</code>{tr('), jadi website memakai data contoh.')}</div>
+          {!isConfigured && (
+            <div className="notice"><b>{tr('Mode demo.')}</b> {tr('Konfigurasi Supabase belum diisi (')}<code>{tr('web/.env')}</code>{tr('), jadi website memakai data contoh.')}</div>
           )}
 
           <div className="field">
             <label htmlFor="em">{tr('Email')}</label>
-            <input id="em" type="email" autoComplete="username" inputMode="email" required={isFirebaseConfigured} placeholder={tr('nama@email.com')} value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="em" type="email" autoComplete="username" inputMode="email" required={isConfigured} placeholder={tr('nama@email.com')} value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
 
           {mode !== 'reset' && (
@@ -149,7 +155,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
                 {mode === 'in' && <LinkBtn onClick={() => switchMode('reset')}>{tr('Lupa kata sandi?')}</LinkBtn>}
               </div>
               <div className="auth-pass">
-                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isFirebaseConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
+                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
                 <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}><Eye off={show} /></button>
               </div>
               {mode === 'up' && <div className="hint">{tr('Minimal 8 karakter, berisi huruf dan angka.')}</div>}
@@ -180,7 +186,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
 
           <button className="btn primary lg block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
             {busy && <span className="spinner" />}
-            {lockLeft > 0 ? tr('Coba lagi dalam {n} dtk', { n: lockLeft }) : mode === 'in' ? (isFirebaseConfigured ? tr('Masuk') : tr('Masuk ke demo')) : mode === 'up' ? tr('Buat akun') : tr('Kirim tautan')}
+            {lockLeft > 0 ? tr('Coba lagi dalam {n} dtk', { n: lockLeft }) : mode === 'in' ? (isConfigured ? tr('Masuk') : tr('Masuk ke demo')) : mode === 'up' ? tr('Buat akun') : tr('Kirim tautan')}
           </button>
 
           <div className="auth-switch">

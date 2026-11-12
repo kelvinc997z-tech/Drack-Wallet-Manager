@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
-import { friendlyFirestoreError } from './backend'
+import { friendlySyncError } from './backend'
 import { accountDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
   accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
@@ -56,7 +56,7 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
     const write = (ops: Op[]) => {
       if (!backend) return
       // Tidak ditunggu: perubahan tampil seketika (latency compensation) dan dikirim saat online.
-      backend.write(ops).catch((e) => errRef.current(friendlyFirestoreError(e)))
+      backend.write(ops).catch((e) => errRef.current(friendlySyncError(e)))
     }
     const cats = () => allCategories(dataRef.current)
     const activeAccount = (id: number) => dataRef.current.accounts.find((a) => a.id === id && !a.isArchived)

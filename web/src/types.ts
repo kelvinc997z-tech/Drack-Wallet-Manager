@@ -1,6 +1,6 @@
 /**
  * Model data — nama field SAMA PERSIS dengan entity Room di aplikasi Android
- * (lihat CloudSync.kt). Dokumen Firestore: users/{uid}/<koleksi>/{id}.
+ * (lihat CloudSync.kt). Supabase: user_docs (user_id, coll, doc_id, data).
  */
 export type TxType = 'IN' | 'OUT'
 

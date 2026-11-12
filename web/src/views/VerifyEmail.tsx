@@ -1,36 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { auth, OTP_API_URL } from '../firebase'
+import { supabase } from '../supabase'
 import { Logo } from '../icons'
 import { LinkBtn } from '../components/ui'
 import { tr } from '../i18n'
 
-type SendRes = { sent?: boolean; alreadyVerified?: boolean; email?: string }
-type VerifyRes = { verified: boolean; reason?: 'wrong' | 'locked' | 'expired'; attemptsLeft?: number }
-class OtpError extends Error { constructor(message: string, public retryAfterS?: number) { super(message) } }
-
-/** Panggil Worker OTP (Cloudflare) dengan ID token Firebase pengguna. */
-async function callOtp<T>(path: '/otp/request' | '/otp/verify', body?: unknown): Promise<T> {
-  const u = auth?.currentUser
-  if (!u) throw new OtpError('Sesi berakhir. Silakan masuk lagi.')
-  if (!navigator.onLine) throw new OtpError('Tidak ada koneksi internet.')
-  let res: Response
-  try {
-    res = await fetch(OTP_API_URL + path, {
-      method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',
-      headers: { Authorization: `Bearer ${await u.getIdToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body ?? {}),
-    })
-  } catch { throw new OtpError('Layanan verifikasi tidak terjangkau. Coba lagi beberapa saat lagi.') }
-  const j = await res.json().catch(() => ({})) as { error?: { message?: string; retryAfterS?: number } } & T
-  if (!res.ok) throw new OtpError(j.error?.message || tr('Layanan verifikasi sedang tidak tersedia. Coba lagi beberapa saat lagi.'), j.error?.retryAfterS)
-  return j
+const otpError = (e: unknown) => {
+  const code = String((e as { code?: string })?.code ?? '')
+  const msg = String((e as { message?: string })?.message ?? '')
+  if (code === 'otp_expired' || /expired|invalid/i.test(msg)) return tr('Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.')
+  if (code.startsWith('over_') || /rate limit/i.test(msg)) return tr('Terlalu sering meminta kode. Tunggu sebentar lalu coba lagi.')
+  if (!navigator.onLine) return tr('Tidak ada koneksi internet.')
+  return tr('Layanan verifikasi sedang tidak tersedia. Coba lagi beberapa saat lagi.')
 }
 
 /**
- * Verifikasi email dengan OTP 6 digit (dikirim lewat Resend oleh Worker).
- * variant "page": wajib setelah daftar (halaman penuh). variant "modal": dari halaman Akun / pengingat di dasbor.
+ * Verifikasi email dengan OTP 6 digit dari Supabase Auth (email pendaftaran).
+ * variant "page": setelah daftar / saat masuk dengan email yang belum terverifikasi. Sesi baru dibuat setelah kode benar.
+ * justSent: kode baru saja dikirim (oleh pendaftaran), jadi tidak dikirim ulang otomatis.
  */
-export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: { email: string; onVerified: () => Promise<void>; onSignOut: () => void; variant?: 'page' | 'modal' }) {
+export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page', justSent = false }: { email: string; onVerified: () => Promise<void>; onSignOut: () => void; variant?: 'page' | 'modal'; justSent?: boolean }) {
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''))
   const [busy, setBusy] = useState(false)
   const [sending, setSending] = useState(false)
@@ -43,26 +31,24 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
   useEffect(() => { if (cooldown > 0) { const t = setTimeout(() => setCooldown(cooldown - 1), 1000); return () => clearTimeout(t) } }, [cooldown])
 
   const send = async () => {
+    if (!supabase) return
     setSending(true); setError(''); setInfo('')
     try {
-      const r = await callOtp<SendRes>('/otp/request')
-      if (r.alreadyVerified) { await onVerified(); return }
-      setInfo(tr('Kode 6 digit telah dikirim ke {email}. Periksa juga folder Spam/Promosi.', { email: r.email ?? email }))
+      const { error: e } = await supabase.auth.resend({ type: 'signup', email })
+      if (e) throw e
+      setInfo(tr('Kode 6 digit telah dikirim ke {email}. Periksa juga folder Spam/Promosi.', { email }))
       setCooldown(60)
       sessionStorage.setItem('drack_otp_sent', String(Date.now()))
       inputs.current[0]?.focus()
-    } catch (e) {
-      const err = e as OtpError
-      if (err.retryAfterS) { setCooldown(err.retryAfterS); setInfo(tr('Kode sudah dikirim ke {email}. Anda bisa meminta kode baru setelah jeda berakhir.', { email })) }
-      else setError(err.message)
-    } finally { setSending(false) }
+    } catch (e) { setError(otpError(e)) } finally { setSending(false) }
   }
 
-  // Kirim kode otomatis sekali saat dibuka (kecuali baru saja dikirim di sesi ini)
+  // Kirim kode otomatis sekali saat dibuka, kecuali baru saja dikirim
   useEffect(() => {
     if (started.current) return
     started.current = true
-    const last = Number(sessionStorage.getItem('drack_otp_sent') || 0)
+    const last = justSent ? Date.now() : Number(sessionStorage.getItem('drack_otp_sent') || 0)
+    if (justSent) sessionStorage.setItem('drack_otp_sent', String(last))
     if (Date.now() - last > 60_000) void send()
     else { setCooldown(Math.ceil((60_000 - (Date.now() - last)) / 1000)); setInfo(tr('Kode sudah dikirim ke {email}.', { email })) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,16 +56,16 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
 
   const code = digits.join('')
   const verify = async (c = code) => {
-    if (c.length !== 6 || busy) return
+    if (c.length !== 6 || busy || !supabase) return
     setBusy(true); setError('')
     try {
-      const r = await callOtp<VerifyRes>('/otp/verify', { code: c })
-      if (r.verified) { sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.')); await onVerified(); return }
+      const { error: e } = await supabase.auth.verifyOtp({ email, token: c, type: 'signup' })
+      if (e) throw e
+      sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.')); await onVerified()
+    } catch (e) {
       setDigits(Array(6).fill('')); inputs.current[0]?.focus()
-      setError(r.reason === 'wrong' ? tr('Kode salah. Sisa {n} percobaan.', { n: r.attemptsLeft ?? 0 })
-        : r.reason === 'locked' ? tr('Terlalu banyak percobaan salah. Minta kode baru.')
-          : tr('Kode kedaluwarsa atau sudah dipakai. Minta kode baru.'))
-    } catch (e) { setError((e as Error).message) } finally { setBusy(false) }
+      setError(otpError(e))
+    } finally { setBusy(false) }
   }
 
   const setAt = (i: number, v: string) => {
@@ -102,7 +88,7 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
         <h1>{tr('Verifikasi email Anda')}</h1>
       </>}
       <p className={variant === 'page' ? 'auth-sub' : 'mtext'}>
-        {variant === 'page' ? tr('Satu langkah lagi untuk menyelesaikan pendaftaran. ') : ''}{tr('Masukkan 6 digit kode yang kami kirim ke')} <b>{email}</b>{tr('. Kode berlaku 10 menit.')}
+        {variant === 'page' ? tr('Satu langkah lagi untuk menyelesaikan pendaftaran. ') : ''}{tr('Masukkan 6 digit kode yang kami kirim ke')} <b>{email}</b>{tr('. Kode berlaku 1 jam.')}
       </p>
 
       <div className="otp-row" role="group" aria-label={tr('Kode verifikasi 6 digit')}>
@@ -126,9 +112,9 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page' }: 
           : <LinkBtn onClick={() => { if (!sending) void send() }}>{sending ? tr('Mengirim…') : tr('Kirim ulang kode')}</LinkBtn>}
       </div>
       <div className="auth-switch">
-        {variant === 'page' ? <>{tr('Salah email?')} <LinkBtn onClick={onSignOut}>{tr('Keluar dan daftar ulang')}</LinkBtn></> : <LinkBtn onClick={onSignOut}>{tr('Nanti saja')}</LinkBtn>}
+        {variant === 'page' ? <>{tr('Salah email?')} <LinkBtn onClick={onSignOut}>{tr('Kembali')}</LinkBtn></> : <LinkBtn onClick={onSignOut}>{tr('Nanti saja')}</LinkBtn>}
       </div>
-      {variant === 'page' && <div className="auth-secure">{tr('Kode dikirim dari domain resmi drack.site. Jangan bagikan kode kepada siapa pun.')}</div>}
+      {variant === 'page' && <div className="auth-secure">{tr('Jangan bagikan kode kepada siapa pun, termasuk yang mengaku dari DRACK.')}</div>}
     </form>
   )
 

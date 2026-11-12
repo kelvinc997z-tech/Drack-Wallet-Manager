@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { doc, onSnapshot, type Firestore } from 'firebase/firestore'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * DeFi Wallet di web = mode pantau (watch-only).
@@ -112,7 +112,7 @@ export interface DefiState {
   refresh: () => void
 }
 
-export function useDefi(db: Firestore | null, uid: string, demo: boolean): DefiState {
+export function useDefi(db: SupabaseClient | null, uid: string, demo: boolean): DefiState {
   const [addresses, setAddresses] = useState<PublicAddresses | null>(null)
   const [loaded, setLoaded] = useState(false)
   const [balances, setBalances] = useState<Record<string, bigint>>({})
@@ -124,9 +124,22 @@ export function useDefi(db: Firestore | null, uid: string, demo: boolean): DefiS
 
   useEffect(() => {
     if (!db || demo) { setLoaded(true); return }
-    return onSnapshot(doc(db, 'users', uid, 'wallet', 'public'),
-      (s) => { setAddresses(parsePublic(s.data())); setLoaded(true) },
-      () => { setAddresses(null); setLoaded(true) })
+    // Alamat publik dari HP: user_docs (coll 'wallet', doc 'public'), ikut berubah seketika lewat realtime
+    let alive = true
+    const load = async () => {
+      const { data, error } = await db.from('user_docs').select('data').eq('user_id', uid).eq('coll', 'wallet').eq('doc_id', 'public').maybeSingle()
+      if (!alive) return
+      setAddresses(error ? null : parsePublic((data as { data?: Record<string, unknown> } | null)?.data))
+      setLoaded(true)
+    }
+    void load()
+    const ch = db.channel('wallet:' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'user_docs', filter: 'user_id=eq.' + uid }, (p) => {
+        const row = (p.eventType === 'DELETE' ? p.old : p.new) as { coll?: string }
+        if (row.coll === 'wallet') void load()
+      })
+      .subscribe()
+    return () => { alive = false; void db.removeChannel(ch) }
   }, [db, uid, demo])
 
   const key = addresses ? [addresses.evm, addresses.sol, addresses.kaspa.join(',')].join('|') : ''
