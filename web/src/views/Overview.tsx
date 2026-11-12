@@ -16,11 +16,12 @@ import { argbToHex, dateLabel, greeting, monthLabel, MONTHS, MONTHS_SHORT, rp, r
 import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expenseByCategory, globalLimit, inRange, income, monthRange, splitSubNote, subIcon } from '../ledger'
 import { tr } from '../i18n'
 
-/** Nama sapaan: nama depan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
+/** Nama sapaan: nama panggilan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
 const displayName = (dn: string | null, email: string | null) => {
-  const raw = dn?.trim() || (email?.split('@')[0] ?? '').split(/[._\-+0-9]+/).find(Boolean) || ''
-  const first = raw.split(/\s+/)[0]
-  return first ? first.charAt(0).toUpperCase() + first.slice(1) : 'Anda'
+  // Nama panggilan yang diatur pengguna dipakai utuh; tanpa itu, ambil bagian depan email
+  if (dn?.trim()) return dn.trim()
+  const first = (email?.split('@')[0] ?? '').split(/[._\-+0-9]+/).find(Boolean) || ''
+  return first ? first.charAt(0).toUpperCase() + first.slice(1) : tr('Anda')
 }
 
 const pctChange = (now: number, prev: number) => (prev > 0 ? Math.round(((now - prev) / prev) * 100) : null)

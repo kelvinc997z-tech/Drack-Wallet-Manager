@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { onAuthStateChanged, signOut as fbSignOut, type User } from 'firebase/auth'
+import { onAuthStateChanged, signOut as fbSignOut, updateProfile, type User } from 'firebase/auth'
 import { auth, db, EMAIL_OTP_ENABLED, isFirebaseConfigured, OTP_REQUIRED_SINCE } from './firebase'
 import { clearIndexedDbPersistence, terminate, waitForPendingWrites } from 'firebase/firestore'
 import { AppCtx, type AppCtxValue, type AppUser, type Notice, type View } from './ctx'
@@ -70,6 +70,15 @@ export default function App() {
     await u.reload(); await u.getIdToken(true)
     setUser(toAppUser(u))
   }, [])
+  /** Nama panggilan: disimpan di profil Firebase Auth (sama untuk web & HP); di mode demo hanya di sesi ini. */
+  const updateDisplayName = useCallback(async (name: string): Promise<{ ok: true } | { ok: false; message: string }> => {
+    const clean = name.replace(/\s+/g, ' ').trim()
+    if (!clean) return { ok: false, message: tr('Nama tidak boleh kosong') }
+    if (clean.length > 40) return { ok: false, message: tr('Nama maksimal 40 karakter') }
+    if (user?.demo || !auth?.currentUser) { setUser((u) => (u ? { ...u, displayName: clean } : u)); return { ok: true } }
+    try { await updateProfile(auth.currentUser, { displayName: clean }); await refreshUser(); return { ok: true } }
+    catch { return { ok: false, message: tr('Nama gagal disimpan. Periksa koneksi lalu coba lagi.') } }
+  }, [user?.demo, refreshUser])
   // Data akun baru dimuat setelah email terverifikasi
   const backend = useMemo(() => (!user || needsOtp ? null : user.demo || !db ? demoBackend() : firestoreBackend(db, user.uid)), [user, needsOtp])
   const { data, ready, sync, actions } = useWallet(backend, (m) => notify(m, 'err'))
@@ -112,7 +121,7 @@ export default function App() {
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
     await refreshUser(); notify(tr('Email terverifikasi. Selamat datang di DRACK Wallet!'), 'ok')
   }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
-  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }} />
+  return <Dashboard {...{ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser, updateDisplayName }} />
 }
 
 function Splash({ text }: { text: string }) {
@@ -120,10 +129,10 @@ function Splash({ text }: { text: string }) {
 }
 
 type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions' | 'notify' | 'dark' | 'signOut'> & {
-  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void; refreshUser: () => Promise<void>
+  notice: Notice | null; setNotice: (n: Notice | null) => void; setDark: (d: boolean) => void; refreshUser: () => Promise<void>; updateDisplayName: AppCtxValue['updateDisplayName']
 }
 
-function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser }: DashProps) {
+function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser, updateDisplayName }: DashProps) {
   const [verifyOpen, setVerifyOpen] = useState(false)
   const [verifyBannerHidden, setVerifyBannerHidden] = useState(() => sessionStorage.getItem('drack_verify_banner') === '0')
   const showVerifyBanner = EMAIL_OTP_ENABLED && !user.demo && !user.emailVerified && !!user.email && !verifyBannerHidden
@@ -152,7 +161,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         return
       }
       setTxModal(o ?? {})
-    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true),
+    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
     dark, toggleTheme: () => setDark(!dark), signOut,
   }
   const si = syncInfo(sync)

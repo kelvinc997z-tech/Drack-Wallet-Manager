@@ -7,7 +7,7 @@ import { globalLimit } from '../ledger'
 import { EMAIL_OTP_ENABLED } from '../firebase'
 import { CategoryManager } from '../components/CategoryManager'
 import { BudgetManager } from '../components/BudgetManager'
-import { tr } from '../i18n'
+import { LANGS, setLang, tr, useLang, type Lang } from '../i18n'
 
 function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; onClick?: () => void }) {
   return (
@@ -20,7 +20,11 @@ function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color:
 }
 
 export function Settings() {
-  const { user, data, sync, actions, notify, dark, toggleTheme, signOut, openExport, openVerifyEmail } = useApp()
+  const { user, data, sync, actions, notify, dark, toggleTheme, signOut, openExport, openVerifyEmail, updateDisplayName } = useApp()
+  const lang = useLang()
+  const [nickOpen, setNickOpen] = useState(false)
+  const [nick, setNick] = useState(user.displayName ?? '')
+  const [nickBusy, setNickBusy] = useState(false)
   const [rename, setRename] = useState(false)
   const [limitOpen, setLimitOpen] = useState(false)
   const [name, setName] = useState(data.walletName)
@@ -43,6 +47,16 @@ export function Settings() {
         </div>
         <div className="card c6">
           <CardHead icon={<Icon name="settings" />} title={<>{tr('Tampilan & Data')}</>} sub={tr('Tema, batas pengeluaran, dan ekspor')} />
+          <Row icon="edit" color="#C4B5FD" title={tr('Nama panggilan')} sub={user.displayName?.trim() || tr('Belum diatur, sapaan memakai nama dari email')} onClick={() => { setNick(user.displayName ?? ''); setNickOpen(true) }} right={<Icon name="chevron" color="var(--dim)" />} />
+          <div className="sdiv" />
+          <div className="srow">
+            <div className="si" style={{ background: '#8AB4F826' }} aria-hidden="true"><Icon name="list" color="#8AB4F8" size={19} /></div>
+            <div><label htmlFor="lang-select"><b>{tr('Bahasa')}</b></label><small>{tr('Bahasa tampilan dasbor dan landing page')}</small></div>
+            <select id="lang-select" className="input lang-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
+              {LANGS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}
+            </select>
+          </div>
+          <div className="sdiv" />
           <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? 'Aktif · latar hitam' : 'Nonaktif'} right={<button className="toggle" onClick={toggleTheme} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
           <div className="sdiv" />
           <Row icon="lock" color="#FFD166" title={tr('Batas pengeluaran bulanan')} sub={gl ? rp(gl.monthlyLimit) : 'Belum diatur'} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
@@ -66,6 +80,13 @@ export function Settings() {
           <div className="field"><label htmlFor="wn">{tr('Nama dompet')}</label><input id="wn" autoFocus maxLength={30} value={name} onChange={(e) => setName(e.target.value)} /><div className="hint">{tr('Nama ini juga muncul di aplikasi HP.')}</div></div>
           <div className="mfoot"><button className="btn ghost" onClick={() => setRename(false)}>{tr('Batal')}</button>
             <button className="btn primary" onClick={() => { const r = actions.renameWallet(name); notify(r.ok ? 'Nama dompet diperbarui' : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setRename(false) }}>{tr('Simpan')}</button></div>
+        </Modal>
+      )}
+      {nickOpen && (
+        <Modal title={tr('Ubah nama panggilan')} sub={tr('Nama ini dipakai untuk menyapa Anda di Ringkasan.')} onClose={() => setNickOpen(false)} small>
+          <div className="field"><label htmlFor="nick">{tr('Nama panggilan')}</label><input id="nick" autoFocus maxLength={40} autoComplete="nickname" value={nick} onChange={(e) => setNick(e.target.value)} /></div>
+          <div className="mfoot"><button className="btn ghost" onClick={() => setNickOpen(false)}>{tr('Batal')}</button>
+            <button className="btn primary" disabled={nickBusy} onClick={async () => { setNickBusy(true); const r = await updateDisplayName(nick); setNickBusy(false); notify(r.ok ? 'Nama panggilan diperbarui' : r.message, r.ok ? 'ok' : 'err'); if (r.ok) setNickOpen(false) }}>{nickBusy ? <span className="spinner" /> : null}{tr('Simpan')}</button></div>
         </Modal>
       )}
       {limitOpen && (
