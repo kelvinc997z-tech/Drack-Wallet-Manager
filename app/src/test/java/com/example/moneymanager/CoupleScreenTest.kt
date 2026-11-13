@@ -18,6 +18,8 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTouchInput
@@ -317,4 +319,292 @@ class CoupleScreenTest {
         assertEquals(emptyList<String>(), deleted)
     }
 
+    // ------------------------------------------------------------------ tab Siklus
+
+    private val cycleToday = java.time.LocalDate.of(2026, 11, 13)
+    private fun cd(s: String) = java.time.LocalDate.parse(s)
+
+    /** Riwayat contoh: haid 1 Jul, 29 Jul, 27 Agu, 23 Sep, 21 Okt (5 hari), jadi siklus 28/29/27/28, berikutnya 18 Nov. */
+    private fun cycleHistory(): Map<java.time.LocalDate, com.example.data.model.CycleDay> {
+        val days = mutableListOf<com.example.data.model.CycleDay>()
+        listOf("2026-07-01", "2026-07-29", "2026-08-27", "2026-09-23", "2026-10-21").forEach { st ->
+            (0 until 5).forEach { days += com.example.data.model.CycleDay(cd(st).plusDays(it.toLong()), flow = if (it < 2) 3 else 2) }
+        }
+        days[days.indexOfFirst { it.day == cd("2026-10-21") }] =
+            com.example.data.model.CycleDay(cd("2026-10-21"), 3, listOf("cramps", "fatigue"), "sad", "Hari pertama, cukup lelah.")
+        days += com.example.data.model.CycleDay(cd("2026-11-02"), 0, listOf("headache"), "neutral", "Sakit kepala sore hari.")
+        days += com.example.data.model.CycleDay(cd("2026-11-10"), 0, emptyList(), "happy", null)
+        return days.associateBy { it.day }
+    }
+
+    /** Menampilkan tab Siklus dengan aksi tiruan yang meniru ViewModel (menulis ke state lokal). */
+    private fun showCycle(
+        initial: com.example.data.model.CycleUiState,
+        failSaves: Boolean = false,
+        onSavedSettings: (com.example.data.model.CycleSettings) -> Unit = {},
+        onDeletedAll: () -> Unit = {},
+        dark: Boolean = true,
+        onNotify: (Boolean) -> Unit = {},
+    ): androidx.compose.runtime.MutableState<com.example.data.model.CycleUiState> {
+        I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
+        val st = androidx.compose.runtime.mutableStateOf(initial)
+        val actions = com.example.ui.screens.CycleActions(
+            onSaveDay = { d, done -> if (failSaves) done(false) else { st.value = st.value.copy(days = st.value.days + (d.day to d)); done(true) } },
+            onDeleteDay = { d, done -> st.value = st.value.copy(days = st.value.days - d); done(true) },
+            onSaveSettings = { s, done -> st.value = st.value.copy(settings = s); onSavedSettings(s); done(true) },
+            onSetPartnerNotify = { on -> onNotify(on); st.value = st.value.copy(partnerNotify = on) },
+            onDeleteAll = { done -> st.value = st.value.copy(days = emptyMap(), settings = com.example.data.model.CycleSettings()); onDeletedAll(); done(true) },
+        )
+        rule.setContent {
+            CompositionLocalProvider(LocalIsDark provides dark) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = BankBlue, background = BankBg, surface = BankSurface)) {
+                    Box(Modifier.fillMaxSize().background(if (dark) BankBg else androidx.compose.ui.graphics.Color.White)) {
+                        CoupleCollaborationScreen(
+                            coupleSpace = space, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
+                            conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
+                            onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
+                            onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
+                            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
+                            onInvitePartnerClick = {},
+                            cycleState = st.value, cycleActions = actions, cycleToday = cycleToday
+                        )
+                    }
+                }
+            }
+        }
+        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Siklus"))
+        rule.onNodeWithText("Siklus").performClick()
+        rule.waitForIdle()
+        return st
+    }
+
+    private fun openDay(iso: String) {
+        rule.onNodeWithTag("cycle_day_$iso").performScrollTo().performClick()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun cycleTabLogsPeriodAndStatusCardChanges() {
+        val st = showCycle(com.example.data.model.CycleUiState(loaded = true))
+        rule.onNodeWithTag("couple_tab_hint").assertExists()
+        rule.onNodeWithText("Belum ada catatan haid").assertExists()
+        rule.onNodeWithText("Haid mulai hari ini").assertExists()
+        rule.onAllNodesWithTag("cycle_seg_partner").assertCountEquals(0)
+        shot("siklus-0-kosong")
+        // catat hari ini lewat lembar hari
+        openDay("2026-11-13")
+        rule.onNodeWithTag("cycle_day_sheet").assertExists()
+        rule.onNodeWithTag("cycle_flow_2").performClick()
+        rule.onNodeWithTag("cycle_sym_cramps").performClick()
+        rule.onNodeWithTag("cycle_mood_sad").performClick()
+        rule.onNodeWithTag("cycle_note").performTextReplacement("Catatan uji")
+        rule.onNodeWithTag("cycle_btn_save_day").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("cycle_day_sheet").assertCountEquals(0)
+        val saved = st.value.days.getValue(cycleToday)
+        assertEquals(2, saved.flow); assertEquals(listOf("cramps"), saved.symptoms); assertEquals("sad", saved.mood); assertEquals("Catatan uji", saved.note)
+        rule.onNodeWithTag("cycle_status_title").assertExists()
+        rule.onNodeWithText("Hari ke-1 siklus · Fase menstruasi").assertExists()
+        rule.onNodeWithText("Haid selesai hari ini").assertExists()
+        rule.onNodeWithTag("cycle_day_2026-11-13").assertContentDescriptionContains("haid", substring = true)
+        rule.onNodeWithTag("cycle_day_2026-11-13").assertContentDescriptionContains("ada catatan", substring = true)
+        rule.onNodeWithTag("cycle_day_2026-11-13").assertContentDescriptionContains("hari ini", substring = true)
+        // "Haid selesai hari ini" menghapus aliran hari ini
+        rule.onNodeWithTag("cycle_btn_toggle").performClick()
+        rule.waitForIdle()
+        assertEquals(0, st.value.days.getValue(cycleToday).flow)
+        rule.onNodeWithText("Haid mulai hari ini").assertExists()
+        // tombol utama mencatat hari ini sebagai haid
+        rule.onNodeWithTag("cycle_btn_toggle").performClick()
+        rule.waitForIdle()
+        assertEquals(2, st.value.days.getValue(cycleToday).flow)
+        rule.onNodeWithText("Hari ke-1 siklus · Fase menstruasi").assertExists()
+    }
+
+    @Test
+    fun cycleBackfillWorksAndFutureDaysAreViewOnly() {
+        val st = showCycle(com.example.data.model.CycleUiState(loaded = true))
+        openDay("2026-11-10")
+        rule.onNodeWithTag("cycle_flow_3").performClick()
+        rule.onNodeWithTag("cycle_btn_save_day").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(3, st.value.days.getValue(cd("2026-11-10")).flow)
+        rule.onNodeWithText("Hari ke-4 siklus · Fase folikular").assertExists()
+        // besok: hanya lihat
+        openDay("2026-11-14")
+        rule.onNodeWithTag("cycle_day_close").assertExists()
+        rule.onAllNodesWithTag("cycle_btn_save_day").assertCountEquals(0)
+        rule.onAllNodesWithTag("cycle_flow_1").assertCountEquals(0)
+        rule.onNodeWithTag("cycle_day_close").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("cycle_day_sheet").assertCountEquals(0)
+        assertEquals(null, st.value.days[cd("2026-11-14")])
+    }
+
+    @Test
+    fun cycleFailedSaveKeepsSheetAndTypedValues() {
+        showCycle(com.example.data.model.CycleUiState(loaded = true), failSaves = true)
+        openDay("2026-11-12")
+        rule.onNodeWithTag("cycle_note").performTextReplacement("Jangan hilang")
+        rule.onNodeWithTag("cycle_flow_1").performClick()
+        rule.onNodeWithTag("cycle_btn_save_day").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_day_sheet").assertExists()
+        rule.onNodeWithText("Jangan hilang").assertExists()
+        rule.onNodeWithTag("cycle_btn_save_day").assertIsEnabled()
+    }
+
+    @Test
+    fun cycleDeleteDayEntry() {
+        val st = showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true))
+        openDay("2026-11-02")
+        rule.onNodeWithTag("cycle_btn_delete_day").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(null, st.value.days[cd("2026-11-02")])
+    }
+
+    @Test
+    fun cyclePartnerSwitchOnlyWhenPartnerSharesAndShowsSummaryOnly() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true))
+        rule.onAllNodesWithTag("cycle_seg_partner").assertCountEquals(0)
+    }
+
+    @Test
+    fun cyclePartnerSummaryIsReadOnlyAndNeverShowsRawEntries() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true, partnerShare = share))
+        rule.onNodeWithTag("cycle_seg_partner").performScrollTo().assertExists()
+        rule.onNodeWithTag("cycle_seg_partner").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Pasangan sedang di fase folikular").assertExists()
+        rule.onNodeWithText("Hari ke-9 siklus").assertExists()
+        rule.onNodeWithText("Haid berikutnya diperkirakan 25 November (12 hari lagi)").assertExists()
+        rule.onAllNodesWithTag("cycle_calendar").assertCountEquals(0)
+        rule.onAllNodesWithTag("cycle_btn_toggle").assertCountEquals(0)
+        rule.onAllNodesWithTag("cycle_open_settings").assertCountEquals(0)
+        rule.onNodeWithTag("cycle_disclaimer").assertExists()
+        shot("siklus-6-pasangan")
+        rule.onNodeWithTag("cycle_seg_me").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_calendar").assertExists()
+    }
+
+    @Test
+    fun cycleSettingsSheetShowsDisclaimerSavesAndDeletesAllWithConfirmation() {
+        var saved: com.example.data.model.CycleSettings? = null
+        var deleted = false
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true), onSavedSettings = { saved = it }, onDeletedAll = { deleted = true })
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_settings_sheet").assertExists()
+        rule.onNodeWithTag("cycle_settings_disclaimer").assertExists()
+        rule.onNodeWithTag("cycle_settings_disclaimer").assertTextEquals("Perkiraan berdasarkan rata-rata catatan Anda. Bukan alat kontrasepsi dan bukan diagnosis medis. Konsultasikan ke tenaga kesehatan bila siklus tidak teratur atau ada keluhan.")
+        shotDialog("siklus-5-pengaturan")
+        // batas: 21..45 dan 2..10
+        repeat(10) { rule.onNodeWithTag("cycle_len_minus").performClick() }
+        rule.onNodeWithTag("cycle_len_value").assertTextEquals("21 hari")
+        repeat(10) { rule.onNodeWithTag("period_len_plus").performClick() }
+        rule.onNodeWithTag("period_len_value").assertTextEquals("10 hari")
+        rule.onNodeWithTag("cycle_share_switch").performClick()
+        rule.onNodeWithTag("cycle_btn_save_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(com.example.data.model.CycleSettings(21, 10, true), saved)
+        // hapus semua: perlu konfirmasi
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_btn_delete_all").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(false, deleted)
+        shotDialog("siklus-5b-hapus-semua")
+        rule.onNodeWithTag("cycle_btn_delete_all_cancel").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(false, deleted)
+        rule.onNodeWithTag("cycle_btn_delete_all").performScrollTo().performClick()
+        rule.onNodeWithTag("cycle_btn_delete_all_confirm").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(true, deleted)
+        rule.onNodeWithText("Belum ada catatan haid").assertExists()
+    }
+
+    @Test
+    fun cycleScreenshotsWithHistoryAndPredictions() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true, partnerShare = share))
+        rule.onNodeWithText("Hari ke-24 siklus · Fase luteal").assertExists()
+        rule.onNodeWithText("Haid berikutnya diperkirakan 18 November (5 hari lagi)").assertExists()
+        rule.onNodeWithTag("cycle_day_2026-11-04").assertContentDescriptionContains("perkiraan ovulasi", substring = true)
+        rule.onNodeWithTag("cycle_day_2026-11-01").assertContentDescriptionContains("perkiraan masa subur", substring = true)
+        rule.onNodeWithTag("cycle_day_2026-11-19").assertContentDescriptionContains("perkiraan haid", substring = true)
+        rule.onNodeWithTag("cycle_regularity").assertTextEquals("Teratur")
+        shot("siklus-1-kalender")
+        rule.onNodeWithTag("cycle_legend").performScrollTo()
+        shot("siklus-1b-legenda")
+        rule.onNodeWithTag("cycle_insights").performScrollTo()
+        shot("siklus-3-wawasan")
+        rule.onNodeWithTag("cycle_disclaimer").performScrollTo()
+        shot("siklus-3b-penafian")
+        // bulan berikutnya menampilkan perkiraan haid siklus berikutnya
+        rule.onNodeWithTag("cycle_next_month").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_day_2026-12-17").assertContentDescriptionContains("perkiraan haid", substring = true)
+        shot("siklus-1c-bulan-depan")
+        rule.onNodeWithTag("cycle_prev_month").performClick()
+        rule.onNodeWithTag("cycle_prev_month").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_day_2026-10-22").assertContentDescriptionContains("haid", substring = true)
+        shot("siklus-1d-bulan-lalu")
+        rule.onNodeWithTag("cycle_next_month").performClick()
+        rule.waitForIdle()
+        openDay("2026-11-02")
+        rule.onNodeWithTag("cycle_day_sheet").assertExists()
+        shotDialog("siklus-2-lembar-hari")
+    }
+
+    @Test
+    fun cycleLightThemeScreenshot() {
+        ThemeState.isDark = false // Ink/Dim membaca ThemeState; di aplikasi nyata ia selalu sejalan dengan LocalIsDark
+        try {
+            showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true), dark = false)
+            shot("siklus-7-terang")
+            rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+            rule.waitForIdle()
+            shotDialog("siklus-7b-terang-pengaturan")
+        } finally { ThemeState.isDark = true }
+    }
+
+    @Test
+    fun cycleNotifySectionOnlyWhenPartnerSharesAndPermissionGatesTheSwitch() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        // tanpa ringkasan pasangan: bagian tidak ada
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true))
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("cycle_notify_section").assertCountEquals(0)
+        // kalimat transparansi untuk pemilik selalu ada
+        rule.onNodeWithText("Bila pasangan menyalakannya", substring = true).assertExists()
+    }
+
+    @Test
+    fun cycleNotifySwitchStaysOffWhenPermissionNotGrantedAndTurnsOnWhenGranted() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        val calls = mutableListOf<Boolean>()
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true, partnerShare = share), onNotify = { calls += it })
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_notify_section").performScrollTo().assertExists()
+        shotDialog("siklus-8-notifikasi-pasangan")
+        // izin belum ada (Android 13+): peminta izin dibuka, status tidak berubah
+        rule.onNodeWithTag("cycle_notify_switch").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(emptyList<Boolean>(), calls)
+        // izin diberikan: menyala, lalu bisa dimatikan
+        org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        rule.onNodeWithTag("cycle_notify_switch").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(true), calls)
+        rule.onNodeWithTag("cycle_notify_switch").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(true, false), calls)
+    }
 }

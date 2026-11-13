@@ -220,7 +220,10 @@ fun CoupleCollaborationScreen(
     onJoinWithCodeClick: () -> Unit = {},
     wallets: List<CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) },
     onSaveWallet: (id: String?, name: String, icon: String) -> Unit = { _, _, _ -> },
-    onDeleteWallet: (String) -> Unit = {}
+    onDeleteWallet: (String) -> Unit = {},
+    cycleState: com.example.data.model.CycleUiState = com.example.data.model.CycleUiState(loaded = true),
+    cycleActions: CycleActions = CycleActions(),
+    cycleToday: java.time.LocalDate = java.time.LocalDate.now()
 ) {
     var showWallets by remember { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
@@ -238,7 +241,8 @@ fun CoupleCollaborationScreen(
         tr("Bagi Adil"),
         tr("Impian"),
         tr("Belanja"),
-        tr("Kartu Obrolan")
+        tr("Kartu Obrolan"),
+        tr("Siklus")
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -259,7 +263,8 @@ fun CoupleCollaborationScreen(
                 2 -> tr("Hitung porsi patungan yang adil sesuai penghasilan masing-masing.")
                 3 -> tr("Buat target tabungan bersama dan isi setorannya sedikit demi sedikit.")
                 4 -> tr("Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.")
-                else -> tr("Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.")
+                5 -> tr("Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.")
+                else -> tr("Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.")
             },
             color = Dim, fontSize = AppType.label,
             modifier = Modifier.padding(horizontal = AppSpace.screen).padding(bottom = 4.dp).testTag("couple_tab_hint")
@@ -294,6 +299,7 @@ fun CoupleCollaborationScreen(
                     onClearBought = onClearBoughtGroceries
                 )
                 5 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
+                6 -> CycleTab(state = cycleState, actions = cycleActions, today = cycleToday, modifier = Modifier.fillMaxSize())
             }
         }
     }

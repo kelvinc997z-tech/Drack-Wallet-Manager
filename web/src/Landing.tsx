@@ -10,6 +10,7 @@ const Line = ({ d, size = 26 }: { d: ReactNode; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
 )
 const I = {
+  calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2.2" /><path d="M3.5 10h17M8 3v4M16 3v4" /><circle cx="9" cy="14.5" r=".7" fill="currentColor" /><circle cx="13" cy="14.5" r=".7" fill="currentColor" /></>,
   piggy: <><path d="M5 11a6 5 0 0 1 11-2.5h2l1 2v3l-1.5.8L16 17v2h-2.5v-1.5h-4V19H7v-2.3A5 5 0 0 1 5 11z" /><circle cx="15" cy="11" r=".6" fill="currentColor" /></>,
   chart: <><path d="M4 20V4" /><path d="M4 20h16" /><path d="M7 15l4-4 3 3 5-6" /></>,
   bell: <><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
@@ -88,6 +89,8 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Data dicadangkan otomatis ke Google Drive dan cloud DRACK. Pulihkan dari sana kapan pun perlu.'],
   [I.heart, 'Ruang pasangan', 'Undang pasangan dengan kode, lalu kelola keuangan berdua.'],
+  [I.calendar, 'Kalender siklus', 'Catat haid dan lihat perkiraan siklus berikutnya di Ruang pasangan. Catatan harian tetap pribadi. Perkiraan ini bukan alat kontrasepsi.'],
+  [I.shield, 'Ringkasan siklus untuk pasangan', 'Bila Anda mengizinkan, pasangan melihat ringkasan fase dan perkiraan haid, dan bisa menerima pengingat. Catatan harian tidak pernah dibagikan.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
   [I.sun, 'Mode terang & gelap', 'Pilih tampilan terang atau gelap, di aplikasi maupun dasbor web.'],
 ]

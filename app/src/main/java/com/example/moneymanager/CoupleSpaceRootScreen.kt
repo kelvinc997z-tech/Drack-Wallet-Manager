@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.repository.CoupleRepository
 import com.example.ui.screens.CoupleCollaborationScreen
+import com.example.ui.screens.CycleActions
+import com.example.ui.viewmodel.CycleViewModel
 import com.example.ui.screens.CouplePairingScreen
 import com.example.ui.screens.CoupleSignInRequired
 import com.example.ui.screens.JoinWithCodeDialog
@@ -94,6 +96,8 @@ fun CoupleSpaceRootScreen(
     val conversationCards by coupleVm.conversationCards.collectAsState()
     val wallets by coupleVm.wallets.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
+    val cycleVm: CycleViewModel = viewModel()
+    val cycleState by cycleVm.state.collectAsState()
 
     var joinDialogCode by remember { mutableStateOf<String?>(null) }
 
@@ -196,6 +200,10 @@ fun CoupleSpaceRootScreen(
 
                 is CoupleUiState.Ready -> {
                     val space = state.space
+                    val myUid = currentUser?.uid.orEmpty()
+                    LaunchedEffect(space.id, myUid, space.partner1Uid, space.partner2Uid) {
+                        cycleVm.bind(space.id, if (myUid == space.partner1Uid) space.partner2Uid else space.partner1Uid)
+                    }
                     CoupleCollaborationScreen(
                         coupleSpace = space,
                         myUid = currentUser?.uid.orEmpty(),
@@ -224,7 +232,15 @@ fun CoupleSpaceRootScreen(
                         onJoinWithCodeClick = { joinDialogCode = "" },
                         wallets = wallets,
                         onSaveWallet = coupleVm::saveWallet,
-                        onDeleteWallet = coupleVm::deleteWallet
+                        onDeleteWallet = coupleVm::deleteWallet,
+                        cycleState = cycleState,
+                        cycleActions = remember(cycleVm) {
+                            CycleActions(
+                                onOpen = cycleVm::open, onLeave = cycleVm::leave, onSaveDay = cycleVm::saveDay,
+                                onDeleteDay = cycleVm::deleteDay, onSaveSettings = cycleVm::saveSettings, onDeleteAll = cycleVm::deleteAll,
+                                onSetPartnerNotify = cycleVm::setPartnerNotify
+                            )
+                        }
                     )
                 }
             }

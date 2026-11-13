@@ -3,6 +3,7 @@ package com.example.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.example.moneymanager.AppDb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,6 +13,7 @@ import kotlinx.coroutines.launch
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+            CycleNotifier.rearmIfEnabled(context)
             val pending = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
@@ -20,6 +22,9 @@ class BootReceiver : BroadcastReceiver() {
                     reminders.filter { it.isEnabled }.forEach {
                         ReminderScheduler.scheduleReminder(context, it)
                     }
+                } catch (e: Exception) {
+                    // Receiver ini baru terdaftar di manifest: kegagalan membaca database tidak boleh menjatuhkan proses saat boot
+                    Log.e("BootReceiver", "Gagal memasang ulang pengingat", e)
                 } finally {
                     pending.finish()
                 }

@@ -144,6 +144,3 @@
 .fs-bar:focus-within { box-shadow:0 0 0 2px rgba(196,181,253,.7); }
 
 /* Fakta singkat di bawah formulir (pengganti lencana di atas judul) */
-.fs-facts { margin:calc(var(--u)*1.1) 0 0; font-size:calc(var(--u)*0.78); color:var(--sub, rgba(255,255,255,.72)); text-align:center; }
-.fs.light .fs-facts { color:#4B4F5C; }
-.fs-facts.fs-rv { transform:translateY(calc(var(--u) * 1.25)); }

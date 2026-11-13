@@ -74,11 +74,10 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
           <form className="fs-form" onSubmit={submit}>
             <div className="fs-bar">
               <input type="email" placeholder={tr('Masukkan email Anda')} aria-label={tr('Email')} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              <button className="fs-pill" type="submit">{tr('Buat akun gratis')}</button>
+              <button className="fs-pill" type="submit">{tr('Buat akun')}</button>
             </div>
           </form>
         </div>
-        <p className="fs-facts fs-rv" style={{ transitionDelay: '1550ms' }}>{tr('Satu akun untuk Android dan web · Dompet kripto di 8 jaringan')}</p>
       </div>
 
       <a className="fs-foot fs-rv" style={{ transitionDelay: '1650ms' }} href="#fitur">
