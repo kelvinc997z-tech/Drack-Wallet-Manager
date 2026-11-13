@@ -192,15 +192,23 @@ test('alur tetap jalan dengan Secret yang barisnya rusak', async () => {
 
 // ------------------------------------------------------------ Klepon (Gemini lewat Worker)
 import { DAILY_LIMIT, parseKleponBody } from '../src/klepon.js'
+const SB = 'https://sb.test'
 const withGemini = (g, reply) => async (url, init) => {
-  if (String(url).includes('generativelanguage.googleapis.com')) {
+  const u = String(url)
+  if (u === `${SB}/auth/v1/user`) return init.headers.Authorization === 'Bearer sb-user-token' ? new Response(JSON.stringify({ id: 'uuid-1', email: 'user@contoh.com' })) : new Response('{}', { status: 401 })
+  if (u === `${SB}/rest/v1/rpc/klepon_consume_self`) {
+    assert.equal(init.headers.Authorization, 'Bearer sb-user-token')
+    g.used = (g.used ?? 0) + 1
+    return new Response(JSON.stringify(g.used > DAILY_LIMIT ? null : g.used))
+  }
+  if (u.includes('generativelanguage.googleapis.com')) {
     g.lastGemini = { url: String(url), key: init.headers['x-goog-api-key'], body: JSON.parse(init.body) }
     return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: reply }] } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } })
   }
   return g.fetch(url, init)
 }
-const kcall = async (g, fetchImpl, body, env = { ...ENV, GEMINI_API_KEY: 'AIza-test' }) => {
-  const token = await idToken()
+const KENV = { ...ENV, SUPABASE_URL: SB, SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_x' }
+const kcall = async (g, fetchImpl, body, env = { ...KENV, GEMINI_API_KEY: 'AIza-test' }, token = 'sb-user-token') => {
   const r = await handle(new Request('https://otp.test/klepon', { method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: 'https://drack.site', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), env, fetchImpl)
   return { status: r.status, body: await r.json() }
 }
@@ -218,10 +226,11 @@ test('Klepon: tanya jawab & analisis lewat Gemini, kunci API tidak bocor', async
 
 test('Klepon: tanpa GEMINI_API_KEY → 503; input tidak valid → 400; batas harian → 429', async () => {
   const g = fakeGoogle()
-  assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: 'q' }, ENV)).status, 503)
+  assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: 'q' }, KENV)).status, 503)
+  assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: 'q' }, undefined, await idToken())).status, 401, 'token Firebase ditolak')
   assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'bebas', stats: 's' })).status, 400)
   assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: '   ' })).status, 400)
-  g.docs.set('klepon_usage/uid1', { data: { day: new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10), count: DAILY_LIMIT }, updateTime: 't0' })
+  g.used = DAILY_LIMIT
   assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: 'q' })).status, 429)
   assert.throws(() => parseKleponBody({ mode: 'chat', stats: '', question: 'q' }))
   assert.equal(parseKleponBody({ mode: 'chat', stats: 's', question: 'q', history: Array(30).fill({ role: 'user', text: 'a' }) }).history.length, 10)

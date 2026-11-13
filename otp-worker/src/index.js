@@ -4,7 +4,7 @@
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
-// POST /klepon        Authorization: Bearer <Firebase ID token>   body { mode: 'analyze'|'chat', stats, question?, history? }
+// POST /klepon        Authorization: Bearer <Supabase access token>   body { mode: 'analyze'|'chat', stats, question?, history? }
 //   → Klepon 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
 //   → bila benar: akun ditandai emailVerified = true (Firebase Auth admin) + profil users/{uid}.
 //     200 { verified: true } | { verified: false, reason: 'wrong'|'locked'|'expired', attemptsLeft? }
@@ -96,6 +96,18 @@ async function context(req, env, fetchImpl) {
   return { uid: claims.sub, email: user.email, verified: !!user.emailVerified, users, db: firestore(env, token, fetchImpl) }
 }
 
+/** Klepon: akun Supabase. Token dicek ke Supabase Auth; token yang sama dipakai untuk RPC kuota (RLS tetap berlaku). */
+async function supabaseContext(req, env, fetchImpl) {
+  const auth = req.headers.get('Authorization') || ''
+  if (!auth.startsWith('Bearer ') || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) throw new HttpError(401, 'unauthenticated', 'Silakan masuk terlebih dahulu.')
+  const res = await fetchImpl(`${env.SUPABASE_URL}/auth/v1/user`, { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: auth } })
+  if (res.status === 401 || res.status === 403) throw new HttpError(401, 'unauthenticated', 'Sesi berakhir. Silakan masuk lagi.')
+  if (!res.ok) throw new HttpError(503, 'unavailable', 'Server akun sedang tidak dapat dihubungi. Coba lagi nanti.')
+  const user = await res.json()
+  if (!user?.id) throw new HttpError(401, 'unauthenticated', 'Silakan masuk terlebih dahulu.')
+  return { uid: user.id, email: user.email, supabaseAuth: auth }
+}
+
 async function sendWithResend(env, to, code, idempotencyKey, fetchImpl) {
   if (!env.RESEND_API_KEY) throw new HttpError(500, 'internal', 'Server belum dikonfigurasi (RESEND_API_KEY).')
   const { subject, html, text } = otpEmail(code)
@@ -171,7 +183,7 @@ export async function handle(req, env, fetchImpl = fetch) {
     if (raw.length > (url.pathname === '/klepon' ? 16384 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
     let body = {}
     if (raw) { try { body = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'Format permintaan tidak valid.') } }
-    const ctx = await context(req, env, fetchImpl)
+    const ctx = url.pathname === '/klepon' ? await supabaseContext(req, env, fetchImpl) : await context(req, env, fetchImpl)
     const out = url.pathname === '/otp/request' ? await requestOtp(ctx, env, fetchImpl)
       : url.pathname === '/klepon' ? await klepon(ctx, env, body, fetchImpl)
       : await verifyOtp(ctx, body)

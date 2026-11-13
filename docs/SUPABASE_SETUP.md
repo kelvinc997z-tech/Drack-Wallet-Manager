@@ -54,13 +54,15 @@ Authentication → URL Configuration
 - Site URL: `https://drack.site`
 - Redirect URLs: `https://drack.site/app`
 
-## 5. Klepon AI (Edge Function)
+## 5. Klepon AI (Cloudflare Worker `drack-otp`)
 
-1. Edge Functions → Deploy a new function → Via Editor. Nama: `klepon`. Tempel isi
-   `supabase/functions/klepon/index.ts`, Deploy.
-2. Edge Functions → Secrets → tambah `GEMINI_API_KEY` = kunci Google AI Studio.
+Klepon dilayani Worker `otp-worker` (`/klepon`), memakai secret `GEMINI_API_KEY` yang sudah ada di Worker.
 
-Tanpa langkah ini Klepon tetap jalan dengan analisis lokal (tanpa AI).
+1. SQL Editor: jalankan `supabase/migrations/0003_klepon_consume_self.sql` (kuota harian).
+2. Deploy Worker: `cd otp-worker && npx wrangler deploy`.
+
+Tanpa langkah ini Klepon tetap jalan dengan analisis lokal (tanpa AI). Edge Function
+`supabase/functions/klepon` tidak dipakai lagi oleh aplikasi.
 
 ## 6. Masuk dengan Google (opsional, untuk Ruang Pasangan di HP)
 
