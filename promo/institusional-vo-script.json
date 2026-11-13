@@ -1,0 +1,18 @@
+{
+  "_catatan": "Naskah narasi DrackInstitusional (90 dtk). Dibuat offline: python3 tools/make_vo_local.py (VoxCPM2, Apache-2.0). 'max' = batas detik sebelum adegan berikutnya.",
+  "lines": [
+    { "id": "i01", "max": 4.3, "text": "Keuangan Anda layak dikelola dengan teliti." },
+    { "id": "i02", "max": 3.4, "text": "Perkenalkan, DRACK Wallet." },
+    { "id": "i03", "max": 9.3, "text": "Catat pemasukan, pengeluaran, dan transfer. Atur kategori, anggaran, dan pengingat tagihan. Cukup geser, atau gunakan suara." },
+    { "id": "i04", "max": 5.4, "text": "Kelola banyak rekening, kantong tabungan bertarget, dan saldo gabungan." },
+    { "id": "i05", "max": 9.3, "text": "Pahami pengeluaran lewat diagram dan tren. Klepon adalah asisten AI, bukan penasihat keuangan berlisensi." },
+    { "id": "i06", "max": 6.3, "text": "Catat utang dan piutang, cicilan, serta jatuh tempo. Saldo rekening ikut berubah." },
+    { "id": "i07", "max": 12.0, "text": "Ruang Pasangan. Undang pasangan dengan kode, kelola kas bersama, bagi adil sesuai penghasilan, wujudkan impian, dan susun daftar belanja." },
+    { "id": "i08", "max": 10.3, "text": "Impor frasa pemulihan, terima dan kirim di empat keluarga jaringan. Aset digital berisiko, bukan nasihat investasi." },
+    { "id": "i09", "max": 5.4, "text": "Dilindungi PIN, sidik jari, Keystore, dan verifikasi email." },
+    { "id": "i10", "max": 5.4, "text": "Tersinkron di ponsel dan web, dengan cadangan Drive dan ekspor laporan." },
+    { "id": "i11", "max": 3.4, "text": "Lima widget di layar utama." },
+    { "id": "i12", "max": 3.5, "text": "Dasbor web, mode terang dan gelap, empat bahasa." },
+    { "id": "i13", "max": 3.5, "text": "DRACK Wallet. Kunjungi drack titik site." }
+  ]
+}

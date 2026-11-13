@@ -73,3 +73,17 @@ npm run render:reel             # → out/drack-reel.mp4
 
 Naskah VO: `reel-vo-script.json` (± 530 karakter). Bila Chrome Remotion tidak bisa diunduh, set
 `REMOTION_CHROME` ke Chromium yang terpasang.
+
+## Film institusional 90 detik (semua fitur)
+
+Komposisi `DrackInstitusional` — 1080×1920, 60 fps, 90,00 detik (5.400 frame), sepuluh bagian bernomor, narasi perempuan offline.
+Storyboard dan daftar periksa fitur: `STORYBOARD-INSTITUSIONAL-90S.md`; naskah narasi + waktu: `NARASI-INSTITUSIONAL-90S.txt`.
+
+```bash
+npm run still:institusional        # satu frame uji
+npm run render:institusional       # → out/drack-institusional-90s.mp4 (tambahkan --concurrency=3 bila perlu)
+/path/venv/bin/python tools/make_vo_local.py   # narasi offline VoxCPM2 (ONLY=i08 untuk satu kalimat)
+node tools/stills.mjs out/st 300 900 ...       # banyak still dengan satu bundle; python3 tools/montage.py untuk lembar kontak
+```
+
+Kode: `src/institusional/` (kit.tsx = komponen, scenes.tsx = isi tiap ketukan, Institusional.tsx = urutan, musik, narasi).
