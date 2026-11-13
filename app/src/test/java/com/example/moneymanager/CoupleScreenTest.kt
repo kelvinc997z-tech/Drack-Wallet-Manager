@@ -43,6 +43,7 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.ui.screens.CoupleCollaborationScreen
+import com.example.ui.screens.UNDO_MILLIS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -112,13 +113,24 @@ class CoupleScreenTest {
                 }
             }
         }
-        listOf("Kas Bersama", "Kesehatan", "Bagi Adil", "Impian", "Belanja", "Kartu Obrolan").forEachIndexed { i, tab ->
-            rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText(tab))
-            rule.onNodeWithText(tab).performClick()
-            rule.waitForIdle()
-            rule.onNodeWithTag("couple_tab_hint").assertExists()
-            shot("${i + 1}-${tab.lowercase().replace(' ', '-')}")
-        }
+        // Setiap fitur terjangkau paling banyak dua ketukan dari Beranda
+        rule.onNodeWithTag("couple_tab_home").assertExists()
+        shot("0-beranda")
+        rule.onNodeWithTag("couple_nav_money").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_cash").assertExists(); shot("1-kas-bersama")
+        rule.onNodeWithText("Kesehatan").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_health").assertExists(); shot("2-kesehatan")
+        rule.onNodeWithText("Bagi Adil").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_fairshare").assertExists(); shot("3-bagi-adil")
+        rule.onNodeWithTag("couple_nav_plan").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_goals").assertExists(); shot("4-impian")
+        rule.onNodeWithText("Belanja").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_groceries").assertExists(); shot("5-belanja")
+        rule.onNodeWithTag("couple_nav_talk").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_cards").assertExists(); shot("6-kartu-obrolan")
+        rule.onNodeWithTag("couple_nav_cycle").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_cycle").assertExists()
+        rule.onNodeWithTag("couple_nav_talk").performClick(); rule.waitForIdle()
         // Kartu tertutup → ketuk → pertanyaan tampil
         rule.onNodeWithText("Ketuk untuk membuka").assertExists()
         shot("6b-kartu-tertutup")
@@ -183,6 +195,9 @@ class CoupleScreenTest {
                 }
             }
         }
+        // Pengujian di sini bermula dari bagian Uang (kas bersama)
+        rule.onNodeWithTag("couple_nav_money").performClick()
+        rule.waitForIdle()
     }
 
     @Test
@@ -223,7 +238,10 @@ class CoupleScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("btn_delete_shared_tx").performScrollTo().performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Hapus transaksi?").assertExists()
+        rule.onNodeWithTag("undo_bar").assertExists()
+        assertEquals(null, deleted)
+        rule.mainClock.advanceTimeBy(UNDO_MILLIS + 200); rule.waitForIdle()
+        assertEquals("t1", deleted)
     }
 
     @Test
@@ -236,8 +254,7 @@ class CoupleScreenTest {
             FamilyGoal("g3", "Motor", 20_000_000.0, 1_000_000.0, targetDateMillis = now - 5 * day),
         )
         showScreen(txs, gl, groceries, onEditGoal = { id, _, _, _ -> editedGoal = id }, onClear = { cleared = it })
-        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Impian"))
-        rule.onNodeWithText("Impian").performClick()
+        rule.onNodeWithTag("couple_nav_plan").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Impian tercapai, selamat berdua! 🎉").assertExists()
         shot("4b-impian-tenggat")
@@ -248,14 +265,16 @@ class CoupleScreenTest {
         rule.onNodeWithTag("btn_save_goal").performScrollTo().performClick()
         rule.waitForIdle()
         assertEquals("g1", editedGoal)
-        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Belanja"))
         rule.onNodeWithText("Belanja").performClick()
         rule.waitForIdle()
         shot("5b-belanja-hapus-dibeli")
         rule.onNodeWithTag("btn_clear_bought").performClick()
         rule.waitForIdle()
-        rule.onNodeWithText("Hapus").performClick()
-        rule.waitForIdle()
+        // Ditahan dulu dengan tombol Urungkan, baru dikirim setelah jeda
+        rule.onNodeWithTag("undo_bar").assertExists()
+        assertEquals(null, cleared)
+        shot("5c-belanja-urungkan")
+        rule.mainClock.advanceTimeBy(UNDO_MILLIS + 200); rule.waitForIdle()
         assertEquals(listOf("i2"), cleared)
     }
 
@@ -288,12 +307,13 @@ class CoupleScreenTest {
         rule.onNodeWithTag("btn_save_wallet").performClick()
         rule.waitForIdle()
         assertEquals(listOf(Triple<String?, String, String>("w_default_1", "Dana Liburan", "🎯")), saved)
-        // geser kiri = hapus, dengan konfirmasi
+        // geser kiri = hapus, ditahan dengan Urungkan di dalam lembar
         rule.onNodeWithTag("wallet_row_w_default_2").performTouchInput { swipeLeft() }
         rule.waitForIdle()
-        assertEquals(emptyList<String>(), deleted) // belum dihapus sebelum dikonfirmasi
-        rule.onNodeWithTag("btn_confirm_delete_wallet").performClick()
-        rule.waitForIdle()
+        assertEquals(emptyList<String>(), deleted) // belum dikirim selama masih bisa diurungkan
+        rule.onNodeWithTag("undo_bar").assertExists()
+        shotDialog("1f-kantong-urungkan")
+        rule.mainClock.advanceTimeBy(UNDO_MILLIS + 200); rule.waitForIdle()
         assertEquals(listOf("w_default_2"), deleted)
         // kantong baru; nama kembar menonaktifkan Simpan
         rule.onNodeWithTag("btn_new_wallet").performClick()
@@ -315,7 +335,7 @@ class CoupleScreenTest {
         rule.waitForIdle()
         rule.onNodeWithTag("wallet_row_only").performTouchInput { swipeLeft() }
         rule.waitForIdle()
-        rule.onAllNodesWithTag("btn_confirm_delete_wallet").assertCountEquals(0)
+        rule.onAllNodesWithTag("undo_bar").assertCountEquals(0)
         assertEquals(emptyList<String>(), deleted)
     }
 
@@ -372,8 +392,7 @@ class CoupleScreenTest {
                 }
             }
         }
-        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Siklus"))
-        rule.onNodeWithText("Siklus").performClick()
+        rule.onNodeWithTag("couple_nav_cycle").performClick()
         rule.waitForIdle()
         return st
     }
