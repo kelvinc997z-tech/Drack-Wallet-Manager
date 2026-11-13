@@ -130,11 +130,6 @@
             android:name="com.example.moneymanager.defi.KaspaService"
             android:process=":kaspa"
             android:exported="false" />
-
-        <!-- Pengingat siklus dari ringkasan pasangan (alarm tak-presisi) dan pemasangan ulang setelah boot -->
-        <receiver
-            android:name="com.example.notification.CycleNotifyReceiver"
-            android:exported="false" />
         <receiver
             android:name="com.example.notification.BootReceiver"
             android:exported="false">

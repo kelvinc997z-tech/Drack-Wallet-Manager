@@ -198,6 +198,7 @@ fun AppRoot(
                     if (stoppedAt > 0 && AppLockState.enabled &&
                         android.os.SystemClock.elapsedRealtime() - stoppedAt > APP_RELOCK_AFTER_MS) isAppLocked = true
                     stoppedAt = 0L
+                    CloudSync.active?.refresh()
                 }
                 else -> Unit
             }

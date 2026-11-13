@@ -24,10 +24,6 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Density
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.model.CoupleSpace
-import com.example.data.model.CycleDay
-import com.example.data.model.CyclePhase
-import com.example.data.model.CycleShare
-import com.example.data.model.CycleUiState
 import com.example.data.model.FamilyGoal
 import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
@@ -114,14 +110,14 @@ class CoupleShotsTest {
         rule.waitForIdle()
     }
 
-    private fun screen(sp: CoupleSpace = space, cycle: CycleUiState = CycleUiState(loaded = true)) = content {
+    private fun screen(sp: CoupleSpace = space) = content {
         CoupleCollaborationScreen(
             coupleSpace = sp, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
             conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
             onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
-            onInvitePartnerClick = {}, cycleState = cycle, cycleToday = LocalDate.of(2026, 11, 13)
+            onInvitePartnerClick = {}
         )
     }
 
@@ -168,15 +164,10 @@ class CoupleShotsTest {
     }
 
     @Test
-    fun talkAndCycle() {
-        val share = CycleShare(CyclePhase.FOLIKULAR, 9, LocalDate.of(2026, 11, 25), 12, "2026-11-13T01:00:00Z")
-        screen(cycle = CycleUiState(loaded = true, partnerShare = share))
+    fun talk() {
+        screen()
         rule.onNodeWithTag("couple_nav_talk").performClick()
         each("d", "l") { v -> shot("obrolan-$v") }
-        rule.onNodeWithTag("couple_nav_cycle").performClick()
-        each("d", "l", "d20") { v -> shot("siklus-$v") }
-        rule.onNodeWithTag("cycle_seg_partner").performScrollTo().performClick()
-        each("d", "l", "d20") { v -> shot("siklus-pasangan-$v") }
     }
 
     @Test

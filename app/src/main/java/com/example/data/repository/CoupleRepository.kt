@@ -77,7 +77,7 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     }
 
     /** Seperti [liveOrThrow], tetapi galat hanya dicatat (daftar tetap menampilkan data terakhir). */
-    internal fun <T> live(table: String, column: String, value: String, load: suspend () -> T): Flow<T> =
+    private fun <T> live(table: String, column: String, value: String, load: suspend () -> T): Flow<T> =
         liveOrThrow(table, column, value, load).catch { e -> Log.e(TAG, "Realtime $table gagal", e) }
 
     private suspend fun docs(coupleId: String, coll: String): List<Pair<String, Map<String, Any?>>> =
@@ -89,7 +89,7 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
             id to data
         }
 
-    internal suspend fun putDoc(coupleId: String, coll: String, id: String, data: Map<String, Any?>) {
+    private suspend fun putDoc(coupleId: String, coll: String, id: String, data: Map<String, Any?>) {
         sb.from("couple_docs").upsert(buildJsonObject {
             put("couple_id", coupleId); put("coll", coll); put("doc_id", id)
             put("data", data.toJsonObject())
@@ -97,12 +97,12 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         }) { onConflict = "couple_id,coll,doc_id" }
     }
 
-    internal suspend fun getDoc(coupleId: String, coll: String, id: String): Map<String, Any?>? =
+    private suspend fun getDoc(coupleId: String, coll: String, id: String): Map<String, Any?>? =
         sb.from("couple_docs").select {
             filter { eq("couple_id", coupleId); eq("coll", coll); eq("doc_id", id) }
         }.decodeList<JsonObject>().firstOrNull()?.let { (it["data"] as? JsonObject)?.toPlainMap() }
 
-    internal suspend fun deleteDoc(coupleId: String, coll: String, id: String) {
+    private suspend fun deleteDoc(coupleId: String, coll: String, id: String) {
         sb.from("couple_docs").delete { filter { eq("couple_id", coupleId); eq("coll", coll); eq("doc_id", id) } }
     }
 
