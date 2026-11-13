@@ -232,9 +232,6 @@ fun CoupleCollaborationScreen(
     wallets: List<CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) },
     onSaveWallet: (id: String?, name: String, icon: String) -> Unit = { _, _, _ -> },
     onDeleteWallet: (String) -> Unit = {},
-    cycleState: com.example.data.model.CycleUiState = com.example.data.model.CycleUiState(loaded = true),
-    cycleActions: CycleActions = CycleActions(),
-    cycleToday: java.time.LocalDate = java.time.LocalDate.now()
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -285,11 +282,6 @@ fun CoupleCollaborationScreen(
             when (dest) {
                 CoupleDest.MONEY -> CoupleSubNav(moneySubs(), moneySub, { moneySub = it }, "couple_subtabs_money")
                 CoupleDest.PLAN -> CoupleSubNav(planSubs(), planSub, { planSub = it }, "couple_subtabs_plan")
-                CoupleDest.CYCLE -> Text(
-                    tr("Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat."),
-                    color = Dim, fontSize = AppType.label,
-                    modifier = Modifier.padding(horizontal = AppSpace.screen).padding(bottom = 4.dp).testTag("couple_tab_hint")
-                )
                 else -> {}
             }
 
@@ -337,11 +329,6 @@ fun CoupleCollaborationScreen(
                         undo = undo
                     )
                     300 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
-                    400 -> CycleTab(
-                        state = cycleState, actions = cycleActions, today = cycleToday, modifier = Modifier.fillMaxSize(),
-                        partnerName = ids.name(if (ids.mySlot == 1) coupleSpace.partner2Uid.orEmpty() else coupleSpace.partner1Uid),
-                        partnerSlot = ids.partnerSlot
-                    )
                 }
             }
         }

@@ -33,7 +33,6 @@ import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.Spa
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -114,7 +113,7 @@ import com.example.moneymanager.tr
 
 /**
  * Siapa pemilik uid di ruang ini. Slot 1 = pembuat ruang, slot 2 = pasangan, 0 = tidak dikenal.
- * Warna dan inisial selalu sama di transaksi, reaksi, target, dan tampilan Siklus.
+ * Warna dan inisial selalu sama di transaksi, reaksi, dan target.
  */
 @Stable
 internal class CoupleIdentities(val space: CoupleSpace, val myUid: String) {
@@ -320,22 +319,20 @@ internal fun UndoBar(host: UndoHost, modifier: Modifier = Modifier) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Navigasi: 5 tujuan tetap + sub-pilihan
+// Navigasi: 4 tujuan tetap + sub-pilihan
 // ---------------------------------------------------------------------------------------------
 
 internal enum class CoupleDest(val icon: ImageVector) {
     HOME(Icons.Rounded.Home),
     MONEY(Icons.Rounded.AccountBalanceWallet),
     PLAN(Icons.Rounded.Flag),
-    TALK(Icons.Rounded.ChatBubbleOutline),
-    CYCLE(Icons.Rounded.Spa);
+    TALK(Icons.Rounded.ChatBubbleOutline);
 
     fun label(): String = when (this) {
         HOME -> tr("Beranda")
         MONEY -> tr("Uang")
         PLAN -> tr("Rencana")
         TALK -> tr("Obrolan")
-        CYCLE -> tr("Siklus")
     }
 }
 
@@ -343,7 +340,7 @@ internal enum class CoupleDest(val icon: ImageVector) {
 internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Bagi Adil"), tr("Kesehatan"))
 internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"))
 
-/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya lima tujuan tetap muat di 360dp. */
+/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya empat tujuan tetap muat di 360dp. */
 @Composable
 internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier) {
     val fs = LocalDensity.current.fontScale

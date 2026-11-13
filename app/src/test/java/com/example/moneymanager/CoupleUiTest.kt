@@ -310,7 +310,7 @@ class CoupleUiTest {
     @Test
     fun navigationStaysReachableAtFontScale2() {
         render(fontScale = 2f)
-        listOf("money" to "couple_tab_cash", "plan" to "couple_tab_goals", "talk" to "couple_tab_cards", "cycle" to "couple_tab_cycle", "home" to "couple_tab_home").forEach { (nav, tab) ->
+        listOf("money" to "couple_tab_cash", "plan" to "couple_tab_goals", "talk" to "couple_tab_cards", "home" to "couple_tab_home").forEach { (nav, tab) ->
             rule.onNodeWithTag("couple_nav_$nav").performClick(); rule.waitForIdle()
             rule.onNodeWithTag(tab).assertExists()
         }
