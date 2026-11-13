@@ -78,6 +78,7 @@ class CloudSync(
     private var currentUid: String? = null
     private var engines: List<Engine<*>> = emptyList()
     private val kick = Channel<Unit>(Channel.CONFLATED)
+    @Volatile private var firstLoad: CompletableDeferred<Unit>? = null
     private val prefs get() = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     private val sb get() = Supa.client
 
@@ -93,7 +94,7 @@ class CloudSync(
         job = parentScope.launch(Dispatchers.Default + SupervisorJob()) {
             val fresh = prepareLocalFor(uid)
             list.forEach { it.loadQueue() }
-            val loaded = CompletableDeferred<Unit>()
+            val loaded = CompletableDeferred<Unit>().also { firstLoad = it }
 
             // 1) Cloud → HP: Realtime + muat ulang penuh setiap kali tersambung
             launch { guarded("realtime") { listen(uid, list, loaded) } }
@@ -170,6 +171,13 @@ class CloudSync(
         } finally {
             withContext(NonCancellable) { runCatching { ch.unsubscribe(); sb.realtime.removeChannel(ch) } }
         }
+    }
+
+    /** Muat ulang dari cloud (mis. saat aplikasi dibuka lagi), untuk perubahan yang terlewat oleh Realtime. */
+    fun refresh() {
+        if (firstLoad?.isCompleted != true) return
+        val list = engines
+        parentScope.launch(Dispatchers.IO) { guarded("refresh") { list.forEach { it.pull() }; _status.value = Status.Active(System.currentTimeMillis()) } }
     }
 
     private suspend fun coroutineScopeLaunch(block: suspend CoroutineScope.() -> Unit) = kotlinx.coroutines.coroutineScope { block() }
@@ -284,6 +292,7 @@ class CloudSync(
     fun stop() {
         job?.cancel()
         job = null
+        firstLoad = null
         currentUid = null
         engines = emptyList()
         if (active === this) active = null
@@ -337,13 +346,18 @@ class CloudSync(
         private var lastLocal: Map<String, T> = emptyMap()
         private val kDirty = "q_${uid}_${spec.name}_dirty"
         private val kDel = "q_${uid}_${spec.name}_del"
+        /** Id yang diketahui ada di server, disimpan agar penghapusan dari web saat aplikasi tertutup ikut terhapus di HP. */
+        private val kKnown = "q_${uid}_${spec.name}_known"
 
         fun loadQueue() {
             dirty += prefs.getStringSet(kDirty, emptySet()).orEmpty()
             pendingDel += prefs.getStringSet(kDel, emptySet()).orEmpty()
+            // Hash belum diketahui: nilai penanda membuat pull() menerapkan ulang isi server
+            prefs.getStringSet(kKnown, emptySet()).orEmpty().forEach { remoteKnown.putIfAbsent(it, UNKNOWN_HASH) }
         }
         private fun saveQueue() {
-            prefs.edit().putStringSet(kDirty, HashSet(dirty)).putStringSet(kDel, HashSet(pendingDel)).apply()
+            prefs.edit().putStringSet(kDirty, HashSet(dirty)).putStringSet(kDel, HashSet(pendingDel))
+                .putStringSet(kKnown, HashSet(remoteKnown.keys)).apply()
         }
         suspend fun hasPending() = mutex.withLock { dirty.isNotEmpty() || pendingDel.isNotEmpty() }
 
@@ -376,6 +390,7 @@ class CloudSync(
                 gone.forEach { remoteKnown.remove(it) }
                 if (upserts.isNotEmpty()) spec.upsert(upserts)
                 if (gone.isNotEmpty()) spec.delete(gone)
+                if (upserts.isNotEmpty() || gone.isNotEmpty()) saveQueue()
             }
         }
 
@@ -383,13 +398,13 @@ class CloudSync(
             if (id in dirty || id in pendingDel) return@withLock
             val entity = spec.fromDoc(id, data) ?: return@withLock
             val h = entity.hashCode()
-            if (remoteKnown[id] != h) { remoteKnown[id] = h; spec.upsert(listOf(entity)) }
+            if (remoteKnown[id] != h) { val isNew = id !in remoteKnown; remoteKnown[id] = h; spec.upsert(listOf(entity)); if (isNew) saveQueue() }
         }
 
         suspend fun applyRemoteDelete(id: String) = mutex.withLock {
             if (id in dirty) return@withLock
             pendingDel.remove(id)
-            if (remoteKnown.remove(id) != null) spec.delete(listOf(id))
+            if (remoteKnown.remove(id) != null) { spec.delete(listOf(id)); saveQueue() }
         }
 
         /** Mengamati Room: dokumen yang berbeda dari server masuk antrean. */
@@ -686,6 +701,7 @@ class CloudSync(
         private const val TAG = "CloudSync"
         private const val PREFS = "drackwallet_cloudsync"
         private const val KEY_OWNER = "sync_owner_uid"
+        private const val UNKNOWN_HASH = Int.MIN_VALUE
 
         /** Sinkronisasi yang sedang berjalan (untuk menyebarkan perubahan nama dompet). */
         @Volatile var active: CloudSync? = null
