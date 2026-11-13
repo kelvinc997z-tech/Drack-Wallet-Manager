@@ -195,4 +195,6 @@ data class CycleUiState(
     val loaded: Boolean = false,
     val loadFailed: Boolean = false,
     val partnerShare: CycleShare? = null,
+    /** Pengingat dari pasangan menyala di perangkat ini (lokal, bawaan mati). */
+    val partnerNotify: Boolean = false,
 )

@@ -1583,5 +1583,15 @@
 "Ringkasan untuk pasangan belum diperbarui. Akan dicoba lagi saat ada perubahan.": "The summary for your partner was not updated. It will be retried on the next change.",
 "Gagal menghapus ringkasan untuk pasangan. Coba lagi.": "Could not delete the summary for your partner. Try again.",
 "Siklus": "Cycle",
-"Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.": "Log your period and see the next cycle estimate. Only you can see your daily entries."
+"Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.": "Log your period and see the next cycle estimate. Only you can see your daily entries.",
+"Siklus pasangan": "Partner's cycle",
+"Pesan dari DRACK Wallet": "Message from DRACK Wallet",
+"Pasangan diperkirakan mulai haid 2 hari lagi.": "Your partner's period is estimated to start in 2 days.",
+"Hari ini perkiraan hari pertama haid pasangan.": "Today is the estimated first day of your partner's period.",
+"Pasangan baru mulai haid.": "Your partner's period has just started.",
+"Bila pasangan menyalakannya, pasangan bisa mendapat pengingat di perangkatnya berdasarkan ringkasan ini.": "If your partner turns it on, they can get reminders on their device based on this summary.",
+"Notifikasi dari pasangan": "Notifications from your partner",
+"Ingatkan saya": "Remind me",
+"Terima pengingat di perangkat ini dari ringkasan yang dibagikan pasangan: 2 hari sebelum perkiraan haid, pada hari perkiraan, dan saat pasangan baru mulai haid. Pengingat dibuat di perangkat ini dan bisa terlambat sampai sekitar 6 jam.": "Get reminders on this device from the summary your partner shares: 2 days before the estimated period, on the estimated day, and when your partner's period has just started. Reminders are created on this device and can be up to about 6 hours late.",
+"Izin notifikasi belum diberikan, jadi pengingat tidak aktif. Aktifkan di pengaturan perangkat.": "Notification permission was not granted, so reminders are off. Enable it in your device settings."
 }

@@ -115,6 +115,7 @@ class CycleActions(
     val onDeleteDay: (LocalDate, done: (Boolean) -> Unit) -> Unit = { _, done -> done(true) },
     val onSaveSettings: (CycleSettings, done: (Boolean) -> Unit) -> Unit = { _, done -> done(true) },
     val onDeleteAll: (done: (Boolean) -> Unit) -> Unit = { it(true) },
+    val onSetPartnerNotify: (Boolean) -> Unit = {},
 )
 
 /** Kunci gejala/suasana hati yang disimpan (stabil, tidak tergantung bahasa) dan label tampilannya. */
@@ -244,7 +245,7 @@ fun CycleTab(
         val day = remember(iso) { LocalDate.parse(iso) }
         DaySheet(day, today, state.days[day], forecast, actions, onDismiss = { sheetDay = null })
     }
-    if (showSettings) SettingsSheet(state.settings, actions, onDismiss = { showSettings = false })
+    if (showSettings) SettingsSheet(state.settings, actions, state.partnerShare != null, state.partnerNotify, onDismiss = { showSettings = false })
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -597,7 +598,9 @@ private fun DaySheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(settings: CycleSettings, actions: CycleActions, onDismiss: () -> Unit) {
+private fun SettingsSheet(
+    settings: CycleSettings, actions: CycleActions, partnerSharing: Boolean, partnerNotify: Boolean, onDismiss: () -> Unit
+) {
     var cycle by rememberSaveable { mutableIntStateOf(settings.cycleLength.coerceIn(21, 45)) }
     var period by rememberSaveable { mutableIntStateOf(settings.periodLength.coerceIn(2, 10)) }
     var share by rememberSaveable { mutableStateOf(settings.shareWithPartner) }
@@ -633,10 +636,12 @@ private fun SettingsSheet(settings: CycleSettings, actions: CycleActions, onDism
                 )
             }
             Text(
-                tr("Bila dinyalakan, pasangan hanya melihat ringkasan: fase, hari ke berapa, dan perkiraan tanggal haid berikutnya. Catatan harian, gejala, suasana hati, dan catatan Anda tetap pribadi dan tidak pernah terlihat oleh pasangan. Ringkasan dihapus saat Anda mematikan berbagi."),
+                tr("Bila dinyalakan, pasangan hanya melihat ringkasan: fase, hari ke berapa, dan perkiraan tanggal haid berikutnya. Catatan harian, gejala, suasana hati, dan catatan Anda tetap pribadi dan tidak pernah terlihat oleh pasangan. Ringkasan dihapus saat Anda mematikan berbagi.") + " " +
+                    tr("Bila pasangan menyalakannya, pasangan bisa mendapat pengingat di perangkatnya berdasarkan ringkasan ini."),
                 color = Dim, fontSize = AppType.label, lineHeight = 17.sp
             )
             Text(tr(DISCLAIMER), color = Dim, fontSize = AppType.caption, lineHeight = 15.sp, modifier = Modifier.testTag("cycle_settings_disclaimer"))
+            if (partnerSharing) PartnerNotifySection(partnerNotify, actions.onSetPartnerNotify)
             AppPrimaryButton(
                 text = tr("Simpan"), loading = busy,
                 onClick = {
@@ -692,5 +697,38 @@ private fun StepButton(sign: String, desc: String, enabled: Boolean, tag: String
         Box(Modifier.size(36.dp).clip(CircleShape).background(appSubtleFill()), contentAlignment = Alignment.Center) {
             Text(sign, color = if (enabled) Sky else Dim.copy(alpha = 0.4f), fontSize = 20.sp, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+/** Pengingat dari pasangan: pilihan lokal perangkat ini; minta izin notifikasi (Android 13+) saat dinyalakan. */
+@Composable
+private fun PartnerNotifySection(enabled: Boolean, onSet: (Boolean) -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var denied by remember { mutableStateOf(false) }
+    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted -> if (granted) { denied = false; onSet(true) } else denied = true }
+    Spacer(Modifier.height(4.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.testTag("cycle_notify_section")) {
+        Text(tr("Notifikasi dari pasangan"), color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("Ingatkan saya"), color = Ink, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Switch(
+                checked = enabled, colors = appSwitchColors(), modifier = Modifier.testTag("cycle_notify_switch"),
+                onCheckedChange = { on ->
+                    if (!on) { denied = false; onSet(false) }
+                    else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+                        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    else { denied = false; onSet(true) }
+                }
+            )
+        }
+        Text(
+            tr("Terima pengingat di perangkat ini dari ringkasan yang dibagikan pasangan: 2 hari sebelum perkiraan haid, pada hari perkiraan, dan saat pasangan baru mulai haid. Pengingat dibuat di perangkat ini dan bisa terlambat sampai sekitar 6 jam."),
+            color = Dim, fontSize = AppType.label, lineHeight = 17.sp
+        )
+        if (denied) Text(tr("Izin notifikasi belum diberikan, jadi pengingat tidak aktif. Aktifkan di pengaturan perangkat."), color = Coral, fontSize = AppType.label, lineHeight = 17.sp, modifier = Modifier.testTag("cycle_notify_denied"))
     }
 }

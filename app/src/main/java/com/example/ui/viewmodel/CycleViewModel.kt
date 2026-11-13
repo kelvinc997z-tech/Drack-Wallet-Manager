@@ -52,6 +52,9 @@ class CycleViewModel(application: Application) : AndroidViewModel(application) {
     /** Tab dibuka: muat riwayat 12 bulan + pengaturan dalam satu giliran, lalu perbarui ringkasan bila berbagi menyala. */
     fun open() {
         val cid = coupleId; val pid = partnerUid
+        val app = getApplication<Application>()
+        com.example.notification.CycleNotifier.rearmIfEnabled(app)
+        _state.update { it.copy(partnerNotify = com.example.notification.CycleNotifier.isEnabled(app)) }
         if (partnerJob == null && cid != null && !pid.isNullOrBlank()) {
             partnerJob = viewModelScope.launch { repo.observePartnerShare(cid, pid).collect { s -> _state.update { it.copy(partnerShare = s) } } }
         }
@@ -69,6 +72,15 @@ class CycleViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+    }
+
+    /** Pengingat dari pasangan: pengaturan lokal perangkat ini (tidak menyentuh server). */
+    fun setPartnerNotify(on: Boolean) {
+        val app = getApplication<Application>()
+        val cid = coupleId; val pid = partnerUid; val me = com.example.moneymanager.Supa.currentUser()?.uid
+        if (on && (cid == null || pid.isNullOrBlank() || me == null)) return
+        com.example.notification.CycleNotifier.setEnabled(app, on, cid, pid, me)
+        _state.update { it.copy(partnerNotify = on) }
     }
 
     /** Keluar dari tab: pastikan tidak ada ringkasan tersisa bila berbagi mati (hanya setelah pengaturan berhasil dimuat). */

@@ -344,6 +344,7 @@ class CoupleScreenTest {
         onSavedSettings: (com.example.data.model.CycleSettings) -> Unit = {},
         onDeletedAll: () -> Unit = {},
         dark: Boolean = true,
+        onNotify: (Boolean) -> Unit = {},
     ): androidx.compose.runtime.MutableState<com.example.data.model.CycleUiState> {
         I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
         val st = androidx.compose.runtime.mutableStateOf(initial)
@@ -351,6 +352,7 @@ class CoupleScreenTest {
             onSaveDay = { d, done -> if (failSaves) done(false) else { st.value = st.value.copy(days = st.value.days + (d.day to d)); done(true) } },
             onDeleteDay = { d, done -> st.value = st.value.copy(days = st.value.days - d); done(true) },
             onSaveSettings = { s, done -> st.value = st.value.copy(settings = s); onSavedSettings(s); done(true) },
+            onSetPartnerNotify = { on -> onNotify(on); st.value = st.value.copy(partnerNotify = on) },
             onDeleteAll = { done -> st.value = st.value.copy(days = emptyMap(), settings = com.example.data.model.CycleSettings()); onDeletedAll(); done(true) },
         )
         rule.setContent {
@@ -569,5 +571,40 @@ class CoupleScreenTest {
             rule.waitForIdle()
             shotDialog("siklus-7b-terang-pengaturan")
         } finally { ThemeState.isDark = true }
+    }
+
+    @Test
+    fun cycleNotifySectionOnlyWhenPartnerSharesAndPermissionGatesTheSwitch() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        // tanpa ringkasan pasangan: bagian tidak ada
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true))
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("cycle_notify_section").assertCountEquals(0)
+        // kalimat transparansi untuk pemilik selalu ada
+        rule.onNodeWithText("Bila pasangan menyalakannya", substring = true).assertExists()
+    }
+
+    @Test
+    fun cycleNotifySwitchStaysOffWhenPermissionNotGrantedAndTurnsOnWhenGranted() {
+        val share = com.example.data.model.CycleShare(com.example.data.model.CyclePhase.FOLIKULAR, 9, cd("2026-11-25"), 12, "2026-11-13T01:00:00Z")
+        val calls = mutableListOf<Boolean>()
+        showCycle(com.example.data.model.CycleUiState(days = cycleHistory(), loaded = true, partnerShare = share), onNotify = { calls += it })
+        rule.onNodeWithTag("cycle_open_settings").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("cycle_notify_section").performScrollTo().assertExists()
+        shotDialog("siklus-8-notifikasi-pasangan")
+        // izin belum ada (Android 13+): peminta izin dibuka, status tidak berubah
+        rule.onNodeWithTag("cycle_notify_switch").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(emptyList<Boolean>(), calls)
+        // izin diberikan: menyala, lalu bisa dimatikan
+        org.robolectric.Shadows.shadowOf(rule.activity.application).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        rule.onNodeWithTag("cycle_notify_switch").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(true), calls)
+        rule.onNodeWithTag("cycle_notify_switch").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(true, false), calls)
     }
 }

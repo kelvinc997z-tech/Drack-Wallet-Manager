@@ -237,7 +237,8 @@ fun CoupleSpaceRootScreen(
                         cycleActions = remember(cycleVm) {
                             CycleActions(
                                 onOpen = cycleVm::open, onLeave = cycleVm::leave, onSaveDay = cycleVm::saveDay,
-                                onDeleteDay = cycleVm::deleteDay, onSaveSettings = cycleVm::saveSettings, onDeleteAll = cycleVm::deleteAll
+                                onDeleteDay = cycleVm::deleteDay, onSaveSettings = cycleVm::saveSettings, onDeleteAll = cycleVm::deleteAll,
+                                onSetPartnerNotify = cycleVm::setPartnerNotify
                             )
                         }
                     )

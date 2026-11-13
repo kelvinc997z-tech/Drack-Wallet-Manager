@@ -1592,5 +1592,15 @@
 "Ringkasan untuk pasangan belum diperbarui. Akan dicoba lagi saat ada perubahan.": "给伴侣的摘要尚未更新，下次有变更时会再试。",
 "Gagal menghapus ringkasan untuk pasangan. Coba lagi.": "删除给伴侣的摘要失败，请重试。",
 "Siklus": "周期",
-"Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.": "记录月经并查看下个周期的预测。每日记录只有你自己能看到。"
+"Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.": "记录月经并查看下个周期的预测。每日记录只有你自己能看到。",
+"Siklus pasangan": "伴侣的周期",
+"Pesan dari DRACK Wallet": "来自 DRACK Wallet 的消息",
+"Pasangan diperkirakan mulai haid 2 hari lagi.": "预计伴侣的月经将在 2 天后开始。",
+"Hari ini perkiraan hari pertama haid pasangan.": "今天是伴侣预计的月经第一天。",
+"Pasangan baru mulai haid.": "伴侣的月经刚刚开始。",
+"Bila pasangan menyalakannya, pasangan bisa mendapat pengingat di perangkatnya berdasarkan ringkasan ini.": "如果伴侣开启，对方可以根据此摘要在自己的设备上收到提醒。",
+"Notifikasi dari pasangan": "来自伴侣的通知",
+"Ingatkan saya": "提醒我",
+"Terima pengingat di perangkat ini dari ringkasan yang dibagikan pasangan: 2 hari sebelum perkiraan haid, pada hari perkiraan, dan saat pasangan baru mulai haid. Pengingat dibuat di perangkat ini dan bisa terlambat sampai sekitar 6 jam.": "根据伴侣共享的摘要在本设备上收到提醒：预计月经前 2 天、预计当天，以及伴侣月经刚开始时。提醒在本设备上生成，可能延迟最多约 6 小时。",
+"Izin notifikasi belum diberikan, jadi pengingat tidak aktif. Aktifkan di pengaturan perangkat.": "尚未授予通知权限，因此提醒未开启。请在设备设置中开启。"
 }
