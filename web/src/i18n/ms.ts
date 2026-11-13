@@ -588,6 +588,8 @@ const d: Record<string, string> = {
   "Kata sandi baru": "Kata laluan baharu",
   "Kata sandi baru harus berbeda dari yang lama.": "Kata laluan baharu mesti berbeza daripada yang lama.",
   "Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.": "Pautan e-mel telah tamat tempoh atau sudah digunakan. Minta pautan baharu.",
+  "Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "Transaksi ini milik Hutang & Piutang. Padam dari menu Hutang & Piutang.",
+  "Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "Penambahan ini sudah diliputi pembayaran. Padam pembayarannya dahulu.",
   "Kata sandi baru tersimpan.": "Kata laluan baharu disimpan.",
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "Kata laluan gagal disimpan. Buka semula pautan dari e-mel dan cuba lagi.",
   "Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.": "Kod salah atau sudah tamat tempoh. Semak semula atau minta kod baharu.",

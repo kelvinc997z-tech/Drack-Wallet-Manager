@@ -3,7 +3,7 @@ import { useApp } from '../ctx'
 import { Icon, TxIcon } from '../icons'
 import { CardHead, Confirm, Empty, Modal, PageHead, Seg, Stat } from '../components/ui'
 import { dateLabel, formatAmountInput, fromDateTimeInput, parseAmount, rp, timeLabel, toDateInput, toTimeInput } from '../format'
-import { debtEntryLabel, debtLabel, debtOutstanding, debtPaid, debtRemaining, debtTotal, entriesOf } from '../ledger'
+import { canDeleteDebtEntry, debtEntryLabel, debtLabel, debtOutstanding, debtPaid, debtRemaining, debtTotal, entriesOf } from '../ledger'
 import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType } from '../types'
 import { tr } from '../i18n'
 
@@ -55,6 +55,12 @@ export function Debts() {
   }
   const doDeleteEntry = () => {
     if (!delEntry) return
+    const owner = data.debts.find((d) => d.id === delEntry.debtId)
+    if (owner && !canDeleteDebtEntry(owner, delEntry, entries)) {
+      setDelEntry(null)
+      notify(tr('Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.'), 'err')
+      return
+    }
     const snap = actions.deleteDebtEntry(delEntry)
     setDelEntry(null)
     notify(tr('Riwayat dihapus'), 'info', { label: tr('Urungkan'), run: () => actions.restoreDebtEntry(snap) })

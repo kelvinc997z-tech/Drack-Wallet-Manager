@@ -1487,5 +1487,7 @@
 "Tenggat (opsional)": "Deadline (optional)",
 "Tanpa tenggat": "No deadline",
 "{0} tahun": "{0} years",
-"{0} bulan": "{0} months"
+"{0} bulan": "{0} months",
+"Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "This transaction belongs to Debts & Loans. Delete it from the Debts & Loans menu.",
+"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "This increase is already covered by payments. Delete the payments first."
 }

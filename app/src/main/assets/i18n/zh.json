@@ -1496,5 +1496,7 @@
 "Tenggat (opsional)": "截止日（可选）",
 "Tanpa tenggat": "无截止日",
 "{0} tahun": "{0} 年",
-"{0} bulan": "{0} 个月"
+"{0} bulan": "{0} 个月",
+"Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "此交易属于借贷记录。请从“借贷”菜单删除。",
+"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "此项增加已被还款覆盖。请先删除还款记录。"
 }

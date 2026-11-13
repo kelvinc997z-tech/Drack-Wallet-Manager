@@ -182,7 +182,11 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         return
       }
       setTxModal(o ?? {})
-    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: setDel, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
+    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: (t) => {
+      // Transaksi milik Utang & Piutang hanya dihapus lewat menu itu, agar catatan dan saldo tetap sinkron
+      if (t && debtTxIds.has(t.id)) { notify(tr('Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.'), 'err'); return }
+      setDel(t)
+    }, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
     dark, toggleTheme: () => setDark(!dark), signOut,
   }
   const si = syncInfo(sync)
@@ -257,7 +261,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         <Confirm title={tr('Hapus transaksi?')} onClose={() => setDel(null)} onConfirm={doDelete} confirmId="btn-confirm-delete">
           {del.note || categoryOf(del.categoryId).name} · {rp(del.amount)}
           {deletionGroup(data.txs, del).length > 1 && <><br />{tr('Kedua sisi transfer akan ikut terhapus.')}</>}
-          {debtTxIds.has(del.id) && <><br />{tr('Transaksi ini milik Utang & Piutang; catatan utang/piutangnya tidak ikut terhapus.')}</>}<br />{tr('Penghapusan juga berlaku di aplikasi HP.')}
+<br />{tr('Penghapusan juga berlaku di aplikasi HP.')}
         </Confirm>
       )}
       <Island notice={notice} onDone={() => setNotice(null)} />
