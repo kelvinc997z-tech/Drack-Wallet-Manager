@@ -170,6 +170,13 @@ export const debtTotal = (d: DebtCore, entries: DebtEntry[]) => d.amount + entri
 /** Total yang sudah dibayar (cicilan). */
 export const debtPaid = (d: DebtCore, entries: DebtEntry[]) => entries.reduce((s, e) => (e.debtId === d.id && e.kind === 'PAY' ? s + e.amount : s), 0)
 /** Sisa menurut riwayat, tanpa melihat status lunas. */
+/** Penambahan yang sudah tertutup pembayaran tidak boleh dihapus (total jadi lebih kecil dari yang sudah dibayar). */
+export const canDeleteDebtEntry = (d: DebtCore, entry: DebtEntry, entries: DebtEntry[]) => {
+  if (entry.kind !== 'ADD') return true
+  const rest = entries.filter((e) => e.id !== entry.id)
+  return debtPaid(d, rest) <= debtTotal(d, rest)
+}
+
 export const debtOutstanding = (d: DebtCore, entries: DebtEntry[]) => Math.max(0, debtTotal(d, entries) - debtPaid(d, entries))
 /** Sisa yang belum dibayar (0 bila lunas). */
 export const debtRemaining = (d: DebtCore, entries: DebtEntry[]) => (d.isSettled ? 0 : debtOutstanding(d, entries))

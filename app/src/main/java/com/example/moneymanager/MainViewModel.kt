@@ -111,6 +111,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val signedIn = Supa.currentUser() != null
             if (!signedIn) LocalDataLock.mutex.withLock { LocalData.seedDefaultsIfEmpty(dao) }
         }
+        repairDebtLinks()
         viewModelScope.launch {
             dao.categories().collect { list ->
                 CategoryRegistry.all = if (list.isEmpty()) DEFAULT_CATEGORIES
@@ -648,10 +649,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private suspend fun debtOwnedTxIds(): Set<Long> =
+        (dao.debtsOnce().flatMap { listOfNotNull(it.linkedTxId, it.settleTxId) } + dao.debtEntriesOnce().mapNotNull { it.txId }).toSet()
+
+    /**
+     * Memperbaiki catatan Utang & Piutang yang menunjuk transaksi saldo yang sudah terhapus (sisa versi lama,
+     * saat transaksinya masih bisa dihapus dari daftar transaksi). Tautan yatim dilepas supaya catatan tidak
+     * mengaku mengubah saldo padahal transaksinya tidak ada, dan tidak menghidupkan transaksi itu lagi saat diubah.
+     */
+    fun repairDebtLinks() = viewModelScope.launch {
+        writeLock.withLock {
+            appDb.withTransaction {
+                val txIds = dao.txsOnce().map { it.id }.toSet()
+                dao.debtsOnce().forEach { d ->
+                    val lostOpening = d.linkedTxId != null && d.linkedTxId !in txIds
+                    val lostSettle = d.settleTxId != null && d.settleTxId !in txIds
+                    if (lostOpening || lostSettle) {
+                        dao.upsertDebt(d.copy(
+                            linkedTxId = d.linkedTxId.takeIf { !lostOpening }, settleTxId = d.settleTxId.takeIf { !lostSettle },
+                            recordToBalance = if (lostOpening) false else d.recordToBalance
+                        ))
+                    }
+                }
+                dao.debtEntriesOnce().filter { it.txId != null && it.txId !in txIds }.forEach { dao.upsertDebtEntry(it.copy(txId = null)) }
+            }
+        }
+    }
+
     /** Menghapus transaksi beserta pasangannya (transfer) lalu memberi kesempatan Urungkan lewat events. */
     fun deleteTx(t: TxEntity) = viewModelScope.launch {
         writeLock.withLock {
             val victims = Ledger.deletionGroup(dao.txsOnce(), t).filterIsInstance<TxEntity>()
+            // Transaksi milik Utang & Piutang hanya dihapus lewat menu itu, agar catatan dan saldo tetap sinkron
+            val owned = debtOwnedTxIds()
+            if (victims.any { it.id in owned }) {
+                _events.tryEmit(UiEvent.Message(tr("Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.")))
+                return@withLock
+            }
             dao.deleteByIds(victims.map { it.id })
             _events.tryEmit(UiEvent.Deleted(victims))
         }
@@ -1135,6 +1169,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val all = dao.debtEntriesOnce()
             val e = all.firstOrNull { it.id == entryId } ?: return@withLock
+            val owner = dao.debtsOnce().firstOrNull { it.id == e.debtId }
+            if (owner != null && !e.isPayment) {
+                // Penambahan yang sudah tertutup pembayaran tidak boleh dihapus: total jadi lebih kecil dari yang dibayar
+                val rest = all.filter { it.debtId == owner.id && it.id != entryId }
+                if (owner.paidOf(rest) > owner.totalOf(rest)) {
+                    _events.tryEmit(UiEvent.Message(tr("Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.")))
+                    return@withLock
+                }
+            }
             appDb.withTransaction {
                 e.txId?.let { dao.deleteByIds(listOf(it)) }
                 dao.deleteDebtEntryById(entryId)

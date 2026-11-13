@@ -727,6 +727,8 @@ const d: Record<string, string> = {
   "Kata sandi baru": "新密码",
   "Kata sandi baru harus berbeda dari yang lama.": "新密码不能与旧密码相同。",
   "Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.": "邮件链接已过期或已被使用。请重新获取链接。",
+  "Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "此交易属于借贷记录。请从“借贷”菜单删除。",
+  "Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "此项增加已被还款覆盖。请先删除还款记录。",
   "Kata sandi baru tersimpan.": "新密码已保存。",
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "密码保存失败。请重新打开邮件中的链接后重试。",
   "Kembali": "返回",
