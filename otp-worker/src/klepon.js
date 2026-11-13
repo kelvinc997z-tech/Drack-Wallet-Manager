@@ -48,21 +48,26 @@ export function parseKleponBody(body) {
 
 const todayKey = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) // tanggal WIB
 
-/** Batas harian per akun (Firestore klepon_usage/{uid}, tidak bisa diakses klien). */
-async function consumeQuota(ctx) {
-  const path = `klepon_usage/${ctx.uid}`
-  const day = todayKey()
-  const cur = await ctx.db.get(path)
-  const count = cur?.data?.day === day ? (cur.data.count ?? 0) : 0
-  if (count >= DAILY_LIMIT) throw new HttpError(429, 'resource-exhausted', `Batas harian Klepon (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
-  await ctx.db.set(path, { day, count: count + 1 }, { precondition: cur ? { updateTime: cur.updateTime } : { exists: false } })
-  return DAILY_LIMIT - count - 1
+/** Batas harian per akun: RPC Supabase klepon_consume_self (atomik, memakai token pengguna). */
+async function consumeQuota(ctx, env, fetchImpl) {
+  const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/klepon_consume_self`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: ctx.supabaseAuth, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_day: todayKey(), p_limit: DAILY_LIMIT }),
+  })
+  if (!res.ok) {
+    console.error('Kuota Klepon gagal', res.status, (await res.text()).slice(0, 300))
+    throw new HttpError(503, 'unavailable', 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  }
+  const used = await res.json()
+  if (used == null) throw new HttpError(429, 'resource-exhausted', `Batas harian Klepon (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
+  return DAILY_LIMIT - Number(used)
 }
 
 export async function klepon(ctx, env, body, fetchImpl = fetch) {
   if (!env.GEMINI_API_KEY) throw new HttpError(503, 'unavailable', 'Klepon AI di website belum dikonfigurasi (GEMINI_API_KEY).')
   const req = parseKleponBody(body)
-  const remaining = await consumeQuota(ctx)
+  const remaining = await consumeQuota(ctx, env, fetchImpl)
   const model = env.KLEPON_MODEL || KLEPON_MODEL
   const contents = req.mode === 'analyze'
     ? [{ role: 'user', parts: [{ text: `${req.stats}\n\n${ANALYZE_INSTRUCTIONS}` }] }]

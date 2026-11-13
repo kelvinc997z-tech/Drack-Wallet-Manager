@@ -13,6 +13,8 @@ keep_vars = true
 [vars]
 FIREBASE_PROJECT_ID = "gen-lang-client-0404618107"
 FIRESTORE_DATABASE_ID = "ai-studio-android-finease-69036a8f-8edd-4c3e-97ca-8ebbddd8e537"
+SUPABASE_URL = "https://tpiuiwaxlihmhyfwvkcr.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aZXKuOmWTj31jNiy1duCTA_5pnPf4jt"
 MAIL_FROM = "DRACK Wallet <no-reply@drack.site>"
 ALLOWED_ORIGINS = "https://drack.site,https://www.drack.site,https://gen-lang-client-0404618107.web.app,https://gen-lang-client-0404618107.firebaseapp.com"
 

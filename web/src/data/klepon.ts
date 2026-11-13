@@ -4,7 +4,7 @@ import type { Category, Tx } from '../types'
 
 /**
  * Klepon 1.0 — analisis keuangan terstruktur.
- * Angka (skor, proyeksi, 50/30/20, perbandingan bulan lalu) dihitung PASTI di perangkat; Gemini (lewat Supabase Edge Function "klepon",
+ * Angka (skor, proyeksi, 50/30/20, perbandingan bulan lalu) dihitung PASTI di perangkat; Gemini (lewat Cloudflare Worker drack-otp,
  * model sama dengan Android) menulis narasi, penilaian per kategori, dan rekomendasi berprioritas. Bila AI tidak
  * tersedia, analisis berbasis aturan perencana keuangan dipakai dengan struktur yang sama.
  */
@@ -197,21 +197,21 @@ export function localReport(s: MonthStats): KleponReport {
   }
 }
 
-// ------------------------------------------------------------------ Gemini (Supabase Edge Function)
+// ------------------------------------------------------------------ Gemini (Cloudflare Worker drack-otp)
 const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))])
 
 export class KleponError extends Error {}
 
-/** Klepon di server: Edge Function "klepon" (Gemini, khusus pengguna login, batas harian per akun). */
+const KLEPON_URL = 'https://drack-otp.kelvinc997z.workers.dev/klepon'
+
+/** Klepon di server: Cloudflare Worker (Gemini, khusus pengguna login, batas harian per akun). */
 async function callKlepon<T>(body: Record<string, unknown>): Promise<T> {
-  if (!supabase) throw new KleponError('Masuk untuk memakai Klepon.')
-  const { data, error } = await withTimeout(supabase.functions.invoke('klepon', { body }), 45_000)
-  if (error) {
-    let message = 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.'
-    try { const j = await (error as { context?: Response }).context?.json(); if (j?.error?.message) message = j.error.message } catch { /* bukan JSON */ }
-    throw new KleponError(message)
-  }
-  return data as T
+  const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
+  if (!token) throw new KleponError('Masuk untuk memakai Klepon.')
+  const res = await withTimeout(fetch(KLEPON_URL, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), 45_000)
+  const j = await res.json().catch(() => null)
+  if (!res.ok) throw new KleponError(j?.error?.message || 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  return j as T
 }
 
 type AiJson = { summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]; categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[] }

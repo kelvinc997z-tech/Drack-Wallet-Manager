@@ -1189,7 +1189,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restore(txs: List<TxEntity>) = viewModelScope.launch { writeLock.withLock { dao.insertTxs(txs) } }
 
-    // --- Klepon AI (Supabase Edge Function "klepon") Financial Analysis ---
+    // --- Klepon AI (Cloudflare Worker drack-otp) Financial Analysis ---
     private val _aiState = MutableStateFlow<AiAnalysisState>(AiAnalysisState.Idle)
     val aiState: StateFlow<AiAnalysisState> = _aiState.asStateFlow()
 
@@ -1302,20 +1302,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
 
-                // Klepon AI lewat Supabase Edge Function "klepon" (Gemini di server, khusus pengguna yang login)
-                if (Supa.currentUser() == null) throw IllegalStateException("Mode tamu: pakai analisis lokal")
+                // Klepon AI lewat Cloudflare Worker drack-otp (Gemini di server, khusus pengguna yang login)
+                val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException("Mode tamu: pakai analisis lokal")
                 val stats = "Bulan: $monthName\nPemasukan: Rp $income\nPengeluaran: Rp $expense\nArus kas bersih: Rp $netCashflow\nPengeluaran per kategori:\n$breakdownText"
                 val responseText = withTimeout(25_000L) {
-                    Supa.client.functions.invoke("klepon", body = kotlinx.serialization.json.buildJsonObject {
-                        put("mode", kotlinx.serialization.json.JsonPrimitive("analyze")); put("stats", kotlinx.serialization.json.JsonPrimitive(stats))
-                    }).bodyAsText()
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val conn = java.net.URL("https://drack-otp.kelvinc997z.workers.dev/klepon").openConnection() as java.net.HttpURLConnection
+                        try {
+                            conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = 25_000; conn.doOutput = true
+                            conn.setRequestProperty("Authorization", "Bearer $token")
+                            conn.setRequestProperty("Content-Type", "application/json")
+                            conn.outputStream.use { it.write(JSONObject().put("mode", "analyze").put("stats", stats).toString().toByteArray()) }
+                            (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                        } finally { conn.disconnect() }
+                    }
                 }
 
                 if (responseText.isNotBlank()) {
                     val root = JSONObject(responseText)
                     val report = root.optJSONObject("report")
                         ?: throw IllegalStateException(root.optJSONObject("error")?.optString("message") ?: "Jawaban Klepon kosong")
-                    // Petakan laporan Edge Function ke bentuk yang dipakai layar Analisis
+                    // Petakan laporan Klepon ke bentuk yang dipakai layar Analisis
                     val json = JSONObject()
                         .put("summary", report.optString("summary"))
                         .put("topCategoryObservations", report.optJSONArray("observations") ?: org.json.JSONArray())
