@@ -587,6 +587,7 @@ const d: Record<string, string> = {
   "Jangan bagikan kode kepada siapa pun, termasuk yang mengaku dari DRACK.": "Jangan kongsi kod dengan sesiapa, termasuk yang mengaku dari DRACK.",
   "Kata sandi baru": "Kata laluan baharu",
   "Kata sandi baru harus berbeda dari yang lama.": "Kata laluan baharu mesti berbeza daripada yang lama.",
+  "Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.": "Pautan e-mel telah tamat tempoh atau sudah digunakan. Minta pautan baharu.",
   "Kata sandi baru tersimpan.": "Kata laluan baharu disimpan.",
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "Kata laluan gagal disimpan. Buka semula pautan dari e-mel dan cuba lagi.",
   "Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.": "Kod salah atau sudah tamat tempoh. Semak semula atau minta kod baharu.",

@@ -47,7 +47,9 @@ export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem('drack_theme') !== 'light')
   const [user, setUser] = useState<AppUser | null>(null)
   const [authReady, setAuthReady] = useState(!isBackendConfigured)
-  const [recovery, setRecovery] = useState(false)
+  // Dibaca sebelum Supabase membersihkan hash URL dari tautan email
+  const [recovery, setRecovery] = useState(() => /type=recovery/.test(location.hash))
+  const [linkError] = useState(() => new URLSearchParams(location.hash.slice(1) || location.search).get('error_description'))
   const [notice, setNotice] = useState<Notice | null>(null)
 
   useEffect(() => {
@@ -120,6 +122,10 @@ export default function App() {
     }, 15_000)
     return () => { clearInterval(timer); events.forEach((e) => window.removeEventListener(e, bump)) }
   }, [user, signOut, notify])
+
+  useEffect(() => {
+    if (linkError) notify(tr('Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.'), 'err')
+  }, [linkError, notify])
 
   useEffect(() => {
     if (!user && sessionStorage.getItem('drack_idle_logout') === '1') {
