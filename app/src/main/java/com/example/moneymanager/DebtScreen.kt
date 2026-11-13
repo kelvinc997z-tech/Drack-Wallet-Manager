@@ -27,13 +27,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private enum class DebtFilter(val label: String) { ALL("Semua"), DEBT(tr("Utang")), LEND(tr("Piutang")), SETTLED("Lunas") }
+// Label dibaca saat tampil (bukan saat kelas dimuat), agar ikut berganti bila bahasa diubah
+private enum class DebtFilter(private val key: String) {
+    ALL("Semua"), DEBT("Utang"), LEND("Piutang"), SETTLED("Lunas");
+    val label: String get() = tr(key)
+}
 
 private val DebtViolet = Color(0xFFA78BFA)
 
 /**
  * Utang & Piutang: daftar pinjaman ke/dari orang lain dengan nama, rekening, tanggal & jam.
- * Geser kiri untuk menghapus, geser kanan untuk mengubah, ketuk tombol status untuk menandai lunas.
+ * Geser baris untuk memunculkan tombol Ubah dan Hapus, ketuk tombol status untuk menandai lunas.
  */
 @Composable
 fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
@@ -93,6 +97,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             }
         }
         item {
+            // Warna tombol mengikuti arus uang ke rekening: utang = masuk (hijau), piutang = keluar (merah)
             val net = totalLend - totalDebt
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -109,8 +114,8 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        DebtAddButton(tr("+ Utang"), appExpenseColor(), Modifier.testTag("btn_add_debt")) { creatingType = DEBT_TYPE_DEBT }
-                        DebtAddButton(tr("+ Piutang"), appIncomeColor(), Modifier.testTag("btn_add_lend")) { creatingType = DEBT_TYPE_LEND }
+                        DebtAddButton(tr("+ Utang"), appIncomeColor(), Modifier.testTag("btn_add_debt")) { creatingType = DEBT_TYPE_DEBT }
+                        DebtAddButton(tr("+ Piutang"), appExpenseColor(), Modifier.testTag("btn_add_lend")) { creatingType = DEBT_TYPE_LEND }
                     }
                 }
             }
@@ -165,7 +170,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             }
         } else {
             item {
-                Text(tr("Ketuk \"Ubah\" atau geser kanan untuk mengubah · geser kiri untuk menghapus"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(tr("Geser baris ke kiri atau kanan untuk Ubah dan Hapus"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
             }
             items(shown, key = { it.id }) { d ->
                 SwipeToDeleteRow(
@@ -343,7 +348,7 @@ private fun DebtRow(
                 fontWeight = FontWeight.Bold, fontSize = 14.sp
             )
             Text(
-                if (d.isSettled) "lunas" else if (paid > 0 || total != d.amount) tr("sisa dari {0}", total.rp()) else tr("belum dibayar"),
+                if (d.isSettled) tr("lunas") else if (paid > 0 || total != d.amount) tr("sisa dari {0}", total.rp()) else tr("belum dibayar"),
                 color = appTextDim(), fontSize = 10.sp
             )
         }
@@ -366,7 +371,7 @@ private fun DebtRow(
         if (!d.isSettled) {
             DebtActionChip(if (d.isDebt) tr("Bayar") else tr("Terima"), Sky, Modifier.weight(1f).testTag("btn_pay_${d.id}"), onPay)
             DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
-            DebtActionChip("✓ Lunas", appIncomeColor(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
+            DebtActionChip(tr("✓ Lunas"), appIncomeColor(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
             DebtActionChip(tr("Ubah"), DebtViolet, Modifier.weight(1f).testTag("btn_edit_${d.id}"), onClick)
         } else {
             DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
