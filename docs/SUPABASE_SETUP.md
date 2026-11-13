@@ -28,7 +28,14 @@ Authentication → Emails → **Confirm signup**. Ganti isi template dengan:
 </div>
 ```
 
-Template **Reset password** boleh tetap bawaan (berisi tautan ke `{{ .ConfirmationURL }}`).
+Template **Reset password**: pakai tautan berikut, bukan `{{ .ConfirmationURL }}`. Token baru dipakai saat
+pengguna menyimpan kata sandi, jadi pemindai link di email tidak menghabiskannya.
+
+```html
+<p>Klik untuk membuat kata sandi baru DRACK Wallet:</p>
+<p><a href="{{ .SiteURL }}/app?token_hash={{ .TokenHash }}&type=recovery">Buat kata sandi baru</a></p>
+<p>Abaikan email ini bila Anda tidak meminta atur ulang kata sandi.</p>
+```
 
 Pastikan Authentication → Sign In / Providers → Email: **Confirm email** aktif.
 

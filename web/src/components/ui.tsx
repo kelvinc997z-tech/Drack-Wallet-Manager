@@ -108,7 +108,7 @@ export function Seg<T extends string | number>({ value, options, onChange, label
 export function Island({ notice, onDone }: { notice: Notice | null; onDone: () => void }) {
   useEffect(() => {
     if (!notice) return
-    const t = setTimeout(onDone, notice.action ? 5500 : 3200)
+    const t = setTimeout(onDone, notice.tone === 'err' ? 8000 : notice.action ? 5500 : 3200)
     return () => clearTimeout(t)
   }, [notice, onDone])
   if (!notice) return null
