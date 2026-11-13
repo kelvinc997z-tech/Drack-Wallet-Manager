@@ -1489,5 +1489,17 @@
 "{0} tahun": "{0} years",
 "{0} bulan": "{0} months",
 "Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "This transaction belongs to Debts & Loans. Delete it from the Debts & Loans menu.",
-"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "This increase is already covered by payments. Delete the payments first."
+"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "This increase is already covered by payments. Delete the payments first.",
+"Kantong bersama": "Shared pockets",
+"Atur jenis kantong untuk mencatat uang berdua. Geser kanan untuk mengubah, geser kiri untuk menghapus.": "Set up pocket types for recording your shared money. Swipe right to edit, swipe left to delete.",
+"Minimal harus ada satu kantong": "There must be at least one pocket",
+"+ Kantong baru": "+ New pocket",
+"Kantong baru": "New pocket",
+"Ubah kantong": "Edit pocket",
+"Contoh: Dana Liburan": "Example: Holiday Fund",
+"Hapus kantong \"{0}\"?": "Delete pocket \"{0}\"?",
+"Transaksi lama tetap tercatat dengan nama kantong ini.": "Existing transactions keep this pocket name.",
+"Nama kantong maksimal 40 karakter": "Pocket name can be at most 40 characters",
+"Nama kantong sudah ada": "That pocket name already exists",
+"Kantong tidak ditemukan": "Pocket not found"
 }

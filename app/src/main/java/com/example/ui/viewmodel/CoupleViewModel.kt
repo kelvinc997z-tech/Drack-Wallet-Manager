@@ -5,6 +5,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.model.ConversationCard
+import com.example.data.model.CoupleWallet
 import com.example.data.model.CoupleSpace
 import com.example.data.model.FamilyGoal
 import com.example.data.model.FinancialHealthReport
@@ -147,6 +148,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     val sharedTransactions: StateFlow<List<SharedTransaction>> = perCouple(emptyList(), "sharedTransactions") { repository.observeSharedTransactions(it) }
     val familyGoals: StateFlow<List<FamilyGoal>> = perCouple(emptyList(), "familyGoals") { repository.observeGoals(it) }
     val groceries: StateFlow<List<GroceryItem>> = perCouple(emptyList(), "groceries") { repository.observeGroceries(it) }
+    val wallets: StateFlow<List<CoupleWallet>> = perCouple(SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) }, "wallets") { repository.observeWallets(it) }
     val conversationCards: StateFlow<List<ConversationCard>> = perCouple(emptyList(), "conversationCards") { repository.observeCards(it) }
 
     val financialHealth: StateFlow<FinancialHealthReport> = combine(sharedTransactions, familyGoals) { txs, goals ->
@@ -362,6 +364,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     fun clearBoughtGroceries(ids: List<String>) = inSpace("clearBoughtGroceries") { coupleId ->
         ids.map { repository.deleteGroceryItem(coupleId, it) }.firstOrNull { it.isFailure } ?: Result.success(Unit)
     }
+
+    fun saveWallet(id: String?, name: String, icon: String) = inSpace("saveWallet") { repository.saveWallet(it, id, name, icon) }
+
+    fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 
     fun answerCard(cardId: String) {
         val name = myNameInSpace()

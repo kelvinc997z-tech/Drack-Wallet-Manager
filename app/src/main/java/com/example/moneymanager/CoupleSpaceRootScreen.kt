@@ -92,6 +92,7 @@ fun CoupleSpaceRootScreen(
     val familyGoals by coupleVm.familyGoals.collectAsState()
     val groceries by coupleVm.groceries.collectAsState()
     val conversationCards by coupleVm.conversationCards.collectAsState()
+    val wallets by coupleVm.wallets.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
 
     var joinDialogCode by remember { mutableStateOf<String?>(null) }
@@ -220,7 +221,10 @@ fun CoupleSpaceRootScreen(
                         onClearBoughtGroceries = coupleVm::clearBoughtGroceries,
                         onAnswerCard = coupleVm::answerCard,
                         onInvitePartnerClick = { shareCoupleInvite(context, space) },
-                        onJoinWithCodeClick = { joinDialogCode = "" }
+                        onJoinWithCodeClick = { joinDialogCode = "" },
+                        wallets = wallets,
+                        onSaveWallet = coupleVm::saveWallet,
+                        onDeleteWallet = coupleVm::deleteWallet
                     )
                 }
             }
