@@ -361,7 +361,8 @@ fun AppTonalButton(
             .clip(AppButtonShape)
             .background(accent.copy(alpha = 0.12f))
             .border(1.dp, accent.copy(alpha = 0.30f), AppButtonShape)
-            .pressScale(onClick = onClick),
+            .pressScale(onClick = onClick)
+            .padding(horizontal = 14.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {

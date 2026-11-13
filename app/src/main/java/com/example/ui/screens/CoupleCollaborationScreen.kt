@@ -1,10 +1,13 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -57,8 +60,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +84,8 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.moneymanager.AppBadgeShape
+import com.example.moneymanager.BankBlueDeep
+import com.example.moneymanager.BankBlueMid
 import com.example.moneymanager.AppChip
 import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPrimaryButton
@@ -116,6 +124,14 @@ private val ListPadding = PaddingValues(start = AppSpace.screen, top = 4.dp, end
 /** Kategori cepat transaksi bersama (disimpan apa adanya, ditampilkan lewat tr()). */
 private val EXPENSE_CATEGORIES = listOf("Makanan & Minuman", "Kebutuhan Rumah Tangga", "Tagihan", "Transportasi", "Kesehatan", "Hiburan", "Lainnya")
 private val INCOME_CATEGORIES = listOf("Gaji", "Bonus", "Usaha", "Lainnya")
+
+/** Kode patungan lama ("50_50" dst.) ke label yang terbaca; label dari form dipakai apa adanya. */
+private fun splitLabel(code: String): String = when (code) {
+    "50_50" -> tr("Patungan 50:50")
+    "100_PAID_BY_ME", "100_PAID_BY_PARTNER" -> tr("Dibayar penuh satu orang")
+    "FAIR_SHARE" -> tr("Proporsional gaji")
+    else -> tr(code)
+}
 
 private fun Double.rupiah(): String = kotlin.math.round(this).toLong().rp()
 
@@ -166,6 +182,19 @@ fun CoupleCollaborationScreen(
                 AppChip(text = label, selected = selectedTab == idx, onClick = { selectedTab = idx })
             }
         }
+
+        Text(
+            when (selectedTab) {
+                0 -> tr("Catat pemasukan dan pengeluaran bersama. Pasangan melihatnya langsung dan bisa memberi reaksi.")
+                1 -> tr("Skor kesehatan keuangan dari transaksi bersama, beserta saran perbaikannya.")
+                2 -> tr("Hitung porsi patungan yang adil sesuai penghasilan masing-masing.")
+                3 -> tr("Buat target tabungan bersama dan isi setorannya sedikit demi sedikit.")
+                4 -> tr("Daftar belanja bersama. Centang barang yang sudah dibeli.")
+                else -> tr("Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.")
+            },
+            color = Dim, fontSize = AppType.label,
+            modifier = Modifier.padding(horizontal = AppSpace.screen).padding(bottom = 4.dp).testTag("couple_tab_hint")
+        )
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (selectedTab) {
@@ -454,7 +483,7 @@ fun SharedTransactionCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (isExpense && tx.splitType.isNotBlank()) {
                 Text(
-                    tr(tx.splitType), color = Dim, fontSize = AppType.badge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    splitLabel(tx.splitType), color = Dim, fontSize = AppType.badge, fontWeight = FontWeight.SemiBold, maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f, fill = false)
@@ -835,50 +864,62 @@ fun GroceriesView(
 @Composable
 fun ConversationCardsView(
     cards: List<ConversationCard>,
-    onAnswer: (String) -> Unit
+    @Suppress("UNUSED_PARAMETER") onAnswer: (String) -> Unit
 ) {
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().testTag("couple_tab_cards"),
-        contentPadding = ListPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    // Dek = pertanyaan bawaan + kartu yang tersimpan di ruang pasangan (tanpa duplikat)
+    val deck = remember(cards) {
+        (SerumaConstants.CONVERSATION_DECK + cards.map { it.category to it.question })
+            .filter { it.second.isNotBlank() }.distinctBy { it.second }
+    }
+    var index by rememberSaveable { mutableIntStateOf(-1) }
+    var flipped by rememberSaveable { mutableStateOf(false) }
+    if (index !in deck.indices && deck.isNotEmpty()) index = deck.indices.random()
+    val rotation by animateFloatAsState(if (flipped) 180f else 0f, tween(450), label = "flip")
+    val density = LocalDensity.current.density
+
+    fun nextCard() {
+        if (deck.size > 1) index = (deck.indices - index).random()
+        flipped = false
+    }
+
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ListPadding).testTag("couple_tab_cards"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            Column {
-                SectionTitle(tr("Kartu obrolan"))
-                Text(
-                    tr("Pertanyaan ringan untuk dibahas berdua, misalnya saat makan malam."),
-                    color = Dim, fontSize = AppType.label
-                )
-            }
+        if (deck.isEmpty()) {
+            EmptyState(icon = "💬", title = tr("Belum ada kartu obrolan"))
+            return@Column
         }
-        if (cards.isEmpty()) {
-            item { EmptyState(icon = "💬", title = tr("Belum ada kartu obrolan")) }
-        }
-        items(cards, key = { it.id }) { card ->
-            val discussed = card.answeredBy.isNotEmpty()
-            GlassCard(Modifier.fillMaxWidth()) {
-                StatusBadge(tr(card.category), Sky)
-                Spacer(Modifier.height(10.dp))
-                Text(tr(card.question), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 21.sp)
-                Spacer(Modifier.height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        if (discussed) tr("Sudah dibahas: {0}", card.answeredBy.joinToString(", ")) else tr("Belum dibahas"),
-                        color = if (discussed) appIncomeColor() else Dim,
-                        fontSize = AppType.label,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (!discussed) {
-                        AppTonalButton(
-                            text = tr("Sudah dibahas"),
-                            onClick = { onAnswer(card.id) },
-                            height = 36.dp,
-                            modifier = Modifier.padding(start = 8.dp)
-                        )
-                    }
+        val (category, question) = deck[index]
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(0.72f)
+                .graphicsLayer { rotationY = rotation; cameraDistance = 14f * density }
+                .clip(RoundedCornerShape(28.dp))
+                .background(if (rotation <= 90f) Brush.linearGradient(listOf(BankBlueMid, BankBlueDeep)) else Brush.linearGradient(listOf(DialogSurface, DialogSurface)))
+                .border(1.dp, Sky.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
+                .clickable { flipped = !flipped }
+                .testTag("flip_card"),
+            contentAlignment = Alignment.Center
+        ) {
+            if (rotation <= 90f) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                    Text("💬", fontSize = 56.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Text(tr("Ketuk untuk membuka"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+            } else {
+                Column(
+                    Modifier.graphicsLayer { rotationY = 180f }.padding(28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    StatusBadge(tr(category), Sky)
+                    Spacer(Modifier.height(20.dp))
+                    Text(tr(question), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp, textAlign = TextAlign.Center)
                 }
             }
         }
+        AppPrimaryButton(text = tr("Kartu lain"), onClick = ::nextCard, modifier = Modifier.fillMaxWidth().testTag("btn_next_card"))
     }
 }
 
