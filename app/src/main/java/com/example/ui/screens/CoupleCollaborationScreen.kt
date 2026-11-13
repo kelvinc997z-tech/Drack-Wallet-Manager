@@ -459,7 +459,7 @@ fun InvitePartnerCard(
         ) {
             Text(
                 coupleSpace.inviteCode,
-                color = Sky, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
+                color = Sky, fontSize = if (stacked) (22f / LocalDensity.current.fontScale).sp else 26.sp, fontWeight = FontWeight.Black, letterSpacing = if (stacked) 1.sp else 3.sp, maxLines = 1,
                 modifier = Modifier.testTag("text_invite_code")
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -505,8 +505,9 @@ fun InvitePartnerCard(
 @Composable
 private fun NextStep(number: String, text: String) {
     Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-            Text(number, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        val fs = LocalDensity.current.fontScale
+        Box(Modifier.size(22.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Text(number, color = Sky, fontSize = (11f * minOf(fs, 1.3f) / fs).sp, fontWeight = FontWeight.Bold, maxLines = 1)
         }
         Spacer(Modifier.width(10.dp))
         Text(text, color = Ink, fontSize = AppType.label, lineHeight = 17.sp)
@@ -548,16 +549,7 @@ internal fun SharedTransactionsView(
                     fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(totalIncome.rupiah(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-                    }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(totalExpense.rupiah(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-                    }
-                }
+                IncomeExpenseRow(totalIncome, totalExpense)
             }
         }
 
@@ -603,9 +595,12 @@ internal fun SharedTransactionsView(
             }
             groups.forEach { (month, list) ->
                 item(key = "month_$month") {
-                    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val out = list.filter { it.type == "EXPENSE" }.sumOf { it.amount }
+                    if (LocalDensity.current.fontScale > 1.3f) Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                        Text(monthLabel(month), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                        if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
+                    } else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(monthLabel(month), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        val out = list.filter { it.type == "EXPENSE" }.sumOf { it.amount }
                         if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
                     }
                 }
@@ -1562,7 +1557,7 @@ private fun WalletManagerSheet(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(tr("Kantong bersama"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text(tr("Atur jenis kantong untuk mencatat uang berdua. Geser kanan untuk mengubah, geser kiri untuk menghapus."), color = appTextDim(), fontSize = 13.sp)
+            Text(tr("Atur jenis kantong untuk mencatat uang berdua. Geser baris untuk Ubah dan Hapus."), color = appTextDim(), fontSize = 13.sp)
             editing?.let { w ->
                 WalletEditor(
                     wallet = w, others = wallets,

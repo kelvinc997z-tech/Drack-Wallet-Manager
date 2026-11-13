@@ -343,11 +343,11 @@ internal enum class CoupleDest(val icon: ImageVector) {
 internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Bagi Adil"), tr("Kesehatan"))
 internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"))
 
-/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,3 supaya lima tujuan tetap muat di 360dp. */
+/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya lima tujuan tetap muat di 360dp. */
 @Composable
 internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier) {
     val fs = LocalDensity.current.fontScale
-    val labelSize = (11f * minOf(fs, 1.3f) / fs).sp
+    val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
     Row(
         modifier
             .padding(horizontal = AppSpace.screen, vertical = 6.dp)
@@ -475,29 +475,31 @@ internal fun CoupleHome(
                     fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
                 )
                 Spacer(Modifier.height(10.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(income.idr(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-                    }
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
-                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(expense.idr(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-                    }
-                }
+                IncomeExpenseRow(income, expense)
             }
         }
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickAction(Icons.Rounded.Add, tr("Catat transaksi"), "home_qa_add", Modifier.weight(1f), onAddTx)
-                    QuickAction(
-                        Icons.Rounded.Savings, if (goal != null) tr("Setor ke target") else tr("Buat target"), "home_qa_goal", Modifier.weight(1f)
-                    ) { if (goal != null) onDepositGoal(goal) else onOpen(CoupleDest.PLAN, 0) }
+            val bigText = LocalDensity.current.fontScale > 1.3f
+            val actions = listOf<Triple<ImageVector, String, String>>(
+                Triple(Icons.Rounded.Add, tr("Catat transaksi"), "home_qa_add"),
+                Triple(Icons.Rounded.Savings, if (goal != null) tr("Setor ke target") else tr("Buat target"), "home_qa_goal"),
+                Triple(Icons.Rounded.ShoppingCart, tr("Tambah belanja"), "home_qa_shop"),
+                Triple(Icons.Rounded.ChatBubbleOutline, tr("Kartu obrolan"), "home_qa_talk")
+            )
+            val run = { tag: String ->
+                when (tag) {
+                    "home_qa_add" -> onAddTx()
+                    "home_qa_goal" -> if (goal != null) onDepositGoal(goal) else onOpen(CoupleDest.PLAN, 0)
+                    "home_qa_shop" -> onOpen(CoupleDest.PLAN, 1)
+                    else -> onOpen(CoupleDest.TALK, 0)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    QuickAction(Icons.Rounded.ShoppingCart, tr("Tambah belanja"), "home_qa_shop", Modifier.weight(1f)) { onOpen(CoupleDest.PLAN, 1) }
-                    QuickAction(Icons.Rounded.ChatBubbleOutline, tr("Kartu obrolan"), "home_qa_talk", Modifier.weight(1f)) { onOpen(CoupleDest.TALK, 0) }
+            }
+            // Huruf sangat besar: satu tombol per baris supaya teks tidak terpotong
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                actions.chunked(if (bigText) 1 else 2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { (ic, label, tag) -> QuickAction(ic, label, tag, Modifier.weight(1f)) { run(tag) } }
+                    }
                 }
             }
         }
@@ -564,6 +566,25 @@ internal fun CoupleHome(
     }
 }
 
+/** Pemasukan kiri, pengeluaran kanan; ditumpuk bila huruf sangat besar supaya angka tidak terpotong. */
+@Composable
+internal fun IncomeExpenseRow(income: Double, expense: Double) {
+    val big = LocalDensity.current.fontScale > 1.3f
+    @Composable fun Cell(label: String, value: Double, color: Color, end: Boolean, modifier: Modifier) {
+        Column(modifier, horizontalAlignment = if (end) Alignment.End else Alignment.Start) {
+            Text(label, color = appTextDim(), fontSize = AppType.caption)
+            Text(value.idr(), color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
+        }
+    }
+    if (big) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Cell(tr("Pemasukan"), income, appIncomeColor(), false, Modifier.fillMaxWidth())
+        Cell(tr("Pengeluaran"), expense, appExpenseColor(), false, Modifier.fillMaxWidth())
+    } else Row(Modifier.fillMaxWidth()) {
+        Cell(tr("Pemasukan"), income, appIncomeColor(), false, Modifier.weight(1f))
+        Cell(tr("Pengeluaran"), expense, appExpenseColor(), true, Modifier.weight(1f))
+    }
+}
+
 @Composable
 private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
     val isExpense = tx.type == "EXPENSE"
@@ -590,11 +611,12 @@ private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
 /** Dua anggota ruang: avatar bertumpuk, nama, peran, dan status. */
 @Composable
 internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities) {
+    val big = LocalDensity.current.fontScale > 1.3f
     GlassCard(Modifier.fillMaxWidth().testTag("card_paired")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(60.dp).height(40.dp)) {
+            Box(Modifier.width(68.dp).height(40.dp)) {
                 PartnerAvatar(space.partner1Name, 1, 40.dp)
-                PartnerAvatar(space.partner2Name.orEmpty(), 2, 40.dp, Modifier.offset(x = 22.dp).border(2.dp, com.example.moneymanager.DialogSurface, CircleShape))
+                PartnerAvatar(space.partner2Name.orEmpty(), 2, 40.dp, Modifier.offset(x = 28.dp).border(2.dp, com.example.moneymanager.DialogSurface, CircleShape))
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
@@ -604,11 +626,12 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities) {
                 Text(
                     (if (meSlot == 1) tr("{0} (Anda)", space.partner1Name) else space.partner1Name) + " · " +
                         (if (meSlot == 2) tr("{0} (Anda)", p2) else p2),
-                    color = Dim, fontSize = AppType.label, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    color = Dim, fontSize = AppType.label, maxLines = 3, overflow = TextOverflow.Ellipsis
                 )
             }
-            StatusBadge(tr("Terhubung"), appIncomeColor())
+            if (!big) StatusBadge(tr("Terhubung"), appIncomeColor())
         }
+        if (big) StatusBadge(tr("Terhubung"), appIncomeColor(), Modifier.padding(top = 8.dp))
     }
 }
 

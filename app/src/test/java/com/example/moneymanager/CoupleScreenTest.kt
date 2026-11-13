@@ -301,6 +301,8 @@ class CoupleScreenTest {
         // geser kanan = ubah
         rule.onNodeWithTag("wallet_row_w_default_1").performTouchInput { swipeRight() }
         rule.waitForIdle()
+        rule.onNodeWithTag("swipe_btn_edit").performClick() // geser membuka panel Ubah | Hapus; aksi jalan saat tombolnya diketuk
+        rule.waitForIdle()
         rule.onNodeWithTag("wallet_editor").assertExists()
         shotDialog("1e-ubah-kantong")
         rule.onNodeWithTag("wallet_name_input").performTextReplacement("Dana Liburan")
@@ -309,6 +311,9 @@ class CoupleScreenTest {
         assertEquals(listOf(Triple<String?, String, String>("w_default_1", "Dana Liburan", "🎯")), saved)
         // geser kiri = hapus, ditahan dengan Urungkan di dalam lembar
         rule.onNodeWithTag("wallet_row_w_default_2").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), deleted) // geser saja belum menghapus apa pun
+        rule.onNodeWithTag("swipe_btn_delete").performClick()
         rule.waitForIdle()
         assertEquals(emptyList<String>(), deleted) // belum dikirim selama masih bisa diurungkan
         rule.onNodeWithTag("undo_bar").assertExists()
@@ -334,6 +339,8 @@ class CoupleScreenTest {
         rule.onNodeWithTag("btn_manage_wallets").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("wallet_row_only").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("swipe_btn_delete").performClick()
         rule.waitForIdle()
         rule.onAllNodesWithTag("undo_bar").assertCountEquals(0)
         assertEquals(emptyList<String>(), deleted)
