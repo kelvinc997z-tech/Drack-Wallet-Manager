@@ -78,7 +78,8 @@ fun ContactsManagerSheet(vm: MainViewModel, onDismiss: () -> Unit, onPick: ((Str
     var editName by remember { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf<ContactEntity?>(null) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DialogSurface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DialogSurface, properties = ImeFirstSheetProperties) {
+        ImeFirstBack(onDismiss)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(10.dp)

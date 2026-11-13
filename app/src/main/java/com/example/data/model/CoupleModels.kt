@@ -129,6 +129,32 @@ object SerumaConstants {
         "Proporsional Gaji (Fair Share)"
     )
 
+    /** Dek kartu obrolan (kategori ke pertanyaan), diambil acak di tab Kartu Obrolan. */
+    val CONVERSATION_DECK = listOf(
+        "Impian Bersama" to "Kalau kita punya tabungan bebas 50 juta, mau dipakai untuk apa?",
+        "Impian Bersama" to "Rumah impian kita lima tahun lagi seperti apa?",
+        "Impian Bersama" to "Liburan apa yang ingin kita tabung bareng tahun ini?",
+        "Uang & Kebiasaan" to "Pengeluaran kecil apa yang paling sulit kamu kurangi?",
+        "Uang & Kebiasaan" to "Bagaimana keluargamu dulu membicarakan uang?",
+        "Uang & Kebiasaan" to "Berapa batas belanja yang menurutmu perlu dibicarakan dulu sebelum dibeli?",
+        "Uang & Kebiasaan" to "Barang apa yang paling kamu syukuri sudah kita beli?",
+        "Uang & Kebiasaan" to "Lebih suka uang dikelola satu orang, berdua, atau dipisah sebagian?",
+        "Rencana Keuangan" to "Berapa dana darurat yang membuat kita merasa aman?",
+        "Rencana Keuangan" to "Tagihan rutin apa yang bisa kita hemat bulan depan?",
+        "Rencana Keuangan" to "Apa satu target keuangan yang ingin kita capai bulan ini?",
+        "Rencana Keuangan" to "Kalau penghasilan salah satu dari kita turun, apa rencana kita?",
+        "Apresiasi & Kasih Sayang" to "Apa hal kecil yang aku lakukan minggu ini dan membuatmu senang?",
+        "Apresiasi & Kasih Sayang" to "Kapan kamu merasa paling didukung olehku?",
+        "Apresiasi & Kasih Sayang" to "Hadiah sederhana apa yang paling berkesan untukmu?",
+        "Waktu Berkualitas" to "Kencan hemat apa yang ingin kita coba akhir pekan ini?",
+        "Waktu Berkualitas" to "Kegiatan apa yang ingin kita lakukan rutin setiap minggu?",
+        "Waktu Berkualitas" to "Kenangan liburan bersama mana yang paling kamu suka?",
+        "Dukungan Emosional" to "Apa yang paling membuatmu cemas soal uang akhir-akhir ini?",
+        "Dukungan Emosional" to "Bagaimana cara terbaik aku menghiburmu saat kamu lelah?",
+        "Harmoni Rumah Tangga" to "Pekerjaan rumah mana yang ingin kamu tukar denganku?",
+        "Harmoni Rumah Tangga" to "Aturan kecil apa yang bisa membuat rumah kita lebih nyaman?",
+    )
+
     val SEED_CONVERSATION_CARDS = listOf(
         ConversationCard(
             id = "card_1",

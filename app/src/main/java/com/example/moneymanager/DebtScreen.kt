@@ -165,7 +165,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             }
         } else {
             item {
-                Text(tr("Geser kiri untuk menghapus · kanan untuk mengubah"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(tr("Ketuk \"Ubah\" atau geser kanan untuk mengubah · geser kiri untuk menghapus"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
             }
             items(shown, key = { it.id }) { d ->
                 SwipeToDeleteRow(
@@ -367,9 +367,11 @@ private fun DebtRow(
             DebtActionChip(if (d.isDebt) tr("Bayar") else tr("Terima"), Sky, Modifier.weight(1f).testTag("btn_pay_${d.id}"), onPay)
             DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
             DebtActionChip("✓ Lunas", appIncomeColor(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
+            DebtActionChip(tr("Ubah"), DebtViolet, Modifier.weight(1f).testTag("btn_edit_${d.id}"), onClick)
         } else {
             DebtActionChip(tr("+ Tambah"), Warn, Modifier.weight(1f).testTag("btn_increase_${d.id}"), onIncrease)
             DebtActionChip(tr("Batalkan lunas"), appTextDim(), Modifier.weight(1f).testTag("btn_toggle_settled_${d.id}"), onToggleSettled)
+            DebtActionChip(tr("Ubah"), DebtViolet, Modifier.weight(1f).testTag("btn_edit_${d.id}"), onClick)
         }
     }
     }
@@ -447,8 +449,10 @@ private fun DebtEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DialogSurface
+        containerColor = DialogSurface,
+        properties = ImeFirstSheetProperties
     ) {
+        ImeFirstBack(onDismiss)
         Column(
             Modifier
                 .fillMaxWidth()
@@ -579,8 +583,10 @@ private fun DebtEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DialogSurface
+        containerColor = DialogSurface,
+        properties = ImeFirstSheetProperties
     ) {
+        ImeFirstBack(onDismiss)
         Column(
             Modifier
                 .fillMaxWidth()
