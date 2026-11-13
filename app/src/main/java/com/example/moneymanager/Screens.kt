@@ -159,7 +159,7 @@ fun SwipeDeleteHint(modifier: Modifier = Modifier) {
     Row(modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         AppIcon("↙", tint = appTextDim(), size = 12.dp, modifier = Modifier.graphicsLayer { rotationZ = 45f })
         Spacer(Modifier.width(4.dp))
-        Text(tr("Geser kiri untuk menghapus · kanan untuk mengubah"), color = appTextDim(), fontSize = 11.sp)
+        Text(tr("Geser baris ke kiri atau kanan untuk Ubah dan Hapus"), color = appTextDim(), fontSize = 11.sp)
     }
 }
 

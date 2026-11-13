@@ -430,7 +430,7 @@ const d: Record<string, string> = {
   "Pencarian: “": "Search: “",
   "Pencatatan keuangan sangat transparan dan konsisten antara kedua pasangan.": "Your financial records are very transparent and consistent between both partners.",
   "Pengaturan & kategori": "Settings & categories",
-  "Pengeluaran": "Spending",
+  "Pengeluaran": "Expense",
   "Pengeluaran bersama per bulan": "Shared spending per month",
   "Pengeluaran kecil apa yang paling sulit kamu kurangi?": "Which small expense is hardest for you to cut back on?",
   "Pengeluaran melebihi pemasukan. Evaluasi pengeluaran non-primer bersama pasangan.": "Spending exceeds income. Review non-essential spending together with your partner.",

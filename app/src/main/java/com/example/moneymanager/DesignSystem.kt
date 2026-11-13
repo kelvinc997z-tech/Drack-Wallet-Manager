@@ -8,7 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -403,6 +407,41 @@ fun AppChip(
     }
 }
 
+/**
+ * Chip dengan area ketuk minimal 48dp (tampilan sama dengan [AppChip]); [role] memberi tahu pembaca layar
+ * apakah ini tab, pilihan tunggal, atau kotak centang.
+ */
+@Composable
+fun AppTapChip(
+    text: String,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    accent: Color = Sky,
+    role: androidx.compose.ui.semantics.Role = androidx.compose.ui.semantics.Role.RadioButton,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier
+            .defaultMinSize(minHeight = 48.dp)
+            .clickable(role = role, onClick = onClick)
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            Modifier
+                .clip(AppChipShape)
+                .background(if (selected) accent.copy(alpha = 0.18f) else appSubtleFill())
+                .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
+                .padding(horizontal = 12.dp, vertical = 7.dp)
+        ) {
+            Text(
+                text, color = if (selected) accent else Dim, fontSize = AppType.label,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+            )
+        }
+    }
+}
+
 /** Lencana status kecil (Lunas, Jatuh tempo, Aktif…). */
 @Composable
 fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
@@ -417,7 +456,14 @@ fun StatusBadge(text: String, color: Color, modifier: Modifier = Modifier) {
 
 /** Keadaan kosong: ikon, judul, keterangan — rata tengah. */
 @Composable
-fun EmptyState(icon: String, title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+fun EmptyState(
+    icon: String,
+    title: String,
+    subtitle: String? = null,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -428,5 +474,9 @@ fun EmptyState(icon: String, title: String, subtitle: String? = null, modifier: 
         AppIcon(icon, tint = Dim, size = 30.dp)
         Text(title, color = Ink, fontSize = AppType.body, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.label, textAlign = TextAlign.Center)
+        if (actionLabel != null && onAction != null) {
+            Spacer(Modifier.height(6.dp))
+            AppTonalButton(text = actionLabel, onClick = onAction)
+        }
     }
 }

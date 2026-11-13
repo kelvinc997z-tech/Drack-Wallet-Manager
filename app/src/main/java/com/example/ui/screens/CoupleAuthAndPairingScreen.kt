@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -212,9 +213,10 @@ fun CouplePairingScreen(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            StepLine("1", tr("Salah satu membuat ruang."))
+            // Langkah yang sedang Anda kerjakan ditandai penuh
+            StepLine("1", tr("Salah satu membuat ruang."), active = mode == 0)
             StepLine("2", tr("Kirim kode undangan ke pasangan."))
-            StepLine("3", tr("Pasangan pilih Punya kode, lalu masukkan kodenya."))
+            StepLine("3", tr("Pasangan pilih Punya kode, lalu masukkan kodenya."), active = mode == 1)
             if (accountLabel.isNotBlank()) {
                 Spacer(Modifier.height(10.dp))
                 Text(tr("Masuk sebagai {0}", accountLabel), color = Dim, fontSize = AppType.caption)
@@ -402,7 +404,8 @@ private fun RoleChips(selected: String, onSelect: (String) -> Unit) {
                     .clip(AppChipShape)
                     .background(if (isSelected) Sky.copy(alpha = 0.18f) else appSubtleFill())
                     .border(1.dp, if (isSelected) Sky else Color.Transparent, AppChipShape)
-                    .clickable { onSelect(role) }
+                    .defaultMinSize(minHeight = 48.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(role) }
                     .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -439,6 +442,7 @@ internal fun CoupleSegmented(
                     .weight(1f)
                     .clip(com.example.moneymanager.AppTileShape)
                     .background(if (isSelected) accentFor(i) else Color.Transparent)
+                    .defaultMinSize(minHeight = 48.dp)
                     .pressScale(onClick = { onSelect(i) })
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
@@ -469,14 +473,14 @@ internal fun InlineError(text: String) {
 }
 
 @Composable
-private fun StepLine(number: String, text: String) {
+private fun StepLine(number: String, text: String, active: Boolean = false) {
     Row(Modifier.padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(22.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)),
+            Modifier.size(24.dp).clip(CircleShape).background(if (active) Sky else Sky.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
-        ) { Text(number, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold) }
+        ) { Text(number, color = if (active) OnSky else Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(10.dp))
-        Text(text, color = Ink, fontSize = 13.sp)
+        Text(text, color = Ink, fontSize = 13.sp, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
