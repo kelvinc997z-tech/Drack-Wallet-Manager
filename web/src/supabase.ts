@@ -27,7 +27,7 @@ const authStorage = {
 
 export const supabase: SupabaseClient | null = isBackendConfigured
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
-    auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+    auth: { storage: authStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }, // implicit: tautan reset dari email bisa dibuka di browser/perangkat lain
     realtime: { params: { eventsPerSecond: 20 } },
   })
   : null

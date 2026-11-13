@@ -726,6 +726,7 @@ const d: Record<string, string> = {
   "Jangan bagikan kode kepada siapa pun, termasuk yang mengaku dari DRACK.": "请勿把验证码告诉任何人，包括自称来自 DRACK 的人。",
   "Kata sandi baru": "新密码",
   "Kata sandi baru harus berbeda dari yang lama.": "新密码不能与旧密码相同。",
+  "Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.": "邮件链接已过期或已被使用。请重新获取链接。",
   "Kata sandi baru tersimpan.": "新密码已保存。",
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "密码保存失败。请重新打开邮件中的链接后重试。",
   "Kembali": "返回",
