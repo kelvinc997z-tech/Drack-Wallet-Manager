@@ -305,6 +305,15 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         ))
     }.onFailure { Log.e(TAG, "addSharedTransaction", it) }
 
+    /** Ubah isi transaksi; pembayar, tanggal, reaksi dan waktu buat tetap seperti semula. */
+    suspend fun updateSharedTransaction(coupleId: String, tx: SharedTransaction): Result<Unit> = runCatching {
+        val d = getDoc(coupleId, "transactions", tx.id) ?: throw IllegalStateException("Transaksi tidak ditemukan")
+        putDoc(coupleId, "transactions", tx.id, d + mapOf(
+            "title" to tx.title.take(200), "amount" to tx.amount, "type" to tx.type, "category" to tx.category,
+            "wallet" to tx.wallet, "splitType" to tx.splitType, "notes" to tx.notes.take(1000),
+        ))
+    }.onFailure { Log.e(TAG, "updateSharedTransaction", it) }
+
     suspend fun deleteSharedTransaction(coupleId: String, txId: String): Result<Unit> = runCatching { deleteDoc(coupleId, "transactions", txId) }
 
     suspend fun addTransactionReaction(coupleId: String, txId: String, emoji: String): Result<Unit> = runCatching {
@@ -334,6 +343,13 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
             "category" to goal.category, "targetDateMillis" to goal.targetDateMillis, "createdAt" to System.currentTimeMillis(),
         ))
     }
+
+    suspend fun updateGoal(coupleId: String, goalId: String, title: String, targetAmount: Double, targetDateMillis: Long?): Result<Unit> = runCatching {
+        val d = getDoc(coupleId, "goals", goalId) ?: throw IllegalStateException("Target tidak ditemukan")
+        putDoc(coupleId, "goals", goalId, d + mapOf("title" to title.take(200), "targetAmount" to targetAmount, "targetDateMillis" to targetDateMillis))
+    }
+
+    suspend fun deleteGoal(coupleId: String, goalId: String): Result<Unit> = runCatching { deleteDoc(coupleId, "goals", goalId) }
 
     suspend fun addGoalDeposit(coupleId: String, goalId: String, depositAmount: Double): Result<Unit> = runCatching {
         val d = getDoc(coupleId, "goals", goalId) ?: throw IllegalStateException("Target tidak ditemukan")

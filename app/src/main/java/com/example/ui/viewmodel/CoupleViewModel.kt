@@ -322,18 +322,31 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun updateSharedTransaction(
+        txId: String, title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String
+    ) = inSpace("updateSharedTransaction") {
+        repository.updateSharedTransaction(it, SharedTransaction(
+            id = txId, title = title, amount = amount, type = type, category = category, wallet = wallet, splitType = splitType, notes = notes
+        ))
+    }
+
     fun deleteSharedTransaction(txId: String) = inSpace("deleteSharedTransaction") { repository.deleteSharedTransaction(it, txId) }
 
     fun addTransactionReaction(txId: String, emoji: String) = inSpace("addTransactionReaction") { repository.addTransactionReaction(it, txId, emoji) }
 
     fun updatePartnerIncomes(p1Income: Double, p2Income: Double) = inSpace("updatePartnerIncomes") { repository.updatePartnerIncome(it, p1Income, p2Income) }
 
-    fun addFamilyGoal(title: String, targetAmount: Double, category: String) = inSpace("addFamilyGoal") { coupleId ->
+    fun addFamilyGoal(title: String, targetAmount: Double, category: String, targetDateMillis: Long? = null) = inSpace("addFamilyGoal") { coupleId ->
         repository.addGoal(
             coupleId = coupleId,
-            goal = FamilyGoal(title = title, targetAmount = targetAmount, currentAmount = 0.0, category = category)
+            goal = FamilyGoal(title = title, targetAmount = targetAmount, currentAmount = 0.0, category = category, targetDateMillis = targetDateMillis)
         )
     }
+
+    fun updateFamilyGoal(goalId: String, title: String, targetAmount: Double, targetDateMillis: Long?) =
+        inSpace("updateFamilyGoal") { repository.updateGoal(it, goalId, title, targetAmount, targetDateMillis) }
+
+    fun deleteFamilyGoal(goalId: String) = inSpace("deleteFamilyGoal") { repository.deleteGoal(it, goalId) }
 
     fun depositToGoal(goalId: String, amount: Double) = inSpace("depositToGoal") { repository.addGoalDeposit(it, goalId, amount) }
 
@@ -345,6 +358,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     fun toggleGrocery(itemId: String, isDone: Boolean) = inSpace("toggleGrocery") { repository.toggleGroceryItem(it, itemId, isDone) }
 
     fun deleteGrocery(itemId: String) = inSpace("deleteGrocery") { repository.deleteGroceryItem(it, itemId) }
+
+    fun clearBoughtGroceries(ids: List<String>) = inSpace("clearBoughtGroceries") { coupleId ->
+        ids.map { repository.deleteGroceryItem(coupleId, it) }.firstOrNull { it.isFailure } ?: Result.success(Unit)
+    }
 
     fun answerCard(cardId: String) {
         val name = myNameInSpace()
