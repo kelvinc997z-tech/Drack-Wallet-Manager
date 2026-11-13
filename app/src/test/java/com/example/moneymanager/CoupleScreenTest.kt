@@ -17,6 +17,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.text.AnnotatedString
@@ -64,6 +70,16 @@ class CoupleScreenTest {
     )
     private val goals = listOf(FamilyGoal("g1", "Liburan Bali", 15_000_000.0, 6_500_000.0), FamilyGoal("g2", "Dana darurat", 30_000_000.0, 21_000_000.0))
     private val groceries = listOf(GroceryItem("i1", "Beras 5 kg"), GroceryItem("i2", "Telur 1 kg", isDone = true), GroceryItem("i3", "Sabun cuci"))
+
+    /** Tangkapan jendela dialog/lembar bawah teratas (lembar dirender di jendela terpisah). */
+    private fun shotDialog(name: String) {
+        rule.waitForIdle()
+        val dir = File(System.getProperty("couple.shots.dir") ?: "build/couple-shots").apply { mkdirs() }
+        val v = (ShadowDialog.getLatestDialog() as android.app.Dialog).window!!.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        v.draw(android.graphics.Canvas(bmp))
+        File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 
     private fun shot(name: String) {
         rule.waitForIdle()
@@ -141,6 +157,9 @@ class CoupleScreenTest {
         onDeleteTx: (String) -> Unit = {},
         onEditGoal: (String, String, Double, Long?) -> Unit = { _, _, _, _ -> },
         onClear: (List<String>) -> Unit = {},
+        wallets: List<com.example.data.model.CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> com.example.data.model.CoupleWallet("w_default_$i", n, ic, i) },
+        onSaveWallet: (String?, String, String) -> Unit = { _, _, _ -> },
+        onDeleteWallet: (String) -> Unit = {},
     ) {
         I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
         rule.setContent {
@@ -155,7 +174,8 @@ class CoupleScreenTest {
                             onAddReaction = { _, _ -> }, onUpdateIncomes = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onEditGoal = onEditGoal, onDeleteGoal = {}, onDepositGoal = { _, _ -> },
                             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
-                            onAnswerCard = {}, onInvitePartnerClick = {}
+                            onAnswerCard = {}, onInvitePartnerClick = {},
+                            wallets = wallets, onSaveWallet = onSaveWallet, onDeleteWallet = onDeleteWallet
                         )
                     }
                 }
@@ -236,4 +256,65 @@ class CoupleScreenTest {
         rule.waitForIdle()
         assertEquals(listOf("i2"), cleared)
     }
+
+    @Test
+    fun walletNameRules() {
+        val ws = listOf(com.example.data.model.CoupleWallet("a", "Dana Liburan"), com.example.data.model.CoupleWallet("b", "Darurat"))
+        assertEquals(null, com.example.data.model.walletNameProblem("Mobil", ws))
+        assertEquals("Nama kantong wajib diisi", com.example.data.model.walletNameProblem("   ", ws))
+        assertEquals("Nama kantong sudah ada", com.example.data.model.walletNameProblem("dana  liburan", ws))
+        assertEquals(null, com.example.data.model.walletNameProblem("Dana Liburan", ws, selfId = "a")) // nama sendiri boleh
+        assertEquals("Nama kantong maksimal 40 karakter", com.example.data.model.walletNameProblem("x".repeat(41), ws))
+    }
+
+    @Test
+    fun walletsAddEditAndDeleteBySwipe() {
+        val saved = mutableListOf<Triple<String?, String, String>>()
+        val deleted = mutableListOf<String>()
+        showScreen(txs, goals, groceries, onSaveWallet = { id, n, i -> saved += Triple(id, n, i) }, onDeleteWallet = { deleted += it })
+        rule.onNodeWithTag("btn_manage_wallets").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("wallet_manager").assertExists()
+        rule.onNodeWithTag("wallet_row_w_default_1").assertExists()
+        shotDialog("1d-kelola-kantong")
+        // geser kanan = ubah
+        rule.onNodeWithTag("wallet_row_w_default_1").performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        rule.onNodeWithTag("wallet_editor").assertExists()
+        shotDialog("1e-ubah-kantong")
+        rule.onNodeWithTag("wallet_name_input").performTextReplacement("Dana Liburan")
+        rule.onNodeWithTag("btn_save_wallet").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(Triple<String?, String, String>("w_default_1", "Dana Liburan", "🎯")), saved)
+        // geser kiri = hapus, dengan konfirmasi
+        rule.onNodeWithTag("wallet_row_w_default_2").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), deleted) // belum dihapus sebelum dikonfirmasi
+        rule.onNodeWithTag("btn_confirm_delete_wallet").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("w_default_2"), deleted)
+        // kantong baru; nama kembar menonaktifkan Simpan
+        rule.onNodeWithTag("btn_new_wallet").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("wallet_name_input").performTextReplacement("Tabungan Impian")
+        rule.onNodeWithTag("btn_save_wallet").assertIsNotEnabled()
+        rule.onNodeWithTag("wallet_name_input").performTextReplacement("Mobil")
+        rule.onNodeWithTag("btn_save_wallet").assertIsEnabled().performClick()
+        rule.waitForIdle()
+        assertEquals(Triple<String?, String, String>(null, "Mobil", ""), saved.last())
+    }
+
+    @Test
+    fun lastWalletCannotBeDeleted() {
+        val deleted = mutableListOf<String>()
+        val one = listOf(com.example.data.model.CoupleWallet("only", "Satu-satunya", "🏠", 0))
+        showScreen(txs, goals, groceries, wallets = one, onDeleteWallet = { deleted += it })
+        rule.onNodeWithTag("btn_manage_wallets").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("wallet_row_only").performTouchInput { swipeLeft() }
+        rule.waitForIdle()
+        rule.onAllNodesWithTag("btn_confirm_delete_wallet").assertCountEquals(0)
+        assertEquals(emptyList<String>(), deleted)
+    }
+
 }

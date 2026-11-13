@@ -114,12 +114,39 @@ data class FinancialHealthReport(
     val adviceList: List<String>
 )
 
+/** Jenis kantong kas bersama. Transaksi menyimpan nama kantong sebagai teks. */
+data class CoupleWallet(
+    val id: String,
+    val name: String,
+    val icon: String = "",
+    val order: Int = 0
+)
+
+/** Alasan nama kantong ditolak, atau null bila boleh dipakai. [selfId] = kantong yang sedang diubah. */
+fun walletNameProblem(name: String, others: List<CoupleWallet>, selfId: String? = null): String? {
+    val n = name.replace(Regex("\\s+"), " ").trim()
+    return when {
+        n.isEmpty() -> "Nama kantong wajib diisi"
+        n.length > 40 -> "Nama kantong maksimal 40 karakter"
+        others.any { it.id != selfId && it.name.equals(n, ignoreCase = true) } -> "Nama kantong sudah ada"
+        else -> null
+    }
+}
+
 object SerumaConstants {
     val WALLETS = listOf(
         "Kantong Bersama (Kas Dapur/Rumah)",
         "Tabungan Impian",
         "Rekening Darurat",
         "Dompet Pribadi"
+    )
+
+    /** Kantong bawaan (nama, ikon). Muncul sampai pasangan mengubah daftar kantongnya. */
+    val DEFAULT_WALLETS = listOf(
+        "Kantong Bersama (Kas Dapur/Rumah)" to "🏠",
+        "Tabungan Impian" to "🎯",
+        "Rekening Darurat" to "🛡",
+        "Dompet Pribadi" to "👛"
     )
 
     val SPLIT_OPTIONS = listOf(

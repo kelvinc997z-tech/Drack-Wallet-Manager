@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import com.example.data.model.ConversationCard
 import com.example.data.model.CoupleSpace
+import com.example.data.model.CoupleWallet
 import com.example.data.model.FamilyGoal
 import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
@@ -376,6 +377,55 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     }
 
     suspend fun deleteGroceryItem(coupleId: String, itemId: String): Result<Unit> = runCatching { deleteDoc(coupleId, "groceries", itemId) }
+
+    // ------------------------------------------------------------------ kantong
+
+    private fun defaultWallets() = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (name, icon) ->
+        CoupleWallet(id = "w_default_$i", name = name, icon = icon, order = i)
+    }
+
+    /** Kantong ruang ini; bila belum pernah diubah, kantong bawaan (id tetap, jadi bisa langsung diubah). */
+    fun observeWallets(coupleId: String): Flow<List<CoupleWallet>> = live("couple_docs", "couple_id", coupleId) {
+        val stored = docs(coupleId, "wallets").map { (id, d) ->
+            CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0)
+        }.filter { it.name.isNotBlank() }.sortedBy { it.order }
+        stored.ifEmpty { defaultWallets() }
+    }
+
+    /** Menulis kantong bawaan ke database saat pertama kali daftar diubah. */
+    private suspend fun seedWalletsIfEmpty(coupleId: String): List<CoupleWallet> {
+        val stored = docs(coupleId, "wallets")
+        if (stored.isNotEmpty()) return observeStored(stored)
+        defaultWallets().forEach { w -> putDoc(coupleId, "wallets", w.id, mapOf("name" to w.name, "icon" to w.icon, "order" to w.order)) }
+        return defaultWallets()
+    }
+
+    private fun observeStored(stored: List<Pair<String, Map<String, Any?>>>) = stored.map { (id, d) ->
+        CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0)
+    }.sortedBy { it.order }
+
+    /** Tambah ([id] null) atau ubah kantong. Mengganti nama ikut mengganti nama di transaksi yang memakainya. */
+    suspend fun saveWallet(coupleId: String, id: String?, name: String, icon: String): Result<Unit> = runCatching {
+        val current = seedWalletsIfEmpty(coupleId)
+        val clean = name.replace(Regex("\\s+"), " ").trim()
+        com.example.data.model.walletNameProblem(clean, current, id)?.let { throw IllegalStateException(tr(it)) }
+        val old = id?.let { wid -> current.firstOrNull { it.id == wid } }
+        if (id != null && old == null) throw IllegalStateException(tr("Kantong tidak ditemukan"))
+        val docId = id ?: UUID.randomUUID().toString()
+        val order = old?.order ?: ((current.maxOfOrNull { it.order } ?: -1) + 1)
+        putDoc(coupleId, "wallets", docId, mapOf("name" to clean, "icon" to icon.take(40), "order" to order))
+        if (old != null && old.name != clean) {
+            docs(coupleId, "transactions").filter { (_, d) -> d.s("wallet") == old.name }
+                .forEach { (txId, d) -> putDoc(coupleId, "transactions", txId, d + ("wallet" to clean)) }
+        }
+    }
+
+    /** Hapus kantong. Transaksi lama tetap menyimpan nama kantongnya sebagai teks. Minimal satu kantong. */
+    suspend fun deleteWallet(coupleId: String, id: String): Result<Unit> = runCatching {
+        val current = seedWalletsIfEmpty(coupleId)
+        if (current.size <= 1) throw IllegalStateException(tr("Minimal harus ada satu kantong"))
+        deleteDoc(coupleId, "wallets", id)
+    }
 
     // ------------------------------------------------------------------ kartu obrolan
 

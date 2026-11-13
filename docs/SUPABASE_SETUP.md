@@ -5,10 +5,12 @@ Supabase (https://supabase.com/dashboard/project/tpiuiwaxlihmhyfwvkcr). Urutanny
 
 ## 1. Buat tabel dan aturan keamanan
 
-SQL Editor → New query → tempel isi file, Run. Lakukan untuk kedua file, berurutan:
+SQL Editor → New query → tempel isi file, Run. Lakukan untuk semua file, berurutan:
 
 1. `supabase/migrations/0001_init.sql`
 2. `supabase/migrations/0002_klepon_usage.sql`
+3. `supabase/migrations/0003_klepon_consume_self.sql`
+4. `supabase/migrations/0004_couple_wallets.sql` (kantong kas bersama yang bisa diubah)
 
 Keduanya aman dijalankan ulang.
 

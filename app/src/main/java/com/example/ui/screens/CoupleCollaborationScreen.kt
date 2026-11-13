@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -84,12 +85,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.ConversationCard
 import com.example.data.model.CoupleSpace
+import com.example.data.model.CoupleWallet
+import com.example.data.model.walletNameProblem
 import com.example.data.model.FamilyGoal
 import com.example.data.model.FinancialHealthReport
 import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.moneymanager.AppBadgeShape
+import com.example.moneymanager.SwipeToDeleteRow
+import com.example.moneymanager.IconChoiceRow
+import com.example.moneymanager.AppIcon
 import com.example.moneymanager.BankBlueDeep
 import com.example.moneymanager.BankBlueMid
 import com.example.moneymanager.AppChip
@@ -211,8 +217,12 @@ fun CoupleCollaborationScreen(
     onClearBoughtGroceries: (List<String>) -> Unit = {},
     onAnswerCard: (String) -> Unit,
     onInvitePartnerClick: () -> Unit,
-    onJoinWithCodeClick: () -> Unit = {}
+    onJoinWithCodeClick: () -> Unit = {},
+    wallets: List<CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) },
+    onSaveWallet: (id: String?, name: String, icon: String) -> Unit = { _, _, _ -> },
+    onDeleteWallet: (String) -> Unit = {}
 ) {
+    var showWallets by remember { mutableStateOf(false) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showAddTxSheet by remember { mutableStateOf(false) }
     var showAddGoalSheet by remember { mutableStateOf(false) }
@@ -262,6 +272,7 @@ fun CoupleCollaborationScreen(
                     sharedTransactions = sharedTransactions,
                     myUid = myUid,
                     onAddTxClick = { showAddTxSheet = true },
+                    onManageWallets = { showWallets = true },
                     onEditTx = { editTx = it },
                     onAddReaction = onAddReaction,
                     onInvitePartnerClick = onInvitePartnerClick,
@@ -289,6 +300,7 @@ fun CoupleCollaborationScreen(
 
     if (showAddTxSheet) {
         AddSharedTransactionSheet(
+            wallets = wallets,
             onDismiss = { showAddTxSheet = false },
             onSave = { title, amount, type, category, wallet, split, notes ->
                 onAddSharedTransaction(title, amount, type, category, wallet, split, notes)
@@ -297,8 +309,11 @@ fun CoupleCollaborationScreen(
         )
     }
 
+    if (showWallets) WalletManagerSheet(wallets = wallets, onSave = onSaveWallet, onDelete = onDeleteWallet, onDismiss = { showWallets = false })
+
     editTx?.let { tx ->
         AddSharedTransactionSheet(
+            wallets = wallets,
             initial = tx,
             onDismiss = { editTx = null },
             onSave = { title, amount, type, category, wallet, split, notes ->
@@ -483,6 +498,7 @@ fun SharedTransactionsView(
     sharedTransactions: List<SharedTransaction>,
     myUid: String,
     onAddTxClick: () -> Unit,
+    onManageWallets: () -> Unit = {},
     onEditTx: (SharedTransaction) -> Unit,
     onAddReaction: (txId: String, emoji: String) -> Unit,
     onInvitePartnerClick: () -> Unit,
@@ -528,6 +544,12 @@ fun SharedTransactionsView(
 
         item {
             SectionTitle(tr("Transaksi bersama"), modifier = Modifier.padding(top = 4.dp)) {
+                AppTonalButton(
+                    text = tr("Kantong"),
+                    onClick = onManageWallets,
+                    height = 36.dp,
+                    modifier = Modifier.padding(start = 8.dp).testTag("btn_manage_wallets")
+                )
                 AppTonalButton(
                     text = tr("Catat"),
                     onClick = onAddTxClick,
@@ -1115,6 +1137,7 @@ private fun splitOptionOf(code: String): String = when (code) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun AddSharedTransactionSheet(
+    wallets: List<CoupleWallet>,
     onDismiss: () -> Unit,
     onSave: (title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String) -> Unit,
     initial: SharedTransaction? = null,
@@ -1124,7 +1147,7 @@ private fun AddSharedTransactionSheet(
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var amountText by rememberSaveable { mutableStateOf(initial?.amount?.let { kotlin.math.round(it).toLong().toString() }.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(initial?.category ?: EXPENSE_CATEGORIES.first()) }
-    var wallet by rememberSaveable { mutableStateOf(initial?.wallet ?: SerumaConstants.WALLETS.first()) }
+    var wallet by rememberSaveable { mutableStateOf(initial?.wallet ?: wallets.firstOrNull()?.name ?: SerumaConstants.WALLETS.first()) }
     var split by rememberSaveable { mutableStateOf(initial?.let { splitOptionOf(it.splitType) } ?: SerumaConstants.SPLIT_OPTIONS.first()) }
     var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
     // Kantong, pembagian dan catatan jarang diubah: tersembunyi saat mencatat baru supaya lembar singkat
@@ -1211,8 +1234,10 @@ private fun AddSharedTransactionSheet(
             if (showMore) {
                 FormLabel(tr("Kantong"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SerumaConstants.WALLETS.forEach { w ->
-                        AppChip(text = tr(w), selected = wallet == w, onClick = { wallet = w })
+                    // Kantong yang sudah dihapus tetap tampil bila transaksi ini masih memakainya
+                    val choices = wallets.map { it.name to it.icon } + (if (wallets.none { it.name == wallet }) listOf(wallet to "") else emptyList())
+                    choices.forEach { (name, icon) ->
+                        AppChip(text = (if (icon.isNotBlank()) "$icon " else "") + tr(name), selected = wallet == name, onClick = { wallet = name })
                     }
                 }
 
@@ -1390,4 +1415,109 @@ private fun MoneyField(
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = Modifier.fillMaxWidth().testTag(tag)
     )
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Kelola kantong: tambah, ubah nama/ikon, hapus (geser)
+// ---------------------------------------------------------------------------------------------
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WalletManagerSheet(
+    wallets: List<CoupleWallet>,
+    onSave: (id: String?, name: String, icon: String) -> Unit,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    // null = tertutup; kantong kosong (id "") = kantong baru
+    var editing by remember { mutableStateOf<CoupleWallet?>(null) }
+    var confirmDelete by remember { mutableStateOf<CoupleWallet?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = DialogSurface,
+        properties = ImeFirstSheetProperties
+    ) {
+        ImeFirstBack(onDismiss)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding().testTag("wallet_manager"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(tr("Kantong bersama"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Atur jenis kantong untuk mencatat uang berdua. Geser kanan untuk mengubah, geser kiri untuk menghapus."), color = appTextDim(), fontSize = 13.sp)
+            editing?.let { w ->
+                WalletEditor(
+                    wallet = w, others = wallets,
+                    onSave = { name, icon -> onSave(w.id.ifEmpty { null }, name, icon); editing = null },
+                    onCancel = { editing = null }
+                )
+            }
+            wallets.forEach { w ->
+                SwipeToDeleteRow(
+                    onDeleteRequest = {
+                        if (wallets.size <= 1) GooseyCenter.toast(tr("Minimal harus ada satu kantong")) else confirmDelete = w
+                    },
+                    onEditRequest = { editing = w },
+                    modifier = Modifier.testTag("wallet_row_${w.id}")
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DialogSurface)
+                            .border(1.dp, Hairline.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
+                            .defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(36.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                            AppIcon(w.icon.ifBlank { "👛" }, tint = Sky, size = 20.dp)
+                        }
+                        Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+            AppPrimaryButton(text = tr("+ Kantong baru"), onClick = { editing = CoupleWallet(id = "", name = "", icon = "") }, modifier = Modifier.fillMaxWidth().testTag("btn_new_wallet"))
+        }
+    }
+
+    confirmDelete?.let { w ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            containerColor = DialogSurface,
+            title = { DialogTitle(tr("Hapus kantong \"{0}\"?", tr(w.name))) },
+            text = { Text(tr("Transaksi lama tetap tercatat dengan nama kantong ini."), color = appTextDim(), fontSize = 13.sp) },
+            confirmButton = {
+                TextButton(onClick = { onDelete(w.id); confirmDelete = null }, modifier = Modifier.testTag("btn_confirm_delete_wallet")) {
+                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("Batal"), color = Dim) } }
+        )
+    }
+}
+
+/** Isian kantong di dalam lembar (bukan dialog bertumpuk): nama, ikon, simpan/batal. */
+@Composable
+private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSave: (name: String, icon: String) -> Unit, onCancel: () -> Unit) {
+    val isNew = wallet.id.isEmpty()
+    var name by remember(wallet.id) { mutableStateOf(if (isNew) "" else wallet.name) }
+    var icon by remember(wallet.id) { mutableStateOf(wallet.icon) }
+    val problem = if (name.isBlank()) null else walletNameProblem(name, others, wallet.id.ifEmpty { null })
+    GlassCard(Modifier.fillMaxWidth().testTag("wallet_editor")) {
+        Text(if (isNew) tr("Kantong baru") else tr("Ubah kantong"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = name, onValueChange = { name = it.take(40) }, singleLine = true,
+            label = { Text(tr("Nama kantong")) }, placeholder = { Text(tr("Contoh: Dana Liburan")) },
+            isError = problem != null, colors = appFieldColors(), shape = AppFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("wallet_name_input")
+        )
+        problem?.let { Text(tr(it), color = Coral, fontSize = AppType.caption, modifier = Modifier.padding(top = 4.dp)) }
+        Spacer(Modifier.height(10.dp))
+        IconChoiceRow(icon = icon, fallbackIcon = "👛", tint = Sky, onChange = { icon = it })
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text(tr("Batal"), color = Dim) }
+            AppPrimaryButton(text = tr("Simpan"), onClick = { onSave(name, icon) }, enabled = name.isNotBlank() && problem == null, modifier = Modifier.weight(1.4f).testTag("btn_save_wallet"))
+        }
+    }
 }

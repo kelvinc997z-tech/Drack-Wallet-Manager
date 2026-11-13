@@ -1498,5 +1498,17 @@
 "{0} tahun": "{0} 年",
 "{0} bulan": "{0} 个月",
 "Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "此交易属于借贷记录。请从“借贷”菜单删除。",
-"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "此项增加已被还款覆盖。请先删除还款记录。"
+"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "此项增加已被还款覆盖。请先删除还款记录。",
+"Kantong bersama": "共同账户",
+"Atur jenis kantong untuk mencatat uang berdua. Geser kanan untuk mengubah, geser kiri untuk menghapus.": "设置共同记账的账户类型。右滑编辑，左滑删除。",
+"Minimal harus ada satu kantong": "至少要保留一个账户",
+"+ Kantong baru": "+ 新账户",
+"Kantong baru": "新账户",
+"Ubah kantong": "编辑账户",
+"Contoh: Dana Liburan": "例如：旅行基金",
+"Hapus kantong \"{0}\"?": "删除账户“{0}”？",
+"Transaksi lama tetap tercatat dengan nama kantong ini.": "已有交易仍保留此账户名称。",
+"Nama kantong maksimal 40 karakter": "账户名称最多40个字符",
+"Nama kantong sudah ada": "该账户名称已存在",
+"Kantong tidak ditemukan": "找不到该账户"
 }

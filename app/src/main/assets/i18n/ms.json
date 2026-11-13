@@ -1316,5 +1316,17 @@
 "{0} tahun": "{0} tahun",
 "{0} bulan": "{0} bulan",
 "Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.": "Transaksi ini milik Hutang & Piutang. Padam dari menu Hutang & Piutang.",
-"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "Penambahan ini sudah diliputi pembayaran. Padam pembayarannya dahulu."
+"Penambahan ini sudah tertutup pembayaran. Hapus pembayarannya dulu.": "Penambahan ini sudah diliputi pembayaran. Padam pembayarannya dahulu.",
+"Kantong bersama": "Poket bersama",
+"Atur jenis kantong untuk mencatat uang berdua. Geser kanan untuk mengubah, geser kiri untuk menghapus.": "Tetapkan jenis poket untuk mencatat wang berdua. Leret kanan untuk mengubah, leret kiri untuk memadam.",
+"Minimal harus ada satu kantong": "Mesti ada sekurang-kurangnya satu poket",
+"+ Kantong baru": "+ Poket baharu",
+"Kantong baru": "Poket baharu",
+"Ubah kantong": "Ubah poket",
+"Contoh: Dana Liburan": "Contoh: Dana Percutian",
+"Hapus kantong \"{0}\"?": "Padam poket \"{0}\"?",
+"Transaksi lama tetap tercatat dengan nama kantong ini.": "Transaksi lama kekal dengan nama poket ini.",
+"Nama kantong maksimal 40 karakter": "Nama poket maksimum 40 aksara",
+"Nama kantong sudah ada": "Nama poket sudah ada",
+"Kantong tidak ditemukan": "Poket tidak dijumpai"
 }
