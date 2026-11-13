@@ -17,6 +17,14 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.AnnotatedString
+import com.example.ui.screens.ThousandsTransformation
+import com.example.ui.screens.filterTransactions
+import com.example.ui.screens.goalDaysLeft
+import com.example.ui.screens.goalMonthlyNeed
+import com.example.ui.screens.groupByMonth
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
@@ -78,7 +86,7 @@ class CoupleScreenTest {
                             conversationCards = SerumaConstants.SEED_CONVERSATION_CARDS,
                             financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
-                            onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _ -> }, onDepositGoal = { _, _ -> },
+                            onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
                             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
                             onInvitePartnerClick = {}
                         )
@@ -122,5 +130,110 @@ class CoupleScreenTest {
         (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed()
         rule.waitForIdle()
         assertEquals(0, rule.onAllNodesWithTag("debt_name_input").fetchSemanticsNodes().size)
+    }
+
+    private val day = 86_400_000L
+    private val now = System.currentTimeMillis()
+
+    private fun showScreen(
+        tx: List<SharedTransaction>, gl: List<FamilyGoal>, gr: List<GroceryItem>,
+        onEditTx: (String, String, Double) -> Unit = { _, _, _ -> },
+        onDeleteTx: (String) -> Unit = {},
+        onEditGoal: (String, String, Double, Long?) -> Unit = { _, _, _, _ -> },
+        onClear: (List<String>) -> Unit = {},
+    ) {
+        I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
+        rule.setContent {
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = BankBlue, background = BankBg, surface = BankSurface)) {
+                    Box(Modifier.fillMaxSize().background(BankBg)) {
+                        CoupleCollaborationScreen(
+                            coupleSpace = space, myUid = "u1", sharedTransactions = tx, familyGoals = gl, groceries = gr,
+                            conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
+                            onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = onDeleteTx,
+                            onEditSharedTransaction = { id, t, a, _, _, _, _, _ -> onEditTx(id, t, a) },
+                            onAddReaction = { _, _ -> }, onUpdateIncomes = { _, _ -> },
+                            onAddGoal = { _, _, _, _ -> }, onEditGoal = onEditGoal, onDeleteGoal = {}, onDepositGoal = { _, _ -> },
+                            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
+                            onAnswerCard = {}, onInvitePartnerClick = {}
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun helpersGroupFilterAndGoalMath() {
+        val old = SharedTransaction("a", "Lama", 10.0, "EXPENSE", dateMillis = now - 70 * day)
+        val list = listOf(txs[0], txs[1], old)
+        assertEquals(2, filterTransactions(list, 1).size)
+        assertEquals(1, filterTransactions(list, 2).size)
+        assertEquals(3, filterTransactions(list, 0).size)
+        assertEquals(2, groupByMonth(list).size)
+        assertEquals(10, goalDaysLeft(now + 10 * day, now))
+        assertEquals(-2, goalDaysLeft(now - 2 * day, now))
+        assertEquals(null, goalDaysLeft(null, now))
+        // sisa 4,5 juta, 60 hari = 2 bulan
+        assertEquals(2_250_000.0, goalMonthlyNeed(FamilyGoal("g", "x", 10_000_000.0, 5_500_000.0), 60), 0.01)
+        val t = ThousandsTransformation.filter(AnnotatedString("1250000"))
+        assertEquals("1.250.000", t.text.text)
+        assertEquals(9, t.offsetMapping.originalToTransformed(7))
+        assertEquals(7, t.offsetMapping.transformedToOriginal(9))
+        assertEquals("999", ThousandsTransformation.filter(AnnotatedString("999")).text.text)
+    }
+
+    @Test
+    fun editAndDeleteTransactionFromSheet() {
+        var edited: Triple<String, String, Double>? = null
+        var deleted: String? = null
+        showScreen(txs, goals, groceries, onEditTx = { id, t, a -> edited = Triple(id, t, a) }, onDeleteTx = { deleted = it })
+        shot("1b-kas-bulan-filter")
+        rule.onAllNodesWithTag("tx_card")[1].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Ubah transaksi").assertExists()
+        shot("1c-ubah-transaksi")
+        rule.onNodeWithTag("input_shared_tx_amount").performTextReplacement("2000000")
+        rule.onNodeWithTag("btn_save_shared_tx").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(Triple("t2", "Belanja bulanan", 2_000_000.0), edited)
+        rule.onAllNodesWithTag("tx_card")[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithTag("btn_delete_shared_tx").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Hapus transaksi?").assertExists()
+    }
+
+    @Test
+    fun goalsShowDeadlineAndGroceriesClearBought() {
+        var cleared: List<String>? = null
+        var editedGoal: String? = null
+        val gl = listOf(
+            FamilyGoal("g1", "Liburan Bali", 15_000_000.0, 6_500_000.0, targetDateMillis = now + 90 * day),
+            FamilyGoal("g2", "Dana darurat", 30_000_000.0, 30_000_000.0),
+            FamilyGoal("g3", "Motor", 20_000_000.0, 1_000_000.0, targetDateMillis = now - 5 * day),
+        )
+        showScreen(txs, gl, groceries, onEditGoal = { id, _, _, _ -> editedGoal = id }, onClear = { cleared = it })
+        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Impian"))
+        rule.onNodeWithText("Impian").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Impian tercapai, selamat berdua! 🎉").assertExists()
+        shot("4b-impian-tenggat")
+        rule.onAllNodesWithTag("btn_edit_goal")[0].performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Ubah target impian").assertExists()
+        shot("4c-ubah-impian")
+        rule.onNodeWithTag("btn_save_goal").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("g1", editedGoal)
+        rule.onNodeWithTag("couple_tabs").performScrollToNode(hasText("Belanja"))
+        rule.onNodeWithText("Belanja").performClick()
+        rule.waitForIdle()
+        shot("5b-belanja-hapus-dibeli")
+        rule.onNodeWithTag("btn_clear_bought").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Hapus").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("i2"), cleared)
     }
 }

@@ -207,13 +207,17 @@ fun CoupleSpaceRootScreen(
                             coupleVm.addSharedTransaction(title, amount, type, category, wallet, splitType, notes)
                         },
                         onDeleteSharedTransaction = coupleVm::deleteSharedTransaction,
+                        onEditSharedTransaction = coupleVm::updateSharedTransaction,
                         onAddReaction = coupleVm::addTransactionReaction,
                         onUpdateIncomes = coupleVm::updatePartnerIncomes,
                         onAddGoal = coupleVm::addFamilyGoal,
+                        onEditGoal = coupleVm::updateFamilyGoal,
+                        onDeleteGoal = coupleVm::deleteFamilyGoal,
                         onDepositGoal = coupleVm::depositToGoal,
                         onAddGrocery = coupleVm::addGroceryItem,
                         onToggleGrocery = coupleVm::toggleGrocery,
                         onDeleteGrocery = coupleVm::deleteGrocery,
+                        onClearBoughtGroceries = coupleVm::clearBoughtGroceries,
                         onAnswerCard = coupleVm::answerCard,
                         onInvitePartnerClick = { shareCoupleInvite(context, space) },
                         onJoinWithCodeClick = { joinDialogCode = "" }
