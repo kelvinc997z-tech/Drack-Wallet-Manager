@@ -1,0 +1,644 @@
+package com.example.ui.screens
+
+import android.provider.Settings
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
+import androidx.compose.material.icons.rounded.Flag
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.ShoppingCart
+import androidx.compose.material.icons.rounded.Spa
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.example.data.model.CoupleSpace
+import com.example.data.model.FamilyGoal
+import com.example.data.model.GroceryItem
+import com.example.data.model.SharedTransaction
+import com.example.moneymanager.AppFieldShape
+import com.example.moneymanager.AppPanelShape
+import com.example.moneymanager.AppSpace
+import com.example.moneymanager.AppType
+import com.example.moneymanager.AppTapChip
+import com.example.moneymanager.Dim
+import com.example.moneymanager.EmptyState
+import com.example.moneymanager.GlassCard
+import com.example.moneymanager.Ink
+import com.example.moneymanager.LocalIsDark
+import com.example.moneymanager.SectionTitle
+import com.example.moneymanager.Sky
+import com.example.moneymanager.StatusBadge
+import com.example.moneymanager.Warn
+import com.example.moneymanager.appCardBorder
+import com.example.moneymanager.appExpenseColor
+import com.example.moneymanager.appIncomeColor
+import com.example.moneymanager.appSubtleFill
+import com.example.moneymanager.appTextDim
+import com.example.moneymanager.appTextPrimary
+import com.example.moneymanager.appTrackColor
+import com.example.moneymanager.pressScale
+import com.example.moneymanager.rp
+import com.example.moneymanager.tr
+
+// ---------------------------------------------------------------------------------------------
+// Identitas dua anggota: inisial + warna tetap
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * Siapa pemilik uid di ruang ini. Slot 1 = pembuat ruang, slot 2 = pasangan, 0 = tidak dikenal.
+ * Warna dan inisial selalu sama di transaksi, reaksi, target, dan tampilan Siklus.
+ */
+@Stable
+internal class CoupleIdentities(val space: CoupleSpace, val myUid: String) {
+    fun slot(uid: String): Int = when {
+        uid.isBlank() -> 0
+        uid == space.partner1Uid -> 1
+        uid == space.partner2Uid -> 2
+        else -> 0
+    }
+
+    fun name(uid: String, fallback: String = ""): String =
+        when (slot(uid)) {
+            1 -> space.partner1Name
+            2 -> space.partner2Name.orEmpty()
+            else -> ""
+        }.ifBlank { fallback }
+
+    /** Slot menurut nama (daftar belanja hanya menyimpan nama penambah). */
+    fun slotOfName(name: String): Int = when {
+        name.isBlank() -> 0
+        name == space.partner1Name -> 1
+        name == space.partner2Name -> 2
+        else -> 0
+    }
+
+    fun isMe(uid: String) = uid.isNotBlank() && uid == myUid
+
+    val mySlot: Int get() = slot(myUid)
+    val partnerSlot: Int get() = if (mySlot == 1) 2 else 1
+}
+
+/** Inisial 1-2 huruf dari nama ("Kelvin Tan" jadi "KT"); "?" bila kosong. */
+internal fun initialsOf(name: String): String {
+    val words = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+    if (words.isEmpty()) return "?"
+    val letters = words.take(2).mapNotNull { w -> w.firstOrNull { it.isLetterOrDigit() } }
+    return if (letters.isEmpty()) "?" else letters.joinToString("").uppercase()
+}
+
+private val Partner1Dark = Color(0xFF7DB4FF)
+private val Partner1Light = Color(0xFF1D4ED8)
+private val Partner2Dark = Color(0xFFFFB38A)
+private val Partner2Light = Color(0xFFC2410C)
+private val UnknownDark = Color(0xFF94A3B8)
+private val UnknownLight = Color(0xFF64748B)
+
+/** Warna aksen anggota: biru untuk slot 1, jingga untuk slot 2, abu-abu bila tidak dikenal. */
+internal fun partnerAccent(slot: Int, dark: Boolean): Color = when (slot) {
+    1 -> if (dark) Partner1Dark else Partner1Light
+    2 -> if (dark) Partner2Dark else Partner2Light
+    else -> if (dark) UnknownDark else UnknownLight
+}
+
+/** Warna huruf di atas lingkaran aksen (kontras minimal 4,5:1 di mode gelap maupun terang). */
+internal fun onPartnerAccent(dark: Boolean): Color = if (dark) Color(0xFF14111F) else Color.White
+
+/** Lingkaran inisial. Dekoratif: nama selalu ditulis di dekatnya, jadi tidak dibacakan dua kali. */
+@Composable
+internal fun PartnerAvatar(name: String, slot: Int, size: Dp = 36.dp, modifier: Modifier = Modifier) {
+    val dark = LocalIsDark.current
+    Box(
+        modifier
+            .size(size)
+            .clip(CircleShape)
+            .background(partnerAccent(slot, dark))
+            .clearAndSetSemantics { },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            initialsOf(name), color = onPartnerAccent(dark), fontWeight = FontWeight.Bold,
+            fontSize = (size.value * 0.38f).sp, maxLines = 1
+        )
+    }
+}
+
+/** Angka berlebar tetap supaya kolom nominal rapat kanan terlihat lurus. */
+internal val TabularNumber = TextStyle(fontFeatureSettings = "tnum")
+
+// ---------------------------------------------------------------------------------------------
+// Gerak: ikuti pengaturan animasi sistem
+// ---------------------------------------------------------------------------------------------
+
+/** False bila pengguna mematikan animasi di pengaturan perangkat (skala durasi animator 0). */
+@Composable
+internal fun rememberAnimationsEnabled(): Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) {
+        runCatching { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) }.getOrDefault(1f) > 0f
+    }
+}
+
+/** Kedipan halus untuk penanda "menunggu"/"memuat"; diam bila animasi dimatikan. */
+@Composable
+internal fun rememberPulse(): Float {
+    if (!rememberAnimationsEnabled()) return 1f
+    val t = rememberInfiniteTransition(label = "pulse")
+    val v by t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulseValue")
+    return v
+}
+
+/** Kotak kerangka untuk tampilan memuat. */
+@Composable
+internal fun SkeletonBlock(modifier: Modifier = Modifier, height: Dp = 16.dp) {
+    val pulse = rememberPulse()
+    Box(modifier.height(height).alpha(pulse).clip(RoundedCornerShape(8.dp)).background(appTrackColor()))
+}
+
+/** Kerangka tampilan Ruang Pasangan saat data dimuat (pengganti spinner kosong). */
+@Composable
+internal fun CoupleSkeleton(modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxSize().padding(horizontal = AppSpace.screen, vertical = 4.dp).testTag("couple_skeleton"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        repeat(3) {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SkeletonBlock(Modifier.width(120.dp), 12.dp)
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(Modifier.fillMaxWidth(0.6f), 24.dp)
+                Spacer(Modifier.height(10.dp))
+                SkeletonBlock(Modifier.fillMaxWidth(), 12.dp)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Urungkan: hapus ditahan sebentar di layar sebelum benar-benar dikirim
+// ---------------------------------------------------------------------------------------------
+
+internal class PendingDelete(val keys: List<String>, val message: String, val commit: () -> Unit, val token: Int)
+
+/**
+ * Menahan penghapusan: baris langsung disembunyikan, tombol Urungkan tampil [UNDO_MILLIS], lalu [commit] dipanggil.
+ * Satu penghapusan tertunda pada satu waktu: penghapusan baru lebih dulu menuntaskan yang lama.
+ * Meninggalkan layar memanggil [flush], jadi penghapusan tidak pernah hilang atau tertahan diam-diam.
+ */
+@Stable
+internal class UndoHost {
+    var pending by mutableStateOf<PendingDelete?>(null)
+        private set
+    val hidden = mutableStateListOf<String>()
+    private var counter = 0
+
+    fun isHidden(key: String) = key in hidden
+
+    fun delete(keys: List<String>, message: String, commit: () -> Unit) {
+        flush()
+        hidden.addAll(keys)
+        pending = PendingDelete(keys, message, commit, ++counter)
+    }
+
+    fun delete(key: String, message: String, commit: () -> Unit) = delete(listOf(key), message, commit)
+
+    fun undo() {
+        pending?.let { hidden.removeAll(it.keys.toSet()) }
+        pending = null
+    }
+
+    /** Menjalankan penghapusan yang tertunda sekarang (waktu habis, penghapusan lain, atau layar ditinggalkan). */
+    fun flush() {
+        val p = pending ?: return
+        pending = null
+        p.commit()
+    }
+}
+
+internal const val UNDO_MILLIS = 5000L
+
+@Composable
+internal fun rememberUndoHost(): UndoHost {
+    val host = remember { UndoHost() }
+    DisposableEffect(host) { onDispose { host.flush() } }
+    return host
+}
+
+/** Batang Urungkan; dipasang di bagian bawah area yang memuat daftar. */
+@Composable
+internal fun UndoBar(host: UndoHost, modifier: Modifier = Modifier) {
+    val p = host.pending ?: return
+    val haptic = LocalHapticFeedback.current
+    LaunchedEffect(p.token) {
+        kotlinx.coroutines.delay(UNDO_MILLIS)
+        host.flush()
+    }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(AppFieldShape)
+            .background(com.example.moneymanager.DialogSurface)
+            .border(1.dp, appCardBorder(), AppFieldShape)
+            .padding(start = 16.dp, end = 4.dp)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .testTag("undo_bar"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(p.message, color = appTextPrimary(), fontSize = AppType.body, modifier = Modifier.weight(1f).padding(vertical = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        TextButton(
+            onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); host.undo() },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp, minWidth = 48.dp).testTag("btn_undo")
+        ) { Text(tr("Urungkan"), color = Sky, fontWeight = FontWeight.Bold) }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Navigasi: 5 tujuan tetap + sub-pilihan
+// ---------------------------------------------------------------------------------------------
+
+internal enum class CoupleDest(val icon: ImageVector) {
+    HOME(Icons.Rounded.Home),
+    MONEY(Icons.Rounded.AccountBalanceWallet),
+    PLAN(Icons.Rounded.Flag),
+    TALK(Icons.Rounded.ChatBubbleOutline),
+    CYCLE(Icons.Rounded.Spa);
+
+    fun label(): String = when (this) {
+        HOME -> tr("Beranda")
+        MONEY -> tr("Uang")
+        PLAN -> tr("Rencana")
+        TALK -> tr("Obrolan")
+        CYCLE -> tr("Siklus")
+    }
+}
+
+/** Isi bagian Uang dan Rencana (urutan = indeks sub-pilihan). */
+internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Bagi Adil"), tr("Kesehatan"))
+internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"))
+
+/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,3 supaya lima tujuan tetap muat di 360dp. */
+@Composable
+internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier) {
+    val fs = LocalDensity.current.fontScale
+    val labelSize = (11f * minOf(fs, 1.3f) / fs).sp
+    Row(
+        modifier
+            .padding(horizontal = AppSpace.screen, vertical = 6.dp)
+            .fillMaxWidth()
+            .clip(AppPanelShape)
+            .background(appSubtleFill())
+            .padding(4.dp)
+            .semantics { },
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        CoupleDest.entries.forEach { d ->
+            val on = d == selected
+            val label = d.label()
+            Column(
+                Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 52.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (on) Sky.copy(alpha = 0.18f) else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(d) }
+                    .semantics { this.selected = on }
+                    .padding(vertical = 6.dp, horizontal = 2.dp)
+                    .testTag("couple_nav_${d.name.lowercase()}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(d.icon, contentDescription = null, tint = if (on) Sky else Dim, modifier = Modifier.size(22.dp))
+                Text(
+                    label, color = if (on) Sky else Dim, fontSize = labelSize,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+/** Baris sub-pilihan di bawah bilah utama (Uang dan Rencana). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) -> Unit, tag: String) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen).testTag(tag),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        options.forEachIndexed { i, label ->
+            AppTapChip(text = label, selected = selected == i, role = Role.Tab, onClick = { onSelect(i) })
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Beranda
+// ---------------------------------------------------------------------------------------------
+
+/** Target yang paling perlu perhatian: tenggat terdekat yang belum tercapai, kalau tidak ada yang paling mendekati selesai. */
+internal fun nearestGoal(goals: List<FamilyGoal>): FamilyGoal? {
+    val open = goals.filter { it.targetAmount <= 0 || it.currentAmount < it.targetAmount }
+    if (open.isEmpty()) return null
+    return open.filter { (it.targetDateMillis ?: 0) > 0 }.minByOrNull { it.targetDateMillis!! }
+        ?: open.maxByOrNull { if (it.targetAmount > 0) it.currentAmount / it.targetAmount else 0.0 }
+}
+
+internal fun goalProgress(g: FamilyGoal): Float =
+    if (g.targetAmount > 0) (g.currentAmount / g.targetAmount).toFloat().coerceIn(0f, 1f) else 0f
+
+internal fun Double.idr(): String = kotlin.math.round(this).toLong().rp()
+
+@Composable
+private fun QuickAction(icon: ImageVector, label: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .defaultMinSize(minHeight = 56.dp)
+            .clip(AppPanelShape)
+            .background(Sky.copy(alpha = 0.12f))
+            .border(1.dp, Sky.copy(alpha = 0.30f), AppPanelShape)
+            .pressScale(onClick = onClick)
+            .semantics { role = Role.Button }
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag(tag),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Sky, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Ringkasan satu layar: saldo, status pasangan, target terdekat, belanja yang belum dibeli, transaksi terbaru. */
+@Composable
+internal fun CoupleHome(
+    space: CoupleSpace,
+    ids: CoupleIdentities,
+    transactions: List<SharedTransaction>,
+    goals: List<FamilyGoal>,
+    groceries: List<GroceryItem>,
+    onAddTx: () -> Unit,
+    onDepositGoal: (FamilyGoal) -> Unit,
+    onOpen: (CoupleDest, Int) -> Unit,
+    onInvite: () -> Unit,
+    onJoinWithCode: () -> Unit
+) {
+    val income = transactions.filter { it.type == "INCOME" }.sumOf { it.amount }
+    val expense = transactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
+    val balance = income - expense
+    val goal = remember(goals) { nearestGoal(goals) }
+    val open = remember(groceries) { groceries.filter { !it.isDone } }
+    val recent = remember(transactions) { transactions.sortedByDescending { it.dateMillis }.take(3) }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_home"),
+        contentPadding = PaddingValues(start = AppSpace.screen, top = 4.dp, end = AppSpace.screen, bottom = AppSpace.bottomBar),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            if (space.isPaired) PairedHeader(space, ids)
+            else InvitePartnerCard(space, onShare = onInvite, onJoinWithCodeClick = onJoinWithCode)
+        }
+        item {
+            GlassCard(Modifier.fillMaxWidth().testTag("home_balance")) {
+                Text(tr("Saldo kas bersama"), color = appTextDim(), fontSize = AppType.label)
+                Text(
+                    (if (balance < 0) "- " else "") + kotlin.math.abs(balance).idr(),
+                    color = if (balance < 0) appExpenseColor() else appTextPrimary(),
+                    fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = AppType.caption)
+                        Text(income.idr(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
+                    }
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = AppType.caption)
+                        Text(expense.idr(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
+                    }
+                }
+            }
+        }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickAction(Icons.Rounded.Add, tr("Catat transaksi"), "home_qa_add", Modifier.weight(1f), onAddTx)
+                    QuickAction(
+                        Icons.Rounded.Savings, if (goal != null) tr("Setor ke target") else tr("Buat target"), "home_qa_goal", Modifier.weight(1f)
+                    ) { if (goal != null) onDepositGoal(goal) else onOpen(CoupleDest.PLAN, 0) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QuickAction(Icons.Rounded.ShoppingCart, tr("Tambah belanja"), "home_qa_shop", Modifier.weight(1f)) { onOpen(CoupleDest.PLAN, 1) }
+                    QuickAction(Icons.Rounded.ChatBubbleOutline, tr("Kartu obrolan"), "home_qa_talk", Modifier.weight(1f)) { onOpen(CoupleDest.TALK, 0) }
+                }
+            }
+        }
+        item {
+            SectionTitle(tr("Target terdekat"))
+            Spacer(Modifier.height(8.dp))
+            if (goal == null) {
+                GlassCard(Modifier.fillMaxWidth().testTag("home_goal_empty")) {
+                    EmptyState(
+                        icon = "🎯", title = tr("Belum ada target impian"),
+                        subtitle = tr("Contoh: dana darurat, DP rumah, atau liburan berdua."),
+                        actionLabel = tr("Buat target"), onAction = { onOpen(CoupleDest.PLAN, 0) }
+                    )
+                }
+            } else {
+                GoalSummaryCard(goal, Modifier.testTag("home_goal")) { onOpen(CoupleDest.PLAN, 0) }
+            }
+        }
+        item {
+            SectionTitle(tr("Belanja")) {
+                TextButton(onClick = { onOpen(CoupleDest.PLAN, 1) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+                    Text(tr("Buka daftar"), color = Sky, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            GlassCard(Modifier.fillMaxWidth().testTag("home_groceries"), onClick = { onOpen(CoupleDest.PLAN, 1) }) {
+                if (open.isEmpty()) {
+                    Text(
+                        if (groceries.isEmpty()) tr("Daftar belanja masih kosong") else tr("Semua barang sudah dibeli"),
+                        color = appTextDim(), fontSize = AppType.body
+                    )
+                } else {
+                    Text(tr("{0} barang belum dibeli", open.size), color = Ink, fontSize = AppType.body, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        open.take(3).joinToString(", ") { it.item } + if (open.size > 3) "…" else "",
+                        color = appTextDim(), fontSize = AppType.label, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        item {
+            SectionTitle(tr("Transaksi terbaru")) {
+                if (recent.isNotEmpty()) TextButton(onClick = { onOpen(CoupleDest.MONEY, 0) }, modifier = Modifier.defaultMinSize(minHeight = 48.dp)) {
+                    Text(tr("Lihat semua"), color = Sky, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (recent.isEmpty()) {
+                GlassCard(Modifier.fillMaxWidth().testTag("home_tx_empty")) {
+                    EmptyState(
+                        icon = "👛", title = tr("Belum ada transaksi bersama"),
+                        subtitle = tr("Catat belanja atau tagihan rumah agar kalian berdua bisa melihatnya."),
+                        actionLabel = tr("Catat transaksi"), onAction = onAddTx
+                    )
+                }
+            } else {
+                GlassCard(Modifier.fillMaxWidth().testTag("home_recent")) {
+                    recent.forEachIndexed { i, tx ->
+                        if (i > 0) Spacer(Modifier.height(10.dp))
+                        MiniTxRow(tx, ids)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
+    val isExpense = tx.type == "EXPENSE"
+    val who = ids.name(tx.paidByUid, tx.paidByName)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PartnerAvatar(who, ids.slot(tx.paidByUid), 32.dp)
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tx.title, color = Ink, fontSize = AppType.body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                if (ids.isMe(tx.paidByUid)) tr("Oleh Anda") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") }),
+                color = Dim, fontSize = AppType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            (if (isExpense) "- " else "+ ") + tx.amount.idr(),
+            color = if (isExpense) appExpenseColor() else appIncomeColor(),
+            fontSize = AppType.body, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1, textAlign = TextAlign.End
+        )
+    }
+}
+
+/** Dua anggota ruang: avatar bertumpuk, nama, peran, dan status. */
+@Composable
+internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities) {
+    GlassCard(Modifier.fillMaxWidth().testTag("card_paired")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(60.dp).height(40.dp)) {
+                PartnerAvatar(space.partner1Name, 1, 40.dp)
+                PartnerAvatar(space.partner2Name.orEmpty(), 2, 40.dp, Modifier.offset(x = 22.dp).border(2.dp, com.example.moneymanager.DialogSurface, CircleShape))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val p2 = space.partner2Name.orEmpty()
+                val meSlot = ids.mySlot
+                Text(
+                    (if (meSlot == 1) tr("{0} (Anda)", space.partner1Name) else space.partner1Name) + " · " +
+                        (if (meSlot == 2) tr("{0} (Anda)", p2) else p2),
+                    color = Dim, fontSize = AppType.label, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
+            }
+            StatusBadge(tr("Terhubung"), appIncomeColor())
+        }
+    }
+}
+
+/** Ringkasan satu target dengan progres beranimasi; warna progres: hijau tercapai, kuning lewat tenggat, aksen sisanya. */
+@Composable
+internal fun GoalSummaryCard(goal: FamilyGoal, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val progress = goalProgress(goal)
+    val animated by animateFloatAsState(progress, tween(600), label = "goalProgress")
+    val done = progress >= 1f && goal.targetAmount > 0
+    val daysLeft = goalDaysLeft(goal.targetDateMillis, System.currentTimeMillis())
+    val overdue = !done && daysLeft != null && daysLeft < 0
+    val color = when { done -> appIncomeColor(); overdue -> Warn; else -> Sky }
+    GlassCard(modifier.fillMaxWidth(), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(goal.title, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(8.dp))
+            StatusBadge(if (done) tr("Tercapai") else "${(progress * 100).toInt()}%", color)
+        }
+        Spacer(Modifier.height(10.dp))
+        val pct = (progress * 100).toInt()
+        LinearProgressIndicator(
+            progress = { animated },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                .semantics { contentDescription = tr("Progres {0} persen", pct) },
+            color = color, trackColor = appTrackColor(), drawStopIndicator = {}
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            tr("{0} dari {1}", goal.currentAmount.idr(), goal.targetAmount.idr()),
+            color = appTextDim(), fontSize = AppType.label, style = TabularNumber
+        )
+    }
+}

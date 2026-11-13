@@ -41,7 +41,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.repository.CoupleRepository
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import com.example.ui.screens.CoupleCollaborationScreen
+import com.example.ui.screens.CoupleSkeleton
 import com.example.ui.screens.CycleActions
 import com.example.ui.viewmodel.CycleViewModel
 import com.example.ui.screens.CouplePairingScreen
@@ -270,20 +274,20 @@ fun CoupleSpaceRootScreen(
 }
 
 @Composable
-private fun CoupleLoading() {
-    Column(
-        Modifier.fillMaxSize().padding(AppSpace.xl),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        CircularProgressIndicator(color = Sky, strokeWidth = 3.dp, modifier = Modifier.size(32.dp))
-        Spacer(Modifier.height(14.dp))
-        Text(tr("Memuat ruang pasangan"), color = Dim, fontSize = AppType.body)
+internal fun CoupleLoading() {
+    Column(Modifier.fillMaxSize().testTag("couple_loading")) {
+        Text(
+            tr("Memuat ruang pasangan"), color = Dim, fontSize = AppType.body,
+            modifier = Modifier
+                .padding(horizontal = AppSpace.screen, vertical = 8.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite }
+        )
+        CoupleSkeleton()
     }
 }
 
 @Composable
-private fun CoupleLoadError(message: String, onRetry: () -> Unit) {
+internal fun CoupleLoadError(message: String, onRetry: () -> Unit) {
     Column(
         Modifier
             .fillMaxSize()

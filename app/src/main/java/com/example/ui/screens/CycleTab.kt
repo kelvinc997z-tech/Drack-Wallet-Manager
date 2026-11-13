@@ -78,6 +78,7 @@ import com.example.data.model.CycleShare
 import com.example.data.model.CycleUiState
 import com.example.data.model.Regularity
 import com.example.moneymanager.AppChipShape
+import com.example.moneymanager.AppTapChip
 import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPrimaryButton
 import com.example.moneymanager.AppSpace
@@ -153,30 +154,10 @@ private val TealColor: Color @Composable get() = if (LocalIsDark.current) Color(
 private const val DISCLAIMER =
     "Perkiraan berdasarkan rata-rata catatan Anda. Bukan alat kontrasepsi dan bukan diagnosis medis. Konsultasikan ke tenaga kesehatan bila siklus tidak teratur atau ada keluhan."
 
-/** Chip dengan area ketuk minimal 48dp; bentuk tampil sama dengan AppChip. */
+/** Chip dengan area ketuk minimal 48dp (komponen bersama [AppTapChip]), bertag untuk uji. */
 @Composable
 private fun TapChip(text: String, selected: Boolean, tag: String, accent: Color = Sky, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .defaultMinSize(minHeight = 48.dp)
-            .clickable(role = Role.Checkbox, onClick = onClick)
-            .semantics { this.selected = selected }
-            .testTag(tag),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            Modifier
-                .clip(AppChipShape)
-                .background(if (selected) accent.copy(alpha = 0.18f) else appSubtleFill())
-                .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
-                .padding(horizontal = 12.dp, vertical = 7.dp)
-        ) {
-            Text(
-                text, color = if (selected) accent else Dim, fontSize = AppType.label,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
-            )
-        }
-    }
+    AppTapChip(text = text, selected = selected, accent = accent, role = Role.Checkbox, modifier = Modifier.testTag(tag), onClick = onClick)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -189,6 +170,8 @@ fun CycleTab(
     actions: CycleActions,
     modifier: Modifier = Modifier,
     today: LocalDate = LocalDate.now(),
+    partnerName: String = "",
+    partnerSlot: Int = 0,
 ) {
     val onOpen by rememberUpdatedState(actions.onOpen)
     val onLeave by rememberUpdatedState(actions.onLeave)
@@ -217,7 +200,7 @@ fun CycleTab(
         }
 
         if (showingPartner && partner != null) {
-            PartnerSummary(partner, today)
+            PartnerSummary(partner, today, partnerName, partnerSlot)
         } else when {
             state.loadFailed -> GlassCard(Modifier.fillMaxWidth()) {
                 Text(tr("Data siklus belum bisa dimuat."), color = Ink, fontWeight = FontWeight.SemiBold)
@@ -298,12 +281,20 @@ private fun StatusCard(f: CycleForecast, today: LocalDate, todayEntry: CycleDay?
 }
 
 @Composable
-private fun PartnerSummary(s: CycleShare, today: LocalDate) {
+private fun PartnerSummary(s: CycleShare, today: LocalDate, partnerName: String = "", partnerSlot: Int = 0) {
     GlassCard(Modifier.fillMaxWidth().testTag("cycle_partner_card")) {
-        Text(
-            tr("Pasangan sedang di fase {0}", phaseLabel(s.phase)),
-            color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            PartnerAvatar(partnerName.ifBlank { tr("Pasangan") }, partnerSlot, 40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(partnerName.ifBlank { tr("Pasangan") }, color = Dim, fontSize = AppType.label, maxLines = 1)
+                Text(
+                    tr("Pasangan sedang di fase {0}", phaseLabel(s.phase)),
+                    color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Spacer(Modifier.height(4.dp))
         Text(tr("Hari ke-{0} siklus", s.cycleDay), color = appTextDim(), fontSize = AppType.body)
         val until = java.time.temporal.ChronoUnit.DAYS.between(today, s.nextPeriodStart).toInt()

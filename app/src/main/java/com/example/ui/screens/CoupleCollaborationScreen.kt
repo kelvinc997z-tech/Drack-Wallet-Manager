@@ -1,7 +1,18 @@
 package com.example.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import com.example.moneymanager.AppTapChip
+import com.example.moneymanager.appCardBorder
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -225,92 +236,129 @@ fun CoupleCollaborationScreen(
     cycleActions: CycleActions = CycleActions(),
     cycleToday: java.time.LocalDate = java.time.LocalDate.now()
 ) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     var showWallets by remember { mutableStateOf(false) }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var destOrdinal by rememberSaveable { mutableIntStateOf(0) }
+    var moneySub by rememberSaveable { mutableIntStateOf(0) }
+    var planSub by rememberSaveable { mutableIntStateOf(0) }
     var showAddTxSheet by remember { mutableStateOf(false) }
     var showAddGoalSheet by remember { mutableStateOf(false) }
     var depositGoalTarget by remember { mutableStateOf<FamilyGoal?>(null) }
     var editTx by remember { mutableStateOf<SharedTransaction?>(null) }
     var editGoal by remember { mutableStateOf<FamilyGoal?>(null) }
-    var confirmDeleteGoal by remember { mutableStateOf<FamilyGoal?>(null) }
-    var confirmDeleteTx by remember { mutableStateOf<SharedTransaction?>(null) }
+    val dest = CoupleDest.entries[destOrdinal.coerceIn(0, CoupleDest.entries.lastIndex)]
+    val ids = remember(coupleSpace, myUid) { CoupleIdentities(coupleSpace, myUid) }
 
-    val tabs = listOf(
-        tr("Kas Bersama"),
-        tr("Kesehatan"),
-        tr("Bagi Adil"),
-        tr("Impian"),
-        tr("Belanja"),
-        tr("Kartu Obrolan"),
-        tr("Siklus")
-    )
+    // Hapus ditahan sebentar dengan tombol Urungkan; meninggalkan layar menuntaskannya
+    val undo = rememberUndoHost()
+    val txs = sharedTransactions.filter { !undo.isHidden("tx:${it.id}") }
+    val goals = familyGoals.filter { !undo.isHidden("goal:${it.id}") }
+    val items = groceries.filter { !undo.isHidden("gr:${it.id}") }
 
-    Column(Modifier.fillMaxSize()) {
-        LazyRow(
-            modifier = Modifier.fillMaxWidth().testTag("couple_tabs"),
-            contentPadding = PaddingValues(horizontal = AppSpace.screen, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            itemsIndexed(tabs) { idx, label ->
-                AppChip(text = label, selected = selectedTab == idx, onClick = { selectedTab = idx })
+    // Kantong dan pembagian terakhir dipakai jadi isian awal transaksi baru
+    val prefs = remember { context.getSharedPreferences("couple_ui", android.content.Context.MODE_PRIVATE) }
+    var lastWallet by remember { mutableStateOf(prefs.getString("last_wallet", null)) }
+    var lastSplit by remember { mutableStateOf(prefs.getString("last_split", null)) }
+    val rememberChoices = { wallet: String, split: String ->
+        lastWallet = wallet
+        if (split.isNotBlank()) lastSplit = split
+        prefs.edit().putString("last_wallet", wallet).apply { if (split.isNotBlank()) putString("last_split", split) }.apply()
+    }
+    val deleteTx = { tx: SharedTransaction ->
+        undo.delete("tx:${tx.id}", tr("Transaksi \"{0}\" dihapus", tx.title)) { onDeleteSharedTransaction(tx.id) }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    val deleteGoal = { goal: FamilyGoal ->
+        undo.delete("goal:${goal.id}", tr("Target \"{0}\" dihapus", goal.title)) { onDeleteGoal(goal.id) }
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    val open = { d: CoupleDest, sub: Int ->
+        destOrdinal = d.ordinal
+        if (d == CoupleDest.MONEY) moneySub = sub
+        if (d == CoupleDest.PLAN) planSub = sub
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            CoupleNavBar(selected = dest, onSelect = { destOrdinal = it.ordinal }, modifier = Modifier.testTag("couple_tabs"))
+            when (dest) {
+                CoupleDest.MONEY -> CoupleSubNav(moneySubs(), moneySub, { moneySub = it }, "couple_subtabs_money")
+                CoupleDest.PLAN -> CoupleSubNav(planSubs(), planSub, { planSub = it }, "couple_subtabs_plan")
+                CoupleDest.CYCLE -> Text(
+                    tr("Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat."),
+                    color = Dim, fontSize = AppType.label,
+                    modifier = Modifier.padding(horizontal = AppSpace.screen).padding(bottom = 4.dp).testTag("couple_tab_hint")
+                )
+                else -> {}
+            }
+
+            // Pindah tujuan: pudar silang singkat (ikut pengaturan animasi sistem)
+            val contentKey = when (dest) {
+                CoupleDest.MONEY -> 10 + moneySub
+                CoupleDest.PLAN -> 20 + planSub
+                else -> dest.ordinal * 100
+            }
+            Crossfade(targetState = contentKey, animationSpec = tween(180), modifier = Modifier.weight(1f).fillMaxWidth(), label = "coupleDest") { key ->
+                when (key) {
+                    0 -> CoupleHome(
+                        space = coupleSpace, ids = ids, transactions = txs, goals = goals, groceries = items,
+                        onAddTx = { showAddTxSheet = true },
+                        onDepositGoal = { depositGoalTarget = it },
+                        onOpen = open,
+                        onInvite = onInvitePartnerClick,
+                        onJoinWithCode = onJoinWithCodeClick
+                    )
+                    10 -> SharedTransactionsView(
+                        ids = ids,
+                        sharedTransactions = txs,
+                        onAddTxClick = { showAddTxSheet = true },
+                        onManageWallets = { showWallets = true },
+                        onEditTx = { editTx = it },
+                        onDeleteTx = deleteTx,
+                        onAddReaction = onAddReaction
+                    )
+                    11 -> FairShareCalculatorView(coupleSpace = coupleSpace, sharedTransactions = txs, onSaveIncomes = onUpdateIncomes)
+                    12 -> FinancialHealthView(health = financialHealth)
+                    20 -> FamilyGoalsView(
+                        goals = goals,
+                        onAddGoalClick = { showAddGoalSheet = true },
+                        onDepositClick = { depositGoalTarget = it },
+                        onEditClick = { editGoal = it },
+                        onDeleteClick = deleteGoal
+                    )
+                    21 -> GroceriesContent(
+                        groceries = items,
+                        ids = ids,
+                        onAddGrocery = onAddGrocery,
+                        onToggle = onToggleGrocery,
+                        onDelete = onDeleteGrocery,
+                        onClearBought = onClearBoughtGroceries,
+                        undo = undo
+                    )
+                    300 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
+                    400 -> CycleTab(
+                        state = cycleState, actions = cycleActions, today = cycleToday, modifier = Modifier.fillMaxSize(),
+                        partnerName = ids.name(if (ids.mySlot == 1) coupleSpace.partner2Uid.orEmpty() else coupleSpace.partner1Uid),
+                        partnerSlot = ids.partnerSlot
+                    )
+                }
             }
         }
-
-        Text(
-            when (selectedTab) {
-                0 -> tr("Catat uang masuk dan keluar berdua. Ketuk transaksi untuk mengubah atau menghapusnya.")
-                1 -> tr("Skor kesehatan keuangan dari transaksi bersama, beserta saran perbaikannya.")
-                2 -> tr("Hitung porsi patungan yang adil sesuai penghasilan masing-masing.")
-                3 -> tr("Buat target tabungan bersama dan isi setorannya sedikit demi sedikit.")
-                4 -> tr("Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.")
-                5 -> tr("Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.")
-                else -> tr("Catat haid dan lihat perkiraan siklus berikutnya. Catatan harian hanya Anda yang bisa melihat.")
-            },
-            color = Dim, fontSize = AppType.label,
-            modifier = Modifier.padding(horizontal = AppSpace.screen).padding(bottom = 4.dp).testTag("couple_tab_hint")
-        )
-
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (selectedTab) {
-                0 -> SharedTransactionsView(
-                    coupleSpace = coupleSpace,
-                    sharedTransactions = sharedTransactions,
-                    myUid = myUid,
-                    onAddTxClick = { showAddTxSheet = true },
-                    onManageWallets = { showWallets = true },
-                    onEditTx = { editTx = it },
-                    onAddReaction = onAddReaction,
-                    onInvitePartnerClick = onInvitePartnerClick,
-                    onJoinWithCodeClick = onJoinWithCodeClick
-                )
-                1 -> FinancialHealthView(health = financialHealth)
-                2 -> FairShareCalculatorView(coupleSpace = coupleSpace, sharedTransactions = sharedTransactions, onSaveIncomes = onUpdateIncomes)
-                3 -> FamilyGoalsView(
-                    goals = familyGoals,
-                    onAddGoalClick = { showAddGoalSheet = true },
-                    onDepositClick = { depositGoalTarget = it },
-                    onEditClick = { editGoal = it }
-                )
-                4 -> GroceriesView(
-                    groceries = groceries,
-                    onAddGrocery = onAddGrocery,
-                    onToggle = onToggleGrocery,
-                    onDelete = onDeleteGrocery,
-                    onClearBought = onClearBoughtGroceries
-                )
-                5 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
-                6 -> CycleTab(state = cycleState, actions = cycleActions, today = cycleToday, modifier = Modifier.fillMaxSize())
-            }
-        }
+        UndoBar(undo, Modifier.align(Alignment.BottomCenter).padding(horizontal = AppSpace.screen, vertical = 16.dp).navigationBarsPadding())
     }
 
     if (showAddTxSheet) {
         AddSharedTransactionSheet(
             wallets = wallets,
+            defaultWallet = lastWallet?.takeIf { w -> wallets.any { it.name == w } },
+            defaultSplit = lastSplit?.takeIf { it in SerumaConstants.SPLIT_OPTIONS },
             onDismiss = { showAddTxSheet = false },
             onSave = { title, amount, type, category, wallet, split, notes ->
                 onAddSharedTransaction(title, amount, type, category, wallet, split, notes)
+                rememberChoices(wallet, split)
                 showAddTxSheet = false
+                GooseyCenter.toast(tr("Transaksi disimpan"))
             }
         )
     }
@@ -325,8 +373,9 @@ fun CoupleCollaborationScreen(
             onSave = { title, amount, type, category, wallet, split, notes ->
                 onEditSharedTransaction(tx.id, title, amount, type, category, wallet, split, notes)
                 editTx = null
+                GooseyCenter.toast(tr("Perubahan disimpan"))
             },
-            onDelete = { editTx = null; confirmDeleteTx = tx }
+            onDelete = { editTx = null; deleteTx(tx) }
         )
     }
 
@@ -337,6 +386,7 @@ fun CoupleCollaborationScreen(
             onSave = { title, target, date ->
                 onAddGoal(title, target, "Tabungan Bersama", date)
                 showAddGoalSheet = false
+                GooseyCenter.toast(tr("Target disimpan"))
             }
         )
     }
@@ -348,28 +398,9 @@ fun CoupleCollaborationScreen(
             onSave = { title, target, date ->
                 onEditGoal(goal.id, title, target, date)
                 editGoal = null
+                GooseyCenter.toast(tr("Perubahan disimpan"))
             },
-            onDelete = { editGoal = null; confirmDeleteGoal = goal }
-        )
-    }
-
-    confirmDeleteGoal?.let { goal ->
-        AlertDialog(
-            onDismissRequest = { confirmDeleteGoal = null },
-            containerColor = DialogSurface,
-            title = { DialogTitle(tr("Hapus target?")) },
-            text = {
-                Text(
-                    tr("{0} dan setoran {1} akan hilang untuk kalian berdua.", goal.title, goal.currentAmount.rupiah()),
-                    color = appTextDim(), fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onDeleteGoal(goal.id); confirmDeleteGoal = null }) {
-                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDeleteGoal = null }) { Text(tr("Batal"), color = Dim) } }
+            onDelete = { editGoal = null; deleteGoal(goal) }
         )
     }
 
@@ -383,26 +414,6 @@ fun CoupleCollaborationScreen(
                 val reached = goal.targetAmount > 0 && goal.currentAmount < goal.targetAmount && goal.currentAmount + amount >= goal.targetAmount
                 GooseyCenter.toast(if (reached) tr("Selamat, {0} tercapai! 🎉", goal.title) else tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
             }
-        )
-    }
-
-    confirmDeleteTx?.let { tx ->
-        AlertDialog(
-            onDismissRequest = { confirmDeleteTx = null },
-            containerColor = DialogSurface,
-            title = { DialogTitle(tr("Hapus transaksi?")) },
-            text = {
-                Text(
-                    tr("{0} ({1}) akan hilang dari ruang ini untuk kalian berdua.", tx.title, tx.amount.rupiah()),
-                    color = appTextDim(), fontSize = 13.sp
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { onDeleteSharedTransaction(tx.id); confirmDeleteTx = null }) {
-                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDeleteTx = null }) { Text(tr("Batal"), color = Dim) } }
         )
     }
 }
@@ -419,96 +430,103 @@ fun InvitePartnerCard(
     onJoinWithCodeClick: () -> Unit
 ) {
     val context = LocalContext.current
+    val pulse = rememberPulse()
+    val stacked = LocalDensity.current.fontScale > 1.3f
     GlassCard(Modifier.fillMaxWidth().testTag("card_invite_partner")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            // Titik berkedip: ruang ini sedang menunggu
+            Box(Modifier.size(10.dp).alpha(pulse).clip(CircleShape).background(Warn).testTag("waiting_dot"))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(tr("Menunggu pasangan bergabung"), color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold)
                 Text(coupleSpace.coupleName, color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            Spacer(Modifier.width(8.dp))
             StatusBadge(tr("Menunggu"), Warn)
         }
         Spacer(Modifier.height(14.dp))
         Text(tr("Kode undangan"), color = Dim, fontSize = AppType.caption, fontWeight = FontWeight.SemiBold)
         Spacer(Modifier.height(6.dp))
-        Box(
+        Column(
             Modifier
                 .fillMaxWidth()
                 .clip(AppFieldShape)
                 .background(Sky.copy(alpha = 0.10f))
                 .border(1.dp, Sky.copy(alpha = 0.35f), AppFieldShape)
-                .clickable { copyCoupleText(context, coupleSpace.inviteCode, tr("Kode undangan disalin")) }
-                .padding(vertical = 14.dp),
-            contentAlignment = Alignment.Center
+                .clickable(role = Role.Button, onClickLabel = tr("Salin kode")) { copyCoupleText(context, coupleSpace.inviteCode, tr("Kode undangan disalin")) }
+                .padding(vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 coupleSpace.inviteCode,
-                color = Sky, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp,
+                color = Sky, fontSize = 26.sp, fontWeight = FontWeight.Black, letterSpacing = 3.sp, maxLines = 1,
                 modifier = Modifier.testTag("text_invite_code")
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.ContentCopy, contentDescription = null, tint = Dim, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tr("Ketuk untuk menyalin"), color = Dim, fontSize = AppType.caption)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(
-            tr("Kirim kode atau tautan ini ke pasangan. Sambil menunggu, Anda sudah bisa mencatat di sini."),
-            color = Dim, fontSize = AppType.label, lineHeight = 17.sp
-        )
         Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppPrimaryButton(
-                text = tr("Bagikan"),
-                onClick = onShare,
-                modifier = Modifier.weight(1f).testTag("btn_share_invite")
-            )
-            AppTonalButton(
-                text = tr("Salin tautan"),
-                onClick = { copyCoupleText(context, coupleSpace.inviteLink, tr("Tautan undangan disalin")) },
-                modifier = Modifier.weight(1f).testTag("btn_copy_invite")
-            )
+        Text(tr("Setelah ini"), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        NextStep("1", tr("Kirim kode atau tautan ke pasangan."))
+        NextStep("2", tr("Pasangan membuka tautan, atau memilih Punya kode lalu memasukkannya."))
+        NextStep("3", tr("Begitu terhubung, nama pasangan muncul di sini."))
+        Spacer(Modifier.height(6.dp))
+        Text(tr("Sambil menunggu, Anda sudah bisa mencatat di sini."), color = Dim, fontSize = AppType.label, lineHeight = 17.sp)
+        Spacer(Modifier.height(12.dp))
+        if (stacked) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppPrimaryButton(text = tr("Bagikan"), onClick = onShare, modifier = Modifier.fillMaxWidth().testTag("btn_share_invite"))
+                AppTonalButton(
+                    text = tr("Salin tautan"),
+                    onClick = { copyCoupleText(context, coupleSpace.inviteLink, tr("Tautan undangan disalin")) },
+                    modifier = Modifier.fillMaxWidth().testTag("btn_copy_invite")
+                )
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppPrimaryButton(text = tr("Bagikan"), onClick = onShare, modifier = Modifier.weight(1f).testTag("btn_share_invite"))
+                AppTonalButton(
+                    text = tr("Salin tautan"),
+                    onClick = { copyCoupleText(context, coupleSpace.inviteLink, tr("Tautan undangan disalin")) },
+                    modifier = Modifier.weight(1f).testTag("btn_copy_invite")
+                )
+            }
         }
-        TextButton(onClick = onJoinWithCodeClick, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+        TextButton(onClick = onJoinWithCodeClick, modifier = Modifier.align(Alignment.CenterHorizontally).defaultMinSize(minHeight = 48.dp)) {
             Text(tr("Punya kode dari pasangan? Gabung"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
 
-/** Ringkas: dua anggota ruang dengan perannya. */
 @Composable
-private fun PairedCard(coupleSpace: CoupleSpace, myUid: String) {
-    GlassCard(Modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            HeartBadgeSmall()
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(coupleSpace.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val me = if (myUid == coupleSpace.partner1Uid) 1 else 2
-                Text(
-                    memberLine(coupleSpace.partner1Name, coupleSpace.partner1Role, me == 1) + "  ·  " +
-                        memberLine(coupleSpace.partner2Name.orEmpty(), coupleSpace.partner2Role ?: "Pasangan", me == 2),
-                    color = Dim, fontSize = AppType.label, maxLines = 2
-                )
-            }
-            StatusBadge(tr("Terhubung"), appIncomeColor())
+private fun NextStep(number: String, text: String) {
+    Row(Modifier.padding(vertical = 2.dp), verticalAlignment = Alignment.Top) {
+        Box(Modifier.size(20.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            Text(number, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = Ink, fontSize = AppType.label, lineHeight = 17.sp)
     }
 }
 
-private fun memberLine(name: String, role: String, isMe: Boolean): String =
-    if (isMe) tr("{0} ({1}, Anda)", name, tr(role)) else tr("{0} ({1})", name, tr(role))
-
 // ---------------------------------------------------------------------------------------------
-// Tab 0: kas bersama
+// Uang: kas bersama
 // ---------------------------------------------------------------------------------------------
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SharedTransactionsView(
-    coupleSpace: CoupleSpace,
+internal fun SharedTransactionsView(
+    ids: CoupleIdentities,
     sharedTransactions: List<SharedTransaction>,
-    myUid: String,
     onAddTxClick: () -> Unit,
     onManageWallets: () -> Unit = {},
     onEditTx: (SharedTransaction) -> Unit,
-    onAddReaction: (txId: String, emoji: String) -> Unit,
-    onInvitePartnerClick: () -> Unit,
-    onJoinWithCodeClick: () -> Unit
+    onDeleteTx: (SharedTransaction) -> Unit = {},
+    onAddReaction: (txId: String, emoji: String) -> Unit
 ) {
     val totalExpense = sharedTransactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val totalIncome = sharedTransactions.filter { it.type == "INCOME" }.sumOf { it.amount }
@@ -522,62 +540,61 @@ fun SharedTransactionsView(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            if (coupleSpace.isPaired) PairedCard(coupleSpace, myUid)
-            else InvitePartnerCard(coupleSpace, onShare = onInvitePartnerClick, onJoinWithCodeClick = onJoinWithCodeClick)
-        }
-
-        item {
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(tr("Saldo kas bersama"), color = appTextDim(), fontSize = AppType.label)
                 Text(
                     (if (balance < 0) "- " else "") + kotlin.math.abs(balance).rupiah(),
                     color = if (balance < 0) appExpenseColor() else appTextPrimary(),
-                    fontSize = 24.sp, fontWeight = FontWeight.Bold
+                    fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
                 )
                 Spacer(Modifier.height(12.dp))
                 Row(Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Pemasukan"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(totalIncome.rupiah(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(totalIncome.rupiah(), color = appIncomeColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
                     }
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
                         Text(tr("Pengeluaran"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(totalExpense.rupiah(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text(totalExpense.rupiah(), color = appExpenseColor(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
                     }
                 }
             }
         }
 
         item {
-            SectionTitle(tr("Transaksi bersama"), modifier = Modifier.padding(top = 4.dp)) {
+            // Aksi utama jelas: Catat besar, Kantong sekunder
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                AppPrimaryButton(
+                    text = tr("Catat"),
+                    onClick = onAddTxClick,
+                    modifier = Modifier.weight(1.4f).testTag("btn_add_shared_tx")
+                )
                 AppTonalButton(
                     text = tr("Kantong"),
                     onClick = onManageWallets,
-                    height = 36.dp,
-                    modifier = Modifier.padding(start = 8.dp).testTag("btn_manage_wallets")
-                )
-                AppTonalButton(
-                    text = tr("Catat"),
-                    onClick = onAddTxClick,
-                    height = 36.dp,
-                    modifier = Modifier.padding(start = 8.dp).testTag("btn_add_shared_tx")
+                    modifier = Modifier.weight(1f).testTag("btn_manage_wallets")
                 )
             }
         }
+
+        item { SectionTitle(tr("Transaksi bersama")) }
 
         if (sharedTransactions.isEmpty()) {
             item {
                 EmptyState(
                     icon = "👛",
                     title = tr("Belum ada transaksi bersama"),
-                    subtitle = tr("Catat belanja atau tagihan rumah agar kalian berdua bisa melihatnya.")
+                    subtitle = tr("Catat belanja atau tagihan rumah agar kalian berdua bisa melihatnya."),
+                    actionLabel = tr("Catat transaksi pertama"),
+                    onAction = onAddTxClick,
+                    modifier = Modifier.testTag("tx_empty")
                 )
             }
         } else {
             item {
-                Row(Modifier.testTag("tx_filter"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(Modifier.testTag("tx_filter"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(tr("Semua"), tr("Pengeluaran"), tr("Pemasukan")).forEachIndexed { i, label ->
-                        AppChip(text = label, selected = filter == i, onClick = { filter = i })
+                        AppTapChip(text = label, selected = filter == i, onClick = { filter = i })
                     }
                 }
             }
@@ -589,16 +606,24 @@ fun SharedTransactionsView(
                     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(monthLabel(month), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         val out = list.filter { it.type == "EXPENSE" }.sumOf { it.amount }
-                        if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption)
+                        if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
                     }
                 }
                 items(list, key = { it.id }) { tx ->
-                    SharedTransactionCard(
-                        tx = tx,
-                        myUid = myUid,
-                        onClick = { onEditTx(tx) },
-                        onAddReaction = { emoji -> onAddReaction(tx.id, emoji) }
-                    )
+                    SwipeToDeleteRow(
+                        onDeleteRequest = { onDeleteTx(tx) },
+                        onEditRequest = { onEditTx(tx) },
+                        modifier = Modifier.animateItem()
+                    ) {
+                        SharedTransactionCard(
+                            tx = tx,
+                            myUid = ids.myUid,
+                            ids = ids,
+                            onClick = { onEditTx(tx) },
+                            onAddReaction = { emoji -> onAddReaction(tx.id, emoji) },
+                            onDelete = { onDeleteTx(tx) }
+                        )
+                    }
                 }
             }
         }
@@ -606,68 +631,86 @@ fun SharedTransactionsView(
 }
 
 @Composable
-fun SharedTransactionCard(
+internal fun SharedTransactionCard(
     tx: SharedTransaction,
     myUid: String,
     onClick: () -> Unit,
-    onAddReaction: (String) -> Unit
+    onAddReaction: (String) -> Unit,
+    ids: CoupleIdentities? = null,
+    onDelete: (() -> Unit)? = null
 ) {
     val isExpense = tx.type == "EXPENSE"
+    val big = LocalDensity.current.fontScale > 1.3f
+    val slot = ids?.slot(tx.paidByUid) ?: 0
+    val who = ids?.name(tx.paidByUid, tx.paidByName) ?: tx.paidByName
+    val amountText = (if (isExpense) "- " else "+ ") + tx.amount.rupiah()
+    val amountColor = if (isExpense) appExpenseColor() else appIncomeColor()
+    val byLine = (if (ids?.isMe(tx.paidByUid) == true) tr("Oleh Anda") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") })) +
+        " · " + tr(tx.wallet) + if (tx.dateMillis > 0) " · " + tx.dateMillis.fmtDate() else ""
     GlassCard(Modifier.fillMaxWidth().testTag("tx_card"), onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {
+            PartnerAvatar(who.ifBlank { tr("Pasangan") }, slot, 36.dp)
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(tx.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(2.dp))
-                Text(
-                    tr("Oleh {0}", tx.paidByName.ifBlank { tr("Pasangan") }) + " · " + tr(tx.wallet) +
-                        if (tx.dateMillis > 0) " · " + tx.dateMillis.fmtDate() else "",
-                    color = Dim, fontSize = AppType.caption, maxLines = 2
-                )
+                Text(byLine, color = Dim, fontSize = AppType.caption, maxLines = 2)
+                if (big) Text(amountText, color = amountColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = TabularNumber)
             }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                (if (isExpense) "- " else "+ ") + tx.amount.rupiah(),
-                color = if (isExpense) appExpenseColor() else appIncomeColor(),
-                fontSize = 15.sp, fontWeight = FontWeight.Bold
-            )
+            if (!big) {
+                Spacer(Modifier.width(8.dp))
+                Text(amountText, color = amountColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1, textAlign = TextAlign.End)
+            }
         }
         if (tx.notes.isNotBlank()) {
             Spacer(Modifier.height(6.dp))
             Text(tx.notes, color = Dim, fontSize = AppType.label, maxLines = 3, overflow = TextOverflow.Ellipsis)
         }
-        Spacer(Modifier.height(10.dp))
+        if (isExpense && tx.splitType.isNotBlank()) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                splitLabel(tx.splitType), color = Dim, fontSize = AppType.badge, fontWeight = FontWeight.SemiBold, maxLines = 2,
+                modifier = Modifier
+                    .clip(AppBadgeShape)
+                    .background(Hairline.copy(alpha = 0.07f))
+                    .padding(horizontal = 8.dp, vertical = 4.dp)
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (isExpense && tx.splitType.isNotBlank()) {
-                Text(
-                    splitLabel(tx.splitType), color = Dim, fontSize = AppType.badge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .weight(1f, fill = false)
-                        .clip(AppBadgeShape)
-                        .background(Hairline.copy(alpha = 0.07f))
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
-            Spacer(Modifier.weight(1f))
             listOf("❤️", "👍", "👏").forEach { emoji ->
                 val mine = tx.reactions[myUid] == emoji
-                val count = tx.reactions.values.count { it == emoji }
+                val reactors = tx.reactions.filterValues { it == emoji }.keys
                 // Area ketuk 48dp, tampilan lingkaran tetap ringkas
                 Box(
-                    Modifier.clickable { onAddReaction(emoji) }.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp),
+                    Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .clickable(role = Role.Button) { onAddReaction(emoji) }
+                        .semantics { selected = mine; contentDescription = tr("Reaksi {0}, {1} orang", emoji, reactors.size) },
                     contentAlignment = Alignment.Center
                 ) {
-                    Box(
+                    Row(
                         Modifier
                             .clip(CircleShape)
                             .background(if (mine) Sky.copy(alpha = 0.18f) else Hairline.copy(alpha = 0.06f))
                             .border(1.dp, if (mine) Sky else Color.Transparent, CircleShape)
                             .padding(horizontal = 8.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(if (count > 1) "$emoji $count" else emoji, fontSize = 13.sp, color = Ink)
+                        Text(emoji, fontSize = 13.sp, color = Ink)
+                        reactors.forEach { uid ->
+                            Spacer(Modifier.width(3.dp))
+                            PartnerAvatar(ids?.name(uid).orEmpty(), ids?.slot(uid) ?: 0, 16.dp)
+                        }
                     }
                 }
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onClick, modifier = Modifier.testTag("btn_edit_tx")) {
+                Icon(Icons.Default.Edit, contentDescription = tr("Ubah transaksi"), tint = Dim, modifier = Modifier.size(20.dp))
+            }
+            if (onDelete != null) IconButton(onClick = onDelete, modifier = Modifier.testTag("btn_delete_tx")) {
+                Icon(Icons.Default.Delete, contentDescription = tr("Hapus transaksi"), tint = Dim, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -689,8 +732,9 @@ fun FinancialHealthView(health: FinancialHealthReport) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(contentAlignment = Alignment.Center) {
+                        val animScore by animateFloatAsState(health.score / 100f, tween(700), label = "healthScore")
                         CircularProgressIndicator(
-                            progress = { health.score / 100f },
+                            progress = { animScore },
                             modifier = Modifier.size(92.dp),
                             color = if (good) Sky else Warn,
                             strokeWidth = 9.dp,
@@ -815,15 +859,19 @@ fun FairShareCalculatorView(
                 if (total <= 0 || expense <= 0) {
                     Text(tr("Isi penghasilan dan pengeluaran bersama untuk melihat pembagiannya."), color = Dim, fontSize = AppType.label)
                 } else {
-                    ShareRow(name1, ratio1, expense * ratio1)
+                    ShareRow(name1, 1, ratio1, expense * ratio1)
                     Spacer(Modifier.height(8.dp))
-                    ShareRow(name2, 1 - ratio1, expense * (1 - ratio1))
+                    ShareRow(name2, 2, 1 - ratio1, expense * (1 - ratio1))
                     Spacer(Modifier.height(12.dp))
+                    val dark = LocalIsDark.current
+                    val animRatio by animateFloatAsState(ratio1.toFloat(), tween(500), label = "fairRatio")
                     LinearProgressIndicator(
-                        progress = { ratio1.toFloat() },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                        color = Sky,
-                        trackColor = appIncomeColor().copy(alpha = 0.55f)
+                        progress = { animRatio },
+                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                            .semantics { contentDescription = tr("{0} menanggung {1} persen", name1, kotlin.math.round(ratio1 * 100).toInt()) },
+                        color = partnerAccent(1, dark),
+                        trackColor = partnerAccent(2, dark),
+                        drawStopIndicator = {}
                     )
                 }
             }
@@ -832,10 +880,12 @@ fun FairShareCalculatorView(
 }
 
 @Composable
-private fun ShareRow(name: String, ratio: Double, amount: Double) {
+private fun ShareRow(name: String, slot: Int, ratio: Double, amount: Double) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        PartnerAvatar(name, slot, 28.dp)
+        Spacer(Modifier.width(10.dp))
         Text("$name (${kotlin.math.round(ratio * 100).toInt()}%)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(amount.rupiah(), color = Sky, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        Text(amount.rupiah(), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
     }
 }
 
@@ -848,7 +898,8 @@ fun FamilyGoalsView(
     goals: List<FamilyGoal>,
     onAddGoalClick: () -> Unit,
     onDepositClick: (FamilyGoal) -> Unit,
-    onEditClick: (FamilyGoal) -> Unit = {}
+    onEditClick: (FamilyGoal) -> Unit = {},
+    onDeleteClick: (FamilyGoal) -> Unit = {}
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().testTag("couple_tab_goals"),
@@ -860,7 +911,6 @@ fun FamilyGoalsView(
                 AppTonalButton(
                     text = tr("Target baru"),
                     onClick = onAddGoalClick,
-                    height = 36.dp,
                     modifier = Modifier.padding(start = 8.dp).testTag("btn_add_goal")
                 )
             }
@@ -870,59 +920,83 @@ fun FamilyGoalsView(
                 EmptyState(
                     icon = "🎯",
                     title = tr("Belum ada target impian"),
-                    subtitle = tr("Contoh: dana darurat, DP rumah, atau liburan berdua.")
+                    subtitle = tr("Contoh: dana darurat, DP rumah, atau liburan berdua."),
+                    actionLabel = tr("Buat target pertama"),
+                    onAction = onAddGoalClick,
+                    modifier = Modifier.testTag("goals_empty")
                 )
             }
         }
         items(goals, key = { it.id }) { goal ->
-            val progress = if (goal.targetAmount > 0) (goal.currentAmount / goal.targetAmount).toFloat().coerceIn(0f, 1f) else 0f
-            val done = progress >= 1f
-            GlassCard(Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(goal.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    StatusBadge(if (done) tr("Tercapai") else "${(progress * 100).toInt()}%", if (done) appIncomeColor() else Sky)
-                }
-                Spacer(Modifier.height(10.dp))
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                    color = if (done) appIncomeColor() else Sky,
-                    trackColor = appTrackColor()
-                )
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Terkumpul"), color = appTextDim(), fontSize = AppType.caption)
-                        Text(
-                            tr("{0} dari {1}", goal.currentAmount.rupiah(), goal.targetAmount.rupiah()),
-                            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                    IconButton(onClick = { onEditClick(goal) }, modifier = Modifier.testTag("btn_edit_goal")) {
-                        Icon(Icons.Default.Edit, contentDescription = tr("Ubah"), tint = Dim, modifier = Modifier.size(20.dp))
-                    }
-                    AppTonalButton(
-                        text = tr("Setor"),
-                        onClick = { onDepositClick(goal) },
-                        height = 36.dp,
-                        modifier = Modifier.testTag("btn_deposit_goal")
-                    )
-                }
-                val daysLeft = goalDaysLeft(goal.targetDateMillis, System.currentTimeMillis())
-                if (done) {
-                    Spacer(Modifier.height(8.dp))
-                    Text(tr("Impian tercapai, selamat berdua! 🎉"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
-                } else if (daysLeft != null) {
-                    Spacer(Modifier.height(8.dp))
-                    val date = goal.targetDateMillis!!.fmtDate()
-                    if (daysLeft < 0) {
-                        Text(tr("Tenggat {0} sudah lewat. Ubah tenggat bila perlu.", date), color = Warn, fontSize = AppType.label)
-                    } else {
-                        Text(tr("Tenggat {0}, {1} hari lagi", date, daysLeft), color = Dim, fontSize = AppType.label)
-                        Text(tr("Perlu menyetor sekitar {0} per bulan", goalMonthlyNeed(goal, daysLeft).rupiah()), color = Dim, fontSize = AppType.label)
-                    }
-                }
+            SwipeToDeleteRow(
+                onDeleteRequest = { onDeleteClick(goal) },
+                onEditRequest = { onEditClick(goal) },
+                modifier = Modifier.animateItem().testTag("goal_row")
+            ) {
+                GoalCard(goal, onDepositClick = { onDepositClick(goal) }, onEditClick = { onEditClick(goal) }, onDeleteClick = { onDeleteClick(goal) })
             }
+        }
+    }
+}
+
+@Composable
+private fun GoalCard(goal: FamilyGoal, onDepositClick: () -> Unit, onEditClick: () -> Unit, onDeleteClick: () -> Unit) {
+    val progress = goalProgress(goal)
+    val animated by animateFloatAsState(progress, tween(600), label = "goalProgress")
+    val done = progress >= 1f && goal.targetAmount > 0
+    val daysLeft = goalDaysLeft(goal.targetDateMillis, System.currentTimeMillis())
+    val overdue = !done && daysLeft != null && daysLeft < 0
+    // Arti warna: hijau tercapai, kuning lewat tenggat, aksen selebihnya
+    val barColor = when { done -> appIncomeColor(); overdue -> Warn; else -> Sky }
+    val pct = (progress * 100).toInt()
+    GlassCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(goal.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(8.dp))
+            StatusBadge(if (done) tr("Tercapai") else "$pct%", barColor)
+        }
+        Spacer(Modifier.height(10.dp))
+        LinearProgressIndicator(
+            progress = { animated },
+            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                .semantics { contentDescription = tr("Progres {0} persen", pct) },
+            color = barColor,
+            trackColor = appTrackColor(),
+            drawStopIndicator = {}
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(tr("Terkumpul"), color = appTextDim(), fontSize = AppType.caption)
+        Text(
+            tr("{0} dari {1}", goal.currentAmount.rupiah(), goal.targetAmount.rupiah()),
+            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, style = TabularNumber
+        )
+        if (done) {
+            Spacer(Modifier.height(6.dp))
+            Text(tr("Impian tercapai, selamat berdua! 🎉"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+        } else if (daysLeft != null) {
+            Spacer(Modifier.height(6.dp))
+            val date = goal.targetDateMillis!!.fmtDate()
+            if (daysLeft < 0) {
+                Text(tr("Tenggat {0} sudah lewat. Ubah tenggat bila perlu.", date), color = Warn, fontSize = AppType.label)
+            } else {
+                Text(tr("Tenggat {0}, {1} hari lagi", date, daysLeft), color = Dim, fontSize = AppType.label)
+                Text(tr("Perlu menyetor sekitar {0} per bulan", goalMonthlyNeed(goal, daysLeft).rupiah()), color = Dim, fontSize = AppType.label)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onEditClick, modifier = Modifier.testTag("btn_edit_goal")) {
+                Icon(Icons.Default.Edit, contentDescription = tr("Ubah target"), tint = Dim, modifier = Modifier.size(20.dp))
+            }
+            IconButton(onClick = onDeleteClick, modifier = Modifier.testTag("btn_delete_goal_row")) {
+                Icon(Icons.Default.Delete, contentDescription = tr("Hapus target"), tint = Dim, modifier = Modifier.size(20.dp))
+            }
+            AppTonalButton(
+                text = tr("Setor"),
+                onClick = onDepositClick,
+                modifier = Modifier.padding(start = 4.dp).testTag("btn_deposit_goal")
+            )
         }
     }
 }
@@ -939,8 +1013,21 @@ fun GroceriesView(
     onDelete: (String) -> Unit,
     onClearBought: (List<String>) -> Unit = {}
 ) {
+    GroceriesContent(groceries, null, onAddGrocery, onToggle, onDelete, onClearBought)
+}
+
+/** Daftar belanja. Hapus (satuan, geser, atau "Hapus yang sudah dibeli") lewat [undo] bila tersedia; tanpa [undo] langsung. */
+@Composable
+internal fun GroceriesContent(
+    groceries: List<GroceryItem>,
+    ids: CoupleIdentities?,
+    onAddGrocery: (String) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
+    onDelete: (String) -> Unit,
+    onClearBought: (List<String>) -> Unit = {},
+    undo: UndoHost? = null
+) {
     var text by rememberSaveable { mutableStateOf("") }
-    var confirmClear by remember { mutableStateOf(false) }
     val submit = {
         val item = text.trim()
         if (item.isNotEmpty()) {
@@ -951,14 +1038,10 @@ fun GroceriesView(
     val doneCount = groceries.count { it.isDone }
     // Yang belum dibeli di atas; urutan tambah dipertahankan di tiap kelompok
     val sorted = remember(groceries) { groceries.sortedBy { it.isDone } }
-
-    if (confirmClear) {
-        ClearBoughtDialog(
-            count = doneCount,
-            onDismiss = { confirmClear = false },
-            onConfirm = { onClearBought(groceries.filter { it.isDone }.map { it.id }); confirmClear = false }
-        )
+    val deleteOne = { item: GroceryItem ->
+        if (undo != null) undo.delete("gr:${item.id}", tr("\"{0}\" dihapus", item.item)) { onDelete(item.id) } else onDelete(item.id)
     }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize().imePadding().testTag("couple_tab_groceries"),
         contentPadding = ListPadding,
@@ -979,10 +1062,10 @@ fun GroceriesView(
                 )
                 Box(
                     Modifier
-                        .size(52.dp)
+                        .size(56.dp)
                         .clip(AppFieldShape)
                         .background(if (text.isBlank()) Hairline.copy(alpha = 0.10f) else Sky)
-                        .clickable(enabled = text.isNotBlank()) { submit() }
+                        .clickable(enabled = text.isNotBlank(), role = Role.Button) { submit() }
                         .testTag("btn_add_grocery"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -992,13 +1075,30 @@ fun GroceriesView(
         }
         if (groceries.isNotEmpty()) {
             item {
-                Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(tr("{0} dari {1} sudah dibeli", doneCount, groceries.size), color = Dim, fontSize = AppType.label, modifier = Modifier.weight(1f))
-                    if (doneCount > 0) {
-                        TextButton(onClick = { confirmClear = true }, modifier = Modifier.testTag("btn_clear_bought")) {
-                            Text(tr("Hapus yang sudah dibeli"), color = Coral, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                val share by animateFloatAsState(doneCount / groceries.size.toFloat(), tween(400), label = "boughtShare")
+                Column(Modifier.fillMaxWidth().padding(top = 2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("{0} dari {1} sudah dibeli", doneCount, groceries.size), color = Dim, fontSize = AppType.label, modifier = Modifier.weight(1f))
+                        if (doneCount > 0) {
+                            TextButton(
+                                onClick = {
+                                    val done = groceries.filter { it.isDone }
+                                    val doneIds = done.map { it.id }
+                                    if (undo != null) undo.delete(done.map { "gr:${it.id}" }, tr("{0} barang dihapus", done.size)) { onClearBought(doneIds) }
+                                    else onClearBought(doneIds)
+                                },
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("btn_clear_bought")
+                            ) {
+                                Text(tr("Hapus yang sudah dibeli"), color = Coral, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     }
+                    LinearProgressIndicator(
+                        progress = { share },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
+                            .semantics { contentDescription = tr("{0} dari {1} sudah dibeli", doneCount, groceries.size) },
+                        color = appIncomeColor(), trackColor = appTrackColor(), drawStopIndicator = {}
+                    )
                 }
             }
         }
@@ -1007,56 +1107,52 @@ fun GroceriesView(
                 EmptyState(
                     icon = "🛒",
                     title = tr("Daftar belanja masih kosong"),
-                    subtitle = tr("Barang yang ditambahkan langsung terlihat oleh pasangan.")
+                    subtitle = tr("Ketik nama barang di kolom atas. Barang yang ditambahkan langsung terlihat oleh pasangan."),
+                    modifier = Modifier.testTag("groceries_empty")
                 )
             }
         }
         items(sorted, key = { it.id }) { item ->
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(AppFieldShape)
-                    .background(Hairline.copy(alpha = 0.05f))
-                    .border(1.dp, Hairline.copy(alpha = 0.08f), AppFieldShape)
-                    .clickable { onToggle(item.id, !item.isDone) }
-                    .padding(start = 4.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = item.isDone,
-                    onCheckedChange = { onToggle(item.id, it) },
-                    colors = CheckboxDefaults.colors(checkedColor = Sky, checkmarkColor = OnSky, uncheckedColor = Dim)
-                )
-                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text(
-                        item.item,
-                        color = if (item.isDone) Dim else Ink,
-                        fontSize = 14.sp,
-                        fontWeight = if (item.isDone) FontWeight.Normal else FontWeight.SemiBold,
-                        textDecoration = if (item.isDone) TextDecoration.LineThrough else null
+            SwipeToDeleteRow(onDeleteRequest = { deleteOne(item) }, modifier = Modifier.animateItem().testTag("grocery_row")) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(AppFieldShape)
+                        .background(DialogSurface)
+                        .border(1.dp, appCardBorder(), AppFieldShape)
+                        .clickable(role = Role.Checkbox) { onToggle(item.id, !item.isDone) }
+                        .padding(start = 4.dp, end = 0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = item.isDone,
+                        onCheckedChange = { onToggle(item.id, it) },
+                        colors = CheckboxDefaults.colors(checkedColor = Sky, checkmarkColor = OnSky, uncheckedColor = Dim)
                     )
-                    if (item.addedByName.isNotBlank()) {
-                        Text(tr("Ditambahkan {0}", item.addedByName), color = Dim, fontSize = AppType.caption)
+                    Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Text(
+                            item.item,
+                            color = if (item.isDone) Dim else Ink,
+                            fontSize = 14.sp,
+                            fontWeight = if (item.isDone) FontWeight.Normal else FontWeight.SemiBold,
+                            textDecoration = if (item.isDone) TextDecoration.LineThrough else null
+                        )
+                        if (item.addedByName.isNotBlank()) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                val slot = ids?.slotOfName(item.addedByName) ?: 0
+                                PartnerAvatar(item.addedByName, slot, 16.dp)
+                                Spacer(Modifier.width(6.dp))
+                                Text(tr("Ditambahkan {0}", item.addedByName), color = Dim, fontSize = AppType.caption)
+                            }
+                        }
                     }
-                }
-                IconButton(onClick = { onDelete(item.id) }) {
-                    Icon(Icons.Default.Close, contentDescription = tr("Hapus"), tint = Dim, modifier = Modifier.size(18.dp))
+                    IconButton(onClick = { deleteOne(item) }) {
+                        Icon(Icons.Default.Close, contentDescription = tr("Hapus {0}", item.item), tint = Dim, modifier = Modifier.size(20.dp))
+                    }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun ClearBoughtDialog(count: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = DialogSurface,
-        title = { DialogTitle(tr("Hapus yang sudah dibeli?")) },
-        text = { Text(tr("{0} barang yang sudah dicentang akan hilang dari daftar kalian berdua.", count), color = appTextDim(), fontSize = 13.sp) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
-    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1147,14 +1243,17 @@ private fun AddSharedTransactionSheet(
     onDismiss: () -> Unit,
     onSave: (title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String) -> Unit,
     initial: SharedTransaction? = null,
-    onDelete: (() -> Unit)? = null
+    onDelete: (() -> Unit)? = null,
+    defaultWallet: String? = null,
+    defaultSplit: String? = null
 ) {
     var type by rememberSaveable { mutableStateOf(initial?.type ?: "EXPENSE") }
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var amountText by rememberSaveable { mutableStateOf(initial?.amount?.let { kotlin.math.round(it).toLong().toString() }.orEmpty()) }
     var category by rememberSaveable { mutableStateOf(initial?.category ?: EXPENSE_CATEGORIES.first()) }
-    var wallet by rememberSaveable { mutableStateOf(initial?.wallet ?: wallets.firstOrNull()?.name ?: SerumaConstants.WALLETS.first()) }
-    var split by rememberSaveable { mutableStateOf(initial?.let { splitOptionOf(it.splitType) } ?: SerumaConstants.SPLIT_OPTIONS.first()) }
+    // Transaksi baru memakai kantong dan pembagian yang terakhir dipakai
+    var wallet by rememberSaveable { mutableStateOf(initial?.wallet ?: defaultWallet ?: wallets.firstOrNull()?.name ?: SerumaConstants.WALLETS.first()) }
+    var split by rememberSaveable { mutableStateOf(initial?.let { splitOptionOf(it.splitType) } ?: defaultSplit ?: SerumaConstants.SPLIT_OPTIONS.first()) }
     var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
     // Kantong, pembagian dan catatan jarang diubah: tersembunyi saat mencatat baru supaya lembar singkat
     var showMore by rememberSaveable { mutableStateOf(initial != null) }
@@ -1196,6 +1295,9 @@ private fun AddSharedTransactionSheet(
                 onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
             )
 
+            // Jumlah dulu, besar dan terbaca
+            MoneyField(amountText, { amountText = it }, tr("Jumlah"), "input_shared_tx_amount", ImeAction.Next, isError = tried && amount <= 0, large = true)
+
             OutlinedTextField(
                 value = title,
                 onValueChange = { title = it.take(100) },
@@ -1205,25 +1307,24 @@ private fun AddSharedTransactionSheet(
                 isError = tried && title.isBlank(),
                 colors = appFieldColors(),
                 shape = AppFieldShape,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 modifier = Modifier.fillMaxWidth().testTag("input_shared_tx_title")
             )
 
-            MoneyField(amountText, { amountText = it }, tr("Jumlah"), "input_shared_tx_amount", ImeAction.Done, isError = tried && amount <= 0)
-
             FormLabel(tr("Kategori"))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (if (isExpense) EXPENSE_CATEGORIES else INCOME_CATEGORIES).forEach { c ->
-                    AppChip(text = tr(c), selected = category == c, onClick = { category = c })
+                    AppTapChip(text = tr(c), selected = category == c, onClick = { category = c })
                 }
             }
 
+            // Ringkasan kantong dan pembagian; ketuk "Ubah" untuk membuka pilihannya
             Row(
                 Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
                     .clip(AppFieldShape)
-                    .clickable { showMore = !showMore }
+                    .clickable(role = Role.Button) { showMore = !showMore }
                     .testTag("btn_tx_more"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1231,27 +1332,27 @@ private fun AddSharedTransactionSheet(
                     Text(tr("Opsi lainnya"), color = Sky, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     if (!showMore) Text(
                         tr(wallet) + if (isExpense) " · " + splitLabel(split) else "",
-                        color = Dim, fontSize = AppType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis
+                        color = Dim, fontSize = AppType.caption, maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(if (showMore) "▲" else "▼", color = Dim, fontSize = 12.sp)
+                Text(if (showMore) tr("Tutup") else tr("Ubah"), color = Dim, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
             }
 
             if (showMore) {
                 FormLabel(tr("Kantong"))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Kantong yang sudah dihapus tetap tampil bila transaksi ini masih memakainya
                     val choices = wallets.map { it.name to it.icon } + (if (wallets.none { it.name == wallet }) listOf(wallet to "") else emptyList())
                     choices.forEach { (name, icon) ->
-                        AppChip(text = (if (icon.isNotBlank()) "$icon " else "") + tr(name), selected = wallet == name, onClick = { wallet = name })
+                        AppTapChip(text = (if (icon.isNotBlank()) "$icon " else "") + tr(name), selected = wallet == name, onClick = { wallet = name })
                     }
                 }
 
                 if (isExpense) {
                     FormLabel(tr("Siapa yang menanggung"))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SerumaConstants.SPLIT_OPTIONS.forEach { o ->
-                            AppChip(text = tr(o), selected = split == o, onClick = { split = o })
+                            AppTapChip(text = tr(o), selected = split == o, onClick = { split = o })
                         }
                     }
                 }
@@ -1405,16 +1506,19 @@ private fun MoneyField(
     tag: String,
     imeAction: ImeAction = ImeAction.Next,
     isError: Boolean = false,
+    large: Boolean = false,
     onDone: () -> Unit = {}
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = { v -> onValueChange(v.filter { it.isDigit() }.take(13).trimStart('0')) },
         label = { Text(label) },
-        leadingIcon = { Text("Rp", color = Sky, fontWeight = FontWeight.Bold) },
+        leadingIcon = { Text("Rp", color = Sky, fontWeight = FontWeight.Bold, fontSize = if (large) 18.sp else 16.sp) },
         visualTransformation = ThousandsTransformation,
         singleLine = true,
         isError = isError,
+        textStyle = if (large) TabularNumber.copy(fontSize = 28.sp, fontWeight = FontWeight.Bold, color = appTextPrimary())
+        else TabularNumber.copy(color = appTextPrimary()),
         colors = appFieldColors(),
         shape = AppFieldShape,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = imeAction),
@@ -1438,7 +1542,13 @@ private fun WalletManagerSheet(
 ) {
     // null = tertutup; kantong kosong (id "") = kantong baru
     var editing by remember { mutableStateOf<CoupleWallet?>(null) }
-    var confirmDelete by remember { mutableStateOf<CoupleWallet?>(null) }
+    // Hapus ditahan 5 detik dengan tombol Urungkan di dalam lembar (tanpa dialog bertumpuk)
+    val undo = rememberUndoHost()
+    val visible = wallets.filter { !undo.isHidden("w:${it.id}") }
+    val requestDelete = { w: CoupleWallet ->
+        if (visible.size <= 1) GooseyCenter.toast(tr("Minimal harus ada satu kantong"))
+        else undo.delete("w:${w.id}", tr("Kantong \"{0}\" dihapus", tr(w.name))) { onDelete(w.id) }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1460,44 +1570,34 @@ private fun WalletManagerSheet(
                     onCancel = { editing = null }
                 )
             }
-            wallets.forEach { w ->
+            visible.forEach { w ->
                 SwipeToDeleteRow(
-                    onDeleteRequest = {
-                        if (wallets.size <= 1) GooseyCenter.toast(tr("Minimal harus ada satu kantong")) else confirmDelete = w
-                    },
+                    onDeleteRequest = { requestDelete(w) },
                     onEditRequest = { editing = w },
                     modifier = Modifier.testTag("wallet_row_${w.id}")
                 ) {
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(DialogSurface)
                             .border(1.dp, Hairline.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-                            .defaultMinSize(minHeight = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                            .defaultMinSize(minHeight = 56.dp).padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 0.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                             AppIcon(w.icon.ifBlank { "👛" }, tint = Sky, size = 20.dp)
                         }
                         Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        IconButton(onClick = { editing = w }, modifier = Modifier.testTag("btn_edit_wallet_${w.id}")) {
+                            Icon(Icons.Default.Edit, contentDescription = tr("Ubah kantong"), tint = Dim, modifier = Modifier.size(20.dp))
+                        }
+                        IconButton(onClick = { requestDelete(w) }, modifier = Modifier.testTag("btn_delete_wallet_${w.id}")) {
+                            Icon(Icons.Default.Delete, contentDescription = tr("Hapus kantong"), tint = Dim, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
             AppPrimaryButton(text = tr("+ Kantong baru"), onClick = { editing = CoupleWallet(id = "", name = "", icon = "") }, modifier = Modifier.fillMaxWidth().testTag("btn_new_wallet"))
+            UndoBar(undo)
         }
-    }
-
-    confirmDelete?.let { w ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            containerColor = DialogSurface,
-            title = { DialogTitle(tr("Hapus kantong \"{0}\"?", tr(w.name))) },
-            text = { Text(tr("Transaksi lama tetap tercatat dengan nama kantong ini."), color = appTextDim(), fontSize = 13.sp) },
-            confirmButton = {
-                TextButton(onClick = { onDelete(w.id); confirmDelete = null }, modifier = Modifier.testTag("btn_confirm_delete_wallet")) {
-                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("Batal"), color = Dim) } }
-        )
     }
 }
 
