@@ -1,0 +1,19 @@
+NARASI DrackInstitusional (90 dtk) - narator perempuan, bahasa Indonesia formal.
+Waktu dalam detik dari awal video. Setiap kalimat mulai 0,30 dtk setelah adegan masuk.
+Suara cadangan (fallback) dibuat offline dengan VoxCPM2 lokal: public/vo-institusional/iNN.mp3, didaftarkan di src/institusional/vo-manifest.json
+(enabled:false atau berkas dikosongkan = video tetap utuh dengan musik dan efek suara saja). Naskah sumber: institusional-vo-script.json.
+
+id   mulai(dtk)  selesai(dtk)  teks
+i01     0.30     2.75  Keuangan Anda layak dikelola dengan teliti.
+i02     5.30     6.88  Perkenalkan, DRACK Wallet.
+i03     9.30    18.92  Catat pemasukan, pengeluaran, dan transfer. Atur kategori, anggaran, dan pengingat tagihan. Cukup geser, atau gunakan suara.
+i04    19.30    24.20  Kelola banyak rekening, kantong tabungan bertarget, dan saldo gabungan.
+i05    25.30    33.17  Pahami pengeluaran lewat diagram dan tren. Klepon adalah asisten AI, bukan penasihat keuangan berlisensi.
+i06    35.30    41.64  Catat utang dan piutang, cicilan, serta jatuh tempo. Saldo rekening ikut berubah.
+i07    42.30    53.24  Ruang Pasangan. Undang pasangan dengan kode, kelola kas bersama, bagi adil sesuai penghasilan, wujudkan impian, dan susun daftar belanja.
+i08    55.30    63.63  Impor frasa pemulihan, terima dan kirim di empat keluarga jaringan. Aset digital berisiko, bukan nasihat investasi.
+i09    66.30    70.96  Dilindungi PIN, sidik jari, Keystore, dan verifikasi email.
+i10    72.30    77.24  Tersinkron di ponsel dan web, dengan cadangan Drive dan ekspor laporan.
+i11    78.30    80.22  Lima widget di layar utama.
+i12    82.30    85.85  Dasbor web, mode terang dan gelap, empat bahasa.
+i13    86.30    88.72  DRACK Wallet. Kunjungi drack titik site.

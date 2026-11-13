@@ -20,6 +20,7 @@ import { Assets } from './views/Assets'
 import { Settings } from './views/Settings'
 import { Defi } from './views/Defi'
 import { Debts } from './views/Debts'
+import { Couple } from './views/Couple'
 import { MobileNav } from './components/MobileNav'
 import { rp } from './format'
 import { tr } from './i18n'
@@ -30,6 +31,7 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string 
   { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis', hint: 'Kategori, tren & anggaran' },
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
   { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang', hint: 'Cicilan & jatuh tempo' },
+  { v: 'couple', icon: 'heart', label: 'Pasangan', short: 'Pasangan', hint: 'Kas, impian & belanja berdua' },
   { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi', hint: 'Pantau aset kripto' },
   { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun', hint: 'Pengaturan & kategori' },
 ]
@@ -240,6 +242,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
                 {view === 'pie' && <Analysis />}
                 {view === 'wallet' && <Assets />}
                 {view === 'debts' && <Debts />}
+                {view === 'couple' && <Couple />}
                 {view === 'defi' && <Defi />}
                 {view === 'settings' && <Settings />}
               </>

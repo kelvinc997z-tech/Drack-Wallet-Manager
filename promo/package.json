@@ -7,6 +7,8 @@
     "render": "remotion render DrackPromo out/drack-promo.mp4",
     "still": "remotion still DrackPromo out/frame.png --frame=600",
     "render:reel": "remotion render DrackReel out/drack-reel.mp4 --codec h264 --crf 18",
+    "render:institusional": "remotion render DrackInstitusional out/drack-institusional-90s.mp4 --codec h264 --crf 18 --pixel-format=yuv420p",
+    "still:institusional": "remotion still DrackInstitusional out/institusional-frame.png --frame=900",
     "still:reel": "remotion still DrackReel out/reel-frame.png --frame=900"
   },
   "dependencies": {

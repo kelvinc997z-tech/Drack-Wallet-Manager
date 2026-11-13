@@ -22,7 +22,8 @@ export default function JoinLanding() {
           <>
             <p style={{ color: 'var(--dim)', fontSize: 14, lineHeight: 1.5, margin: 0 }}>{tr('Anda diundang mengelola keuangan bersama di DRACK Wallet. Gunakan kode berikut:')}</p>
             <div style={{ margin: '22px 0', padding: '16px 12px', borderRadius: 16, border: '1px dashed var(--line2)', fontSize: 28, fontWeight: 800, letterSpacing: 3 }}>{code}</div>
-            <button className="btn primary" onClick={copy} style={{ justifyContent: 'center', width: '100%' }}>{copied ? tr('Kode disalin') : tr('Salin kode')}</button>
+            <a className="btn primary" href={`/app?join=${code}#couple`} onClick={() => sessionStorage.setItem('drack_join_code', code)} style={{ justifyContent: 'center', width: '100%', marginBottom: 10 }}>{tr('Gabung lewat web')}</a>
+            <button className="btn ghost" onClick={copy} style={{ justifyContent: 'center', width: '100%' }}>{copied ? tr('Kode disalin') : tr('Salin kode')}</button>
             <ol style={{ textAlign: 'left', color: 'var(--dim)', fontSize: 14, lineHeight: 1.7, margin: '22px 0 0', paddingLeft: 20 }}>
               <li>{tr('Buka aplikasi DRACK Wallet dan masuk dengan akun Anda.')}</li>
               <li>{tr('Buka menu')} <b style={{ color: 'var(--ink)' }}>{tr('Ruang Pasangan')}</b> → <b style={{ color: 'var(--ink)' }}>{tr('Gabung')}</b>.</li>

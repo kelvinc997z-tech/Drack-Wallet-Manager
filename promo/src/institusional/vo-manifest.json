@@ -1,0 +1,34 @@
+{
+  "enabled": true,
+  "files": {
+    "i01": "vo-institusional/i01.mp3",
+    "i02": "vo-institusional/i02.mp3",
+    "i03": "vo-institusional/i03.mp3",
+    "i04": "vo-institusional/i04.mp3",
+    "i05": "vo-institusional/i05.mp3",
+    "i06": "vo-institusional/i06.mp3",
+    "i07": "vo-institusional/i07.mp3",
+    "i08": "vo-institusional/i08.mp3",
+    "i09": "vo-institusional/i09.mp3",
+    "i10": "vo-institusional/i10.mp3",
+    "i11": "vo-institusional/i11.mp3",
+    "i12": "vo-institusional/i12.mp3",
+    "i13": "vo-institusional/i13.mp3"
+  },
+  "durations": {
+    "i01": 2.448,
+    "i02": 1.584,
+    "i03": 9.624,
+    "i04": 4.896,
+    "i05": 7.872,
+    "i06": 6.336,
+    "i07": 10.944,
+    "i08": 8.328,
+    "i09": 4.656,
+    "i10": 4.944,
+    "i11": 1.92,
+    "i12": 3.552,
+    "i13": 2.424
+  },
+  "engine": "VoxCPM2 (Apache-2.0)"
+}

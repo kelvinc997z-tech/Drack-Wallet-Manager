@@ -1,0 +1,20 @@
+NARASI DRACK Wallet (90 dtk) untuk dibuat di Voicebox
+Satu file audio per baris. Beri nama persis seperti kolom "file" (mis. i01.mp3 atau i01.wav).
+Panjang audio TIDAK BOLEH melebihi kolom "maks (dtk)", karena kalimat harus selesai sebelum adegan berganti.
+Bila lebih panjang: percepat sedikit di Voicebox, atau buat ulang. Lebih pendek tidak masalah.
+Ucapan alamat web: "drack titik site".
+
+file   maks(dtk)  teks
+i01      4.6      Keuangan Anda layak dikelola dengan teliti.
+i02      3.6      Perkenalkan, DRACK Wallet.
+i03      9.6      Catat pemasukan, pengeluaran, dan transfer. Atur kategori, anggaran, dan pengingat tagihan. Cukup geser, atau gunakan suara.
+i04      5.6      Kelola banyak rekening, kantong tabungan bertarget, dan saldo gabungan.
+i05      9.6      Pahami pengeluaran lewat diagram dan tren. Klepon adalah asisten AI, bukan penasihat keuangan berlisensi.
+i06      6.6      Catat utang dan piutang, cicilan, serta jatuh tempo. Saldo rekening ikut berubah.
+i07     12.6      Ruang Pasangan. Undang pasangan dengan kode, kelola kas bersama, bagi adil sesuai penghasilan, wujudkan impian, dan susun daftar belanja.
+i08     10.6      Impor frasa pemulihan, terima dan kirim di empat keluarga jaringan. Aset digital berisiko, bukan nasihat investasi.
+i09      5.6      Dilindungi PIN, sidik jari, Keystore, dan verifikasi email.
+i10      5.6      Tersinkron di ponsel dan web, dengan cadangan Drive dan ekspor laporan.
+i11      3.6      Lima widget di layar utama.
+i12      3.6      Dasbor web, mode terang dan gelap, empat bahasa.
+i13      3.6      DRACK Wallet. Kunjungi drack titik site.
