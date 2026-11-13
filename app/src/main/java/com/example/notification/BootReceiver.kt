@@ -3,6 +3,7 @@ package com.example.notification
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.example.moneymanager.AppDb
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,9 @@ class BootReceiver : BroadcastReceiver() {
                     reminders.filter { it.isEnabled }.forEach {
                         ReminderScheduler.scheduleReminder(context, it)
                     }
+                } catch (e: Exception) {
+                    // Receiver ini baru terdaftar di manifest: kegagalan membaca database tidak boleh menjatuhkan proses saat boot
+                    Log.e("BootReceiver", "Gagal memasang ulang pengingat", e)
                 } finally {
                     pending.finish()
                 }
