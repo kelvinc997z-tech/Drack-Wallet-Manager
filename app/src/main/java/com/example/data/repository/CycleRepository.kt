@@ -97,6 +97,11 @@ class CycleRepository(private val couple: CoupleRepository) {
             couple.getDoc(coupleId, COLL, partnerUid)?.let(::mapToShare)
         }
 
+    /** Satu kali ambil ringkasan pasangan (untuk pengingat latar belakang). Null bila tidak dibagikan. */
+    suspend fun fetchPartnerShare(coupleId: String, partnerUid: String): Result<CycleShare?> = runCatching {
+        couple.getDoc(coupleId, COLL, partnerUid)?.let(::mapToShare)
+    }
+
     private fun rowToDay(r: JsonObject): CycleDay? {
         val day = (r["day"] as? JsonPrimitive)?.contentOrNull?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
         return CycleDay(
