@@ -4,7 +4,7 @@ import { Logo } from '../icons'
 import { tr } from '../i18n'
 
 /** Halaman kata sandi baru setelah membuka tautan atur ulang dari email (event PASSWORD_RECOVERY Supabase). */
-export function ResetPassword({ onDone }: { onDone: () => void }) {
+export function ResetPassword({ onDone, tokenHash }: { onDone: () => void; tokenHash?: string | null }) {
   const [pass, setPass] = useState('')
   const [pass2, setPass2] = useState('')
   const [busy, setBusy] = useState(false)
@@ -16,6 +16,10 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
     if (pass !== pass2) return setError(tr('Konfirmasi kata sandi tidak sama.'))
     if (!supabase) return
     setBusy(true); setError('')
+    if (tokenHash) {
+      const { error: v } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type: 'recovery' })
+      if (v) { setBusy(false); return setError(tr('Tautan dari email sudah kedaluwarsa atau sudah dipakai. Minta tautan baru.')) }
+    }
     const { error: e } = await supabase.auth.updateUser({ password: pass })
     setBusy(false)
     if (e) return setError(/same|different/i.test(e.message) ? tr('Kata sandi baru harus berbeda dari yang lama.') : tr('Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.'))

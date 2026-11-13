@@ -48,7 +48,9 @@ export default function App() {
   const [user, setUser] = useState<AppUser | null>(null)
   const [authReady, setAuthReady] = useState(!isBackendConfigured)
   // Dibaca sebelum Supabase membersihkan hash URL dari tautan email
-  const [recovery, setRecovery] = useState(() => /type=recovery/.test(location.hash))
+  // token_hash: token baru dipakai saat kata sandi disimpan, jadi pemindai link di email tidak menghabiskannya
+  const [recoveryToken] = useState(() => { const q = new URLSearchParams(location.search); return q.get('type') === 'recovery' ? q.get('token_hash') : null })
+  const [recovery, setRecovery] = useState(() => /type=recovery/.test(location.hash) || Boolean(recoveryToken))
   const [linkError] = useState(() => new URLSearchParams(location.hash.slice(1) || location.search).get('error_description'))
   const [notice, setNotice] = useState<Notice | null>(null)
 
@@ -135,7 +137,7 @@ export default function App() {
   }, [user, notify])
 
   if (!authReady) return <Splash text={tr('Memeriksa sesi…')} />
-  if (recovery) return (<><div className="glow" /><ResetPassword onDone={() => { setRecovery(false); notify(tr('Kata sandi baru tersimpan.'), 'ok') }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
+  if (recovery) return (<><div className="glow" /><ResetPassword tokenHash={recoveryToken} onDone={() => { setRecovery(false); notify(tr('Kata sandi baru tersimpan.'), 'ok') }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
     await refreshUser(); notify(tr('Email terverifikasi. Selamat datang di DRACK Wallet!'), 'ok')
