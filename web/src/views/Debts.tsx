@@ -76,9 +76,9 @@ export function Debts() {
       </PageHead>
       <div className="grid">
         <div className="c12 stats three">
-          <Stat tone="coral" icon={<TxIcon kind="in" size={18} color="currentColor" />} label={tr('Utang aktif')} value={rp(totalDebt)} valueClass="neg" testId="debt-total"
+          <Stat tone="mint" icon={<TxIcon kind="in" size={18} color="currentColor" />} label={tr('Utang aktif')} value={rp(totalDebt)} valueClass="pos" testId="debt-total"
             hint={countDebt ? tr('{n} belum lunas · sisa yang harus dibayar', { n: countDebt }) : tr('Tidak ada utang')} />
-          <Stat tone="mint" icon={<TxIcon kind="out" size={18} color="currentColor" />} label={tr('Piutang aktif')} value={rp(totalLend)} valueClass="pos" testId="lend-total"
+          <Stat tone="coral" icon={<TxIcon kind="out" size={18} color="currentColor" />} label={tr('Piutang aktif')} value={rp(totalLend)} valueClass="neg" testId="lend-total"
             hint={countLend ? tr('{n} belum lunas · sisa yang akan diterima', { n: countLend }) : tr('Tidak ada piutang')} />
           <Stat tone="sky" icon={<Icon name="swap" />} label={tr('Posisi bersih')} value={rp(totalLend - totalDebt)} valueClass={totalLend - totalDebt >= 0 ? 'pos' : 'neg'} hint={tr('Piutang − utang')} />
         </div>
@@ -101,7 +101,7 @@ export function Debts() {
                 return (
                   <article className={'debt' + (d.isSettled ? ' settled' : '')} key={d.id} data-testid={'debt-' + d.id}>
                     <div className="debt-top">
-                      <div className={'tile ' + (lend ? 'mint' : 'coral')}><TxIcon kind={lend ? 'out' : 'in'} size={19} color="currentColor" /></div>
+                      <div className={'tile ' + (lend ? 'coral' : 'mint')}><TxIcon kind={lend ? 'out' : 'in'} size={19} color="currentColor" /></div>
                       <div className="row-main">
                         <b title={d.personName}>{d.personName}</b>
                         <small>{lend ? tr('Piutang · saya meminjamkan') : tr('Utang · saya meminjam')}{d.note ? ' · ' + d.note : ''}</small>
@@ -111,9 +111,9 @@ export function Debts() {
                     <div className="mstats">
                       <div><small>{tr('Total')}</small><b>{rp(total)}</b></div>
                       <div><small>{tr('Sudah dibayar')}</small><b className="pos">{rp(paid)}</b></div>
-                      <div><small>{tr('Sisa')}</small><b className={d.isSettled ? 'dimtext' : lend ? 'pos' : 'neg'} data-testid="debt-remaining">{rp(rest)}</b></div>
+                      <div><small>{tr('Sisa')}</small><b className={d.isSettled ? 'dimtext' : lend ? 'neg' : 'pos'} data-testid="debt-remaining">{rp(rest)}</b></div>
                     </div>
-                    <div className="bar" role="progressbar" aria-label={tr('Progres pembayaran')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: pct + '%', background: d.isSettled ? '#5BE6A8' : lend ? 'linear-gradient(90deg,#2DD4BF,#5BE6A8)' : 'linear-gradient(90deg,#FFD166,#FF9B9B)' }} /></div>
+                    <div className="bar" role="progressbar" aria-label={tr('Progres pembayaran')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: pct + '%', background: d.isSettled ? '#5BE6A8' : lend ? 'linear-gradient(90deg,#FFD166,#FF9B9B)' : 'linear-gradient(90deg,#2DD4BF,#5BE6A8)' }} /></div>
                     <div className="debt-meta">
                       <span>{d.accountId != null ? accName.get(d.accountId) ?? tr('Rekening terhapus') : tr('Tanpa rekening')}</span>
                       <span>{dateLabel(d.date)} {timeLabel(d.date)}</span>
