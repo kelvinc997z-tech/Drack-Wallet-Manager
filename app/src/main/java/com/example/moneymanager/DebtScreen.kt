@@ -84,13 +84,13 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DebtSummaryCard(
                     title = tr("Utang Aktif"), subtitle = tr("Saya harus bayar"), amount = totalDebt,
-                    count = active.count { it.isDebt }, accent = appExpenseColor(), icon = "↗",
+                    count = active.count { it.isDebt }, accent = appIncomeColor(), icon = "↗",
                     modifier = Modifier.weight(1f).testTag("debt_summary_debt"),
                     onClick = { filter = DebtFilter.DEBT }
                 )
                 DebtSummaryCard(
                     title = tr("Piutang Aktif"), subtitle = tr("Orang lain harus bayar"), amount = totalLend,
-                    count = active.count { !it.isDebt }, accent = appIncomeColor(), icon = "↙",
+                    count = active.count { !it.isDebt }, accent = appExpenseColor(), icon = "↙",
                     modifier = Modifier.weight(1f).testTag("debt_summary_lend"),
                     onClick = { filter = DebtFilter.LEND }
                 )
@@ -291,7 +291,7 @@ private fun DebtRow(
     onClick: () -> Unit,
     onToggleSettled: () -> Unit
 ) {
-    val accent = if (d.isDebt) appExpenseColor() else appIncomeColor()
+    val accent = if (d.isDebt) appIncomeColor() else appExpenseColor()
     val faded = d.isSettled
     val progress = if (total > 0) ((if (d.isSettled) total else paid).toFloat() / total).coerceIn(0f, 1f) else 0f
     Column(
@@ -581,7 +581,7 @@ private fun DebtEditorSheet(
     val accountChoices = remember(s.accounts, s.archivedAccounts, existing?.accountId) {
         s.accounts + s.archivedAccounts.filter { it.first.id == existing?.accountId }
     }
-    val accent = if (isDebt) appExpenseColor() else appIncomeColor()
+    val accent = if (isDebt) appIncomeColor() else appExpenseColor()
     val valid = name.isNotBlank() && amount in 1..Ledger.MAX_AMOUNT
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
@@ -610,7 +610,7 @@ private fun DebtEditorSheet(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(true to tr("Utang · saya meminjam"), false to tr("Piutang · saya meminjamkan")).forEach { (debt, label) ->
                     val sel = isDebt == debt
-                    val c = if (debt) appExpenseColor() else appIncomeColor()
+                    val c = if (debt) appIncomeColor() else appExpenseColor()
                     Box(
                         Modifier
                             .weight(1f)
