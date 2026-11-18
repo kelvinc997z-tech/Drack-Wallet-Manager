@@ -3,7 +3,7 @@ import { useApp } from '../ctx'
 import { Icon, TxIcon } from '../icons'
 import { CardHead, Confirm, Empty, Modal, PageHead, Seg, Stat } from '../components/ui'
 import { dateLabel, formatAmountInput, fromDateTimeInput, parseAmount, rp, timeLabel, toDateInput, toTimeInput } from '../format'
-import { canDeleteDebtEntry, debtEntryLabel, debtLabel, debtOutstanding, debtPaid, debtRemaining, debtTotal, entriesOf } from '../ledger'
+import { canDeleteDebtEntry, debtEntryIncoming, debtEntryLabel, debtLabel, debtOutstanding, debtPaid, debtRemaining, debtTotal, entriesOf } from '../ledger'
 import type { Account, Debt, DebtEntry, DebtEntryKind, DebtType } from '../types'
 import { tr } from '../i18n'
 
@@ -110,7 +110,7 @@ export function Debts() {
                     </div>
                     <div className="mstats">
                       <div><small>{tr('Total')}</small><b>{rp(total)}</b></div>
-                      <div><small>{tr('Sudah dibayar')}</small><b className="pos">{rp(paid)}</b></div>
+                      <div><small>{tr('Sudah dibayar')}</small><b className={lend ? 'pos' : 'neg'}>{rp(paid)}</b></div>
                       <div><small>{tr('Sisa')}</small><b className={d.isSettled ? 'dimtext' : lend ? 'neg' : 'pos'} data-testid="debt-remaining">{rp(rest)}</b></div>
                     </div>
                     <div className="bar" role="progressbar" aria-label={tr('Progres pembayaran')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}><i style={{ width: pct + '%', background: d.isSettled ? '#5BE6A8' : lend ? 'linear-gradient(90deg,#FFD166,#FF9B9B)' : 'linear-gradient(90deg,#2DD4BF,#5BE6A8)' }} /></div>
@@ -136,14 +136,16 @@ export function Debts() {
                         <h4 className="sec-title">{tr('Riwayat (')}{hist.length})</h4>
                         {hist.map((e) => {
                           const pay = e.kind === 'PAY'
+                          // Warna & tanda mengikuti arus uang: masuk = hijau (+), keluar = merah (−)
+                          const incoming = debtEntryIncoming(d.type, e.kind)
                           return (
                             <div className="entry" key={e.id} data-testid="debt-entry">
-                              <div className={'tile ' + (pay ? 'mint' : 'amber')}>{pay ? <Check size={15} /> : <Icon name="add" size={16} />}</div>
+                              <div className={'tile ' + (incoming ? 'mint' : 'coral')}>{pay ? <Check size={15} /> : <Icon name="add" size={16} />}</div>
                               <div className="row-main">
                                 <b>{debtEntryLabel(d.type, e.kind)}</b>
                                 <small>{dateLabel(e.date)} {timeLabel(e.date)} · {e.accountId != null ? accName.get(e.accountId) ?? tr('Rekening terhapus') : tr('Tanpa rekening')}{e.txId != null ? tr(' · dicatat ke saldo') : ''}{e.note ? ' · ' + e.note : ''}</small>
                               </div>
-                              <span className={'amt ' + (pay ? 'pos' : 'neg')}>{pay ? '− ' : '+ '}{rp(e.amount)}</span>
+                              <span className={'amt ' + (incoming ? 'pos' : 'neg')}>{incoming ? '+ ' : '− '}{rp(e.amount)}</span>
                               <div className="rowact"><button title={tr('Hapus riwayat')} aria-label={`Hapus ${debtEntryLabel(d.type, e.kind).toLowerCase()} ${rp(e.amount)}`} onClick={() => setDelEntry(e)}><Icon name="trash" size={17} /></button></div>
                             </div>
                           )
