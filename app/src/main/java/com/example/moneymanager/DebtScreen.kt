@@ -84,13 +84,13 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 DebtSummaryCard(
                     title = tr("Utang Aktif"), subtitle = tr("Saya harus bayar"), amount = totalDebt,
-                    count = active.count { it.isDebt }, accent = appIncomeColor(), icon = "↗",
+                    count = active.count { it.isDebt }, accent = appIncomeColor(), icon = "↙",
                     modifier = Modifier.weight(1f).testTag("debt_summary_debt"),
                     onClick = { filter = DebtFilter.DEBT }
                 )
                 DebtSummaryCard(
                     title = tr("Piutang Aktif"), subtitle = tr("Orang lain harus bayar"), amount = totalLend,
-                    count = active.count { !it.isDebt }, accent = appExpenseColor(), icon = "↙",
+                    count = active.count { !it.isDebt }, accent = appExpenseColor(), icon = "↗",
                     modifier = Modifier.weight(1f).testTag("debt_summary_lend"),
                     onClick = { filter = DebtFilter.LEND }
                 )
@@ -690,7 +690,8 @@ private fun DebtEditorSheet(
                 FormLabel(tr("Riwayat pembayaran & penambahan"))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     entries.forEach { e ->
-                        val c = if (e.isPayment) Sky else Warn
+                        // Warna mengikuti arus uang: bayar utang & tambah piutang = keluar (merah), sebaliknya masuk (hijau)
+                        val c = if (e.isPayment != existing.isDebt) appIncomeColor() else appExpenseColor()
                         Row(
                             Modifier
                                 .fillMaxWidth()

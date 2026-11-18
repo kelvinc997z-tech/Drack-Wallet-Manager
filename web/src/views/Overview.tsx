@@ -186,7 +186,7 @@ export function Overview() {
           )}
           <StatsCard title={tr('Total kantong')} value={rp(wealth.pockets)} icon={Coins} gradient={GRAD.sky}>{data.pockets.length} {tr('kantong')}</StatsCard>
           {open.length > 0 && (
-            <StatsCard title={debtSum > 0 && lendSum > 0 ? tr('Piutang aktif') : debtSum > 0 ? tr('Utang aktif') : tr('Piutang aktif')} value={rp(lendSum > 0 ? lendSum : debtSum)} valueClass={lendSum > 0 ? undefined : 'neg'} icon={Users} gradient={GRAD.pink}>
+            <StatsCard title={debtSum > 0 && lendSum > 0 ? tr('Piutang aktif') : debtSum > 0 ? tr('Utang aktif') : tr('Piutang aktif')} value={rp(lendSum > 0 ? lendSum : debtSum)} valueClass={lendSum > 0 ? 'neg' : 'pos'} icon={Users} gradient={GRAD.pink}>
               {debtSum > 0 && lendSum > 0 && <>{tr('Utang aktif')} {rp(debtSum)} · </>}<LinkBtn onClick={() => setView('debts')}>{tr('Lihat Utang & Piutang')}</LinkBtn>
             </StatsCard>
           )}
@@ -276,9 +276,9 @@ export function Overview() {
                 const overdue = d.dueDate! < today
                 return (
                   <button className="duecard" key={d.id} onClick={() => setView('debts')}>
-                    <span className={'pill tone strong'} style={{ ['--c' as string]: d.type === 'LEND' ? 'var(--mint)' : 'var(--coral)' }}>{debtLabel(d)}</span>
+                    <span className={'pill tone strong'} style={{ ['--c' as string]: d.type === 'LEND' ? 'var(--coral)' : 'var(--mint)' }}>{debtLabel(d)}</span>
                     <b>{d.personName}</b>
-                    <strong className={d.type === 'LEND' ? 'pos' : 'neg'}>{rp(rest)}</strong>
+                    <strong className={d.type === 'LEND' ? 'neg' : 'pos'}>{rp(rest)}</strong>
                     <small className={overdue ? 'neg' : undefined}><Icon name="calendar" size={13} />{overdue ? tr('Lewat ') : ''}{dateLabel(d.dueDate!)}</small>
                   </button>
                 )
