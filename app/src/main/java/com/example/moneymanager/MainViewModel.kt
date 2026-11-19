@@ -45,7 +45,8 @@ sealed interface AiAnalysisState {
         val summary: String,
         val topCategoryObservations: List<String>,
         val recommendations: List<String>,
-        val generatedAt: Long = System.currentTimeMillis()
+        val generatedAt: Long = System.currentTimeMillis(),
+        val v2: KleponV2Ui? = null
     ) : AiAnalysisState
     data class Error(val message: String) : AiAnalysisState
 }
@@ -1326,6 +1327,59 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    /** POST ke Worker Klepon; melempar bila gagal. */
+    private suspend fun postKlepon(token: String, body: JSONObject, timeoutMs: Long = 25_000L): JSONObject {
+        val text = withTimeout(timeoutMs) {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val conn = java.net.URL("https://drack-otp.kelvinc997z.workers.dev/klepon").openConnection() as java.net.HttpURLConnection
+                try {
+                    conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = timeoutMs.toInt(); conn.doOutput = true
+                    conn.setRequestProperty("Authorization", "Bearer $token")
+                    conn.setRequestProperty("Content-Type", "application/json")
+                    conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                    (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                } finally { conn.disconnect() }
+            }
+        }
+        val root = JSONObject(text.ifBlank { "{}" })
+        root.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Klepon gagal")) }
+        return root
+    }
+
+    /** Klepon 2.0: kirim ringkasan teragregasi, terima metrik pasti + narasi. null bila Worker belum mendukung v2. */
+    private suspend fun analyzeV2(token: String, monthName: String, income: Long): AiAnalysisState.Success? {
+        val st = state.value
+        val ym = st.month
+        val limits = dao.spendLimits().first()
+        val budget = limits.firstOrNull { it.categoryId == null && (it.periodMonth.isBlank() || it.periodMonth == ym.toString()) }?.monthlyLimit
+        val input = KleponInput.build(
+            txs = dao.txs().first(), ym = ym, zone = zone, today = LocalDate.now(zone),
+            categoryName = { categoryOf(it).name }, subs = dao.subcategoriesAll().first(),
+            debts = dao.debts().first(), entries = dao.debtEntries().first(),
+            accountsTotal = st.accountTotal, pockets = st.pockets.map { Triple(it.p.name, it.available, it.p.goal) },
+            monthName = monthName, budget = budget
+        )
+        val root = try { postKlepon(token, JSONObject().put("mode", "analyze2").put("input", input), 35_000L) }
+        catch (e: IllegalStateException) { if (e.message?.contains("Mode tidak dikenal") == true) return null else throw e }
+        val m = root.optJSONObject("metrics") ?: return null
+        val v2 = KleponV2Ui.parse(m, root.optJSONObject("report"))
+        val rep = root.optJSONObject("report")
+        val net = m.optLong("net")
+        val savings = if (m.isNull("savingsRatePct")) (if (income > 0) "0%" else "-") else "${m.optInt("savingsRatePct")}%"
+        return AiAnalysisState.Success(
+            healthStatus = m.optString("status", "Sehat"),
+            savingsRate = savings,
+            summary = rep?.optString("summary").orEmpty().ifBlank {
+                tr("Skor kesehatan keuangan {0}/100 ({1}), arus kas bersih {2}.", m.optInt("score").toString(), m.optString("status"), net.rp())
+            },
+            topCategoryObservations = rep?.optJSONArray("observations").strings().ifEmpty { v2.fallbackObservations() },
+            recommendations = rep?.optJSONArray("recommendations")?.let { a ->
+                (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { r -> listOf(r.optString("title"), r.optString("action")).filter { it.isNotBlank() }.joinToString(": ") }.filter { it.isNotBlank() }
+            }.orEmpty().ifEmpty { v2.weeklyPlan },
+            v2 = v2
+        )
+    }
+
     fun analyzeFinancialHealth(
         monthName: String,
         income: Long,
@@ -1337,6 +1391,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val netCashflow = income - expense
 
             try {
+                Supa.client.auth.currentAccessTokenOrNull()?.let { tk ->
+                    try { analyzeV2(tk, monthName, income)?.let { _aiState.value = it; return@launch } }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { Log.w("MainViewModel", "Klepon 2.0 gagal, mencoba 1.0", e) }
+                }
                 val breakdownText = if (breakdown.isEmpty()) {
                     tr("Tidak ada data pengeluaran tercatat.")
                 } else {

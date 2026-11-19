@@ -42,7 +42,7 @@ export default function Privacy() {
           <li style={S.li}><b>Supabase:</b> database dan autentikasi akun. Setiap baris data dilindungi aturan akses (Row Level Security) sehingga hanya pemilik akun, atau anggota Ruang Pasangan untuk data bersama, yang bisa membacanya.</li>
           <li style={S.li}><b>Cloudflare:</b> hosting situs drack.site dan layanan kecil untuk kode verifikasi email serta asisten Klepon.</li>
           <li style={S.li}><b>Resend:</b> pengiriman email kode verifikasi (OTP) ke alamat email Anda.</li>
-          <li style={S.li}><b>Google (Gemini API):</b> saat Anda memakai asisten Klepon, kami mengirim ringkasan bulanan (total dan per kategori) serta pertanyaan yang Anda ketik untuk dianalisis. Daftar transaksi lengkap dan identitas akun tidak ikut dikirim. Pemakaian Klepon dibatasi per hari.</li>
+          <li style={S.li}><b>Google (Gemini API):</b> saat Anda memakai asisten Klepon, layanan kami menghitung metrik dari ringkasan keuangan Anda (total per bulan hingga 6 bulan, total per kategori dan subkategori, pengeluaran per hari dalam seminggu, 5 transaksi terbesar bulan itu beserta catatannya, tagihan berulang, total utang dan piutang tanpa nama orang, serta saldo rekening dan kantong), lalu mengirim metrik tersebut dan pertanyaan yang Anda ketik ke Gemini untuk ditulis menjadi analisis. Daftar transaksi lengkap, nama orang, dan identitas akun tidak ikut dikirim. Pemakaian Klepon dibatasi per hari.</li>
           <li style={S.li}><b>Node blockchain publik</b> (misalnya publicnode.com, Solana, XRP Ledger, Kaspa): saat Anda melihat saldo atau mengirim kripto, alamat publik dan transaksi yang sudah Anda tandatangani dikirim ke jaringan. Transaksi di blockchain bersifat publik dan permanen.</li>
         </ul>
 

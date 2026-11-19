@@ -3,7 +3,7 @@ import { useApp } from '../ctx'
 import { Icon, TxIcon } from '../icons'
 import { Donut } from '../components/Donut'
 import { KleponCard } from '../components/Klepon'
-import { buildStats } from '../data/klepon'
+import { buildInput2, buildStats } from '../data/klepon'
 import { CardHead, Empty, MonthNav, PageHead, ProgressRow, Stat } from '../components/ui'
 import { argbToHex, MONTHS, MONTHS_SHORT, monthLabel, rp, rpShort } from '../format'
 import { categoryLimit, expense, expenseByCategory, globalLimit, inRange, income, isSubId, limitSpent, limitTarget, monthRange, scopedLimits } from '../ledger'
@@ -34,6 +34,7 @@ export function Analysis() {
   )
   const mx = Math.max(1, ...six.map((s) => Math.max(s.inc, s.exp)))
   const kStats = useMemo(() => buildStats(data.txs, ym[0], ym[1], categoryOf, `${MONTHS[ym[1]]} ${ym[0]}`, gl?.monthlyLimit ?? null), [data.txs, ym, categoryOf, gl?.monthlyLimit])
+  const kInput2 = useMemo(() => buildInput2(data, ym[0], ym[1], categoryOf, `${MONTHS[ym[1]]} ${ym[0]}`, gl?.monthlyLimit ?? null), [data, ym, categoryOf, gl?.monthlyLimit])
 
   return (
     <>
@@ -42,7 +43,7 @@ export function Analysis() {
         <button className="btn ghost" onClick={() => openExport({ txs: month, label: monthLabel(ym[0], ym[1]) })}><Icon name="download" />{tr('Ekspor')}</button>
       </PageHead>
       <div className="grid">
-        <KleponCard stats={kStats} />
+        <KleponCard stats={kStats} input2={kInput2} />
         <div className="card c5">
           <CardHead icon={<Icon name="pie" />} title={tr('Proporsi Pengeluaran')} sub={tr('Persentase tertulis di dalam diagram')} />
           {slices.length ? <Donut slices={slices} size={260} /> : <Empty icon="pie" title={tr('Belum ada pengeluaran')} text={tr('Tidak ada pengeluaran di bulan ini.')} />}

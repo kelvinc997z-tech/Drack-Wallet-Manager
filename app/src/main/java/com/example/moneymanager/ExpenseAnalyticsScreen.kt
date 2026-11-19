@@ -780,7 +780,7 @@ fun AiFinancialAnalysisCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = tr("Powered by Klepon 1.0"),
+                            text = tr("Powered by Klepon 2.0"),
                             color = Sky,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -984,6 +984,7 @@ fun AiFinancialAnalysisCard(
                                 }
                             }
                         }
+                        aiState.v2?.let { KleponV2Sections(it) }
                     }
                 }
 
@@ -1180,6 +1181,64 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
                         .background(shimmerColor)
                 )
             }
+        }
+    }
+}
+
+
+/** Bagian Klepon 2.0: tren beberapa bulan, pola belanja, rencana aksi, utang/piutang & aset. */
+@Composable
+private fun KleponV2Sections(v: KleponV2Ui) {
+    @Composable fun Head(t: String, c: Color = Sky) = Text(t, color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
+    @Composable fun Note(t: String) { if (t.isNotBlank()) Text(t, color = Dim, fontSize = 12.sp, lineHeight = 17.sp) }
+    @Composable fun Line(label: String, value: String, valueColor: Color = Ink) = Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Ink, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(value, color = valueColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+    @Composable fun Bars(values: List<Long>, color: Color, labels: List<String>, height: Int = 44) {
+        val max = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
+        Row(Modifier.fillMaxWidth().height((height + 16).dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+            values.forEachIndexed { i, x ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.fillMaxWidth(0.6f).height((height * x / max).toInt().coerceAtLeast(2).dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(color))
+                    Text(labels.getOrElse(i) { "" }, color = Dim, fontSize = 9.sp, maxLines = 1)
+                }
+            }
+        }
+    }
+
+    Column(Modifier.fillMaxWidth().testTag("klepon_v2"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // Tren
+        Head(tr("Tren {0} bulan", v.months.size.toString()))
+        Note(v.trendNote)
+        Bars(v.months.map { it.third }, Coral.copy(alpha = 0.8f), v.months.map { it.first.substringBefore(' ') })
+        v.trends.take(6).forEach { t ->
+            val c = t.changePct
+            Line(t.name, (if (c == null) tr("baru") else "${if (c > 0) "↑" else if (c < 0) "↓" else "·"} ${kotlin.math.abs(c)}%") + " · " + t.now.rpShort(),
+                if (c == null) Dim else if (c > 10) Coral else if (c < -10) Mint else Ink)
+        }
+        // Pola
+        Head(tr("Pola belanja"))
+        Note(v.patternNote)
+        if (v.weekday.any { it > 0 }) Bars(v.weekday, Amber.copy(alpha = 0.85f), listOf("Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min").map { tr(it) }, 36)
+        v.peakDay?.let { Line(tr("Hari paling boros"), tr(it) + (v.weekendSharePct?.let { p -> " · " + tr("akhir pekan {0}%", p.toString()) } ?: "")) }
+        v.topSubs.take(4).forEach { (n, c, a) -> Line("$n · $c", a.rpShort()) }
+        v.unusual.forEach { Note("• $it") }
+        if (v.recurring.isNotEmpty()) Line(tr("Tagihan berulang"), "±" + v.recurringMonthly.rpShort() + tr("/bulan"))
+        // Rencana aksi
+        Head(tr("Rencana aksi"), Mint)
+        v.weeklyPlan.forEach { Note("• $it") }
+        v.targets.forEach { (c, cap, save) -> Line(c, cap.rpShort() + tr("/minggu") + " · " + tr("hemat ±{0}", save.rpShort()), Mint) }
+        if (v.savingTarget > 0) Line(tr("Target tabungan"), v.savingTarget.rpShort() + tr("/bulan"))
+        v.safeDaily?.let { Line(tr("Jatah aman per hari"), it.rpShort()) }
+        // Utang, piutang & aset
+        if (v.debtRemaining > 0 || v.lendRemaining > 0 || v.liquid != 0L || v.pockets.isNotEmpty()) {
+            Head(tr("Utang, piutang & aset"))
+            Note(v.debtNote)
+            if (v.debtRemaining > 0) Line(tr("Debt aktif") + (if (v.overdueDebt > 0) " · " + tr("{0} lewat jatuh tempo", v.overdueDebt.toString()) else ""), v.debtRemaining.rpShort() + (v.debtToIncomePct?.let { " · $it%" } ?: ""), appIncomeColor())
+            if (v.lendRemaining > 0) Line(tr("Lend aktif") + (if (v.overdueLend > 0) " · " + tr("{0} lewat jatuh tempo", v.overdueLend.toString()) else ""), v.lendRemaining.rpShort(), appExpenseColor())
+            Line(tr("Dana darurat"), v.emergencyMonths?.let { tr("{0} bulan", it.toString()) } ?: "-", if ((v.emergencyMonths ?: 0.0) >= 3) Mint else Coral)
+            v.pockets.filter { it.third > 0 }.forEach { (n, b, g) -> Line(n, "${b.rpShort()} / ${g.rpShort()}") }
         }
     }
 }

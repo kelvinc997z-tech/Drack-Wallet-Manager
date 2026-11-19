@@ -1,6 +1,6 @@
 import { supabase } from '../supabase'
-import type { Slice } from '../ledger'
-import type { Category, Tx } from '../types'
+import { debtRemaining, splitSubNote, wealth, type Slice } from '../ledger'
+import type { Category, Tx, WalletData } from '../types'
 
 /**
  * Klepon 1.0 — analisis keuangan terstruktur.
@@ -58,6 +58,78 @@ export function buildStats(all: Tx[], y: number, m: number, categoryOf: (id: str
   }
 }
 
+// ------------------------------------------------------------------ Klepon 2.0: masukan teragregasi (angka dihitung di Worker)
+/** Ringkasan untuk Klepon 2.0. Sama persis dengan buildKleponInput2() di Android (MainViewModel.kt). Tanpa nama orang utang/piutang. */
+export function buildInput2(d: WalletData, y: number, m: number, categoryOf: (id: string) => Category, monthName: string, budget: number | null) {
+  const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+  const real = d.txs.filter((t) => !t.isTransfer)
+  const months = [5, 4, 3, 2, 1, 0].map((back) => {
+    const from = new Date(y, m - back, 1), to = new Date(y, m - back + 1, 1)
+    const txs = real.filter((t) => t.date >= from.getTime() && t.date < to.getTime())
+    const byCat: Record<string, number> = {}
+    let income = 0, expense = 0
+    for (const t of txs) {
+      if (t.type === 'IN') income += t.amount
+      else { expense += t.amount; const n = categoryOf(t.categoryId).name; byCat[n] = (byCat[n] ?? 0) + t.amount }
+    }
+    return { label: `${SHORT[from.getMonth()]} ${from.getFullYear()}`, income, expense, byCat }
+  }).filter((x, i, all) => i === all.length - 1 || x.income > 0 || x.expense > 0 || all.slice(0, i).some((p) => p.income > 0 || p.expense > 0))
+  const from = new Date(y, m, 1).getTime(), to = new Date(y, m + 1, 1).getTime()
+  const month = real.filter((t) => t.date >= from && t.date < to)
+  const out = month.filter((t) => t.type === 'OUT')
+  const cats = new Map<string, { name: string; amount: number; count: number; subs: Map<string, { name: string; amount: number; count: number }> }>()
+  const weekday = [0, 0, 0, 0, 0, 0, 0]
+  for (const t of out) {
+    const c = categoryOf(t.categoryId)
+    const row = cats.get(c.name) ?? { name: c.name, amount: 0, count: 0, subs: new Map() }
+    row.amount += t.amount; row.count++
+    const sub = splitSubNote(t, d.subcategories).sub
+    if (sub) { const sr = row.subs.get(sub.name) ?? { name: sub.name, amount: 0, count: 0 }; sr.amount += t.amount; sr.count++; row.subs.set(sub.name, sr) }
+    cats.set(c.name, row)
+    weekday[(new Date(t.date).getDay() + 6) % 7] += t.amount // Senin = 0
+  }
+  const incomeCats = new Map<string, number>()
+  for (const t of month) if (t.type === 'IN') { const n = categoryOf(t.categoryId).name; incomeCats.set(n, (incomeCats.get(n) ?? 0) + t.amount) }
+  const recurring = new Map<string, { title: string; amount: number; frequency: string }>()
+  for (const t of [...real].sort((a, b) => a.date - b.date)) if (t.isRecurring && t.type === 'OUT') {
+    const title = (splitSubNote(t, d.subcategories).rest || categoryOf(t.categoryId).name).slice(0, 40)
+    recurring.set(title.toLowerCase(), { title, amount: t.amount, frequency: t.recurringFrequency ?? 'MONTHLY' })
+  }
+  const now = Date.now()
+  const active = d.debts.map((x) => ({ x, rest: debtRemaining(x, d.debtEntries) })).filter((v) => v.rest > 0)
+  const sumBy = (type: string) => active.filter((v) => v.x.type === type).reduce((a, v) => a + v.rest, 0)
+  const overdue = (type: string) => active.filter((v) => v.x.type === type && v.x.dueDate != null && v.x.dueDate < now).length
+  const w = wealth(d.accounts.filter((a) => !a.isArchived), d.pockets, d.txs)
+  const daysInMonth = new Date(y, m + 1, 0).getDate()
+  const today = new Date()
+  return {
+    monthName, budget, daysInMonth,
+    daysElapsed: today.getFullYear() === y && today.getMonth() === m ? today.getDate() : daysInMonth,
+    months,
+    categories: [...cats.values()].sort((a, b) => b.amount - a.amount).map((c) => ({ name: c.name, amount: c.amount, count: c.count, subs: [...c.subs.values()].sort((a, b) => b.amount - a.amount) })),
+    incomeCats: [...incomeCats].map(([name, amount]) => ({ name, amount })).sort((a, b) => b.amount - a.amount),
+    weekday,
+    topTx: [...out].sort((a, b) => b.amount - a.amount).slice(0, 5).map((t) => ({ note: (splitSubNote(t, d.subcategories).rest || categoryOf(t.categoryId).name).slice(0, 40), category: categoryOf(t.categoryId).name, amount: t.amount })),
+    recurring: [...recurring.values()].slice(0, 15),
+    debts: { debtRemaining: sumBy('DEBT'), lendRemaining: sumBy('LEND'), debtCount: active.filter((v) => v.x.type === 'DEBT').length, lendCount: active.filter((v) => v.x.type === 'LEND').length, overdueDebt: overdue('DEBT'), overdueLend: overdue('LEND') },
+    assets: { accountsTotal: w.accounts, pockets: d.pockets.map((p) => ({ name: p.name, balance: w.pocketBalances.get(p.id) ?? 0, goal: p.goal })) },
+  }
+}
+export type KleponInput2 = ReturnType<typeof buildInput2>
+
+/** Metrik Klepon 2.0 dari Worker (lihat otp-worker/src/klepon2.js computeV2). */
+export interface MetricsV2 {
+  version: 2; score: number; status: Metrics['status']; scoreParts: Record<string, number>
+  months: { label: string; income: number; expense: number }[]
+  trends: { name: string; kind: 'needs' | 'wants'; now: number; avg: number; changePct: number | null; history: number[] }[]
+  patterns: { peakDay: string | null; peakDayAmount: number; weekendSharePct: number | null; weekday: number[]; topSubs: { category: string; name: string; amount: number; count: number; sharePct: number }[]; unusual: { note: string; category: string; amount: number; timesAvg: number }[]; recurringMonthly: number; recurring: { title: string; amount: number; frequency: string }[] }
+  debt: { debtRemaining: number; lendRemaining: number; debtCount: number; lendCount: number; overdueDebt: number; overdueLend: number; debtToIncomePct: number | null }
+  assets: { liquid: number; accountsTotal: number; emergencyMonths: number | null; pockets: { name: string; balance: number; goal: number; progressPct: number | null }[] }
+  actionPlan: { weeksLeft: number; targets: { category: string; weeklyCap: number; monthlySaving: number }[]; savingTarget: number; safeDaily: number | null }
+  progress: { category: string; changePct: number; improved: boolean }[]
+}
+export interface KleponV2 { metrics: MetricsV2; trendNote: string; patternNote: string; debtNote: string; weeklyPlan: { week: number; focus: string; action: string }[] }
+
 // ------------------------------------------------------------------ hasil
 export type Verdict = 'Wajar' | 'Perlu dikurangi' | 'Boros'
 export type Priority = 'Tinggi' | 'Sedang' | 'Rendah'
@@ -81,6 +153,7 @@ export interface KleponReport {
   observations: string[]
   source: 'ai' | 'local'
   monthName: string
+  v2?: KleponV2
 }
 
 const idr = (v: number) => (v < 0 ? '-Rp ' : 'Rp ') + Math.abs(Math.round(v)).toLocaleString('id-ID')
@@ -214,7 +287,7 @@ async function callKlepon<T>(body: Record<string, unknown>): Promise<T> {
   return j as T
 }
 
-type AiJson = { summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]; categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[] }
+type AiJson = { trendNote?: string; patternNote?: string; debtNote?: string; weeklyPlan?: { week: number; focus: string; action: string }[]; summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]; categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[] }
 function mergeAi(local: KleponReport, j: AiJson): KleponReport {
   const verdicts = new Map((j.categoryVerdicts ?? []).map((v) => [String(v.name).toLowerCase(), v]))
   const recs = (j.recommendations ?? []).filter((r) => r?.title && r?.action).slice(0, 5)
@@ -229,11 +302,34 @@ function mergeAi(local: KleponReport, j: AiJson): KleponReport {
   }
 }
 
-export async function analyze(s: MonthStats): Promise<KleponReport> {
+export async function analyze(s: MonthStats, input2?: KleponInput2): Promise<KleponReport> {
   const local = localReport(s)
   if (s.income === 0 && s.expense === 0 || !kleponAiAvailable()) return local
-  try { return mergeAi(local, (await callKlepon<{ report: AiJson }>({ mode: 'analyze', stats: statsText(s, local.metrics) })).report) }
-  catch (e) { console.warn('Klepon AI tidak tersedia, memakai analisis lokal', e); return local }
+  try {
+    if (input2) {
+      const r = await callKlepon<{ metrics: MetricsV2; report: AiJson | null }>({ mode: 'analyze2', input: input2 })
+      return withV2(r.report ? mergeAi(local, r.report) : local, r.metrics, r.report)
+    }
+    return mergeAi(local, (await callKlepon<{ report: AiJson }>({ mode: 'analyze', stats: statsText(s, local.metrics) })).report)
+  } catch (e) { console.warn('Klepon AI tidak tersedia, memakai analisis lokal', e); return local }
+}
+
+/** Gabungkan metrik pasti v2 (skor baru, tren, pola, utang, rencana) ke laporan. */
+function withV2(base: KleponReport, mv: MetricsV2, j: AiJson | null): KleponReport {
+  if (mv?.version !== 2) return base
+  const t0 = mv.trends.filter((t) => t.changePct != null).sort((a, b) => (b.changePct ?? 0) - (a.changePct ?? 0))[0]
+  const plan = (j?.weeklyPlan ?? []).filter((w) => w?.action).slice(0, 4)
+  return {
+    ...base,
+    metrics: { ...base.metrics, score: mv.score, status: mv.status },
+    v2: {
+      metrics: mv,
+      trendNote: j?.trendNote || (t0 ? `${t0.name} ${t0.changePct! >= 0 ? 'naik' : 'turun'} ${Math.abs(t0.changePct!)}% dibanding rata-rata bulan sebelumnya.` : ''),
+      patternNote: j?.patternNote || (mv.patterns.peakDay ? `Belanja paling besar di hari ${mv.patterns.peakDay}${mv.patterns.weekendSharePct != null ? `; akhir pekan ${mv.patterns.weekendSharePct}% dari pengeluaran` : ''}.` : ''),
+      debtNote: j?.debtNote || '',
+      weeklyPlan: plan.length ? plan : mv.actionPlan.targets.map((t, i) => ({ week: i + 1, focus: t.category, action: `Batasi ${t.category} maksimal ${idr(t.weeklyCap)} per minggu (hemat ±${idr(t.monthlySaving)}/bulan).` })),
+    },
+  }
 }
 
 /** Sesi tanya-jawab lanjutan dengan konteks data bulan terpilih. */

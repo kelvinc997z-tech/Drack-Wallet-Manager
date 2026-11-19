@@ -10,7 +10,7 @@ import { CashflowCard } from '../components/CashflowCard'
 import { CardHead, Empty, LinkBtn, Seg } from '../components/ui'
 import { AssetsPanel } from './AssetsPanel'
 import { KleponCard } from '../components/Klepon'
-import { buildStats } from '../data/klepon'
+import { buildInput2, buildStats } from '../data/klepon'
 import { kindOf } from '../export'
 import { argbToHex, dateLabel, greeting, monthLabel, MONTHS, MONTHS_SHORT, rp, rpShort } from '../format'
 import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expenseByCategory, globalLimit, inRange, income, monthRange, splitSubNote, subIcon } from '../ledger'
@@ -105,6 +105,7 @@ export function Overview() {
   const net = inc - exp
   const netCh = pctChange(net, pInc - pExp)
   const kStats = useMemo(() => buildStats(data.txs, now.getFullYear(), now.getMonth(), categoryOf, monthLabel(now.getFullYear(), now.getMonth()), limit?.monthlyLimit ?? null), [data.txs, categoryOf, limit?.monthlyLimit]) // eslint-disable-line react-hooks/exhaustive-deps
+  const kInput2 = useMemo(() => buildInput2(data, now.getFullYear(), now.getMonth(), categoryOf, monthLabel(now.getFullYear(), now.getMonth()), limit?.monthlyLimit ?? null), [data, categoryOf, limit?.monthlyLimit]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const monthName = monthLabel(now.getFullYear(), now.getMonth())
   const prevName = MONTHS[prevD.getMonth()]
@@ -235,7 +236,7 @@ export function Overview() {
             </div>
           </div>
 
-          <KleponCard compact stats={kStats} />
+          <KleponCard compact stats={kStats} input2={kInput2} />
           <Trend txs={data.txs} dark={dark} />
           <div className="card c4">
             <CardHead icon={<Icon name="pie" />} title={tr('Proporsi Pengeluaran')} sub={monthName} />
