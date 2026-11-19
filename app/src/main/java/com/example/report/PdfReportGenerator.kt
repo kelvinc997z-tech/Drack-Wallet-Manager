@@ -496,7 +496,7 @@ object PdfReportGenerator {
 
             val footerY = pageHeight - 30f
             canvas.drawLine(30f, footerY - 10f, pageWidth - 30f, footerY - 10f, rowDividerPaint)
-            canvas.drawText("DRACK Wallet © Catatan Keuangan Pribadi | Dokumen ini sah dan dihasilkan secara otomatis.", 30f, footerY + 5f, textBodyPaint.apply { textSize = 8f })
+            canvas.drawText("DRACK Wallet © PT DRACK THINGS INDONESIA | Catatan Keuangan Pribadi | Dokumen ini sah dan dihasilkan secara otomatis.", 30f, footerY + 5f, textBodyPaint.apply { textSize = 8f })
             canvas.drawText("Halaman $currentPage dari $totalPages", pageWidth - 100f, footerY + 5f, textBodyPaint)
 
             pdfDocument.finishPage(page)

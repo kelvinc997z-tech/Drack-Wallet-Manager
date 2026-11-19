@@ -80,7 +80,7 @@ export function Debts() {
             hint={countDebt ? tr('{n} belum lunas · sisa yang harus dibayar', { n: countDebt }) : tr('Tidak ada utang')} />
           <Stat tone="coral" icon={<TxIcon kind="out" size={18} color="currentColor" />} label={tr('Piutang aktif')} value={rp(totalLend)} valueClass="neg" testId="lend-total"
             hint={countLend ? tr('{n} belum lunas · sisa yang akan diterima', { n: countLend }) : tr('Tidak ada piutang')} />
-          <Stat tone="sky" icon={<Icon name="swap" />} label={tr('Posisi bersih')} value={rp(totalLend - totalDebt)} valueClass={totalLend - totalDebt >= 0 ? 'pos' : 'neg'} hint={tr('Piutang − utang')} />
+          <Stat tone="sky" icon={<Icon name="swap" />} label={tr('Posisi bersih')} value={rp(totalLend - totalDebt)} valueClass={totalLend > totalDebt ? 'neg' : totalLend < totalDebt ? 'pos' : undefined} hint={tr('Piutang − utang')} />
         </div>
         <div className="card c12">
           <CardHead icon={<Icon name="cash" />} title={tr('Daftar catatan')} sub={tr('Bayar sebagian, tambah pokok, atau tandai lunas')}>

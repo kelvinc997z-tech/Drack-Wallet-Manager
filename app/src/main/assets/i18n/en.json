@@ -245,8 +245,8 @@
 "Catat belanja atau tagihan rumah agar kalian berdua bisa melihatnya.": "Record groceries or household bills so you both can see them.",
 "Catat kas bersama, target impian, dan daftar belanja dengan pasangan.": "Track shared cash, dream goals, and a shopping list with your partner.",
 "Catat pengeluaran belanja atau kas bersama agar transparan.": "Record shopping or shared cash spending to keep things transparent.",
-"Catat pinjaman lengkap dengan rekening, tanggal & jam": "Record loans with the account, date & time",
-"Catat pinjaman: nama, rekening, tanggal & jam": "Record loans: name, account, date & time",
+"Catat pinjaman lengkap dengan rekening, tanggal & jam": "Record debts & lends with the account, date & time",
+"Catat pinjaman: nama, rekening, tanggal & jam": "Record debts & lends: name, account, date & time",
 "Catat transaksi": "Record transaction",
 "Catat transaksi bersama": "Record a shared transaction",
 "Catat transaksi bersama pasangan untuk evaluasi kesehatan keuangan rumah tangga.": "Record transactions with your partner to review your household's financial health.",
@@ -1548,5 +1548,7 @@
 "Lunas": "Paid",
 "Geser baris ke kiri atau kanan untuk Ubah dan Hapus": "Swipe a row left or right for Edit and Delete",
 "✓ Lunas": "✓ Paid",
-"Atur jenis kantong untuk mencatat uang berdua. Geser baris untuk Ubah dan Hapus.": "Set up pocket types for recording your shared money. Swipe a row for Edit and Delete."
+"Atur jenis kantong untuk mencatat uang berdua. Geser baris untuk Ubah dan Hapus.": "Set up pocket types for recording your shared money. Swipe a row for Edit and Delete.",
+"Keterangan (opsional)": "Description (optional)",
+"Contoh: untuk belanja dapur & tagihan rumah": "e.g. for groceries & household bills"
 }

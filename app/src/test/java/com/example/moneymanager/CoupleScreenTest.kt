@@ -170,7 +170,7 @@ class CoupleScreenTest {
         onEditGoal: (String, String, Double, Long?) -> Unit = { _, _, _, _ -> },
         onClear: (List<String>) -> Unit = {},
         wallets: List<com.example.data.model.CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> com.example.data.model.CoupleWallet("w_default_$i", n, ic, i) },
-        onSaveWallet: (String?, String, String) -> Unit = { _, _, _ -> },
+        onSaveWallet: (String?, String, String, String) -> Unit = { _, _, _, _ -> },
         onDeleteWallet: (String) -> Unit = {},
     ) {
         I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
@@ -290,7 +290,8 @@ class CoupleScreenTest {
     fun walletsAddEditAndDeleteBySwipe() {
         val saved = mutableListOf<Triple<String?, String, String>>()
         val deleted = mutableListOf<String>()
-        showScreen(txs, goals, groceries, onSaveWallet = { id, n, i -> saved += Triple(id, n, i) }, onDeleteWallet = { deleted += it })
+        val notes = mutableListOf<String>()
+        showScreen(txs, goals, groceries, onSaveWallet = { id, n, i, note -> saved += Triple(id, n, i); notes += note }, onDeleteWallet = { deleted += it })
         rule.onNodeWithTag("btn_manage_wallets").performClick()
         rule.waitForIdle()
         rule.onNodeWithTag("wallet_manager").assertExists()
@@ -304,9 +305,11 @@ class CoupleScreenTest {
         rule.onNodeWithTag("wallet_editor").assertExists()
         shotDialog("1e-ubah-kantong")
         rule.onNodeWithTag("wallet_name_input").performTextReplacement("Dana Liburan")
+        rule.onNodeWithTag("wallet_note_input").performTextReplacement("Untuk tiket & hotel")
         rule.onNodeWithTag("btn_save_wallet").performClick()
         rule.waitForIdle()
         assertEquals(listOf(Triple<String?, String, String>("w_default_1", "Dana Liburan", "🎯")), saved)
+        assertEquals(listOf("Untuk tiket & hotel"), notes)
         // geser kiri = hapus, ditahan dengan Urungkan di dalam lembar
         rule.onNodeWithTag("wallet_row_w_default_2").performTouchInput { swipeLeft() }
         rule.waitForIdle()

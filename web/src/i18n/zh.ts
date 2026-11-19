@@ -158,7 +158,7 @@ const d: Record<string, string> = {
   "Contoh: belanja mingguan": "例如：每周买菜",
   "Contoh: dana darurat, DP rumah, atau liburan berdua.": "例如：应急基金、购房首付或一起旅行。",
   "Contoh: gaji bulan ini": "例如：本月工资",
-  "DRACK Wallet. Hak cipta dilindungi.": "DRACK Wallet。保留所有权利。",
+  "Hak cipta dilindungi.": "保留所有权利。",
   "Daftar": "注册",
   "Daftar aset": "资产列表",
   "Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.": "共享购物清单。勾选已买的物品，然后一次清除。",
@@ -976,5 +976,7 @@ const d: Record<string, string> = {
   "Kontak \"{name}\" sudah ada": "联系人“{name}”已存在",
   "Kontak \"{name}\" tersimpan": "联系人“{name}”已保存",
   "{n} catatan utang/piutang": "{n} 条借贷记录",
+  "Keterangan (opsional)": "说明（可选）",
+  "Contoh: untuk belanja dapur & tagihan rumah": "例如：厨房采购和家庭账单",
 }
 export default d

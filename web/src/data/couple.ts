@@ -19,7 +19,7 @@ export interface SharedTx {
 export interface Goal { id: string; title: string; targetAmount: number; currentAmount: number; category: string; targetDateMillis: number | null; createdAt: number | null }
 export interface Grocery { id: string; item: string; isDone: boolean; addedByName: string; createdAt: number | null }
 export interface ConvCard { id: string; question: string; category: string; answeredBy: string[] }
-export interface Wallet { id: string; name: string; icon: string; order: number }
+export interface Wallet { id: string; name: string; icon: string; order: number; note?: string }
 export interface Advice { text: string; p?: number }
 export interface Health { score: number; status: string; savingsRatio: number; expensesTotal: number; incomeTotal: number; balance: number; advice: Advice[] }
 
@@ -186,7 +186,7 @@ export const defaultWallets = (): Wallet[] => DEFAULT_WALLETS.map(([name, icon],
 
 /** Kantong tersimpan (urut), atau kantong bawaan bila belum pernah diubah. */
 export const parseWallets = (rows: DocRow[]): Wallet[] => {
-  const w = rows.filter((r) => r.coll === 'wallets').map((r) => ({ id: r.doc_id, name: str(r.data.name), icon: str(r.data.icon), order: typeof r.data.order === 'number' ? Math.trunc(r.data.order) : 0 }))
+  const w = rows.filter((r) => r.coll === 'wallets').map((r) => ({ id: r.doc_id, name: str(r.data.name), icon: str(r.data.icon), order: typeof r.data.order === 'number' ? Math.trunc(r.data.order) : 0, note: str(r.data.note) }))
     .filter((x) => x.name.trim()).sort((a, b) => a.order - b.order)
   return w.length ? w : defaultWallets()
 }

@@ -105,7 +105,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
                         Text(tr("Posisi bersih"), color = appTextDim(), fontSize = 11.sp)
                         Text(
                             (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(),
-                            color = if (net >= 0) appIncomeColor() else appExpenseColor(),
+                            color = when { net > 0 -> appExpenseColor(); net < 0 -> appIncomeColor(); else -> appTextDim() }, // ikut warna Lend (merah) / Debt (hijau)
                             fontSize = 18.sp, fontWeight = FontWeight.Bold
                         )
                         Text(
