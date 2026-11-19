@@ -715,6 +715,12 @@ fun EmailAuthScreen(
             color = Dim.copy(alpha = 0.7f), fontSize = 11.sp,
             modifier = Modifier.padding(top = 4.dp)
         )
+        val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
+        Text(
+            tr("Kebijakan Privasi"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { runCatching { uriHandler.openUri("https://drack.site/privasi") } }
+                .padding(horizontal = 8.dp, vertical = 10.dp).testTag("btn_privacy_policy")
+        )
     }
 
     if (showRenameWallet) {
