@@ -230,7 +230,7 @@ fun CoupleCollaborationScreen(
     onInvitePartnerClick: () -> Unit,
     onJoinWithCodeClick: () -> Unit = {},
     wallets: List<CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) },
-    onSaveWallet: (id: String?, name: String, icon: String) -> Unit = { _, _, _ -> },
+    onSaveWallet: (id: String?, name: String, icon: String, note: String) -> Unit = { _, _, _, _ -> },
     onDeleteWallet: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -1518,7 +1518,7 @@ private fun MoneyField(
 @Composable
 private fun WalletManagerSheet(
     wallets: List<CoupleWallet>,
-    onSave: (id: String?, name: String, icon: String) -> Unit,
+    onSave: (id: String?, name: String, icon: String, note: String) -> Unit,
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1548,7 +1548,7 @@ private fun WalletManagerSheet(
             editing?.let { w ->
                 WalletEditor(
                     wallet = w, others = wallets,
-                    onSave = { name, icon -> onSave(w.id.ifEmpty { null }, name, icon); editing = null },
+                    onSave = { name, icon, note -> onSave(w.id.ifEmpty { null }, name, icon, note); editing = null },
                     onCancel = { editing = null }
                 )
             }
@@ -1567,7 +1567,10 @@ private fun WalletManagerSheet(
                         Box(Modifier.size(36.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
                             AppIcon(w.icon.ifBlank { "👛" }, tint = Sky, size = 20.dp)
                         }
-                        Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            if (w.note.isNotBlank()) Text(w.note, color = appTextDim(), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("wallet_note_${w.id}"))
+                        }
                         IconButton(onClick = { editing = w }, modifier = Modifier.testTag("btn_edit_wallet_${w.id}")) {
                             Icon(Icons.Default.Edit, contentDescription = tr("Ubah kantong"), tint = Dim, modifier = Modifier.size(20.dp))
                         }
@@ -1585,10 +1588,11 @@ private fun WalletManagerSheet(
 
 /** Isian kantong di dalam lembar (bukan dialog bertumpuk): nama, ikon, simpan/batal. */
 @Composable
-private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSave: (name: String, icon: String) -> Unit, onCancel: () -> Unit) {
+private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSave: (name: String, icon: String, note: String) -> Unit, onCancel: () -> Unit) {
     val isNew = wallet.id.isEmpty()
     var name by remember(wallet.id) { mutableStateOf(if (isNew) "" else wallet.name) }
     var icon by remember(wallet.id) { mutableStateOf(wallet.icon) }
+    var note by remember(wallet.id) { mutableStateOf(wallet.note) }
     val problem = if (name.isBlank()) null else walletNameProblem(name, others, wallet.id.ifEmpty { null })
     GlassCard(Modifier.fillMaxWidth().testTag("wallet_editor")) {
         Text(if (isNew) tr("Kantong baru") else tr("Ubah kantong"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
@@ -1602,10 +1606,18 @@ private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSav
         problem?.let { Text(tr(it), color = Coral, fontSize = AppType.caption, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         IconChoiceRow(icon = icon, fallbackIcon = "👛", tint = Sky, onChange = { icon = it })
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = note, onValueChange = { note = it.take(120) }, maxLines = 3,
+            label = { Text(tr("Keterangan (opsional)")) }, placeholder = { Text(tr("Contoh: untuk belanja dapur & tagihan rumah")) },
+            supportingText = { Text("${note.length}/120") },
+            colors = appFieldColors(), shape = AppFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("wallet_note_input")
+        )
+        Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text(tr("Batal"), color = Dim) }
-            AppPrimaryButton(text = tr("Simpan"), onClick = { onSave(name, icon) }, enabled = name.isNotBlank() && problem == null, modifier = Modifier.weight(1.4f).testTag("btn_save_wallet"))
+            AppPrimaryButton(text = tr("Simpan"), onClick = { onSave(name, icon, note) }, enabled = name.isNotBlank() && problem == null, modifier = Modifier.weight(1.4f).testTag("btn_save_wallet"))
         }
     }
 }

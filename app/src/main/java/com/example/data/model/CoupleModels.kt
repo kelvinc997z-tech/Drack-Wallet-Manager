@@ -119,7 +119,8 @@ data class CoupleWallet(
     val id: String,
     val name: String,
     val icon: String = "",
-    val order: Int = 0
+    val order: Int = 0,
+    val note: String = ""
 )
 
 /** Alasan nama kantong ditolak, atau null bila boleh dipakai. [selfId] = kantong yang sedang diubah. */

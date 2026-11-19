@@ -976,5 +976,7 @@ const d: Record<string, string> = {
   "Kontak \"{name}\" sudah ada": "联系人“{name}”已存在",
   "Kontak \"{name}\" tersimpan": "联系人“{name}”已保存",
   "{n} catatan utang/piutang": "{n} 条借贷记录",
+  "Keterangan (opsional)": "说明（可选）",
+  "Contoh: untuk belanja dapur & tagihan rumah": "例如：厨房采购和家庭账单",
 }
 export default d

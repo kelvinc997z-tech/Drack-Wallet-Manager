@@ -365,7 +365,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         ids.map { repository.deleteGroceryItem(coupleId, it) }.firstOrNull { it.isFailure } ?: Result.success(Unit)
     }
 
-    fun saveWallet(id: String?, name: String, icon: String) = inSpace("saveWallet") { repository.saveWallet(it, id, name, icon) }
+    fun saveWallet(id: String?, name: String, icon: String, note: String = "") = inSpace("saveWallet") { repository.saveWallet(it, id, name, icon, note) }
 
     fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 

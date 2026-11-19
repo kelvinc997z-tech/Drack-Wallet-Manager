@@ -152,12 +152,12 @@ export function WalletModal({ wallets, actions, notify, onClose }: { wallets: Wa
   )
   return (
     <Modal title={tr('Kantong bersama')} sub={tr('Atur jenis kantong untuk mencatat uang berdua. Ubah nama atau ikon, atau hapus yang tidak dipakai.')} onClose={onClose}>
-      {edit && <WalletEditor key={edit.id} wallet={edit} others={wallets} onCancel={() => setEdit(null)} onSave={async (name, icon) => { if (await actions.saveWallet(edit.id || null, name, icon)) setEdit(null) }} />}
+      {edit && <WalletEditor key={edit.id} wallet={edit} others={wallets} onCancel={() => setEdit(null)} onSave={async (name, icon, note) => { if (await actions.saveWallet(edit.id || null, name, icon, note)) setEdit(null) }} />}
       <ul className="cwallets">
         {wallets.map((w) => (
           <li key={w.id} data-testid={'wallet-' + w.id}>
             <span className="cw-ic"><EmojiIcon emoji={w.icon || '👛'} size={20} color="var(--sky)" /></span>
-            <b>{tr(w.name)}</b>
+            <span className="cw-txt"><b>{tr(w.name)}</b>{w.note && <small className="dimtext">{w.note}</small>}</span>
             <button type="button" className="iconbtn sm" title={tr('Ubah')} aria-label={tr('Ubah') + ' ' + tr(w.name)} onClick={() => setEdit(w)}><Icon name="edit" size={17} /></button>
             <button type="button" className="iconbtn sm" title={tr('Hapus')} aria-label={tr('Hapus') + ' ' + tr(w.name)} onClick={() => (wallets.length <= 1 ? notify(tr('Minimal harus ada satu kantong'), 'err') : setDel(w))}><Icon name="trash" size={17} /></button>
           </li>
@@ -168,19 +168,23 @@ export function WalletModal({ wallets, actions, notify, onClose }: { wallets: Wa
   )
 }
 
-function WalletEditor({ wallet, others, onSave, onCancel }: { wallet: Wallet; others: Wallet[]; onSave: (name: string, icon: string) => void; onCancel: () => void }) {
+function WalletEditor({ wallet, others, onSave, onCancel }: { wallet: Wallet; others: Wallet[]; onSave: (name: string, icon: string, note: string) => void; onCancel: () => void }) {
   const isNew = !wallet.id
   const [name, setName] = useState(wallet.name)
   const [icon, setIcon] = useState(wallet.icon)
+  const [note, setNote] = useState(wallet.note ?? '')
   const problem = name.trim() ? walletNameProblem(name, others, wallet.id || null) : null
   return (
-    <form className="card cweditor" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !problem) onSave(normalizeWalletName(name), icon) }}>
+    <form className="card cweditor" onSubmit={(e) => { e.preventDefault(); if (name.trim() && !problem) onSave(normalizeWalletName(name), icon, note) }}>
       <h3>{isNew ? tr('Kantong baru') : tr('Ubah kantong')}</h3>
       <div className="field"><label htmlFor="cw-name">{tr('Nama kantong')}</label>
         <input id="cw-name" autoFocus maxLength={40} aria-invalid={!!problem || undefined} aria-describedby={problem ? 'cw-err' : undefined} placeholder={tr('Contoh: Dana Liburan')} value={name} onChange={(e) => setName(e.target.value)} />
         {problem && <div className="hint neg" id="cw-err" role="alert">{tr(problem)}</div>}
       </div>
       <div className="field"><span className="label">{tr('Ikon')}</span><IconPicker value={icon} onChange={setIcon} color="var(--sky)" fallback="👛" /></div>
+      <div className="field"><label htmlFor="cw-note">{tr('Keterangan (opsional)')}</label>
+        <textarea id="cw-note" rows={2} maxLength={120} placeholder={tr('Contoh: untuk belanja dapur & tagihan rumah')} value={note} onChange={(e) => setNote(e.target.value)} />
+      </div>
       <div className="mfoot">
         <button type="button" className="btn ghost" onClick={onCancel}>{tr('Batal')}</button>
         <button type="submit" className="btn primary" disabled={!name.trim() || !!problem} id="btn-save-wallet">{tr('Simpan')}</button>

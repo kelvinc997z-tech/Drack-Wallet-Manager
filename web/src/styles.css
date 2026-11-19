@@ -791,7 +791,7 @@ form.inline { display:flex; gap:var(--sp-2, 8px); align-items:center; } form.inl
 .cinvite-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .field input.cinvite-input { letter-spacing:2px; font-weight:700; text-transform:uppercase; } .field input.cinvite-input::placeholder { text-transform:none; letter-spacing:0; font-weight:500; }
 .cwallets { list-style:none; margin:14px 0 0; padding:0; display:flex; flex-direction:column; gap:8px; }
-.cwallets li { display:flex; align-items:center; gap:10px; padding:8px 8px 8px 12px; min-height:56px; border:1px solid var(--line); border-radius:var(--r-ctl); background:var(--card2); } .cwallets b { flex:1; min-width:0; overflow-wrap:anywhere; font-size:var(--fs-base); }
+.cwallets li { display:flex; align-items:center; gap:10px; padding:8px 8px 8px 12px; min-height:56px; border:1px solid var(--line); border-radius:var(--r-ctl); background:var(--card2); } .cwallets b { flex:1; min-width:0; overflow-wrap:anywhere; font-size:var(--fs-base); } .cwallets .cw-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; } .cwallets .cw-txt small { font-size:var(--fs-sm, 12px); overflow-wrap:anywhere; }
 .cw-ic { width:36px; height:36px; border-radius:50%; background:var(--sky-soft); display:grid; place-items:center; flex:none; }
 .cweditor { margin-top:14px; padding:18px; } .cweditor h3 { margin:0; }
 .cmore { margin-top:var(--sp-3); min-height:40px; } .ccenter { text-align:center; margin-top:14px; }

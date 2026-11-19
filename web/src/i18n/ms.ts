@@ -834,5 +834,7 @@ const d: Record<string, string> = {
   "Kontak \"{name}\" sudah ada": "Kenalan \"{name}\" sudah ada",
   "Kontak \"{name}\" tersimpan": "Kenalan \"{name}\" disimpan",
   "{n} catatan utang/piutang": "{n} rekod hutang/piutang",
+  "Keterangan (opsional)": "Keterangan (pilihan)",
+  "Contoh: untuk belanja dapur & tagihan rumah": "Contoh: untuk barang dapur & bil rumah",
 }
 export default d

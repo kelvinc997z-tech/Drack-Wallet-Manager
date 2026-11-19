@@ -39,7 +39,7 @@ export interface CoupleActions {
   toggleGrocery(id: string, done: boolean): Promise<boolean>
   deleteGrocery(id: string): Promise<boolean>
   clearBought(ids: string[]): Promise<boolean>
-  saveWallet(id: string | null, name: string, icon: string): Promise<boolean>
+  saveWallet(id: string | null, name: string, icon: string, note?: string): Promise<boolean>
   deleteWallet(id: string): Promise<boolean>
   simulatePartner?: () => Promise<boolean>
   retry(): void
@@ -177,7 +177,7 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       }),
       deleteGrocery: (gid) => run((id) => store.deleteDocs(id, 'groceries', [gid])),
       clearBought: (ids) => run((id) => store.deleteDocs(id, 'groceries', ids)),
-      saveWallet: (walletId, name, icon) => run(async (id) => {
+      saveWallet: (walletId, name, icon, note = '') => run(async (id) => {
         const current = await seedWallets(id)
         const clean = normalizeWalletName(name)
         const problem = walletNameProblem(clean, current, walletId)
@@ -185,7 +185,7 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
         const old = walletId ? current.find((w) => w.id === walletId) : undefined
         if (walletId && !old) throw new Error(tr('Kantong tidak ditemukan'))
         const order = old?.order ?? Math.max(-1, ...current.map((w) => w.order)) + 1
-        await store.putDoc(id, 'wallets', walletId ?? uuid(), { name: clean, icon: icon.slice(0, 40), order })
+        await store.putDoc(id, 'wallets', walletId ?? uuid(), { name: clean, icon: icon.slice(0, 40), order, note: note.trim().slice(0, 120) })
         if (old && old.name !== clean) for (const r of renameWalletOnTxs(await store.docs(id, 'transactions'), old.name, clean)) await store.putDoc(id, 'transactions', r.doc_id, r.data)
       }),
       deleteWallet: (walletId) => run(async (id) => {
