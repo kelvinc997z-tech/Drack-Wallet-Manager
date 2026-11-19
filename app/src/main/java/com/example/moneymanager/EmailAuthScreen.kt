@@ -711,7 +711,7 @@ fun EmailAuthScreen(
             try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         }
         Text(
-            tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else ""),
+            tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else "") + "\n© PT DRACK THINGS INDONESIA",
             color = Dim.copy(alpha = 0.7f), fontSize = 11.sp,
             modifier = Modifier.padding(top = 4.dp)
         )

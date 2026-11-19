@@ -158,7 +158,7 @@ const d: Record<string, string> = {
   "Contoh: belanja mingguan": "Example: weekly groceries",
   "Contoh: dana darurat, DP rumah, atau liburan berdua.": "For example: emergency fund, house down payment, or a holiday together.",
   "Contoh: gaji bulan ini": "Example: this month's salary",
-  "DRACK Wallet. Hak cipta dilindungi.": "DRACK Wallet. All rights reserved.",
+  "Hak cipta dilindungi.": "All rights reserved.",
   "Daftar": "Sign up",
   "Daftar aset": "Asset list",
   "Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.": "Shared shopping list. Tick what you have bought, then clear them all at once.",

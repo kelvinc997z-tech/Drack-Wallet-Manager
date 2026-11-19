@@ -274,7 +274,7 @@ export default function Landing() {
             <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
             <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/app">{tr('Masuk')}</a></div>
           </div>
-          <div className="mm-foot-bot"><span>© {new Date().getFullYear()} {tr('DRACK Wallet. Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
+          <div className="mm-foot-bot"><span>© {new Date().getFullYear()} PT DRACK THINGS INDONESIA. {tr('Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
         </div>
       </footer>
     </div>

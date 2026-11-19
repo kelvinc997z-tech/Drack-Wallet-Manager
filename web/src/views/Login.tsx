@@ -130,7 +130,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
             <li><span><Shield /></span>{tr('Sesi berakhir otomatis setelah 30 menit tidak aktif')}</li>
           </ul>
         </div>
-        <div className="auth-foot">© {new Date().getFullYear()} {tr('DRACK Wallet · drack.site')}</div>
+        <div className="auth-foot">© {new Date().getFullYear()} PT DRACK THINGS INDONESIA · drack.site</div>
       </aside>
 
       <div className="auth-main">

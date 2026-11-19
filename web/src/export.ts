@@ -285,7 +285,7 @@ export async function exportPdf(inp: ExportInput) {
     }
     doc.setDrawColor(...C.line); doc.setLineWidth(0.6); doc.line(M, H - 36, W - M, H - 36)
     font('normal', 8, C.dim)
-    doc.text('DRACK Wallet · drack.site · data yang sama dengan aplikasi Android', M, H - 22)
+    doc.text('DRACK Wallet · © PT DRACK THINGS INDONESIA · drack.site', M, H - 22)
     doc.text(`Halaman ${i} dari ${pages}`, W - M, H - 22, { align: 'right' })
   }
   doc.save(fileBase(inp) + '.pdf')
