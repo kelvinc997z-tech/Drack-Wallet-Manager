@@ -796,3 +796,25 @@ form.inline { display:flex; gap:var(--sp-2, 8px); align-items:center; } form.inl
 .cweditor { margin-top:14px; padding:18px; } .cweditor h3 { margin:0; }
 .cmore { margin-top:var(--sp-3); min-height:40px; } .ccenter { text-align:center; margin-top:14px; }
 .couple .field input.bigamt { min-height:52px; font-size:22px; }
+
+/* Klepon 2.0 */
+.k-months { display:flex; gap:10px; align-items:flex-end; margin:6px 0 12px; }
+.k-month { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; }
+.k-month-bars { display:flex; gap:3px; align-items:flex-end; height:66px; }
+.k-month-bars i { width:10px; border-radius:4px 4px 0 0; } .k-month-bars i.in { background:var(--mint); } .k-month-bars i.out { background:var(--coral); }
+.k-month small, .k-days small { color:var(--dim); font-size:11px; }
+.k-trends { display:flex; flex-direction:column; gap:6px; }
+.k-trend { display:grid; grid-template-columns:1fr auto 64px 72px; gap:10px; align-items:center; font-size:var(--fs-sm, 13px); }
+.k-trend em { font-style:normal; text-align:right; } .k-trend b { text-align:right; }
+.k-spark { display:inline-flex; gap:2px; align-items:flex-end; height:22px; } .k-spark i { width:5px; background:var(--sky); border-radius:2px; opacity:.8; }
+.k-days { display:flex; gap:8px; align-items:flex-end; height:60px; margin:6px 0 10px; }
+.k-days > div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%; }
+.k-days i { width:100%; max-width:22px; background:var(--amber); border-radius:4px 4px 0 0; }
+.k-lbl { display:block; color:var(--dim); margin:10px 0 4px; font-size:12px; }
+.k-weeks { margin:0; padding-left:18px; display:flex; flex-direction:column; gap:8px; } .k-weeks p { margin:2px 0 0; color:var(--dim); }
+.k-targets { display:flex; flex-direction:column; gap:6px; margin-top:10px; }
+.k-targets > div { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:12px; }
+.k-targets em { font-style:normal; font-size:12px; }
+.k-progress { display:flex; flex-wrap:wrap; gap:6px; }
+.k-metrics-3 { grid-template-columns:repeat(3, minmax(0,1fr)); }
+@media (max-width: 640px) { .k-metrics-3 { grid-template-columns:1fr; } .k-trend { grid-template-columns:1fr auto 56px 64px; gap:6px; } }

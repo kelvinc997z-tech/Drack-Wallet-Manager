@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { analyze, ask, KleponError, kleponAiAvailable, localReport, startChat, type KleponChat, type KleponReport, type MonthStats, type Priority, type Verdict } from '../data/klepon'
+import { analyze, ask, KleponError, kleponAiAvailable, localReport, startChat, type KleponChat, type KleponInput2, type KleponReport, type KleponV2, type MonthStats, type Priority, type Verdict } from '../data/klepon'
 import { useApp } from '../ctx'
 import { CardHead, Empty } from './ui'
 import { rp, rpShort } from '../format'
@@ -31,9 +31,9 @@ function Gauge({ score, tone }: { score: number; tone: string }) {
 type Msg = { who: 'me' | 'ai'; text: string }
 
 /** Kartu Klepon 1.0: analisis keuangan terstruktur + tanya jawab lanjutan untuk bulan yang dipilih. */
-export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: boolean }) {
+export function KleponCard({ stats, input2, compact }: { stats: MonthStats; input2?: KleponInput2; compact?: boolean }) {
   const { user, setView } = useApp()
-  const key = `klepon2:${user.uid}:${stats.monthName}:${stats.income}:${stats.expense}`
+  const key = `klepon3:${user.uid}:${stats.monthName}:${stats.income}:${stats.expense}`
   const load = () => { try { const s = sessionStorage.getItem(key); return s ? (JSON.parse(s) as KleponReport) : null } catch { return null } }
   const [report, setReport] = useState<KleponReport | null>(load)
   const [busy, setBusy] = useState(false)
@@ -48,7 +48,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
 
   const run = async () => {
     setBusy(true)
-    const r = user.demo ? localReport(stats) : await analyze(stats)
+    const r = user.demo ? localReport(stats) : await analyze(stats, input2)
     setReport(r); setBusy(false)
     try { sessionStorage.setItem(key, JSON.stringify(r)) } catch { /* penuh */ }
   }
@@ -75,7 +75,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
 
   return (
     <div className="card klepon c12">
-      <CardHead tileClass="klepon-ic" icon={<Spark />} title={tr('Klepon 1.0 · Analisis Keuangan')} sub={'Asisten AI · ' + stats.monthName}>
+      <CardHead tileClass="klepon-ic" icon={<Spark />} title={tr('Klepon 2.0 · Analisis Keuangan')} sub={'Asisten AI · ' + stats.monthName}>
         {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>{tr('Lihat analisis lengkap')}</button>}
         <button className="btn primary sm" onClick={run} disabled={busy} id="btn-klepon">
           {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? tr('Analisis ulang') : tr('Analisis dengan Klepon')}
@@ -119,6 +119,8 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
                   ))}
                 </div>
               </div>
+
+              {report.v2 && <KleponV2Sections v2={report.v2} />}
 
               <div className="k-grid">
                 {/* Pengeluaran per kategori */}
@@ -174,7 +176,7 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
               </div>
             </>
           )}
-          <div className="klepon-src">{report.source === 'ai' ? tr('Narasi & rekomendasi oleh Klepon 1.0 (Gemini); angka dihitung dari data akun Anda') : user.demo ? tr('Mode demo · analisis cepat di perangkat') : tr('Analisis cepat di perangkat berbasis aturan perencana keuangan')} {tr('· bukan nasihat keuangan profesional')}</div>
+          <div className="klepon-src">{report.source === 'ai' ? tr('Narasi & rekomendasi oleh Klepon 2.0 (Gemini); angka dihitung dari data akun Anda') : user.demo ? tr('Mode demo · analisis cepat di perangkat') : tr('Analisis cepat di perangkat berbasis aturan perencana keuangan')} {tr('· bukan nasihat keuangan profesional')}</div>
         </div>
       )}
 
@@ -193,6 +195,76 @@ export function KleponCard({ stats, compact }: { stats: MonthStats; compact?: bo
           </form>
         </div>
       )}
+    </div>
+  )
+}
+
+const spark = (h: number[]) => {
+  const max = Math.max(1, ...h)
+  return <span className="k-spark" aria-hidden="true">{h.map((v, i) => <i key={i} style={{ height: Math.max(2, (v / max) * 22) + 'px' }} />)}</span>
+}
+const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
+
+/** Bagian Klepon 2.0: tren beberapa bulan, pola, utang & aset, rencana aksi. */
+function KleponV2Sections({ v2 }: { v2: KleponV2 }) {
+  const m = v2.metrics
+  const maxMonth = Math.max(1, ...m.months.flatMap((x) => [x.income, x.expense]))
+  const maxDay = Math.max(1, ...m.patterns.weekday)
+  const hasDebtOrAssets = m.debt.debtRemaining > 0 || m.debt.lendRemaining > 0 || m.assets.liquid !== 0 || m.assets.pockets.length > 0
+  return (
+    <div className="k-grid">
+      <div>
+        <div className="k-sec" data-testid="klepon-trend">
+          <div className="k-sec-h"><h4>{tr('Tren {n} bulan', { n: m.months.length })}</h4></div>
+          {v2.trendNote && <p className="k-note">{v2.trendNote}</p>}
+          <div className="k-months">
+            {m.months.map((x) => (
+              <div key={x.label} className="k-month">
+                <div className="k-month-bars"><i className="in" style={{ height: (x.income / maxMonth) * 64 + 'px' }} title={tr('Pemasukan') + ' ' + rp(x.income)} /><i className="out" style={{ height: (x.expense / maxMonth) * 64 + 'px' }} title={tr('Pengeluaran') + ' ' + rp(x.expense)} /></div>
+                <small>{x.label.split(' ')[0]}</small>
+              </div>
+            ))}
+          </div>
+          <div className="k-trends">
+            {m.trends.slice(0, 8).map((t) => (
+              <div key={t.name} className="k-trend">
+                <span>{t.name}</span>{spark(t.history)}
+                <em className={t.changePct == null ? 'dimtext' : t.changePct > 10 ? 'neg' : t.changePct < -10 ? 'pos' : undefined}>{t.changePct == null ? tr('baru') : `${t.changePct > 0 ? '↑' : t.changePct < 0 ? '↓' : '·'} ${Math.abs(t.changePct)}%`}</em>
+                <b>{rpShort(t.now)}</b>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="k-sec" data-testid="klepon-patterns">
+          <div className="k-sec-h"><h4>{tr('Pola belanja')}</h4>{m.patterns.peakDay && <span className="k-pill">{tr('Paling boros: {d}', { d: tr(m.patterns.peakDay) })}</span>}</div>
+          {v2.patternNote && <p className="k-note">{v2.patternNote}</p>}
+          <div className="k-days">{m.patterns.weekday.map((v, i) => <div key={i}><i style={{ height: (v / maxDay) * 40 + 'px' }} /><small>{tr(DAYS[i])}</small></div>)}</div>
+          {m.patterns.topSubs.length > 0 && <><small className="k-lbl">{tr('Subkategori terbesar')}</small>{m.patterns.topSubs.map((x) => <div className="k-inc" key={x.category + x.name}><span>{x.name} <small className="dimtext">· {x.category}</small></span><div className="bar"><i style={{ width: Math.min(100, x.sharePct) + '%', background: 'var(--amber)' }} /></div><em>{rpShort(x.amount)}</em></div>)}</>}
+          {m.patterns.unusual.length > 0 && <><small className="k-lbl">{tr('Transaksi tidak biasa')}</small><ul className="k-obs">{m.patterns.unusual.map((u, i) => <li key={i}>{tr('{n} ({c}) {a}, {x}× rata-rata kategorinya', { n: u.note, c: u.category, a: rp(u.amount), x: u.timesAvg })}</li>)}</ul></>}
+          {m.patterns.recurring.length > 0 && <><small className="k-lbl">{tr('Tagihan berulang ±{a}/bulan', { a: rpShort(m.patterns.recurringMonthly) })}</small><ul className="k-obs">{m.patterns.recurring.slice(0, 6).map((x, i) => <li key={i}>{x.title} · {rp(x.amount)}</li>)}</ul></>}
+        </div>
+      </div>
+      <div>
+        <div className="k-sec" data-testid="klepon-plan">
+          <div className="k-sec-h"><h4>{tr('Rencana aksi')}</h4>{m.actionPlan.savingTarget > 0 && <span className="k-pill">{tr('Target tabungan')} {rpShort(m.actionPlan.savingTarget)}{tr('/bulan')}</span>}</div>
+          <ol className="k-weeks">{v2.weeklyPlan.map((w) => <li key={w.week}><b>{tr('Minggu {n}', { n: w.week })} · {w.focus}</b><p>{w.action}</p></li>)}</ol>
+          {m.actionPlan.targets.length > 0 && <div className="k-targets">{m.actionPlan.targets.map((t) => <div key={t.category}><span>{t.category}</span><b>{rpShort(t.weeklyCap)}{tr('/minggu')}</b><em className="pos">{tr('hemat ±{a}', { a: rpShort(t.monthlySaving) })}</em></div>)}</div>}
+          {m.actionPlan.safeDaily != null && <p className="k-note">{tr('Jatah aman per hari sampai akhir bulan: {a}', { a: rp(m.actionPlan.safeDaily) })}</p>}
+          {m.progress.length > 0 && <><small className="k-lbl">{tr('Progres vs rata-rata bulan lalu')}</small><div className="k-progress">{m.progress.map((p) => <span key={p.category} className={'pill tone ' + (p.improved ? 'pos' : 'neg')} style={{ ['--c' as string]: p.improved ? 'var(--mint)' : 'var(--coral)' }}>{p.improved ? '✓' : '!'} {p.category} {p.changePct > 0 ? '+' : ''}{p.changePct}%</span>)}</div></>}
+        </div>
+        {hasDebtOrAssets && (
+          <div className="k-sec" data-testid="klepon-debt">
+            <div className="k-sec-h"><h4>{tr('Utang, piutang & aset')}</h4></div>
+            {v2.debtNote && <p className="k-note">{v2.debtNote}</p>}
+            <div className="k-metrics k-metrics-3">
+              <div><small>{tr('Debt aktif')}</small><b className="pos">{rpShort(m.debt.debtRemaining)}</b><em>{m.debt.debtToIncomePct != null ? tr('{p}% dari pemasukan bulanan', { p: m.debt.debtToIncomePct }) : tr('{n} catatan', { n: m.debt.debtCount })}{m.debt.overdueDebt ? ' · ' + tr('{n} lewat jatuh tempo', { n: m.debt.overdueDebt }) : ''}</em></div>
+              <div><small>{tr('Lend aktif')}</small><b className="neg">{rpShort(m.debt.lendRemaining)}</b><em>{tr('{n} catatan', { n: m.debt.lendCount })}{m.debt.overdueLend ? ' · ' + tr('{n} lewat jatuh tempo', { n: m.debt.overdueLend }) : ''}</em></div>
+              <div><small>{tr('Dana darurat')}</small><b className={(m.assets.emergencyMonths ?? 0) >= 3 ? 'pos' : 'neg'}>{m.assets.emergencyMonths == null ? '-' : tr('{n} bulan', { n: m.assets.emergencyMonths })}</b><em>{tr('saldo {a}', { a: rpShort(m.assets.liquid) })}</em></div>
+            </div>
+            {m.assets.pockets.filter((p) => p.goal > 0).map((p) => <div className="k-plan" key={p.name}><div className="k-plan-top"><span>{p.name}</span><em>{rpShort(p.balance)} / {rpShort(p.goal)}</em></div><div className="bar"><i style={{ width: (p.progressPct ?? 0) + '%', background: 'var(--mint)' }} /></div></div>)}
+          </div>
+        )}
+      </div>
     </div>
   )
 }

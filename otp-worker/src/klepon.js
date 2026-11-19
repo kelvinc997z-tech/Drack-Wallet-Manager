@@ -2,6 +2,7 @@
 // hanya untuk pengguna DRACK yang login, dengan batas harian per akun. Prompt sistem tetap di server
 // sehingga endpoint ini tidak bisa dipakai sebagai proxy AI umum.
 import { HttpError } from './google.js'
+import { parseInput2, computeV2, metricsPrompt, SYSTEM_ANALYZE2, ANALYZE2_INSTRUCTIONS, RESPONSE_SCHEMA2 } from './klepon2.js'
 
 export const KLEPON_MODEL = 'gemini-3.5-flash-lite'
 export const DAILY_LIMIT = 60 // permintaan per akun per hari (WIB)
@@ -34,6 +35,11 @@ const clip = (v, n) => String(v ?? '').slice(0, n)
 /** Validasi & normalisasi permintaan dari website. */
 export function parseKleponBody(body) {
   const mode = body?.mode
+  if (mode === 'analyze2') {
+    const input = parseInput2(body.input)
+    if (!input.months.length) throw new HttpError(400, 'invalid-argument', 'Data keuangan kosong.')
+    return { mode, input }
+  }
   if (mode !== 'analyze' && mode !== 'chat') throw new HttpError(400, 'invalid-argument', 'Mode tidak dikenal.')
   const stats = clip(body.stats, 6000)
   if (!stats.trim()) throw new HttpError(400, 'invalid-argument', 'Data keuangan kosong.')
@@ -69,6 +75,7 @@ export async function klepon(ctx, env, body, fetchImpl = fetch) {
   const req = parseKleponBody(body)
   const remaining = await consumeQuota(ctx, env, fetchImpl)
   const model = env.KLEPON_MODEL || KLEPON_MODEL
+  if (req.mode === 'analyze2') return analyze2(req.input, env, model, remaining, fetchImpl)
   const contents = req.mode === 'analyze'
     ? [{ role: 'user', parts: [{ text: `${req.stats}\n\n${ANALYZE_INSTRUCTIONS}` }] }]
     : [
@@ -99,4 +106,26 @@ export async function klepon(ctx, env, body, fetchImpl = fetch) {
     try { return { mode: 'analyze', report: JSON.parse(text), remaining } } catch { throw new HttpError(503, 'unavailable', 'Jawaban Klepon tidak valid. Coba lagi.') }
   }
   return { mode: 'chat', answer: text, remaining }
+}
+
+/** Klepon 2.0: metrik pasti selalu dikembalikan; narasi AI opsional (bila Gemini gagal, klien memakai metrik saja). */
+async function analyze2(input, env, model, remaining, fetchImpl) {
+  const metrics = computeV2(input)
+  const payload = {
+    systemInstruction: { parts: [{ text: SYSTEM_ANALYZE2 }] },
+    contents: [{ role: 'user', parts: [{ text: `${metricsPrompt(input.monthName, metrics)}\n\n${ANALYZE2_INSTRUCTIONS}` }] }],
+    generationConfig: { temperature: 0.35, responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA2, maxOutputTokens: 3072 },
+  }
+  let report = null
+  try {
+    const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(payload),
+    })
+    if (res.ok) {
+      const j = await res.json()
+      const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
+      report = text ? JSON.parse(text) : null
+    } else console.error('Gemini menolak (v2)', res.status, (await res.text()).slice(0, 400))
+  } catch (e) { console.error('Narasi Klepon 2.0 gagal', String(e).slice(0, 300)) }
+  return { mode: 'analyze2', metrics, report, remaining }
 }
