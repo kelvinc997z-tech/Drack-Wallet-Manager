@@ -136,7 +136,7 @@ const d: Record<string, string> = {
   "Catat kas bersama, target impian, dan daftar belanja dengan pasangan.": "Track shared cash, dream goals, and a shopping list with your partner.",
   "Catat pemasukan dan pengeluaran di HP atau web, lalu tanya Klepon AI ke mana uang Anda pergi. Dompet kripto non-kustodian ada di aplikasi Android.": "Record income and spending on your phone or the web, then ask Klepon AI where your money went. A non-custodial crypto wallet is in the Android app.",
   "Catat pemasukan rutin bersama agar evaluasi keuangan lebih akurat.": "Record your regular shared income so the financial evaluation is more accurate.",
-  "Catat pinjaman beserta rekening, tanggal, dan jamnya. Bayar sebagian atau tambah nominalnya kapan saja.": "Record loans with the account, date, and time. Pay part of it or add to the amount at any time.",
+  "Catat pinjaman beserta rekening, tanggal, dan jamnya. Bayar sebagian atau tambah nominalnya kapan saja.": "Record debts & lends with the account, date, and time. Pay part of it or add to the amount at any time.",
   "Catat pinjaman ke dan dari orang lain · tersinkron dengan HP": "Record money lent to and borrowed from others · synced with your phone",
   "Catat transaksi bersama": "Record a shared transaction",
   "Catat transaksi pertama Anda di sini atau di HP.": "Record your first transaction here or on your phone.",
