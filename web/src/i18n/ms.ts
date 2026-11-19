@@ -836,5 +836,6 @@ const d: Record<string, string> = {
   "{n} catatan utang/piutang": "{n} rekod hutang/piutang",
   "Keterangan (opsional)": "Keterangan (pilihan)",
   "Contoh: untuk belanja dapur & tagihan rumah": "Contoh: untuk barang dapur & bil rumah",
+  "Kebijakan Privasi": "Dasar Privasi",
 }
 export default d
