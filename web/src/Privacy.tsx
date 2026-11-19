@@ -5,8 +5,7 @@
  */
 const UPDATED = '19 November 2026'
 const COMPANY = 'PT DRACK THINGS INDONESIA'
-// shortcut: alamat email kontak privasi belum ditentukan; ganti null dengan alamat yang aktif sebelum dirilis.
-const CONTACT_EMAIL: string | null = null
+const CONTACT_EMAIL = 'support@drack.site'
 
 const S = { h2: { fontSize: 19, margin: '30px 0 8px' }, p: { color: 'var(--dim)', lineHeight: 1.7, margin: '0 0 10px' }, li: { color: 'var(--dim)', lineHeight: 1.7, marginBottom: 6 } } as const
 
@@ -62,7 +61,7 @@ export default function Privacy() {
           <li style={S.li}>Melihat dan mengubah data Anda kapan saja di aplikasi atau dasbor web.</li>
           <li style={S.li}>Mengekspor data ke CSV, Excel, atau PDF dari dasbor web dan aplikasi.</li>
           <li style={S.li}>Menghapus catatan tertentu. Penghapusan ikut tersinkron ke semua perangkat Anda.</li>
-          <li style={S.li}>Meminta penghapusan akun beserta semua datanya dengan menghubungi kami (lihat bagian Kontak). Kami memprosesnya paling lambat 30 hari.</li>
+          <li style={S.li}>Meminta penghapusan akun beserta semua datanya dengan mengirim email ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> dari alamat email akun Anda. Kami memprosesnya paling lambat 30 hari.</li>
         </ul>
 
         <h2 style={S.h2}>6. Penyimpanan data</h2>
@@ -77,7 +76,7 @@ export default function Privacy() {
         <h2 style={S.h2}>9. Kontak</h2>
         <p style={S.p}>
           {COMPANY}
-          {CONTACT_EMAIL ? <> · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></> : null}
+           · <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
         </p>
 
         <p style={{ ...S.p, marginTop: 40 }}><a href="/">← Kembali ke beranda</a></p>
