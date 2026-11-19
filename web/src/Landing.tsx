@@ -66,12 +66,12 @@ const GALLERY: [string, string, string, boolean?][] = [
 
 /* ---------- obrolan asisten AI ---------- */
 const CHAT: ['me' | 'ai', string][] = [
-  ['me', 'Pengeluaranku bulan ini paling banyak di mana?'],
-  ['ai', 'Paling banyak di Belanja: Rp 457.000, naik 28% dari Oktober. Makan dan transport masih di bawah anggaran.'],
-  ['me', 'Berapa yang aman dipakai per hari?'],
-  ['ai', 'Sisa anggaran Rp 2,4 jt untuk 23 hari, jadi sekitar Rp 104.000 per hari.'],
-  ['me', 'Bagaimana supaya bisa menabung 20%?'],
-  ['ai', 'Dari pemasukan Rp 8,5 jt, 20% itu Rp 1,7 jt. Pindahkan ke kantong Dana Darurat di awal bulan depan, dan tahan Belanja di Rp 300.000.'],
+  ['me', 'Pengeluaranku 6 bulan terakhir naik di mana?'],
+  ['ai', 'Hiburan naik 42% dibanding rata-rata 5 bulan sebelumnya. Makan stabil, transport turun 12%.'],
+  ['me', 'Kapan aku paling boros?'],
+  ['ai', 'Hari Sabtu. Akhir pekan menyumbang 38% pengeluaran bulan ini, paling banyak di subkategori Kopi.'],
+  ['me', 'Dana daruratku cukup berapa lama?'],
+  ['ai', 'Saldo rekening dan kantong cukup untuk 2,4 bulan pengeluaran. Minggu ini, batasi Hiburan Rp 150.000 supaya target tabungan Rp 1,7 jt tercapai.'],
 ]
 
 /** Tiga fitur yang paling sering dipakai, ditampilkan lebih besar. */
@@ -232,18 +232,18 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art">
             <div className="mm-chat-panel">
-              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>{tr('Klepon 1.0')}</b><small>{tr('Contoh percakapan dengan data demo')}</small></div></div>
+              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>{tr('Klepon 2.0')}</b><small>{tr('Contoh percakapan dengan data demo')}</small></div></div>
               <div className="mm-chat">{CHAT.map(([who, t], i) => <div key={i} className={'mm-bub ' + who} data-bubble>{tr(t)}</div>)}</div>
             </div>
           </div>
           <div className="mm-copy">
             <h2 data-anim="up">{tr('Tanya Klepon soal')} <span className="mm-blue">{tr('uang Anda sendiri')}</span></h2>
-            <p className="mm-p">{tr('Tanyakan soal pengeluaran, anggaran, atau kebiasaan belanja. Klepon menjawab dari data yang Anda catat, dengan bahasa sehari-hari.')}</p>
+            <p className="mm-p">{tr('Klepon 2.0 membaca catatan Anda sampai 6 bulan ke belakang, lalu menyusun skor, pola belanja, dan rencana aksi per minggu. Anda juga bisa bertanya langsung dengan bahasa sehari-hari.')}</p>
             <div className="mm-quad" data-anim="stagger">
-              <div><h3>{tr('Analisis otomatis')}</h3><p>{tr('Kategori dengan pengeluaran terbesar dan selisihnya dengan bulan lalu.')}</p></div>
-              <div><h3>{tr('Jatah harian')}</h3><p>{tr('Berapa yang aman dipakai hari ini agar anggaran tidak jebol.')}</p></div>
-              <div><h3>{tr('Tanya jawab')}</h3><p>{tr('Ajukan pertanyaan lanjutan tentang data Anda di dasbor web.')}</p></div>
-              <div><h3>{tr('Status kesehatan')}</h3><p>{tr('Penilaian Sangat Sehat hingga Waspada beserta rasio tabungan bulan ini.')}</p></div>
+              <div><h3>{tr('Tren 6 bulan')}</h3><p>{tr('Kategori yang naik atau turun dibanding rata-rata bulan-bulan sebelumnya.')}</p></div>
+              <div><h3>{tr('Pola belanja')}</h3><p>{tr('Hari paling boros, subkategori terbesar, transaksi tidak biasa, dan tagihan berulang.')}</p></div>
+              <div><h3>{tr('Utang & dana darurat')}</h3><p>{tr('Sisa utang dan piutang, serta berapa bulan saldo Anda bisa menutup pengeluaran.')}</p></div>
+              <div><h3>{tr('Rencana aksi')}</h3><p>{tr('Batas belanja per minggu, target tabungan, dan jatah aman per hari.')}</p></div>
             </div>
           </div>
         </div>
