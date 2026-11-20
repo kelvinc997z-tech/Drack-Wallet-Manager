@@ -920,5 +920,8 @@ const d: Record<string, string> = {
   "Buka": "Buka",
   "Setelah itu": "Selepas itu",
   "Tidak ada tagihan atau jatuh tempo dalam 45 hari. Pengingat tagihan dibuat di aplikasi HP.": "Tiada bil atau tarikh akhir dalam 45 hari. Peringatan bil dibuat dalam aplikasi telefon.",
+  "Timeline tagihan, transaksi berulang, dan jatuh tempo utang atau piutang per minggu atau bulan, dengan penanda hari ini.": "Garis masa bil, transaksi berulang, dan tarikh akhir hutang atau piutang mengikut minggu atau bulan, dengan penanda hari ini.",
+  "Dasbor siang & malam": "Papan pemuka siang & malam",
+  "Tampilan monokrom yang tenang. Ganti mode siang atau malam dengan transisi halus.": "Rupa monokrom yang tenang. Tukar mod siang atau malam dengan peralihan lancar.",
 }
 export default d

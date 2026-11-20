@@ -32,7 +32,7 @@ export interface AppCtxValue {
   /** Ubah nama panggilan di profil akun (dipakai di sapaan Ringkasan). */
   updateDisplayName: (name: string) => Promise<{ ok: true } | { ok: false; message: string }>
   dark: boolean
-  toggleTheme: () => void
+  toggleTheme: (e?: { clientX: number; clientY: number }) => void
   signOut: () => void | Promise<void>
 }
 

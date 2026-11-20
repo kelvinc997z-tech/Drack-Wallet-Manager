@@ -57,7 +57,7 @@ export function Settings() {
             </select>
           </div>
           <div className="sdiv" />
-          <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? tr('Aktif · latar hitam') : tr('Nonaktif')} right={<button className="toggle" onClick={toggleTheme} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
+          <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? tr('Aktif · latar hitam') : tr('Nonaktif')} right={<button className="toggle" onClick={(e) => toggleTheme(e)} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
           <div className="sdiv" />
           <Row icon="lock" color="#FFD166" title={tr('Batas pengeluaran bulanan')} sub={gl ? rp(gl.monthlyLimit) : tr('Belum diatur')} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
           <div className="sdiv" />

@@ -957,3 +957,6 @@ body:has(.app) .content > *:nth-child(2) { animation-delay:.04s; } body:has(.app
 
 body:has(.app) .stats-card-icon { background:var(--cta) !important; color:var(--cta-ink); }
 @media (max-width:640px) { body:has(.app) .mnav button.on { background:var(--cta); color:var(--cta-ink); } body:has(.app) .mnav button.on svg { color:var(--cta-ink); } body:has(.app) .mnav { background:color-mix(in srgb, var(--card) 92%, transparent); } }
+/* Transisi tema: lingkaran baru menutup tampilan lama (lihat themeTransition.ts) */
+::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+::view-transition-new(root) { z-index:2; }

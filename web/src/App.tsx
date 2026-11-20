@@ -25,6 +25,7 @@ import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
 import { rp } from './format'
 import { tr } from './i18n'
+import { switchTheme } from './themeTransition'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string }[] = [
   { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
@@ -191,7 +192,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       if (t && debtTxIds.has(t.id)) { notify(tr('Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.'), 'err'); return }
       setDel(t)
     }, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
-    dark, toggleTheme: () => setDark(!dark), signOut,
+    dark, toggleTheme: (e?: { clientX: number; clientY: number }) => switchTheme(() => setDark(!dark), e), signOut,
   }
   const si = syncInfo(sync)
   const initial = ((user.displayName || user.email || 'D').match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
@@ -221,7 +222,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
             <div className="hdr-right">
               <div className="search"><Icon name="search" /><input placeholder={tr('Cari…')} value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label={tr('Cari transaksi')} /></div>
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
-              <button className="roundbtn" onClick={() => setDark(!dark)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
+              <button className="roundbtn" onClick={(e) => switchTheme(() => setDark(!dark), e)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
               <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun') + ' · ' + si.title} title={si.title + ' · ' + si.text}>
                 <span className="avatar">{initial}<i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
               </button>

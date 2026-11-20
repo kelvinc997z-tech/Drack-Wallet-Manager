@@ -1042,5 +1042,8 @@ const d: Record<string, string> = {
   "Buka": "Open",
   "Setelah itu": "After that",
   "Tidak ada tagihan atau jatuh tempo dalam 45 hari. Pengingat tagihan dibuat di aplikasi HP.": "No bills or due dates in the next 45 days. Bill reminders are created in the phone app.",
+  "Timeline tagihan, transaksi berulang, dan jatuh tempo utang atau piutang per minggu atau bulan, dengan penanda hari ini.": "A timeline of bills, recurring transactions, and debt or lend due dates by week or month, with a today marker.",
+  "Dasbor siang & malam": "Light & dark dashboard",
+  "Tampilan monokrom yang tenang. Ganti mode siang atau malam dengan transisi halus.": "A calm monochrome look. Switch between light and dark with a smooth transition.",
 }
 export default d
