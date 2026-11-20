@@ -80,6 +80,11 @@ export function demoData(): WalletData {
   return {
     walletName: 'Dompet DRACK',
     contacts: [{ id: 9001, name: 'Rina', note: '' }, { id: 9002, name: 'Budi', note: '' }],
+    reminders: [
+      { id: 9101, title: 'Listrik PLN', amount: 450_000, categoryId: 'bill', frequency: 'MONTHLY', dayOfWeek: 1, dayOfMonth: 25, timeHour: 9, timeMinute: 0, isEnabled: true, notes: '' },
+      { id: 9102, title: 'Internet', amount: 350_000, categoryId: 'bill', frequency: 'MONTHLY', dayOfWeek: 1, dayOfMonth: 5, timeHour: 9, timeMinute: 0, isEnabled: true, notes: '' },
+      { id: 9103, title: 'Galon & gas', amount: 60_000, categoryId: 'food', frequency: 'WEEKLY', dayOfWeek: 6, dayOfMonth: 1, timeHour: 10, timeMinute: 0, isEnabled: true, notes: '' },
+    ],
     accounts: [
       { id: 1, name: 'Bank Utama', initialBalance: 6_000_000, isArchived: false, type: 'BANK' },
       { id: 2, name: 'Tunai', initialBalance: 400_000, isArchived: false, type: 'TUNAI' },

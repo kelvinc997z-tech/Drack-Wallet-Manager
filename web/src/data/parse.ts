@@ -1,5 +1,5 @@
 /** Dokumen (user_docs.data) → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
-import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact } from '../types'
+import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact, PaymentReminder } from '../types'
 
 type D = Record<string, unknown>
 const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
@@ -94,6 +94,15 @@ export const parseContact = (id: string, d: D): Contact | null => {
   const key = longId(id)
   if (key == null) return null
   return { id: key, name: str(d, 'name', 'Tanpa nama'), note: str(d, 'note', '') }
+}
+export const parseReminder = (id: string, d: D): PaymentReminder | null => {
+  const key = longId(id)
+  if (key == null) return null
+  return {
+    id: key, title: str(d, 'title', 'Pengingat'), amount: num(d, 'amount'), categoryId: str(d, 'categoryId', 'bill'),
+    frequency: str(d, 'frequency', 'MONTHLY').toUpperCase(), dayOfWeek: num(d, 'dayOfWeek', 1), dayOfMonth: num(d, 'dayOfMonth', 1),
+    timeHour: num(d, 'timeHour', 9), timeMinute: num(d, 'timeMinute'), isEnabled: bool(d, 'isEnabled', true), notes: str(d, 'notes', ''),
+  }
 }
 export const contactDoc = (c: Contact) => ({ id: c.id, name: c.name, ...(c.note ? { note: c.note } : {}) })
 
