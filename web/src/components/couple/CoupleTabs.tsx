@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react'
 import { EmojiIcon, Icon } from '../../icons'
 import { Confirm, Empty } from '../ui'
-import { MoneyField, Over, moneyText } from './CoupleModals'
-import { dateLabel, monthLabel, parseAmount, rp } from '../../format'
+import { Over } from './CoupleModals'
+import { dateLabel, monthLabel, rp } from '../../format'
 import { tr } from '../../i18n'
 import {
-  REACTIONS, buildDeck, fairSplit, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
-  type CoupleSpace, type ConvCard, type Goal, type Grocery, type Health, type SharedTx, type Wallet,
+  REACTIONS, buildDeck, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
+  type ConvCard, type Goal, type Grocery, type Health, type SharedTx, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
 
@@ -121,44 +121,6 @@ export function HealthTab({ health }: { health: Health }) {
 }
 
 // ------------------------------------------------------------------ tab 3: bagi adil
-
-export function FairTab({ space, txs, onSave }: { space: CoupleSpace; txs: SharedTx[]; onSave: (a: number, b: number) => Promise<boolean> }) {
-  const n1 = space.partner1Name.trim() || tr('Pasangan 1'), n2 = space.partner2Name?.trim() || tr('Pasangan 2')
-  const monthExpense = useMemo(() => {
-    const start = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime()
-    return txs.filter((t) => t.type === 'EXPENSE' && t.dateMillis >= start).reduce((s, t) => s + t.amount, 0)
-  }, [txs])
-  const [i1, setI1] = useState(moneyText(space.partner1Income))
-  const [i2, setI2] = useState(moneyText(space.partner2Income))
-  const [ex, setEx] = useState(moneyText(monthExpense))
-  const [saving, setSaving] = useState(false)
-  const a = parseAmount(i1), b = parseAmount(i2)
-  const r = fairSplit(a, b, parseAmount(ex))
-  return (
-    <div className="cstack">
-      <div className="card">
-        <h3>{tr('Bagi adil sesuai penghasilan')}</h3>
-        <div className="muted">{tr('Yang penghasilannya lebih besar menanggung bagian lebih besar dari pengeluaran bersama.')}</div>
-        <MoneyField id="cf-1" label={tr('Penghasilan {n} per bulan', { n: n1 })} value={i1} onChange={setI1} />
-        <MoneyField id="cf-2" label={tr('Penghasilan {n} per bulan', { n: n2 })} value={i2} onChange={setI2} />
-        <MoneyField id="cf-3" label={tr('Pengeluaran bersama per bulan')} value={ex} onChange={setEx} />
-        <div className="mfoot"><button type="button" className="btn primary" disabled={a + b <= 0 || saving} id="btn-save-incomes" onClick={async () => { setSaving(true); await onSave(a, b); setSaving(false) }}>{tr('Simpan penghasilan')}</button></div>
-      </div>
-      <div className="card" aria-live="polite">
-        <h3>{tr('Hasil')}</h3>
-        {!r.ready ? <p className="muted">{tr('Isi penghasilan dan pengeluaran bersama untuk melihat pembagiannya.')}</p> : (
-          <>
-            <div className="cshare"><b>{n1} ({r.p1.pct}%)</b><b style={{ color: 'var(--sky)' }} data-testid="share-1">{money(r.p1.amount)}</b></div>
-            <div className="cshare"><b>{n2} ({r.p2.pct}%)</b><b style={{ color: 'var(--sky)' }} data-testid="share-2">{money(r.p2.amount)}</b></div>
-            <div className="bar cshare-bar" role="img" aria-label={`${n1} ${r.p1.pct}%, ${n2} ${r.p2.pct}%`}><i style={{ width: r.p1.ratio * 100 + '%', background: 'var(--sky)' }} /></div>
-          </>
-        )}
-      </div>
-    </div>
-  )
-}
-
-// ------------------------------------------------------------------ tab 4: impian
 
 export function GoalsTab({ goals, onAdd, onEdit, onDeposit }: { goals: Goal[]; onAdd: () => void; onEdit: (g: Goal) => void; onDeposit: (g: Goal) => void }) {
   const now = Date.now()

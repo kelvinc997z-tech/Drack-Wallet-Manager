@@ -1055,5 +1055,8 @@ const d: Record<string, string> = {
   "Timeline tagihan, transaksi berulang, dan jatuh tempo utang atau piutang per minggu atau bulan, dengan penanda hari ini.": "按周或按月查看账单、定期交易以及借入或借出到期的时间线，并标出今天。",
   "Dasbor siang & malam": "日间与夜间仪表板",
   "Tampilan monokrom yang tenang. Ganti mode siang atau malam dengan transisi halus.": "沉稳的单色外观。日间与夜间模式切换带有平滑过渡。",
+  "Ubah nama ruang": "重命名空间",
+  "Nama ruang wajib diisi": "必须填写空间名称",
+  "Nama ruang disimpan": "空间名称已保存",
 }
 export default d

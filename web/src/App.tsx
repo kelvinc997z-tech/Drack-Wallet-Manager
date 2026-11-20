@@ -35,7 +35,7 @@ const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string 
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
   { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang', hint: 'Cicilan & jatuh tempo' },
   { v: 'couple', icon: 'heart', label: 'Pasangan', short: 'Pasangan', hint: 'Kas, impian & belanja berdua' },
-  { v: 'defi', icon: 'card', label: 'DeFi Wallet', short: 'DeFi', hint: 'Pantau aset kripto' },
+  { v: 'defi', icon: 'bitcoin', label: 'DeFi Wallet', short: 'DeFi', hint: 'Pantau aset kripto' },
   { v: 'settings', icon: 'settings', label: 'Akun', short: 'Akun', hint: 'Pengaturan & kategori' },
 ]
 

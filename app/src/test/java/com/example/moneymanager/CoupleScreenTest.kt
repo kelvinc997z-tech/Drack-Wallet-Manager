@@ -105,7 +105,7 @@ class CoupleScreenTest {
                             conversationCards = SerumaConstants.SEED_CONVERSATION_CARDS,
                             financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
-                            onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
+                            onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
                             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
                             onInvitePartnerClick = {}
                         )
@@ -120,8 +120,6 @@ class CoupleScreenTest {
         rule.onNodeWithTag("couple_tab_cash").assertExists(); shot("1-kas-bersama")
         rule.onNodeWithText("Kesehatan").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("couple_tab_health").assertExists(); shot("2-kesehatan")
-        rule.onNodeWithText("Bagi Adil").performClick(); rule.waitForIdle()
-        rule.onNodeWithTag("couple_tab_fairshare").assertExists(); shot("3-bagi-adil")
         rule.onNodeWithTag("couple_nav_plan").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("couple_tab_goals").assertExists(); shot("4-impian")
         rule.onNodeWithText("Belanja").performClick(); rule.waitForIdle()
@@ -183,7 +181,7 @@ class CoupleScreenTest {
                             conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = onDeleteTx,
                             onEditSharedTransaction = { id, t, a, _, _, _, _, _ -> onEditTx(id, t, a) },
-                            onAddReaction = { _, _ -> }, onUpdateIncomes = { _, _ -> },
+                            onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onEditGoal = onEditGoal, onDeleteGoal = {}, onDepositGoal = { _, _ -> },
                             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
                             onAnswerCard = {}, onInvitePartnerClick = {},

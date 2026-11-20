@@ -325,8 +325,11 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         putDoc(coupleId, "transactions", txId, d + ("reactions" to reactions))
     }
 
-    suspend fun updatePartnerIncome(coupleId: String, partner1Income: Double, partner2Income: Double): Result<Unit> = runCatching {
-        patchCoupleData(coupleId, mapOf("partner1Income" to partner1Income, "partner2Income" to partner2Income))
+    /** Ganti nama ruang (boleh oleh kedua anggota; RLS couple_update). */
+    suspend fun renameCouple(coupleId: String, name: String): Result<Unit> = runCatching {
+        val clean = name.replace(Regex("\\s+"), " ").trim().take(60)
+        require(clean.isNotEmpty()) { tr("Nama ruang wajib diisi") }
+        patchCoupleData(coupleId, mapOf("coupleName" to clean))
     }
 
     // ------------------------------------------------------------------ target impian

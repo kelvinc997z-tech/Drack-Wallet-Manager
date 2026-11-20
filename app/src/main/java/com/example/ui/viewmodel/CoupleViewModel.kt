@@ -336,7 +336,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun addTransactionReaction(txId: String, emoji: String) = inSpace("addTransactionReaction") { repository.addTransactionReaction(it, txId, emoji) }
 
-    fun updatePartnerIncomes(p1Income: Double, p2Income: Double) = inSpace("updatePartnerIncomes") { repository.updatePartnerIncome(it, p1Income, p2Income) }
+    fun renameCouple(name: String) = inSpace("renameCouple") { repository.renameCouple(it, name) }
 
     fun addFamilyGoal(title: String, targetAmount: Double, category: String, targetDateMillis: Long? = null) = inSpace("addFamilyGoal") { coupleId ->
         repository.addGoal(

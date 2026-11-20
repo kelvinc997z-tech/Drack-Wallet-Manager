@@ -214,7 +214,7 @@ fun CoupleSpaceRootScreen(
                         onDeleteSharedTransaction = coupleVm::deleteSharedTransaction,
                         onEditSharedTransaction = coupleVm::updateSharedTransaction,
                         onAddReaction = coupleVm::addTransactionReaction,
-                        onUpdateIncomes = coupleVm::updatePartnerIncomes,
+                        onRenameCouple = coupleVm::renameCouple,
                         onAddGoal = coupleVm::addFamilyGoal,
                         onEditGoal = coupleVm::updateFamilyGoal,
                         onDeleteGoal = coupleVm::deleteFamilyGoal,

@@ -35,6 +35,8 @@ import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.ShoppingCart
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -337,7 +339,7 @@ internal enum class CoupleDest(val icon: ImageVector) {
 }
 
 /** Isi bagian Uang dan Rencana (urutan = indeks sub-pilihan). */
-internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Bagi Adil"), tr("Kesehatan"))
+internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Kesehatan"))
 internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"))
 
 /** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya empat tujuan tetap muat di 360dp. */
@@ -445,8 +447,11 @@ internal fun CoupleHome(
     onDepositGoal: (FamilyGoal) -> Unit,
     onOpen: (CoupleDest, Int) -> Unit,
     onInvite: () -> Unit,
-    onJoinWithCode: () -> Unit
+    onJoinWithCode: () -> Unit,
+    onRename: (String) -> Unit = {}
 ) {
+    var renaming by remember { mutableStateOf(false) }
+    if (renaming) RenameCoupleDialog(space.coupleName, onDismiss = { renaming = false }) { onRename(it); renaming = false }
     val income = transactions.filter { it.type == "INCOME" }.sumOf { it.amount }
     val expense = transactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val balance = income - expense
@@ -460,8 +465,8 @@ internal fun CoupleHome(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            if (space.isPaired) PairedHeader(space, ids)
-            else InvitePartnerCard(space, onShare = onInvite, onJoinWithCodeClick = onJoinWithCode)
+            if (space.isPaired) PairedHeader(space, ids, onRename = { renaming = true })
+            else InvitePartnerCard(space, onShare = onInvite, onJoinWithCodeClick = onJoinWithCode, onRenameClick = { renaming = true })
         }
         item {
             GlassCard(Modifier.fillMaxWidth().testTag("home_balance")) {
@@ -607,7 +612,7 @@ private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
 
 /** Dua anggota ruang: avatar bertumpuk, nama, peran, dan status. */
 @Composable
-internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities) {
+internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (() -> Unit)? = null) {
     val big = LocalDensity.current.fontScale > 1.3f
     GlassCard(Modifier.fillMaxWidth().testTag("card_paired")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -626,6 +631,7 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities) {
                     color = Dim, fontSize = AppType.label, maxLines = 3, overflow = TextOverflow.Ellipsis
                 )
             }
+            onRename?.let { IconButton(onClick = it, modifier = Modifier.testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = appTextDim(), modifier = Modifier.size(20.dp)) } }
             if (!big) StatusBadge(tr("Terhubung"), appIncomeColor())
         }
         if (big) StatusBadge(tr("Terhubung"), appIncomeColor(), Modifier.padding(top = 8.dp))
@@ -661,4 +667,25 @@ internal fun GoalSummaryCard(goal: FamilyGoal, modifier: Modifier = Modifier, on
             color = appTextDim(), fontSize = AppType.label, style = TabularNumber
         )
     }
+}
+
+/** Ubah nama ruang pasangan (maks. 60 karakter, tidak boleh kosong). */
+@Composable
+internal fun RenameCoupleDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var name by remember { mutableStateOf(current) }
+    val clean = name.replace(Regex("\\s+"), " ").trim()
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = com.example.moneymanager.DialogSurface,
+        title = { Text(tr("Ubah nama ruang"), color = Ink, fontWeight = FontWeight.Bold) },
+        text = {
+            androidx.compose.material3.OutlinedTextField(
+                value = name, onValueChange = { name = it.take(60) }, singleLine = true,
+                label = { Text(tr("Nama ruang")) }, colors = com.example.moneymanager.appFieldColors(), shape = com.example.moneymanager.AppFieldShape,
+                modifier = Modifier.fillMaxWidth().testTag("input_couple_name")
+            )
+        },
+        confirmButton = { androidx.compose.material3.TextButton(onClick = { onSave(clean) }, enabled = clean.isNotEmpty() && clean != current, modifier = Modifier.testTag("btn_save_couple_name")) { Text(tr("Simpan")) } },
+        dismissButton = { androidx.compose.material3.TextButton(onClick = onDismiss) { Text(tr("Batal")) } }
+    )
 }

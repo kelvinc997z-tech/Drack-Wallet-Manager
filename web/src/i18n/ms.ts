@@ -923,5 +923,8 @@ const d: Record<string, string> = {
   "Timeline tagihan, transaksi berulang, dan jatuh tempo utang atau piutang per minggu atau bulan, dengan penanda hari ini.": "Garis masa bil, transaksi berulang, dan tarikh akhir hutang atau piutang mengikut minggu atau bulan, dengan penanda hari ini.",
   "Dasbor siang & malam": "Papan pemuka siang & malam",
   "Tampilan monokrom yang tenang. Ganti mode siang atau malam dengan transisi halus.": "Rupa monokrom yang tenang. Tukar mod siang atau malam dengan peralihan lancar.",
+  "Ubah nama ruang": "Tukar nama ruang",
+  "Nama ruang wajib diisi": "Nama ruang wajib diisi",
+  "Nama ruang disimpan": "Nama ruang disimpan",
 }
 export default d

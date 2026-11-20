@@ -26,7 +26,7 @@ export interface CoupleActions {
   create(coupleName: string, myName: string, role: string): Promise<string | null>
   join(input: string, myName: string, role: string): Promise<string | null>
   preview(code: string): Promise<InvitePreview | null>
-  saveIncomes(i1: number, i2: number): Promise<boolean>
+  renameSpace(name: string): Promise<boolean>
   addTx(i: TxInput): Promise<boolean>
   editTx(id: string, i: TxInput): Promise<boolean>
   deleteTx(id: string): Promise<boolean>
@@ -143,7 +143,7 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
         } catch (e) { console.error(e); errRef.current(coupleError(e)); return null }
       },
       preview: (code) => store.preview(code),
-      saveIncomes: (a, b) => run((id) => store.patchSpace(id, { partner1Income: a, partner2Income: b })),
+      renameSpace: (name) => run((id) => { const n = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!n) throw new Error(tr('Nama ruang wajib diisi')); return store.patchSpace(id, { coupleName: n }) }),
       addTx: (i) => run((id) => store.putDoc(id, 'transactions', uuid(), txDoc(i, { uid: user.uid, name: myName() }, Date.now()))),
       editTx: (txId, i) => run(async (id) => {
         const old = await store.getDoc(id, 'transactions', txId)
