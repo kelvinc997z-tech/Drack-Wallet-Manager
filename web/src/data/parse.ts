@@ -1,5 +1,5 @@
 /** Dokumen (user_docs.data) → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
-import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact, PaymentReminder } from '../types'
+import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact, PaymentReminder, Plan } from '../types'
 
 type D = Record<string, unknown>
 const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
@@ -104,6 +104,12 @@ export const parseReminder = (id: string, d: D): PaymentReminder | null => {
     timeHour: num(d, 'timeHour', 9), timeMinute: num(d, 'timeMinute'), isEnabled: bool(d, 'isEnabled', true), notes: str(d, 'notes', ''),
   }
 }
+export const parsePlan = (id: string, d: D): Plan | null => {
+  const key = longId(id)
+  if (key == null) return null
+  return { id: key, title: str(d, 'title', 'Rencana'), date: num(d, 'date', Date.now()), amount: num(d, 'amount'), note: str(d, 'note', ''), done: bool(d, 'done') }
+}
+export const planDoc = (p: Plan) => ({ id: p.id, title: p.title, date: p.date, done: p.done, ...(p.amount ? { amount: p.amount } : {}), ...(p.note ? { note: p.note } : {}) })
 export const contactDoc = (c: Contact) => ({ id: c.id, name: c.name, ...(c.note ? { note: c.note } : {}) })
 
 /** Model → isi dokumen (semua field ditulis, seperti toMap() di CloudSync.kt). */

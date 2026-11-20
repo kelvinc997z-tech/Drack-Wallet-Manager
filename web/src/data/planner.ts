@@ -1,8 +1,8 @@
-import type { Debt, PaymentReminder, Tx } from '../types'
+import type { Debt, PaymentReminder, Plan, Tx } from '../types'
 
 /** Satu kejadian uang di Planner. */
-export type PlanKind = 'bill' | 'recurring' | 'debt' | 'lend'
-export interface PlanEvent { id: string; kind: PlanKind; date: number; title: string; amount: number }
+export type PlanKind = 'plan' | 'bill' | 'recurring' | 'debt' | 'lend'
+export interface PlanEvent { id: string; kind: PlanKind; date: number; title: string; amount: number; done?: boolean; planId?: number }
 
 const DAY = 86_400_000
 const startOfDay = (t: number) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime() }
@@ -23,7 +23,7 @@ export const monthStart = (t: number) => { const d = new Date(t); return new Dat
  * dan jatuh tempo utang/piutang yang belum lunas. Diurutkan menurut waktu.
  * shortcut: pengingat YEARLY dilewati karena entity tidak menyimpan bulannya; tambahkan bila Android menyimpan bulan.
  */
-export function planEvents(input: { reminders: PaymentReminder[]; txs: Tx[]; debts: Debt[]; remaining: (d: Debt) => number }, from: number, to: number): PlanEvent[] {
+export function planEvents(input: { reminders: PaymentReminder[]; txs: Tx[]; debts: Debt[]; remaining: (d: Debt) => number; plans?: Plan[] }, from: number, to: number): PlanEvent[] {
   const out: PlanEvent[] = []
   const days = daysBetween(from, to)
   for (const r of input.reminders) {
@@ -50,6 +50,9 @@ export function planEvents(input: { reminders: PaymentReminder[]; txs: Tx[]; deb
     if (d.isSettled || d.dueDate == null || d.dueDate < from || d.dueDate >= to) continue
     const rest = input.remaining(d)
     if (rest > 0) out.push({ id: `d${d.id}`, kind: d.type === 'LEND' ? 'lend' : 'debt', date: d.dueDate, title: d.personName, amount: rest })
+  }
+  for (const p of input.plans ?? []) {
+    if (p.date >= from && p.date < to) out.push({ id: `p${p.id}`, kind: 'plan', date: p.date, title: p.title, amount: p.amount, done: p.done, planId: p.id })
   }
   return out.sort((a, b) => a.date - b.date)
 }
