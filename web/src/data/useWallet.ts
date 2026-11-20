@@ -11,7 +11,7 @@ import {
   newSubcategoryId, newTransferId, pocketBalance, type Check,
 } from '../ledger'
 
-const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], walletName: DEFAULT_WALLET_NAME }
+const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], reminders: [], walletName: DEFAULT_WALLET_NAME }
 
 export interface TxInput { accountId: number; categoryId: string; amount: number; type: TxType; note: string; date: number }
 

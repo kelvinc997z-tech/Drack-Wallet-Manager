@@ -1,7 +1,7 @@
 import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js'
 import type { CollectionName, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
-import { parseAccount, parseCategory, parseContact, parseDebt, parseDebtEntry, parseLimit, parsePocket, parseSubcategory, parseTx } from './parse'
+import { parseAccount, parseCategory, parseContact, parseDebt, parseDebtEntry, parseLimit, parsePocket, parseReminder, parseSubcategory, parseTx } from './parse'
 import { demoData } from './demo'
 import { tr } from '../i18n'
 
@@ -24,14 +24,14 @@ export interface Backend {
   write(ops: Op[]): Promise<void>
 }
 
-const COLLECTIONS: CollectionName[] = ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits', 'debts', 'debt_entries', 'contacts']
+const COLLECTIONS: CollectionName[] = ['accounts', 'categories', 'subcategories', 'pockets', 'transactions', 'spend_limits', 'debts', 'debt_entries', 'contacts', 'payment_reminders']
 
 const KEY_OF: Record<CollectionName, keyof WalletData> = {
-  accounts: 'accounts', categories: 'categories', subcategories: 'subcategories', pockets: 'pockets', transactions: 'txs', spend_limits: 'limits', debts: 'debts', debt_entries: 'debtEntries', contacts: 'contacts',
+  accounts: 'accounts', categories: 'categories', subcategories: 'subcategories', pockets: 'pockets', transactions: 'txs', spend_limits: 'limits', debts: 'debts', debt_entries: 'debtEntries', contacts: 'contacts', payment_reminders: 'reminders',
 }
 
 const PARSER: Record<CollectionName, (id: string, d: Record<string, unknown>) => unknown> = {
-  accounts: parseAccount, categories: parseCategory, subcategories: parseSubcategory, pockets: parsePocket, transactions: parseTx, spend_limits: parseLimit, debts: parseDebt, debt_entries: parseDebtEntry, contacts: parseContact,
+  accounts: parseAccount, categories: parseCategory, subcategories: parseSubcategory, pockets: parsePocket, transactions: parseTx, spend_limits: parseLimit, debts: parseDebt, debt_entries: parseDebtEntry, contacts: parseContact, payment_reminders: parseReminder,
 }
 
 /** Pesan galat sinkronisasi yang bisa dibaca pengguna. */
@@ -179,6 +179,7 @@ export function demoBackend(): Backend {
     if (!Array.isArray(data.debts)) data.debts = fresh.debts
     if (!Array.isArray(data.debtEntries)) data.debtEntries = []
     if (!Array.isArray(data.contacts)) data.contacts = []
+    if (!Array.isArray(data.reminders)) data.reminders = fresh.reminders
     if (!Array.isArray(data.subcategories) || !data.subcategories.length) data.subcategories = fresh.subcategories
     data.subcategories = data.subcategories.map((x) => ({ ...x, icon: typeof x.icon === 'string' ? x.icon : '' }))
   } catch {

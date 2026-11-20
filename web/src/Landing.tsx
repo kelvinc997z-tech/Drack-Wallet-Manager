@@ -1,3 +1,4 @@
+import { switchTheme } from './themeTransition'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './landing.css'
 import { initLandingMotion } from './landingMotion'
@@ -11,6 +12,7 @@ const Line = ({ d, size = 26 }: { d: ReactNode; size?: number }) => (
 )
 const I = {
   piggy: <><path d="M5 11a6 5 0 0 1 11-2.5h2l1 2v3l-1.5.8L16 17v2h-2.5v-1.5h-4V19H7v-2.3A5 5 0 0 1 5 11z" /><circle cx="15" cy="11" r=".6" fill="currentColor" /></>,
+  calendar: <><rect x="4" y="5" width="16" height="15" rx="3" /><path d="M4 10h16M9 3v4M15 3v4M12 13v4" /></>,
   chart: <><path d="M4 20V4" /><path d="M4 20h16" /><path d="M7 15l4-4 3 3 5-6" /></>,
   bell: <><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
   grid: <><rect x="3.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="3.5" width="7" height="7" rx="1.6" /><rect x="3.5" y="13.5" width="7" height="7" rx="1.6" /><rect x="13.5" y="13.5" width="7" height="7" rx="1.6" /></>,
@@ -82,6 +84,8 @@ const LEAD_FEATURES: [ReactNode, string, string][] = [
 ]
 
 const FEATURES: [ReactNode, string, string][] = [
+  [I.calendar, 'Planner', 'Timeline tagihan, transaksi berulang, dan jatuh tempo utang atau piutang per minggu atau bulan, dengan penanda hari ini.'],
+  [I.moon, 'Dasbor siang & malam', 'Tampilan monokrom yang tenang. Ganti mode siang atau malam dengan transisi halus.'],
   [I.piggy, 'Kantong tabungan', 'Pisahkan dana darurat, liburan, atau DP rumah. Tiap kantong punya target dan progresnya sendiri.'],
   [I.chart, 'Analisis & tren', 'Proporsi pengeluaran per kategori, tren 30 hari, dan perbandingan dengan bulan lalu.'],
   [I.grid, 'Widget layar utama', 'Saldo, catat cepat, anggaran, transaksi terakhir, dan pengingat tanpa membuka aplikasi.'],
@@ -128,7 +132,7 @@ export default function Landing() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#070A12' : '#ffffff')
     return () => { document.body.style.background = '' }
   }, [dark])
-  const toggleTheme = () => { const d = !dark; setDark(d); localStorage.setItem('drack_theme', d ? 'dark' : 'light') }
+  const toggleTheme = (e?: { clientX: number; clientY: number }) => switchTheme(() => { const d = !dark; setDark(d); localStorage.setItem('drack_theme', d ? 'dark' : 'light') }, e)
 
   return (
     <div className={'mm' + (dark ? ' dark' : '')} ref={root}>
@@ -136,7 +140,7 @@ export default function Landing() {
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
           <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
-          <button type="button" className="mm-theme" onClick={toggleTheme} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
+          <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
           <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>{tr('Masuk')}</a>

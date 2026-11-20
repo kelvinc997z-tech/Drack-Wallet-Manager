@@ -118,7 +118,24 @@ export interface WalletData {
   debts: Debt[]
   debtEntries: DebtEntry[]
   contacts: Contact[]
+  /** Pengingat tagihan dari HP (dibaca saja di web, untuk Planner). */
+  reminders: PaymentReminder[]
   walletName: string
+}
+
+/** Pengingat tagihan (PaymentReminderEntity di Android). frequency: DAILY | WEEKLY | MONTHLY | YEARLY. */
+export interface PaymentReminder {
+  id: number
+  title: string
+  amount: number
+  categoryId: string
+  frequency: string
+  dayOfWeek: number // 1 = Senin … 7 = Minggu
+  dayOfMonth: number
+  timeHour: number
+  timeMinute: number
+  isEnabled: boolean
+  notes: string
 }
 
 /** Nama orang untuk Utang & Piutang (dipilih cepat saat mencatat). Sama dengan ContactEntity di Android. */
@@ -128,7 +145,7 @@ export interface Contact {
   note: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts'
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders'
 
 export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
   { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },

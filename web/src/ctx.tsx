@@ -4,7 +4,7 @@ import type { SyncState } from './data/backend'
 import type { WalletActions } from './data/useWallet'
 import type { Wealth } from './ledger'
 
-export type View = 'home' | 'list' | 'pie' | 'wallet' | 'debts' | 'couple' | 'defi' | 'settings'
+export type View = 'home' | 'list' | 'planner' | 'pie' | 'wallet' | 'debts' | 'couple' | 'defi' | 'settings'
 
 export interface Notice { id: number; message: string; tone: 'ok' | 'err' | 'info'; action?: { label: string; run: () => void } }
 
@@ -32,7 +32,7 @@ export interface AppCtxValue {
   /** Ubah nama panggilan di profil akun (dipakai di sapaan Ringkasan). */
   updateDisplayName: (name: string) => Promise<{ ok: true } | { ok: false; message: string }>
   dark: boolean
-  toggleTheme: () => void
+  toggleTheme: (e?: { clientX: number; clientY: number }) => void
   signOut: () => void | Promise<void>
 }
 

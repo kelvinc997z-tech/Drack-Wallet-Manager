@@ -21,7 +21,7 @@ function Words({ text, base, stagger, cls }: { text: string; base: number; stagg
 }
 
 /** Hero layar penuh: simulasi fluida WebGL + judul per kata + formulir daftar kaca. */
-export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: () => void }) {
+export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: (e?: { clientX: number; clientY: number }) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const lightRef = useRef(!dark)
   lightRef.current = !dark
@@ -58,7 +58,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
           <a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a>
         </nav>
         <div className="fs-right">
-          <button type="button" className="fs-theme" onClick={onToggleTheme} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
+          <button type="button" className="fs-theme" onClick={(e) => onToggleTheme(e)} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             {dark
               ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" /></svg>
               : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}

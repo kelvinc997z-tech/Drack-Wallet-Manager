@@ -21,13 +21,16 @@ import { Settings } from './views/Settings'
 import { Defi } from './views/Defi'
 import { Debts } from './views/Debts'
 import { Couple } from './views/Couple'
+import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
 import { rp } from './format'
 import { tr } from './i18n'
+import { switchTheme } from './themeTransition'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string }[] = [
   { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
   { v: 'list', icon: 'list', label: 'Transaksi', short: 'Transaksi' },
+  { v: 'planner', icon: 'calendar', label: 'Planner', short: 'Planner', hint: 'Tagihan & jatuh tempo' },
   { v: 'pie', icon: 'pie', label: 'Analisis', short: 'Analisis', hint: 'Kategori, tren & anggaran' },
   { v: 'wallet', icon: 'wallet', label: 'Rekening & Kantong', short: 'Aset' },
   { v: 'debts', icon: 'cash', label: 'Utang & Piutang', short: 'Utang', hint: 'Cicilan & jatuh tempo' },
@@ -189,7 +192,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       if (t && debtTxIds.has(t.id)) { notify(tr('Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.'), 'err'); return }
       setDel(t)
     }, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
-    dark, toggleTheme: () => setDark(!dark), signOut,
+    dark, toggleTheme: (e?: { clientX: number; clientY: number }) => switchTheme(() => setDark(!dark), e), signOut,
   }
   const si = syncInfo(sync)
   const initial = ((user.displayName || user.email || 'D').match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
@@ -204,26 +207,26 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
     <AppCtx.Provider value={ctx}>
       <div className="glow" />
       <div className="app">
-        <aside aria-label={tr('Navigasi utama')}>
-          <div className="rail">
-            <div className="brand" tabIndex={0} aria-label={'DRACK Wallet · ' + data.walletName}><Logo size={36} /><span className="tip"><b>{tr('DRACK Wallet')}</b><small>{tr(data.walletName)}</small></span></div>
-            <div className="rail-nav">
-              {NAV.map((n) => <button key={n.v} className={'nav' + (view === n.v ? ' on' : '')} onClick={() => setView(n.v)} aria-label={tr(n.label)} aria-current={view === n.v ? 'page' : undefined}><Icon name={n.icon} /><span className="tip" aria-hidden="true">{tr(n.label)}</span></button>)}
-            </div>
-            <div className="side-sep" />
-            <div className="sync" tabIndex={0} aria-label={si.title + ' · ' + si.text}><span className={'dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /><span className="tip" aria-hidden="true"><b>{si.title}</b><small>{si.text}</small></span></div>
-            <button className="nav" onClick={() => setDark(!dark)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} /><span className="tip" aria-hidden="true">{dark ? tr('Mode siang') : tr('Mode malam')}</span></button>
-            <button className="nav" onClick={signOut} aria-label={tr('Keluar')} id="rail-logout"><Icon name="logout" /><span className="tip" aria-hidden="true">{tr('Keluar')}</span></button>
-          </div>
-        </aside>
         <main>
-          <header>
-            <div className="hdr-brand"><Logo size={28} /><b>{tr('DRACK')}</b></div>
-            <div className="search"><Icon name="search" /><input placeholder={tr('Cari transaksi, kategori, rekening…')} value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label={tr('Cari transaksi')} /></div>
+          <header className="topbar">
+            <button className="tb-brand" onClick={() => setView('home')} aria-label={'DRACK Wallet · ' + data.walletName}>
+              <Logo size={38} /><span><b>{tr('DRACK Wallet')}</b><small>{tr(data.walletName)}</small></span>
+            </button>
+            <nav className="tnav" aria-label={tr('Navigasi utama')}>
+              {NAV.map((n) => (
+                <button key={n.v} className={view === n.v ? 'on' : ''} onClick={() => setView(n.v)} aria-label={tr(n.label)} aria-current={view === n.v ? 'page' : undefined} title={n.hint ? tr(n.hint) : tr(n.label)}>
+                  <Icon name={n.icon} size={18} /><span>{tr(n.short)}</span>
+                </button>
+              ))}
+            </nav>
             <div className="hdr-right">
-              <button className="toggle" onClick={() => setDark(!dark)} title={tr('Mode siang / malam')} aria-label={tr('Ganti mode siang/malam')}><i /></button>
+              <div className="search"><Icon name="search" /><input placeholder={tr('Cari…')} value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label={tr('Cari transaksi')} /></div>
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
-              <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun')}><span className="avatar">{initial}</span><div><b>{user.displayName || tr(data.walletName)}</b><small>{user.email}</small></div></button>
+              <button className="roundbtn" onClick={(e) => switchTheme(() => setDark(!dark), e)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
+              <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun') + ' · ' + si.title} title={si.title + ' · ' + si.text}>
+                <span className="avatar">{initial}<i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
+              </button>
+              <button className="btn primary tb-new" onClick={() => ctx.openTx()} id="btn-new-tx"><Icon name="add" size={18} /><span>{tr('Baru')}</span></button>
             </div>
           </header>
           <div className="content">
@@ -239,6 +242,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
               <>
                 {view === 'home' && <Overview />}
                 {view === 'list' && <Transactions />}
+                {view === 'planner' && <Planner />}
                 {view === 'pie' && <Analysis />}
                 {view === 'wallet' && <Assets />}
                 {view === 'debts' && <Debts />}
