@@ -115,7 +115,7 @@ class CoupleShotsTest {
             coupleSpace = sp, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
             conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
-            onUpdateIncomes = { _, _ -> }, onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
+            onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
             onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
             onInvitePartnerClick = {}
         )
@@ -146,8 +146,6 @@ class CoupleShotsTest {
         screen()
         rule.onNodeWithTag("couple_nav_money").performClick()
         each("d", "l", "d13", "d20") { v -> shot("uang-kas-$v") }
-        rule.onNodeWithText("Bagi Adil").performClick()
-        each("d", "l", "d20") { v -> shot("uang-bagi-adil-$v") }
         rule.onNodeWithText("Kesehatan").performClick()
         each("d", "l", "d20") { v -> shot("uang-kesehatan-$v") }
     }

@@ -7,7 +7,7 @@ export type UiIcon =
   | 'calendar' | 'bell' | 'savings' | 'bank' | 'card' | 'phone' | 'cash' | 'fastfood' | 'car' | 'bag' | 'bolt'
   | 'games' | 'med' | 'trend' | 'trenddown' | 'ne' | 'sw' | 'swap' | 'chart' | 'close' | 'more' | 'filter'
   | 'download' | 'sun' | 'moon' | 'menu' | 'alarm' | 'google' | 'mail' | 'lock' | 'visibility' | 'cloud'
-  | 'category' | 'chevron'
+  | 'category' | 'chevron' | 'bitcoin'
 
 interface IconProps { name: UiIcon; color?: string; size?: number; style?: CSSProperties; className?: string }
 

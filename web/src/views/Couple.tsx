@@ -3,7 +3,7 @@ import { useApp } from '../ctx'
 import { supabase } from '../supabase'
 import { Icon } from '../icons'
 import { Confirm, Modal, PageHead, Seg } from '../components/ui'
-import { CardsTab, CashTab, FairTab, GoalsTab, GroceriesTab, HealthTab } from '../components/couple/CoupleTabs'
+import { CardsTab, CashTab, GoalsTab, GroceriesTab, HealthTab } from '../components/couple/CoupleTabs'
 import { DepositModal, GoalModal, Over, TxModal, WalletModal } from '../components/couple/CoupleModals'
 import { demoCoupleStore, supabaseCoupleStore, type CoupleStore, type InvitePreview } from '../data/coupleStore'
 import { useCouple, type CoupleActions } from '../data/useCouple'
@@ -11,11 +11,10 @@ import { DEFAULT_COUPLE_NAME, ROLES, isPaired, parseInviteCode, type CoupleSpace
 import { rp } from '../format'
 import { tr } from '../i18n'
 
-const TABS = ['Kas Bersama', 'Kesehatan', 'Bagi Adil', 'Impian', 'Belanja', 'Kartu Obrolan']
+const TABS = ['Kas Bersama', 'Kesehatan', 'Impian', 'Belanja', 'Kartu Obrolan']
 const HINTS = [
   'Catat uang masuk dan keluar berdua. Ketuk transaksi untuk mengubah atau menghapusnya.',
   'Skor kesehatan keuangan dari transaksi bersama, beserta saran perbaikannya.',
-  'Hitung porsi patungan yang adil sesuai penghasilan masing-masing.',
   'Buat target tabungan bersama dan isi setorannya sedikit demi sedikit.',
   'Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.',
   'Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.',
@@ -54,11 +53,18 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
   const [deposit, setDeposit] = useState<Goal | null>(null)
   const [wallets, setWallets] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
+  const [renaming, setRenaming] = useState<string | null>(null)
   if (!space) return null
 
   return (
     <div className="couple">
-      <PageHead title={tr('Ruang Pasangan')} sub={space.coupleName} />
+      <PageHead title={tr('Ruang Pasangan')} sub={renaming == null
+        ? <span className="cname">{space.coupleName}<button type="button" className="iconbtn sm" onClick={() => setRenaming(space.coupleName)} aria-label={tr('Ubah nama ruang')} title={tr('Ubah nama ruang')} id="btn-rename-couple"><Icon name="edit" size={15} /></button></span>
+        : <form className="cname-edit" onSubmit={async (e) => { e.preventDefault(); if (await actions.renameSpace(renaming)) { setRenaming(null); notify(tr('Nama ruang disimpan'), 'ok') } }}>
+            <input className="input" autoFocus maxLength={60} value={renaming} onChange={(e) => setRenaming(e.target.value)} aria-label={tr('Nama ruang')} onKeyDown={(e) => { if (e.key === 'Escape') setRenaming(null) }} />
+            <button type="submit" className="btn primary sm" disabled={!renaming.trim() || renaming.trim() === space.coupleName} id="btn-save-couple-name">{tr('Simpan')}</button>
+            <button type="button" className="btn ghost sm" onClick={() => setRenaming(null)}>{tr('Batal')}</button>
+          </form>} />
       <div className="ctabs" role="tablist" aria-label={tr('Bagian Ruang Pasangan')}>
         {TABS.map((t, i) => <button key={t} type="button" role="tab" id={'ctab-' + i} aria-selected={tab === i} aria-controls="ctab-panel" className={'fchip' + (tab === i ? ' on' : '')} onClick={() => setTab(i)}>{tr(t)}</button>)}
       </div>
@@ -69,10 +75,9 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
           <CashTab txs={c.txs} wallets={c.wallets} uid={c.uid} onAdd={() => setTxForm({})} onEdit={(t) => setTxForm({ edit: t })} onWallets={() => setWallets(true)} onReact={(id, e) => void actions.react(id, e)} />
         </div>}
         {tab === 1 && <HealthTab health={c.health} />}
-        {tab === 2 && <FairTab space={space} txs={c.txs} onSave={async (a, b) => { const ok = await actions.saveIncomes(a, b); if (ok) notify(tr('Penghasilan disimpan'), 'ok'); return ok }} />}
-        {tab === 3 && <GoalsTab goals={c.goals} onAdd={() => setGoalForm({})} onEdit={(g) => setGoalForm({ edit: g })} onDeposit={setDeposit} />}
-        {tab === 4 && <GroceriesTab items={c.groceries} actions={actions} />}
-        {tab === 5 && <CardsTab cards={c.cards} />}
+        {tab === 2 && <GoalsTab goals={c.goals} onAdd={() => setGoalForm({})} onEdit={(g) => setGoalForm({ edit: g })} onDeposit={setDeposit} />}
+        {tab === 3 && <GroceriesTab items={c.groceries} actions={actions} />}
+        {tab === 4 && <CardsTab cards={c.cards} />}
       </div>
 
       <Over>

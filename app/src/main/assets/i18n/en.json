@@ -1590,5 +1590,8 @@
 "Sangat Sehat": "Very Healthy",
 "Sehat": "Healthy",
 "Perlu Perhatian": "Needs Attention",
-"Waspada": "Caution"
+"Waspada": "Caution",
+"Ubah nama ruang": "Rename space",
+"Nama ruang wajib diisi": "Space name is required",
+"Nama ruang disimpan": "Space name saved"
 }

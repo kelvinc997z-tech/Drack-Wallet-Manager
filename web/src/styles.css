@@ -960,3 +960,5 @@ body:has(.app) .stats-card-icon { background:var(--cta) !important; color:var(--
 /* Transisi tema: lingkaran baru menutup tampilan lama (lihat themeTransition.ts) */
 ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 ::view-transition-new(root) { z-index:2; }
+.cname { display:inline-flex; align-items:center; gap:4px; } .cname-edit { display:flex; gap:8px; align-items:center; margin-top:6px; flex-wrap:wrap; } .cname-edit .input { max-width:280px; height:36px; }
+body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-color:transparent; }

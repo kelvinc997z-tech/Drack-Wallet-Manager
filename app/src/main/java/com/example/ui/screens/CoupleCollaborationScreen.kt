@@ -217,7 +217,7 @@ fun CoupleCollaborationScreen(
     onDeleteSharedTransaction: (String) -> Unit,
     onEditSharedTransaction: (txId: String, title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String) -> Unit = { _, _, _, _, _, _, _, _ -> },
     onAddReaction: (txId: String, emoji: String) -> Unit,
-    onUpdateIncomes: (p1Income: Double, p2Income: Double) -> Unit,
+    onRenameCouple: (String) -> Unit = {},
     onAddGoal: (title: String, targetAmount: Double, category: String, targetDateMillis: Long?) -> Unit,
     onEditGoal: (goalId: String, title: String, targetAmount: Double, targetDateMillis: Long?) -> Unit = { _, _, _, _ -> },
     onDeleteGoal: (String) -> Unit = {},
@@ -299,7 +299,8 @@ fun CoupleCollaborationScreen(
                         onDepositGoal = { depositGoalTarget = it },
                         onOpen = open,
                         onInvite = onInvitePartnerClick,
-                        onJoinWithCode = onJoinWithCodeClick
+                        onJoinWithCode = onJoinWithCodeClick,
+                        onRename = onRenameCouple
                     )
                     10 -> SharedTransactionsView(
                         ids = ids,
@@ -310,8 +311,7 @@ fun CoupleCollaborationScreen(
                         onDeleteTx = deleteTx,
                         onAddReaction = onAddReaction
                     )
-                    11 -> FairShareCalculatorView(coupleSpace = coupleSpace, sharedTransactions = txs, onSaveIncomes = onUpdateIncomes)
-                    12 -> FinancialHealthView(health = financialHealth)
+                    11 -> FinancialHealthView(health = financialHealth)
                     20 -> FamilyGoalsView(
                         goals = goals,
                         onAddGoalClick = { showAddGoalSheet = true },
@@ -414,7 +414,8 @@ fun CoupleCollaborationScreen(
 fun InvitePartnerCard(
     coupleSpace: CoupleSpace,
     onShare: () -> Unit,
-    onJoinWithCodeClick: () -> Unit
+    onJoinWithCodeClick: () -> Unit,
+    onRenameClick: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val pulse = rememberPulse()
@@ -428,6 +429,7 @@ fun InvitePartnerCard(
                 Text(tr("Menunggu pasangan bergabung"), color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold)
                 Text(coupleSpace.coupleName, color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            onRenameClick?.let { IconButton(onClick = it, modifier = Modifier.testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = Dim, modifier = Modifier.size(20.dp)) } }
             Spacer(Modifier.width(8.dp))
             StatusBadge(tr("Menunggu"), Warn)
         }
@@ -778,98 +780,6 @@ private fun StatTile(label: String, value: String, color: Color, modifier: Modif
 // ---------------------------------------------------------------------------------------------
 // Tab 2: bagi adil sesuai penghasilan
 // ---------------------------------------------------------------------------------------------
-
-@Composable
-fun FairShareCalculatorView(
-    coupleSpace: CoupleSpace,
-    sharedTransactions: List<SharedTransaction>,
-    onSaveIncomes: (Double, Double) -> Unit
-) {
-    val focus = LocalFocusManager.current
-    val name1 = coupleSpace.partner1Name.ifBlank { tr("Pasangan 1") }
-    val name2 = coupleSpace.partner2Name?.takeIf { it.isNotBlank() } ?: tr("Pasangan 2")
-    // Pengeluaran bersama bulan ini sebagai isian awal
-    val monthExpense = remember(sharedTransactions) {
-        val start = java.time.LocalDate.now().withDayOfMonth(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-        sharedTransactions.filter { it.type == "EXPENSE" && it.dateMillis >= start }.sumOf { it.amount }
-    }
-    var income1Text by rememberSaveable(coupleSpace.id) { mutableStateOf(coupleSpace.partner1Income.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
-    var income2Text by rememberSaveable(coupleSpace.id) { mutableStateOf(coupleSpace.partner2Income.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
-    var expenseText by rememberSaveable(coupleSpace.id) { mutableStateOf(monthExpense.takeIf { it > 0 }?.toLong()?.toString().orEmpty()) }
-
-    val i1 = income1Text.toDoubleOrNull() ?: 0.0
-    val i2 = income2Text.toDoubleOrNull() ?: 0.0
-    val total = i1 + i2
-    val ratio1 = if (total > 0) i1 / total else 0.5
-    val expense = expenseText.toDoubleOrNull() ?: 0.0
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().imePadding().testTag("couple_tab_fairshare"),
-        contentPadding = ListPadding,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionTitle(tr("Bagi adil sesuai penghasilan"))
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    tr("Yang penghasilannya lebih besar menanggung bagian lebih besar dari pengeluaran bersama."),
-                    color = Dim, fontSize = AppType.label, lineHeight = 17.sp
-                )
-                Spacer(Modifier.height(12.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MoneyField(income1Text, { income1Text = it }, tr("Penghasilan {0} per bulan", name1), "input_income_1")
-                    MoneyField(income2Text, { income2Text = it }, tr("Penghasilan {0} per bulan", name2), "input_income_2")
-                    MoneyField(expenseText, { expenseText = it }, tr("Pengeluaran bersama per bulan"), "input_shared_expense", ImeAction.Done) { focus.clearFocus() }
-                    AppPrimaryButton(
-                        text = tr("Simpan penghasilan"),
-                        enabled = total > 0,
-                        onClick = {
-                            focus.clearFocus()
-                            onSaveIncomes(i1, i2)
-                            GooseyCenter.toast(tr("Penghasilan disimpan"))
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("btn_save_incomes")
-                    )
-                }
-            }
-        }
-        item {
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionTitle(tr("Hasil"))
-                Spacer(Modifier.height(10.dp))
-                if (total <= 0 || expense <= 0) {
-                    Text(tr("Isi penghasilan dan pengeluaran bersama untuk melihat pembagiannya."), color = Dim, fontSize = AppType.label)
-                } else {
-                    ShareRow(name1, 1, ratio1, expense * ratio1)
-                    Spacer(Modifier.height(8.dp))
-                    ShareRow(name2, 2, 1 - ratio1, expense * (1 - ratio1))
-                    Spacer(Modifier.height(12.dp))
-                    val dark = LocalIsDark.current
-                    val animRatio by animateFloatAsState(ratio1.toFloat(), tween(500), label = "fairRatio")
-                    LinearProgressIndicator(
-                        progress = { animRatio },
-                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
-                            .semantics { contentDescription = tr("{0} menanggung {1} persen", name1, kotlin.math.round(ratio1 * 100).toInt()) },
-                        color = partnerAccent(1, dark),
-                        trackColor = partnerAccent(2, dark),
-                        drawStopIndicator = {}
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShareRow(name: String, slot: Int, ratio: Double, amount: Double) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        PartnerAvatar(name, slot, 28.dp)
-        Spacer(Modifier.width(10.dp))
-        Text("$name (${kotlin.math.round(ratio * 100).toInt()}%)", color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        Text(amount.rupiah(), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-    }
-}
 
 // ---------------------------------------------------------------------------------------------
 // Tab 3: target impian
