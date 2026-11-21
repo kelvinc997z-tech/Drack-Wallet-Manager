@@ -1,17 +1,17 @@
 import { tr } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
+import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Plan, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
 import { friendlySyncError } from './backend'
-import { accountDoc, contactDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
+import { accountDoc, contactDoc, planDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
   accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
   makeCategoryOf, newNumericId,
   newSubcategoryId, newTransferId, pocketBalance, type Check,
 } from '../ledger'
 
-const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], reminders: [], walletName: DEFAULT_WALLET_NAME }
+const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], reminders: [], plans: [], walletName: DEFAULT_WALLET_NAME }
 
 export interface TxInput { accountId: number; categoryId: string; amount: number; type: TxType; note: string; date: number }
 
@@ -446,6 +446,24 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         return OK
       },
       deleteContact(id: number) { write([{ kind: 'del', col: 'contacts', id }]) },
+
+      /** Tambah/ubah rencana Planner. Judul wajib (maks. 120), tanggal wajib, nominal opsional. */
+      savePlan(input: { title: string; date: number; amount: number; note: string }, id?: number): Result {
+        const t = input.title.replace(/\s+/g, ' ').trim()
+        if (!t) return fail('Judul rencana wajib diisi')
+        if (t.length > 120) return fail('Judul maksimal 120 karakter')
+        if (!Number.isFinite(input.date)) return fail('Tanggal tidak valid')
+        if (input.amount) { const c = checkAmount(input.amount); if (!c.ok) return c }
+        const old = dataRef.current.plans.find((p) => p.id === id)
+        const p: Plan = { id: id ?? newNumericId(), title: t, date: input.date, amount: Math.max(0, Math.round(input.amount || 0)), note: input.note.trim().slice(0, 500), done: old?.done ?? false }
+        write([{ kind: 'set', col: 'plans', id: p.id, data: planDoc(p) }])
+        return OK
+      },
+      togglePlan(id: number) {
+        const p = dataRef.current.plans.find((x) => x.id === id)
+        if (p) write([{ kind: 'set', col: 'plans', id, data: planDoc({ ...p, done: !p.done }) }])
+      },
+      deletePlan(id: number) { write([{ kind: 'del', col: 'plans', id }]) },
 
       /** Hapus utang/piutang beserta riwayat dan semua transaksi saldo yang terkait. */
       deleteDebt(d: Debt): DebtSnapshot {

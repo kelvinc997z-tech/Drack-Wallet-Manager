@@ -36,3 +36,13 @@ test('Planner: hari, awal minggu, pengeluaran harian', () => {
   const spend = dailySpend([tx({ date: at(2026, 10, 16, 8) }), tx({ date: at(2026, 10, 16, 20), amount: 6_000 }), tx({ type: 'IN', date: at(2026, 10, 17) }), tx({ isTransfer: true, date: at(2026, 10, 18) })], days)
   assert.deepEqual(spend, [60_000, 0, 0, 0, 0, 0, 0])
 })
+
+test('Planner: rencana buatan sendiri masuk sesuai rentang', () => {
+  const from = at(2026, 10, 1, 0), to = at(2026, 11, 1, 0)
+  const ev = planEvents({ reminders: [], txs: [], debts: [], remaining: () => 0, plans: [
+    { id: 1, title: 'SPP', date: at(2026, 10, 5, 9), amount: 750_000, note: '', done: false },
+    { id: 2, title: 'Lalu', date: at(2026, 9, 30), amount: 0, note: '', done: true },
+    { id: 3, title: 'Selesai', date: at(2026, 10, 6), amount: 0, note: '', done: true },
+  ] }, from, to)
+  assert.deepEqual(ev.map((e) => [e.title, e.kind, e.done, e.planId]), [['SPP', 'plan', false, 1], ['Selesai', 'plan', true, 3]])
+})

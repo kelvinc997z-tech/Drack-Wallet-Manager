@@ -80,6 +80,10 @@ export function demoData(): WalletData {
   return {
     walletName: 'Dompet DRACK',
     contacts: [{ id: 9001, name: 'Rina', note: '' }, { id: 9002, name: 'Budi', note: '' }],
+    plans: [
+      { id: 9201, title: 'Bayar SPP anak', date: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 3, 9).getTime(), amount: 750_000, note: '', done: false },
+      { id: 9202, title: 'Servis motor', date: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 9, 10).getTime(), amount: 300_000, note: 'Ganti oli', done: false },
+    ],
     reminders: [
       { id: 9101, title: 'Listrik PLN', amount: 450_000, categoryId: 'bill', frequency: 'MONTHLY', dayOfWeek: 1, dayOfMonth: 25, timeHour: 9, timeMinute: 0, isEnabled: true, notes: '' },
       { id: 9102, title: 'Internet', amount: 350_000, categoryId: 'bill', frequency: 'MONTHLY', dayOfWeek: 1, dayOfMonth: 5, timeHour: 9, timeMinute: 0, isEnabled: true, notes: '' },
