@@ -4,6 +4,7 @@ import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Plan, 
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
 import { friendlySyncError } from './backend'
+import { checkPlan } from './planner'
 import { accountDoc, contactDoc, planDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
   accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
@@ -448,14 +449,13 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
       deleteContact(id: number) { write([{ kind: 'del', col: 'contacts', id }]) },
 
       /** Tambah/ubah rencana Planner. Judul wajib (maks. 120), tanggal wajib, nominal opsional. */
-      savePlan(input: { title: string; date: number; amount: number; note: string }, id?: number): Result {
-        const t = input.title.replace(/\s+/g, ' ').trim()
-        if (!t) return fail('Judul rencana wajib diisi')
-        if (t.length > 120) return fail('Judul maksimal 120 karakter')
-        if (!Number.isFinite(input.date)) return fail('Tanggal tidak valid')
+      savePlan(input: { title: string; date: number; amount: number; note: string; done?: boolean }, id?: number): Result {
+        const chk = checkPlan(input.title, input.date)
+        if (!chk.ok) return fail(chk.message)
+        const t = chk.title
         if (input.amount) { const c = checkAmount(input.amount); if (!c.ok) return c }
         const old = dataRef.current.plans.find((p) => p.id === id)
-        const p: Plan = { id: id ?? newNumericId(), title: t, date: input.date, amount: Math.max(0, Math.round(input.amount || 0)), note: input.note.trim().slice(0, 500), done: old?.done ?? false }
+        const p: Plan = { id: id ?? newNumericId(), title: t, date: input.date, amount: Math.max(0, Math.round(input.amount || 0)), note: input.note.trim().slice(0, 500), done: input.done ?? old?.done ?? false }
         write([{ kind: 'set', col: 'plans', id: p.id, data: planDoc(p) }])
         return OK
       },
