@@ -57,6 +57,15 @@ export function planEvents(input: { reminders: PaymentReminder[]; txs: Tx[]; deb
   return out.sort((a, b) => a.date - b.date)
 }
 
+/** Cek judul & tanggal rencana (aturan sama dengan migrasi 0007). Mengembalikan judul rapi, atau pesan galat. */
+export function checkPlan(title: string, date: number): { ok: true; title: string } | { ok: false; message: string } {
+  const t = title.replace(/\s+/g, ' ').trim()
+  if (!t) return { ok: false, message: 'Judul rencana wajib diisi' }
+  if (t.length > 120) return { ok: false, message: 'Judul maksimal 120 karakter' }
+  if (!Number.isFinite(date) || date < 0) return { ok: false, message: 'Tanggal tidak valid' }
+  return { ok: true, title: t }
+}
+
 /** Pengeluaran nyata per hari (tanpa transfer), untuk baris "Pengeluaran" di timeline. */
 export function dailySpend(txs: Tx[], days: number[]): number[] {
   const idx = new Map(days.map((d, i) => [d, i]))

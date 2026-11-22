@@ -54,7 +54,7 @@ export function Planner() {
   const open = (e: PlanEvent) => { if (e.kind === 'debt' || e.kind === 'lend') setView('debts'); else if (e.kind === 'plan') setForm({ edit: planOf(e) }) }
   const remove = (p: Plan) => {
     actions.deletePlan(p.id)
-    notify(tr('Rencana "{t}" dihapus', { t: p.title }), 'info', { label: tr('Urungkan'), run: () => { actions.savePlan(p, p.id); if (p.done) actions.togglePlan(p.id) } })
+    notify(tr('Rencana "{t}" dihapus', { t: p.title }), 'info', { label: tr('Urungkan'), run: () => { actions.savePlan(p, p.id) } })
   }
 
   return (

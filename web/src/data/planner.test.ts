@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dailySpend, daysBetween, planEvents, weekStart } from './planner.ts'
+import { checkPlan, dailySpend, daysBetween, planEvents, weekStart } from './planner.ts'
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).getTime()
 const rem = (o: object) => ({ id: 1, title: 'Listrik', amount: 450_000, categoryId: 'bill', frequency: 'MONTHLY', dayOfWeek: 1, dayOfMonth: 25, timeHour: 9, timeMinute: 0, isEnabled: true, notes: '', ...o })
@@ -45,4 +45,12 @@ test('Planner: rencana buatan sendiri masuk sesuai rentang', () => {
     { id: 3, title: 'Selesai', date: at(2026, 10, 6), amount: 0, note: '', done: true },
   ] }, from, to)
   assert.deepEqual(ev.map((e) => [e.title, e.kind, e.done, e.planId]), [['SPP', 'plan', false, 1], ['Selesai', 'plan', true, 3]])
+})
+
+test('Planner: cek judul & tanggal rencana', () => {
+  assert.deepEqual(checkPlan('  Bayar   SPP ', at(2026, 10, 5)), { ok: true, title: 'Bayar SPP' })
+  assert.equal(checkPlan('   ', at(2026, 10, 5)).ok, false)
+  assert.equal(checkPlan('x'.repeat(121), at(2026, 10, 5)).ok, false)
+  assert.equal(checkPlan('x'.repeat(120), at(2026, 10, 5)).ok, true)
+  assert.equal(checkPlan('SPP', Number.NaN).ok, false)
 })
