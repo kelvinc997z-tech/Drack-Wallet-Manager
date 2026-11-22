@@ -47,7 +47,7 @@ def tts(text: str) -> bytes:
     voice = os.environ.get("VO_VOICE") or SCRIPT.get("voice", "onwK4e9ZLuTAKqWW03F9")
     settings = SCRIPT.get("settings") or {"stability": 0.68, "similarity_boost": 0.85, "style": 0.05, "use_speaker_boost": True}
     return post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128", {"xi-api-key": key, "Accept": "audio/mpeg"}, {
-        "text": text, "model_id": "eleven_multilingual_v2", "language_code": "id", "voice_settings": settings,
+        "text": text, "model_id": os.environ.get("VO_MODEL", "eleven_v3"), "language_code": "id", "voice_settings": settings,
     })
 
 
