@@ -1,0 +1,21 @@
+{
+  "_catatan": "Naskah VO reel web drack.site 90 dtk (DrackWebReel). Buat: python3 tools/make_vo.py web — lalu render: npm run render:web. max = batas detik per adegan (VO mulai 0,3 dtk setelah adegan dimulai).",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs) — narator perempuan, profesional & tenang",
+  "settings": { "stability": 0.62, "similarity_boost": 0.82, "style": 0.12, "use_speaker_boost": true, "speed": 1.0 },
+  "lines": [
+    { "id": "w01", "max": 4.4, "text": "Uang harian Anda, kini rapi di browser." },
+    { "id": "w02", "max": 6.4, "text": "Buka drack dot site dari laptop, dengan akun yang sama seperti di HP." },
+    { "id": "w03", "max": 9.4, "text": "Ringkasan menampilkan total aset, pemasukan, pengeluaran, dan batas belanja, lengkap dengan kalender dan transaksi terbaru." },
+    { "id": "w04", "max": 8.4, "text": "Untuk mencatat, klik Baru, isi nominal, pilih kategori, lalu simpan." },
+    { "id": "w05", "max": 12.4, "text": "Di Planner, rencana, tagihan, transaksi berulang, serta jatuh tempo utang dan piutang tersusun dalam satu minggu. Rencana baru langsung tampil di timeline." },
+    { "id": "w06", "max": 9.4, "text": "Klepon dua titik nol membaca keuangan Anda: skor kesehatan, pola belanja, tren enam bulan, dan saran langkah hemat." },
+    { "id": "w07", "max": 5.4, "text": "Utang dan piutang tercatat rapi, dari bayar sebagian sampai lunas." },
+    { "id": "w08", "max": 3.9, "text": "Pisahkan uang di rekening dan kantong." },
+    { "id": "w09", "max": 5.4, "text": "Ruang Pasangan: kas bersama, impian, dan daftar belanja berdua." },
+    { "id": "w10", "max": 3.9, "text": "DeFi Wallet memantau dompet kripto, tanpa kunci privat." },
+    { "id": "w11", "max": 5.4, "text": "Mode terang atau gelap, cukup satu klik." },
+    { "id": "w12", "max": 3.4, "text": "Tetap rapi di layar HP." },
+    { "id": "w13", "max": 4.4, "text": "Satu akun untuk HP dan web. Drack dot site." }
+  ]
+}

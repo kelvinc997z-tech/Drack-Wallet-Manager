@@ -20,11 +20,13 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Mode: "python3 tools/make_vo.py" (video 90 dtk) atau "python3 tools/make_vo.py reel" (reel 60 dtk, suara perempuan)
+# "python3 tools/make_vo.py web" = reel web drack.site 90 dtk (DrackWebReel)
 MODE = sys.argv[1] if len(sys.argv) > 1 else "promo"
-SCRIPT_FILE = ROOT / ("reel-vo-script.json" if MODE == "reel" else "vo-script.json")
+SCRIPT_NAME, OUT_NAME, SRC_DIR = {"reel": ("reel-vo-script.json", "vo-reel", "reel"), "web": ("web-vo-script.json", "vo-web", "web")}.get(MODE, ("vo-script.json", "vo", ""))
+SCRIPT_FILE = ROOT / SCRIPT_NAME
 SCRIPT = json.loads(SCRIPT_FILE.read_text(encoding="utf-8"))
-OUT = ROOT / "public" / ("vo-reel" if MODE == "reel" else "vo")
-MANIFEST = ROOT / "src" / ("reel" if MODE == "reel" else "") / "vo-manifest.json"
+OUT = ROOT / "public" / OUT_NAME
+MANIFEST = ROOT / "src" / SRC_DIR / "vo-manifest.json"
 PROVIDER = os.environ.get("VO_PROVIDER", "elevenlabs").lower()
 
 

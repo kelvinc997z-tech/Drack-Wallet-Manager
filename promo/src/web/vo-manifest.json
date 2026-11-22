@@ -1,1 +1,33 @@
-{ "enabled": false, "files": {} }
+{
+  "enabled": true,
+  "files": {
+    "w01": "vo-web/w01.mp3",
+    "w02": "vo-web/w02.mp3",
+    "w03": "vo-web/w03.mp3",
+    "w04": "vo-web/w04.mp3",
+    "w05": "vo-web/w05.mp3",
+    "w06": "vo-web/w06.mp3",
+    "w07": "vo-web/w07.mp3",
+    "w08": "vo-web/w08.mp3",
+    "w09": "vo-web/w09.mp3",
+    "w10": "vo-web/w10.mp3",
+    "w11": "vo-web/w11.mp3",
+    "w12": "vo-web/w12.mp3",
+    "w13": "vo-web/w13.mp3"
+  },
+  "durations": {
+    "w01": 2.691,
+    "w02": 4.598,
+    "w03": 7.758,
+    "w04": 5.277,
+    "w05": 10.449,
+    "w06": 7.784,
+    "w07": 4.859,
+    "w08": 2.638,
+    "w09": 4.206,
+    "w10": 3.657,
+    "w11": 2.456,
+    "w12": 1.698,
+    "w13": 3.187
+  }
+}

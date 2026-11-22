@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { createContext, useContext } from 'react';
 import { AbsoluteFill, Easing, Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { FONT } from '../theme';
 import { Sfx } from '../components';
@@ -27,26 +27,55 @@ export const useSpring = (delay = 0, damping = 18, stiffness = 110) => {
   return spring({ frame: f - delay, fps, config: { damping, stiffness, mass: 0.9 } });
 };
 
-/** Bingkai adegan: muncul naik + fade, keluar fade. */
-export const Scene: React.FC<{ children: React.ReactNode; bg?: string }> = ({ children, bg = W.canvas }) => {
+/**
+ * Transisi antar adegan. Adegan lama tetap dirender [outT] frame di awal adegan baru (overlap),
+ * jadi durasi total tidak berubah. Jenis:
+ *  tab    — bingkai browser diam, isi layar bergeser + blur seperti pindah halaman di pill nav (dir 1 = ke kanan di nav).
+ *  zoom   — adegan lama membesar + blur lalu hilang (zoom-through).
+ *  circle — adegan baru muncul dari lingkaran yang melebar.
+ *  sheet  — adegan baru naik dari bawah seperti lembar.
+ *  rise   — adegan baru fade + naik (bawaan).
+ */
+export type Kind = 'tab' | 'zoom' | 'circle' | 'sheet' | 'rise';
+type TransInfo = { enter: Kind; exit: Kind | null; inT: number; outT: number; dir: number };
+export const Trans = createContext<TransInfo>({ enter: 'rise', exit: null, inT: 24, outT: 0, dir: 1 });
+export const useTrans = () => {
+  const c = useContext(Trans);
   const f = useCurrentFrame();
   const { durationInFrames: d } = useVideoConfig();
-  const o = interpolate(f, [0, 14, d - 12, d], [0, 1, 1, 0], clamp);
+  const inP = c.inT ? ease(Math.min(1, Math.max(0, f / c.inT))) : 1;
+  const outP = c.outT ? ease(Math.min(1, Math.max(0, (f - (d - c.outT)) / c.outT))) : 0;
+  return { ...c, inP, outP };
+};
+
+/** Bingkai adegan. bg kosong = kanvas induk terlihat (dibutuhkan transisi tab agar isi lama tembus). */
+export const Scene: React.FC<{ children: React.ReactNode; bg?: string }> = ({ children, bg }) => {
+  const t = useTrans();
+  let style: React.CSSProperties = {};
+  if (t.enter === 'rise') style = { opacity: t.inP, transform: `translateY(${(1 - t.inP) * 36}px)` };
+  if (t.enter === 'circle') style = { clipPath: `circle(${t.inP * 1500}px at 50% 52%)` };
+  if (t.enter === 'sheet') style = { transform: `translateY(${(1 - t.inP) * 1920}px)`, borderRadius: (1 - t.inP) * 80 };
+  const exitZoom = t.exit === 'zoom' ? { transform: `scale(${1 + 0.22 * t.outP})`, filter: `blur(${t.outP * 12}px)` } : {};
+  const bgFill = bg ?? (t.enter === 'tab' ? undefined : W.canvas);
   return (
-    <AbsoluteFill style={{ background: bg, fontFamily: FONT }}>
-      <AbsoluteFill style={{ opacity: o, transform: `translateY(${tween(f, 0, 24, 36, 0)}px)` }}>{children}</AbsoluteFill>
+    <AbsoluteFill style={{ fontFamily: FONT, overflow: 'hidden', ...style }}>
+      {bgFill && <AbsoluteFill style={{ background: bgFill, opacity: t.enter === 'tab' ? 0 : 1 }} />}
+      <AbsoluteFill style={exitZoom}>{children}</AbsoluteFill>
     </AbsoluteFill>
   );
 };
 
 /** Judul adegan di area atas: label kecil, judul besar, satu baris penjelas. */
-export const Caption: React.FC<{ kicker: string; title: string; sub?: string; at?: number; dark?: boolean }> = ({ kicker, title, sub, at = 6, dark }) => {
+export const Caption: React.FC<{ kicker: string; title: string; sub?: string; at?: number; dark?: boolean }> = ({ kicker, title, sub, at: atIn, dark }) => {
+  const t = useTrans();
+  const at = atIn ?? (t.enter === 'tab' ? 4 : 6);
+  const gone = Math.min(1, t.outP * 2);
   const a = useSpring(at), b = useSpring(at + 8), c = useSpring(at + 16);
   const ink = dark ? '#FFFFFF' : W.ink;
   const mute = dark ? 'rgba(255,255,255,0.6)' : W.mute;
   const rise = (s: number) => ({ opacity: s, transform: `translateY(${(1 - s) * 26}px)` });
   return (
-    <div style={{ position: 'absolute', top: 150, left: 72, right: 72, color: ink }}>
+    <div style={{ position: 'absolute', top: 150, left: 72, right: 72, color: ink, opacity: 1 - gone, transform: `translateY(${-18 * gone}px)` }}>
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, fontSize: 30, fontWeight: 600, color: mute, letterSpacing: 0.5, ...rise(a) }}>
         <span style={{ width: 12, height: 12, borderRadius: 6, background: ink }} />
         {kicker}
@@ -127,22 +156,31 @@ export const Browser: React.FC<{
   top?: number; vh?: number; dark?: boolean; url?: string; enter?: number; overlay?: (f: number, p: ReturnType<typeof project>) => React.ReactNode;
 }> = ({ layers, cam, cursor, clicks = [], callouts = [], top = 560, vh = 1000, dark, url = 'drack.site/app', enter = 0, overlay }) => {
   const f = useCurrentFrame();
-  const s = useSpring(enter, 20, 90);
+  const t = useTrans();
+  const sp = useSpring(enter, 20, 90);
+  const s = t.enter === 'tab' ? 1 : sp;
   const vw = 960;
+  // tab: isi masuk dari arah pill nav tujuan, isi lama keluar ke arah sebaliknya
+  // halaman baru didorong masuk penuh (tanpa fade), halaman lama bergeser sepertiga lebar + meredup
+  const slide = t.enter === 'tab' ? (1 - t.inP) * vw * t.dir : 0;
+  const slideOut = t.exit === 'tab' ? -t.outP * vw * 0.35 * t.dir : 0;
+  const blur = t.enter === 'tab' ? Math.sin(Math.PI * t.inP) * 3 : t.exit === 'tab' ? t.outP * 4 : 0;
+  const contentO = t.exit === 'tab' ? 1 - 0.55 * t.outP : 1;
   const p = project(cam, f, vw, vh);
   const cur = cursor && ptAt(cursor, f);
   const press = clicks.reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
   const chrome = dark ? '#1b1b1d' : '#F7F7F5';
   return (
     <div style={{ position: 'absolute', left: 60, top, width: vw, opacity: s, transform: `translateY(${(1 - s) * 140}px) scale(${0.94 + 0.06 * s})`, transformOrigin: 'center top' }}>
-      <div style={{ borderRadius: 34, overflow: 'hidden', background: chrome, boxShadow: '0 50px 110px -40px rgba(0,0,0,0.42), 0 0 0 1.5px rgba(0,0,0,0.06)' }}>
-        <div style={{ height: 70, display: 'flex', alignItems: 'center', padding: '0 28px', gap: 12 }}>
+      <div style={{ borderRadius: 34, overflow: 'hidden', boxShadow: '0 50px 110px -40px rgba(0,0,0,0.42), 0 0 0 1.5px rgba(0,0,0,0.06)' }}>
+        <div style={{ height: 70, background: chrome, display: 'flex', alignItems: 'center', padding: '0 28px', gap: 12 }}>
           {[0, 1, 2].map((i) => <span key={i} style={{ width: 16, height: 16, borderRadius: 8, background: dark ? '#3a3a3d' : '#D6D5D1' }} />)}
           <div style={{ flex: 1, margin: '0 60px', height: 42, borderRadius: 21, background: dark ? '#0f0f11' : '#ECEBE7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: FONT, fontSize: 24, fontWeight: 500, color: dark ? '#a5a5a5' : W.mute }}>
             {url}
           </div>
         </div>
-        <div style={{ position: 'relative', width: vw, height: vh, overflow: 'hidden', background: dark ? W.night : W.canvas }}>
+        <div style={{ position: 'relative', width: vw, height: vh, overflow: 'hidden' }}>
+          <div style={{ position: 'absolute', inset: 0, background: dark ? W.night : W.canvas, opacity: contentO, transform: `translateX(${slide + slideOut}px)`, filter: blur > 0.05 ? `blur(${blur}px)` : undefined, boxShadow: slide ? '0 0 60px rgba(0,0,0,0.18)' : undefined }}>
           {layers.map((l, i) => {
             const o = i === 0 ? 1 : interpolate(f, [l.from, l.from + 12], [0, 1], clamp);
             return o > 0 ? <Img key={l.src + i} src={staticFile(l.src)} style={{ position: 'absolute', left: p.tx, top: p.ty, width: p.dw, height: p.dh, opacity: o }} /> : null;
@@ -150,6 +188,7 @@ export const Browser: React.FC<{
           {overlay?.(f, p)}
           {callouts.map((c, i) => { const q = p.map(c.x, c.y); return <CalloutTag key={i} c={c} f={f} x={q.x} y={q.y} vw={vw} />; })}
           {cur && (() => { const q = p.map(cur.x, cur.y); return <Cursor x={q.x} y={q.y} press={press} dark={dark} />; })()}
+          </div>
         </div>
       </div>
       {clicks.map((c) => <Sfx key={c} name="tap" at={c} volume={0.35} />)}
