@@ -1,0 +1,82 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { COINS, MAX_IDS, fetchPrices, parseCoinGecko, parseIds, parseYahoo, pricesResponse, toIdr } from '../src/prices.js'
+import { handle } from '../src/index.js'
+
+// Sumber harga tiruan: tidak ada panggilan jaringan sungguhan
+const CG = { bitcoin: { idr: 1_500_000_000, usd: 92_000, idr_24h_change: 2.5 }, ethereum: { idr: 50_000_000, usd: 3_100, idr_24h_change: -1.25 }, tether: { idr: 16_300, usd: 1 } }
+const yahoo = (price, currency, prev) => ({ chart: { result: [{ meta: { regularMarketPrice: price, currency, chartPreviousClose: prev } }] } })
+function fakeFetch(log = []) {
+  return async (url) => {
+    log.push(url)
+    const u = new URL(url)
+    if (u.hostname === 'api.coingecko.com') return Response.json(CG)
+    if (u.pathname.endsWith('/SPY')) return Response.json(yahoo(600, 'USD', 594))
+    if (u.pathname.endsWith('/BBCA.JK')) return Response.json(yahoo(9_875, 'IDR', 10_000))
+    if (u.pathname.endsWith('/7203.T')) return Response.json(yahoo(2_500, 'JPY', 2_400))
+    return new Response('not found', { status: 404 })
+  }
+}
+
+test('parseIds: awalan, huruf, duplikat, batas & validasi', () => {
+  assert.deepEqual(parseIds('btc, s:spy,c:BTC, BBCA.JK').map((i) => i.key), ['c:BTC', 's:BBCA.JK', 's:SPY'])
+  assert.throws(() => parseIds(''), /wajib/)
+  assert.throws(() => parseIds('s:<script>'), /tidak valid/)
+  assert.deepEqual(parseIds('c:NOTACOIN').map((i) => i.key), ['c:NOTACOIN'])
+  assert.throws(() => parseIds(Array.from({ length: MAX_IDS + 1 }, (_, i) => `s:A${i}`).join(',')), /Maksimal/)
+  assert.ok(Object.keys(COINS).length >= 30)
+})
+
+test('parse CoinGecko & Yahoo: harga IDR, perubahan 24 jam, kurs USD', () => {
+  const r = parseCoinGecko(CG, ['BTC', 'ETH', 'SOL'])
+  assert.deepEqual(r.prices.BTC, { price: 1_500_000_000, change24h: 2.5, currency: 'IDR', native: 92_000 })
+  assert.equal(r.prices.ETH.change24h, -1.25)
+  assert.equal(r.prices.SOL, undefined)
+  assert.equal(r.usdIdr, 16_300)
+  const q = parseYahoo(yahoo(600, 'usd', 594))
+  assert.equal(q.currency, 'USD'); assert.ok(Math.abs(q.change24h - 1.0101) < 1e-3)
+  assert.equal(parseYahoo({ chart: { result: [{ meta: { regularMarketPrice: 5, currency: 'IDR', previousClose: 4 } }] } }).change24h, 25)
+  assert.equal(parseYahoo({ chart: { result: null } }), null)
+  assert.equal(toIdr({ native: 600, currency: 'USD' }, 16_300), 9_780_000)
+  assert.equal(toIdr({ native: 1, currency: 'JPY' }, 16_300), null)
+})
+
+test('fetchPrices: gabungan kripto + ETF/saham, yang gagal masuk missing', async () => {
+  const log = []
+  const r = await fetchPrices(parseIds('c:BTC,c:ETH,s:SPY,s:BBCA.JK,s:7203.T,s:NOPE,c:NOTACOIN'), fakeFetch(log))
+  assert.equal(r.prices['c:BTC'].price, 1_500_000_000)
+  assert.equal(r.prices['s:SPY'].price, 600 * 16_300)
+  assert.equal(r.prices['s:BBCA.JK'].price, 9_875)
+  assert.ok(Math.abs(r.prices['s:BBCA.JK'].change24h + 1.25) < 1e-9)
+  assert.deepEqual(r.missing.sort(), ['c:NOTACOIN', 's:7203.T', 's:NOPE'])
+  assert.equal(log.filter((u) => u.includes('coingecko')).length, 1)
+  assert.match(log.find((u) => u.includes('coingecko')), /include_24hr_change=true/)
+})
+
+test('pricesResponse: cache dipakai pada permintaan kedua', async () => {
+  const store = new Map()
+  const cache = { match: async (k) => store.get(k.url)?.clone(), put: async (k, v) => { store.set(k.url, v) } }
+  const log = []
+  const url = new URL('https://w.dev/prices?ids=s:SPY,c:btc')
+  const a = await pricesResponse(url, fakeFetch(log), {}, cache)
+  assert.equal(a.headers.get('X-Cache'), 'MISS')
+  assert.match(a.headers.get('Cache-Control'), /max-age=45/)
+  const n = log.length
+  const b = await pricesResponse(new URL('https://w.dev/prices?ids=c:BTC,s:SPY'), fakeFetch(log), {}, cache)
+  assert.equal(b.headers.get('X-Cache'), 'HIT')
+  assert.equal(log.length, n)
+  assert.equal((await b.json()).prices['c:BTC'].price, 1_500_000_000)
+})
+
+test('GET /prices lewat handle: CORS, galat 400, endpoint lama tetap', async () => {
+  const env = { ALLOWED_ORIGINS: 'https://drack.app' }
+  const ok = await handle(new Request('https://w.dev/prices?ids=c:ETH', { headers: { Origin: 'https://drack.app' } }), env, fakeFetch())
+  assert.equal(ok.status, 200)
+  assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://drack.app')
+  assert.equal((await ok.json()).prices['c:ETH'].change24h, -1.25)
+  const bad = await handle(new Request('https://w.dev/prices?ids=s:<x>'), env, fakeFetch())
+  assert.equal(bad.status, 400)
+  const blocked = await handle(new Request('https://w.dev/prices?ids=c:ETH', { headers: { Origin: 'https://jahat.example' } }), env, fakeFetch())
+  assert.equal(blocked.status, 403)
+  assert.equal((await handle(new Request('https://w.dev/otp/request'), env, fakeFetch())).status, 404) // GET ke endpoint POST tetap 404
+})

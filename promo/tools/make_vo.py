@@ -20,11 +20,13 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Mode: "python3 tools/make_vo.py" (video 90 dtk) atau "python3 tools/make_vo.py reel" (reel 60 dtk, suara perempuan)
+# "python3 tools/make_vo.py web" = reel web drack.site 90 dtk (DrackWebReel)
 MODE = sys.argv[1] if len(sys.argv) > 1 else "promo"
-SCRIPT_FILE = ROOT / ("reel-vo-script.json" if MODE == "reel" else "vo-script.json")
+SCRIPT_NAME, OUT_NAME, SRC_DIR = {"reel": ("reel-vo-script.json", "vo-reel", "reel"), "web": ("web-vo-script.json", "vo-web", "web")}.get(MODE, ("vo-script.json", "vo", ""))
+SCRIPT_FILE = ROOT / SCRIPT_NAME
 SCRIPT = json.loads(SCRIPT_FILE.read_text(encoding="utf-8"))
-OUT = ROOT / "public" / ("vo-reel" if MODE == "reel" else "vo")
-MANIFEST = ROOT / "src" / ("reel" if MODE == "reel" else "") / "vo-manifest.json"
+OUT = ROOT / "public" / OUT_NAME
+MANIFEST = ROOT / "src" / SRC_DIR / "vo-manifest.json"
 PROVIDER = os.environ.get("VO_PROVIDER", "elevenlabs").lower()
 
 
@@ -45,7 +47,7 @@ def tts(text: str) -> bytes:
     voice = os.environ.get("VO_VOICE") or SCRIPT.get("voice", "onwK4e9ZLuTAKqWW03F9")
     settings = SCRIPT.get("settings") or {"stability": 0.68, "similarity_boost": 0.85, "style": 0.05, "use_speaker_boost": True}
     return post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128", {"xi-api-key": key, "Accept": "audio/mpeg"}, {
-        "text": text, "model_id": "eleven_multilingual_v2", "language_code": "id", "voice_settings": settings,
+        "text": text, "model_id": os.environ.get("VO_MODEL", "eleven_v3"), "language_code": "id", "voice_settings": settings,
     })
 
 

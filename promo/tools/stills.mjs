@@ -5,8 +5,8 @@ import path from 'node:path';
 const [outDir, ...frames] = process.argv.slice(2);
 const chrome = process.env.REMOTION_CHROME;
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
-const comp = await selectComposition({ serveUrl, id: process.env.COMP || 'DrackInstitusional', browserExecutable: chrome });
+const comp = await selectComposition({ serveUrl, id: process.env.COMP || 'DrackInstitusional', browserExecutable: chrome, chromeMode: process.env.CHROME_MODE || 'chrome-for-testing' });
 for (const f of frames) {
-  await renderStill({ serveUrl, composition: comp, frame: Number(f), output: path.join(outDir, `f${String(f).padStart(4, '0')}.png`), browserExecutable: chrome, chromeMode: 'chrome-for-testing' });
+  await renderStill({ serveUrl, composition: comp, frame: Number(f), output: path.join(outDir, `f${String(f).padStart(4, '0')}.png`), browserExecutable: chrome, chromeMode: process.env.CHROME_MODE || 'chrome-for-testing' });
   console.log('ok', f);
 }

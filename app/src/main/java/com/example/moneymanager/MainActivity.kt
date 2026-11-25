@@ -269,6 +269,9 @@ fun AppRoot(
     }
     // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
+    var addTxAccount by rememberSaveable { mutableStateOf<Long?>(null) }
+    // Rekening terpilih hanya berlaku untuk satu kali buka layar catat dari kartu rekening
+    LaunchedEffect(tab) { if (tab != 4) addTxAccount = null }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
     var quickBarOpen by remember { mutableStateOf(false) }
     // Menu kartu (efek card deal) dari tombol Menu di tab bawah
@@ -353,7 +356,8 @@ fun AppRoot(
                             onMove = { p, dep -> sheet = Sheet.Move(p, dep) },
                             onNew = { sheet = Sheet.NewPocket },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
-                            onOpenManageAccounts = { sheet = Sheet.ManageAccounts }
+                            onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
+                            onAddTx = { type, accId -> addTxType = type; addTxAccount = accId; go(4) }
                         )
                         4 -> ManualAddTxScreen(
                             s = s,
@@ -361,7 +365,8 @@ fun AppRoot(
                             onBack = { goBack() },
                             onSuccessSaved = { goBack() },
                             onManageCategories = { sheet = Sheet.ManageCategories },
-                            initialType = addTxType
+                            initialType = addTxType,
+                            initialAccountId = addTxAccount
                         )
                         5 -> EmailAuthScreen(
                             vm = vm,

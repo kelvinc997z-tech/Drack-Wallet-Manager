@@ -56,8 +56,8 @@ data class AccountEntity(
     @ColumnInfo(defaultValue = "''") val icon: String = ""
 )
 
-/** Ikon yang ditampilkan: pilihan pengguna, atau ikon jenis rekening. */
-val AccountEntity.displayIcon: String get() = icon.ifBlank { AccountType.from(type).icon }
+/** Ikon emoji yang ditampilkan (kunci logo "bk:…" jatuh ke ikon jenis); untuk UI pakai AccountLogo. */
+val AccountEntity.displayIcon: String get() = accountEmoji(icon, type)
 
 @Entity(tableName = "categories")
 data class CategoryEntity(
@@ -176,6 +176,21 @@ data class DebtEntity(
 data class ContactEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
     val name: String,
+    val note: String = ""
+)
+
+/**
+ * Aset kripto/ETF/saham yang dilacak (bukan rekening; tidak memengaruhi saldo). Harga dari Worker /prices.
+ * qty = string desimal kanonik ("0.0025") agar presisi aman; avgCost = harga beli rata-rata per unit (rupiah, 0 = kosong).
+ */
+@Entity(tableName = "holdings")
+data class HoldingEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
+    val kind: String,
+    val symbol: String,
+    val name: String = "",
+    val qty: String,
+    val avgCost: Long = 0,
     val note: String = ""
 )
 
@@ -325,6 +340,12 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertContacts(list: List<ContactEntity>)
     @Query("DELETE FROM contacts WHERE id = :id") suspend fun deleteContactById(id: Long)
     @Query("DELETE FROM contacts") suspend fun clearContacts()
+
+    // Pelacak aset kripto/ETF/saham
+    @Query("SELECT * FROM holdings ORDER BY kind, symbol") fun holdings(): Flow<List<HoldingEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertHoldings(list: List<HoldingEntity>)
+    @Query("DELETE FROM holdings WHERE id = :id") suspend fun deleteHoldingById(id: Long)
+    @Query("DELETE FROM holdings") suspend fun clearHoldings()
     @Query("DELETE FROM debts") suspend fun clearDebts()
 
     // Riwayat pembayaran / penambahan utang-piutang
@@ -339,8 +360,8 @@ interface AppDao {
 }
 
 @Database(
-    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class, ContactEntity::class],
-    version = 12,
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class, ContactEntity::class, HoldingEntity::class],
+    version = 13,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -422,6 +443,13 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        // v13: pelacak aset kripto/ETF/saham
+        val MIGRATION_12_13 = object : Migration(12, 13) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `holdings` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `kind` TEXT NOT NULL, `symbol` TEXT NOT NULL, `name` TEXT NOT NULL, `qty` TEXT NOT NULL, `avgCost` INTEGER NOT NULL, `note` TEXT NOT NULL)")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -432,7 +460,7 @@ abstract class AppDb : RoomDatabase() {
          */
         fun build(c: Context): AppDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "mm.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
                 .build()
                 .also { instance = it }
         }

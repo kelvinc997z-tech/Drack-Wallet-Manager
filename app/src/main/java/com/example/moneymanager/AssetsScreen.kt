@@ -43,7 +43,9 @@ fun AssetsScreen(
     onMove: (PocketUi, Boolean) -> Unit,
     onNew: () -> Unit,
     onOpenAccountDetail: (AccountEntity, Long) -> Unit,
-    onOpenManageAccounts: () -> Unit
+    onOpenManageAccounts: () -> Unit,
+    /** Buka layar catat: (0 = pengeluaran, 2 = transfer, rekening asal). */
+    onAddTx: (Int, Long?) -> Unit = { _, _ -> }
 ) {
     var segment by rememberSaveable { mutableIntStateOf(0) }
     // Kantong yang ikonnya sedang diganti (ketuk ikon di kartu kantong)
@@ -56,6 +58,36 @@ fun AssetsScreen(
         )
     }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    // Jenis awal dialog tambah rekening (null = tertutup): BANK dari tab Rekening, INVESTASI dari tab Investasi
+    var addType by remember { mutableStateOf<String?>(null) }
+    addType?.let { t ->
+        AccountDialog(
+            existing = null, otherNames = (s.accounts + s.archivedAccounts).map { it.first.name },
+            onDismiss = { addType = null },
+            onSave = { name, init, type, icon -> vm.addAccount(name, init, type, icon); addType = null },
+            onArchiveToggle = {}, onDelete = {}, initialType = t
+        )
+    }
+    // Crypto & ETF: harga live dipakai di header (total aset) dan tab Investasi
+    val holdings by vm.holdings.collectAsState()
+    val priceKeys = if (holdings.isEmpty()) Holdings.TICKER_DEFAULT else holdings.map { Holdings.priceKey(it) }
+    val prices = rememberLivePrices(priceKeys)
+    val market = Holdings.total(holdings, prices.quotes)
+    var holdingSheet by remember { mutableStateOf<HoldingEntity?>(null) }
+    var holdingNew by remember { mutableStateOf(false) }
+    if (holdingNew || holdingSheet != null) {
+        val ex = holdingSheet
+        val close = { holdingNew = false; holdingSheet = null }
+        HoldingSheet(
+            existing = ex, onDismiss = close,
+            onSave = { k, sym, n, q, avg -> vm.saveHolding(ex?.id, k, sym, n, q, avg); close() },
+            onDelete = { ex?.let { vm.deleteHolding(it.id) }; close() }
+        )
+    }
+    // Rekening jenis Investasi tampil di tab Investasi, sisanya di tab Rekening (total aset tetap sama).
+    fun isInvest(a: AccountEntity) = AccountType.from(a.type) == AccountType.INVESTASI
+    val (invest, regular) = s.accounts.partition { isInvest(it.first) }
+    val (investArc, regularArc) = s.archivedAccounts.partition { isInvest(it.first) }
     val month = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale).replaceFirstChar { it.uppercase() }
     fun sg(v: Long) = (if (v >= 0) "+ " else "- ") + kotlin.math.abs(v).rp()
 
@@ -68,33 +100,56 @@ fun AssetsScreen(
             ScreenHeader(title = tr("Rekening & Kantong"), subtitle = tr("Semua aset Anda dalam satu tempat"))
         }
 
-        item { AssetSummaryCard(accountTotal = s.accountTotal, pocketTotal = s.pocketAllTime, wealth = s.wealth) }
+        item {
+            Column(Modifier.testTag("assets_summary_card")) {
+                AccountStackHeader(
+                    count = s.accounts.size, total = s.wealth + market, filterOn = showArchived,
+                    onFilter = { showArchived = !showArchived }, onAdd = { if (segment == 1) onNew() else addType = if (segment == 2) "INVESTASI" else "BANK" },
+                    filterLabel = if (showArchived) tr("Arsip ✓") else tr("Arsip")
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.fillMaxWidth()) {
+                    AssetLegend(tr("Rekening"), s.accountTotal, Sky, Modifier.weight(1f))
+                    AssetLegend(tr("Kantong"), s.pocketAllTime, Mint, Modifier.weight(1f))
+                    // Nilai pasar holdings ditampilkan terpisah, tidak dicampur ke saldo rekening
+                    if (market > 0) AssetLegend(tr("Aset pasar"), market, Color(0xFFF97316), Modifier.weight(1f))
+                }
+            }
+        }
 
         item {
             OkxSegmentedTabs(
                 selectedTab = segment,
                 onTabSelected = { segment = it },
-                tabs = listOf(tr("Rekening ({0})", s.accounts.size), tr("Kantong ({0})", s.pockets.size)),
+                tabs = listOf(tr("Rekening ({0})", regular.size), tr("Kantong ({0})", s.pockets.size), tr("Investasi ({0})", invest.size)),
                 modifier = Modifier.testTag("assets_segment_tabs")
             )
         }
 
-        if (segment == 0) {
-            // ---------------- REKENING ----------------
-            if (s.accounts.isEmpty()) {
-                item { AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai.")) }
+        if (segment != 1) {
+            // ---------------- REKENING / INVESTASI ----------------
+            val inv = segment == 2
+            val list = if (inv) invest else regular
+            val arc = if (inv) investArc else regularArc
+            if (inv) {
+                item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp())) }
+                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { holdingNew = true }, onEdit = { holdingSheet = it }) }
+                item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
+            } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
+            if (list.isEmpty()) {
+                item {
+                    if (inv) AssetEmptyState("📈", tr("Belum ada akun investasi"), tr("Catat saldo reksa dana, saham, emas, atau kripto Anda."))
+                    else AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai."))
+                }
             }
-            items(s.accounts, key = { "acc_${it.first.id}" }) { (acc, bal) ->
-                OkxTokenAssetRow(
-                    account = acc,
-                    balance = bal,
-                    totalWealth = s.wealth,
-                    index = s.accounts.indexOfFirst { it.first.id == acc.id },
-                    h = { it.rp() },
-                    onClick = { onOpenAccountDetail(acc, bal) }
+            item(key = "stack_$segment") {
+                AccountCardStack(
+                    accounts = list, stats = s.cardStats,
+                    onRecord = { onAddTx(0, it.id) }, onTransfer = { onAddTx(2, it.id) },
+                    onOpen = onOpenAccountDetail
                 )
             }
-            if (s.archivedAccounts.isNotEmpty()) {
+            if (arc.isNotEmpty()) {
                 item {
                     Row(
                         Modifier
@@ -106,12 +161,12 @@ fun AssetsScreen(
                     ) {
                         AppIcon("📦", tint = appTextDim(), size = 16.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text(tr("Diarsipkan ({0})", s.archivedAccounts.size), color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(tr("Diarsipkan ({0})", arc.size), color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         Text(if (showArchived) tr("Sembunyikan") else tr("Tampilkan"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
                 if (showArchived) {
-                    items(s.archivedAccounts, key = { "arc_${it.first.id}" }) { (acc, bal) ->
+                    items(arc, key = { "arc_${it.first.id}" }) { (acc, bal) ->
                         Box(Modifier.graphicsLayer { alpha = 0.6f }) {
                             OkxTokenAssetRow(
                                 account = acc, balance = bal, totalWealth = s.wealth, index = 0,
@@ -122,7 +177,8 @@ fun AssetsScreen(
                 }
             }
             item {
-                AssetActionButton(text = tr("Tambah / Kelola Rekening"), icon = "🏦", onClick = onOpenManageAccounts, testTag = "btn_manage_accounts")
+                if (inv) AssetActionButton(text = tr("Tambah Investasi"), icon = "📈", onClick = { addType = "INVESTASI" }, testTag = "btn_add_invest")
+                else AssetActionButton(text = tr("Tambah / Kelola Rekening"), icon = "🏦", onClick = onOpenManageAccounts, testTag = "btn_manage_accounts")
             }
         } else {
             // ---------------- KANTONG ----------------
@@ -157,39 +213,6 @@ fun AssetsScreen(
             }
             items(s.pockets, key = { "pk_${it.p.id}" }) { p -> PocketCard(p = p, month = month, sg = ::sg, onMove = onMove, onIcon = { iconFor = it }) }
             item { AssetActionButton(text = tr("Kantong Baru"), icon = "🐖", onClick = onNew, testTag = "btn_new_pocket") }
-        }
-    }
-}
-
-/** Ringkasan total aset + bar proporsi Rekening vs Kantong. */
-@Composable
-private fun AssetSummaryCard(accountTotal: Long, pocketTotal: Long, wealth: Long) {
-    val acc = accountTotal.coerceAtLeast(0)
-    val pk = pocketTotal.coerceAtLeast(0)
-    val sum = (acc + pk).coerceAtLeast(1)
-    val target = acc.toFloat() / sum
-    val split = remember { Animatable(0f) }
-    LaunchedEffect(target) { split.animateTo(target, tween(800, easing = FastOutSlowInEasing)) }
-
-    GlassCard(Modifier.fillMaxWidth().testTag("assets_summary_card")) {
-        Text(tr("Total Nilai Aset"), color = appTextDim(), fontSize = 12.sp)
-        AnimatedRp(value = wealth, hide = false, color = appTextPrimary(), fontSize = 28.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(12.dp))
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(RoundedCornerShape(5.dp))
-                .background(Hairline.copy(alpha = 0.06f))
-        ) {
-            val a = split.value.coerceIn(0f, 1f)
-            if (a > 0f) Box(Modifier.weight(a.coerceAtLeast(0.001f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF6D4AE8), Sky))))
-            if (a < 1f) Box(Modifier.weight((1f - a).coerceAtLeast(0.001f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color(0xFF34D3A0), Mint))))
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth()) {
-            AssetLegend(tr("Rekening"), accountTotal, Sky, Modifier.weight(1f))
-            AssetLegend(tr("Kantong"), pocketTotal, Mint, Modifier.weight(1f))
         }
     }
 }
@@ -286,6 +309,19 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
         AppIcon(icon, tint = Sky, size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Text("+ $text", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
+        AppIcon(icon, tint = appTextDim(), size = 16.dp)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = appTextDim(), fontSize = 13.sp)
+            if (detail != null) Text(detail, color = appTextDim(), fontSize = 11.sp)
+        }
+        Text(value.rp(), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }
 

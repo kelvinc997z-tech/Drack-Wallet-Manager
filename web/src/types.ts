@@ -122,10 +122,16 @@ export interface WalletData {
   reminders: PaymentReminder[]
   /** Rencana bertanggal buatan pengguna (Planner, web). */
   plans: Plan[]
+  /** Aset kripto/ETF/saham (harga dari Worker /prices; tidak masuk saldo rekening). */
+  holdings: Holding[]
   walletName: string
 }
 
 /** Rencana di Planner: judul + tanggal, nominal & catatan opsional, bisa dicentang selesai. */
+export type HoldingKind = 'CRYPTO' | 'ETF' | 'STOCK'
+/** qty = string desimal kanonik ("0.0025"); avgCost = harga beli rata-rata per unit (rupiah, 0 = tidak diisi). */
+export interface Holding { id: number; kind: HoldingKind; symbol: string; name: string; qty: string; avgCost: number; note: string }
+
 export interface Plan { id: number; title: string; date: number; amount: number; note: string; done: boolean }
 
 /** Pengingat tagihan (PaymentReminderEntity di Android). frequency: DAILY | WEEKLY | MONTHLY | YEARLY. */
@@ -150,20 +156,10 @@ export interface Contact {
   note: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders' | 'plans'
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders' | 'plans' | 'holdings'
 
-export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
-  { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },
-  { id: 'BANK', title: 'Bank', icon: '🏦' },
-  { id: 'EWALLET', title: 'E-Wallet', icon: '📱' },
-  { id: 'TABUNGAN', title: 'Tabungan', icon: '🐖' },
-  { id: 'INVESTASI', title: 'Investasi', icon: '📈' },
-  { id: 'KARTU_KREDIT', title: 'Kartu Kredit', icon: '💳' },
-  { id: 'LAINNYA', title: 'Lainnya', icon: '👛' },
-]
-
-export const accountType = (t: string | undefined) =>
-  ACCOUNT_TYPES.find((a) => a.id.toLowerCase() === (t ?? '').toLowerCase()) ?? ACCOUNT_TYPES[1]
+// Jenis rekening ada di data/brands.ts agar bisa diuji tanpa bundler.
+export { ACCOUNT_TYPES, accountType } from './data/brands'
 
 /** Kategori bawaan — sama dengan DEFAULT_CATEGORIES di Data.kt. */
 export const DEFAULT_CATEGORIES: Category[] = [

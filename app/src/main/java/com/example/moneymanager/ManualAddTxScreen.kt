@@ -48,7 +48,9 @@ fun ManualAddTxScreen(
     onSuccessSaved: (() -> Unit)? = null,
     onManageCategories: (() -> Unit)? = null,
     /** Tipe awal: 0 = Pengeluaran, 1 = Pemasukan, 2 = Transfer. */
-    initialType: Int = 0
+    initialType: Int = 0,
+    /** Rekening asal yang langsung terpilih (dari kartu rekening). */
+    initialAccountId: Long? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
@@ -58,7 +60,7 @@ fun ManualAddTxScreen(
     var amountString by remember { mutableStateOf("") }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
-    var selectedFromAccountId by remember { mutableStateOf(s.accounts.firstOrNull()?.first?.id) }
+    var selectedFromAccountId by remember { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
     var selectedToAccountId by remember { mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id) }
     LaunchedEffect(s.accounts) {
         val ids = s.accounts.map { it.first.id }
@@ -471,7 +473,7 @@ fun ManualAddTxScreen(
                         label = {
                             Text("${acc.name} (${bal.rp()})")
                         },
-                        leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim, size = 16.dp) },
+                        leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim) },
                         colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
                         border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
                     )
@@ -501,7 +503,7 @@ fun ManualAddTxScreen(
                             label = {
                                 Text("${acc.name} (${bal.rp()})")
                             },
-                            leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) Mint else Dim, size = 16.dp) },
+                            leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) Mint else Dim) },
                             colors = appFilterChipColors(Mint),
                             border = appFilterChipBorder(isSelected, Mint)
                         )

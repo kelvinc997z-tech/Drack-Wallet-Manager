@@ -78,7 +78,9 @@ data class UiState(
     val income: Long = 0,
     val expense: Long = 0,
     val monthTx: List<TxEntity> = emptyList(),
-    val recent: List<TxEntity> = emptyList()
+    val recent: List<TxEntity> = emptyList(),
+    /** Per rekening: keluar minggu ini + saldo 30 hari (tumpukan kartu). */
+    val cardStats: Map<Long, CardStats> = emptyMap()
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -163,7 +165,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             income = Ledger.monthIncome(monthTx),
             expense = Ledger.monthExpense(monthTx),
             monthTx = monthTx,
-            recent = txs.take(5)
+            recent = txs.take(5),
+            cardStats = accBalAll.associate { (a, bal) -> a.id to AccountCards.stats(a.id, bal, txs, System.currentTimeMillis(), zone) }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 
@@ -771,6 +774,26 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             dao.deleteAccountById(id)
         }
     }
+
+    // ---------------- Pelacak aset kripto/ETF/saham ----------------
+    val holdings: StateFlow<List<HoldingEntity>> = dao.holdings().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** qty berupa teks pengguna ("0,0025"); disimpan sebagai string desimal kanonik. */
+    fun saveHolding(id: Long?, kind: String, symbol: String, name: String, qty: String, avgCost: Long) = viewModelScope.launch {
+        val sym = Holdings.normSymbol(symbol)
+        val q = Holdings.normQty(qty)
+        when {
+            kind !in Holdings.KINDS || sym == null -> _events.tryEmit(UiEvent.Message(tr("Simbol tidak valid (huruf besar/angka, maks. 20)")))
+            q == null -> _events.tryEmit(UiEvent.Message(tr("Jumlah harus lebih dari 0 (maks. 10 angka desimal)")))
+            avgCost < 0 || avgCost > Ledger.MAX_AMOUNT -> _events.tryEmit(UiEvent.Message(tr("Harga beli tidak valid")))
+            else -> {
+                dao.insertHoldings(listOf(HoldingEntity(id = id ?: LocalIds.next(), kind = kind, symbol = sym, name = name.trim().take(60), qty = q, avgCost = avgCost)))
+                _events.tryEmit(UiEvent.Message(tr("{0} disimpan", sym)))
+            }
+        }
+    }
+
+    fun deleteHolding(id: Long) = viewModelScope.launch { dao.deleteHoldingById(id) }
 
     // ---------------- Kategori custom ----------------
     fun addCategory(name: String, income: Boolean, color: Long, icon: String = "") = viewModelScope.launch {

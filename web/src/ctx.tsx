@@ -24,7 +24,7 @@ export interface AppCtxValue {
   search: string
   setSearch: (s: string) => void
   notify: (message: string, tone?: Notice['tone'], action?: Notice['action']) => void
-  openTx: (opts?: { type?: TxType | 'TF'; edit?: Tx }) => void
+  openTx: (opts?: { type?: TxType | 'TF'; edit?: Tx; accountId?: number }) => void
   openExport: (preset?: { txs?: Tx[]; label?: string }) => void
   confirmDelete: (t: Tx) => void
   /** Buka verifikasi email dengan OTP (akun yang belum terverifikasi). */

@@ -1,5 +1,6 @@
 /** Dokumen (user_docs.data) → model. Default nilai sama dengan fromDoc() di CloudSync.kt. */
-import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact, PaymentReminder, Plan } from '../types'
+import type { Account, Category, Debt, DebtEntry, Pocket, SpendLimit, Subcategory, Tx, Contact, PaymentReminder, Plan, Holding, HoldingKind } from '../types'
+import { normQty, normSymbol } from './holdings.ts'
 
 type D = Record<string, unknown>
 const num = (d: D, k: string, def = 0) => (typeof d[k] === 'number' && Number.isFinite(d[k]) ? Math.trunc(d[k] as number) : def)
@@ -109,6 +110,16 @@ export const parsePlan = (id: string, d: D): Plan | null => {
   if (key == null) return null
   return { id: key, title: str(d, 'title', 'Rencana'), date: num(d, 'date', Date.now()), amount: num(d, 'amount'), note: str(d, 'note', ''), done: bool(d, 'done') }
 }
+export const parseHolding = (id: string, d: D): Holding | null => {
+  const key = longId(id)
+  const kind = str(d, 'kind', '') as HoldingKind
+  const symbol = normSymbol(str(d, 'symbol', ''))
+  const qty = normQty(str(d, 'qty', ''))
+  if (key == null || !['CRYPTO', 'ETF', 'STOCK'].includes(kind) || !symbol || !qty) return null
+  return { id: key, kind, symbol, name: str(d, 'name', ''), qty, avgCost: Math.max(0, num(d, 'avgCost')), note: str(d, 'note', '') }
+}
+// qty dikirim sebagai string desimal (presisi aman, sesuai validator 0008); field opsional hanya bila diisi
+export const holdingDoc = (h: Holding) => ({ id: h.id, kind: h.kind, symbol: h.symbol, qty: h.qty, ...(h.name ? { name: h.name } : {}), ...(h.avgCost > 0 ? { avgCost: h.avgCost } : {}), ...(h.note ? { note: h.note } : {}) })
 export const planDoc = (p: Plan) => ({ id: p.id, title: p.title, date: p.date, done: p.done, ...(p.amount ? { amount: p.amount } : {}), ...(p.note ? { note: p.note } : {}) })
 export const contactDoc = (c: Contact) => ({ id: c.id, name: c.name, ...(c.note ? { note: c.note } : {}) })
 

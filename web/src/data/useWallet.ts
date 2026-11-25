@@ -1,18 +1,19 @@
 import { tr } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Plan, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
+import type { Account, Contact, Debt, DebtEntry, DebtEntryKind, DebtType, Holding, HoldingKind, Plan, Pocket, Subcategory, Tx, TxType, WalletData } from '../types'
 import { DEFAULT_WALLET_NAME } from '../types'
 import type { Backend, Op, SyncState } from './backend'
 import { friendlySyncError } from './backend'
 import { checkPlan } from './planner'
-import { accountDoc, contactDoc, planDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
+import { normQty, normSymbol } from './holdings.ts'
+import { accountDoc, contactDoc, holdingDoc, planDoc, debtDoc, debtEntryDoc, limitDoc, pocketDoc, subcategoryDoc, txDoc } from './parse'
 import {
   accountBalance, allCategories, checkAmount, checkName, debtEntryIncoming, debtEntryTxNote, debtOutstanding, debtTxNote, deletionGroup, entriesOf,
   makeCategoryOf, newNumericId,
   newSubcategoryId, newTransferId, pocketBalance, type Check,
 } from '../ledger'
 
-const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], reminders: [], plans: [], walletName: DEFAULT_WALLET_NAME }
+const EMPTY: WalletData = { accounts: [], categories: [], subcategories: [], pockets: [], txs: [], limits: [], debts: [], debtEntries: [], contacts: [], reminders: [], plans: [], holdings: [], walletName: DEFAULT_WALLET_NAME }
 
 export interface TxInput { accountId: number; categoryId: string; amount: number; type: TxType; note: string; date: number }
 
@@ -207,22 +208,22 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         return OK
       },
 
-      addAccount(name: string, initial: number, type: string): Result {
+      addAccount(name: string, initial: number, type: string, icon = ''): Result {
         const n = name.trim()
         const c = checkName('Nama rekening', n, dataRef.current.accounts.map((a) => a.name))
         if (!c.ok) return c
         if (initial < 0 || initial > 1e14) return fail('Saldo awal tidak valid')
-        const a: Account = { id: newNumericId(), name: n, initialBalance: Math.round(initial), isArchived: false, type }
+        const a: Account = { id: newNumericId(), name: n, initialBalance: Math.round(initial), isArchived: false, type, icon: icon.slice(0, 16) }
         write([{ kind: 'set', col: 'accounts', id: a.id, data: accountDoc(a) }])
         return OK
       },
 
-      updateAccount(old: Account, name: string, initial: number, type: string): Result {
+      updateAccount(old: Account, name: string, initial: number, type: string, icon = old.icon ?? ''): Result {
         const n = name.trim()
         const c = checkName('Nama rekening', n, dataRef.current.accounts.filter((a) => a.id !== old.id).map((a) => a.name))
         if (!c.ok) return c
         if (initial < 0 || initial > 1e14) return fail('Saldo awal tidak valid')
-        const a: Account = { ...old, name: n, initialBalance: Math.round(initial), type }
+        const a: Account = { ...old, name: n, initialBalance: Math.round(initial), type, icon: icon.slice(0, 16) }
         write([{ kind: 'set', col: 'accounts', id: a.id, data: accountDoc(a) }])
         return OK
       },
@@ -464,6 +465,19 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         if (p) write([{ kind: 'set', col: 'plans', id, data: planDoc({ ...p, done: !p.done }) }])
       },
       deletePlan(id: number) { write([{ kind: 'del', col: 'plans', id }]) },
+
+      /** Aset kripto/ETF/saham. qty berupa teks pengguna ("0,0025"); disimpan sebagai string desimal kanonik. */
+      saveHolding(input: { kind: HoldingKind; symbol: string; name: string; qty: string; avgCost: number; note?: string }, id?: number): Result {
+        const symbol = normSymbol(input.symbol)
+        if (!symbol) return fail('Simbol tidak valid (huruf besar/angka, maks. 20)')
+        const qty = normQty(input.qty)
+        if (!qty) return fail('Jumlah harus lebih dari 0 (maks. 10 angka desimal)')
+        if (!(input.avgCost >= 0) || input.avgCost > 1e14) return fail('Harga beli tidak valid')
+        const h: Holding = { id: id ?? newNumericId(), kind: input.kind, symbol, name: input.name.trim().slice(0, 60), qty, avgCost: Math.round(input.avgCost), note: (input.note ?? '').trim().slice(0, 200) }
+        write([{ kind: 'set', col: 'holdings', id: h.id, data: holdingDoc(h) }])
+        return OK
+      },
+      deleteHolding(id: number) { write([{ kind: 'del', col: 'holdings', id }]) },
 
       /** Hapus utang/piutang beserta riwayat dan semua transaksi saldo yang terkait. */
       deleteDebt(d: Debt): DebtSnapshot {
