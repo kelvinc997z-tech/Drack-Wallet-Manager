@@ -50,7 +50,7 @@ private fun ManageRow(
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
             if (account != null) {
-                AccountLogo(account, size = if (BrandLogos.find(account.icon) != null) 30.dp else 20.dp)
+                AccountLogo(account, size = if (BrandLogos.find(account.icon) != null) 40.dp else 20.dp)
             } else {
                 Text(initial, color = color, fontWeight = FontWeight.Bold)
             }

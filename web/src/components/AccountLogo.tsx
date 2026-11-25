@@ -4,10 +4,10 @@ import { EmojiIcon } from '../icons'
 
 /** Lencana monogram merek (bukan logo asli): warna utama + singkatan, dengan label aksesibel. */
 export function BrandBadge({ brand, size = 36, decorative }: { brand: Brand; size?: number; decorative?: boolean }) {
-  const k = brand.short.length <= 2 ? 0.42 : brand.short.length === 3 ? 0.34 : brand.short.length === 4 ? 0.27 : 0.22
+  const k = brand.short.length <= 2 ? 0.38 : brand.short.length === 3 ? 0.30 : brand.short.length === 4 ? 0.24 : 0.20
   return (
     <span className="brandb" {...(decorative ? { 'aria-hidden': true } : { role: 'img', 'aria-label': brand.name, title: brand.name })}
-      style={{ width: size, height: size, borderRadius: size * 0.28, background: brand.bg, color: brand.fg, fontSize: size * k }}>
+      style={{ width: size, height: size, borderRadius: '50%', background: brand.bg, color: brand.fg, fontSize: size * k }}>
       {brand.short}
     </span>
   )

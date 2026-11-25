@@ -4,7 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -121,8 +121,8 @@ fun AccountLogo(icon: String, type: String, size: Dp = 22.dp, tint: Color = Sky,
 
 @Composable
 fun BrandBadge(b: Brand, size: Dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(size * 0.28f)
-    val k = when (b.short.length) { in 0..2 -> 0.42f; 3 -> 0.34f; 4 -> 0.27f; else -> 0.22f }
+    val shape = CircleShape // bulat, sama dengan wadah ikon rekening lainnya
+    val k = when (b.short.length) { in 0..2 -> 0.38f; 3 -> 0.30f; 4 -> 0.24f; else -> 0.20f }
     // Ukuran teks mengikuti ukuran lencana, bukan skala huruf sistem, agar singkatan tidak terpotong.
     val fs = (size.value * k / LocalDensity.current.fontScale).sp
     Box(

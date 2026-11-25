@@ -217,7 +217,7 @@ select.fchip option { background:var(--side); color:var(--ink); }
 .catgrid.iconpick { grid-template-columns:repeat(6,1fr); max-height:180px; }
 .brandb { display:inline-grid; place-items:center; flex:none; font-weight:800; letter-spacing:-.02em; line-height:1; white-space:nowrap; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); }
 .light .brandb { box-shadow:inset 0 0 0 1px rgba(0,0,0,.06); }
-.acc .ai.logo { background:transparent; }
+.acc .ai { border-radius:50%; } .acc .ai.logo { background:transparent; }
 .accprev { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--r-ctl); border:1px solid var(--blue-line); background:var(--blue-soft); margin-bottom:var(--sp-3); }
 .accprev .ai { width:44px; height:44px; display:grid; place-items:center; flex:none; }
 .accprev b { display:block; } .accprev small { color:var(--dim); } .accprev .r { margin-left:auto; font-weight:700; }
