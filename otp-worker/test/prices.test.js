@@ -116,3 +116,18 @@ test('Kurs cadangan dari Yahoo IDR=X bila CoinGecko 429 & Indodax 403', async ()
   assert.equal(r.prices['s:SPY'].price, 600 * 16_500)
   assert.deepEqual(r.missing, [])
 })
+
+test('Kripto cadangan terakhir dari Yahoo SYMBOL-USD bila CoinGecko & Binance menolak', async () => {
+  const f = async (url) => {
+    const u = new URL(url)
+    if (['api.coingecko.com', 'data-api.binance.vision', 'indodax.com'].includes(u.hostname)) return new Response('no', { status: 403 })
+    const sym = decodeURIComponent(u.pathname.split('/').pop())
+    if (sym === 'IDR=X') return Response.json(yahoo(16_000, 'IDR', 16_000))
+    if (sym === 'BTC-USD') return Response.json(yahoo(90_000, 'USD', 92_000))
+    return new Response('nf', { status: 404 })
+  }
+  const r = await fetchPrices(parseIds('c:BTC,c:PEPE'), f)
+  assert.equal(r.prices['c:BTC'].price, 90_000 * 16_000)
+  assert.ok(r.prices['c:BTC'].change24h < 0)
+  assert.deepEqual(r.missing, ['c:PEPE'])
+})
