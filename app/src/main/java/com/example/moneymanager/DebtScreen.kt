@@ -414,7 +414,7 @@ private fun AccountBalanceChips(
                     .testTag("account_chip_${a.id}"),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AppIcon(a.displayIcon, tint = if (sel) Sky else appTextDim(), size = 16.dp)
+                AccountLogo(a, size = 16.dp, tint = if (sel) Sky else appTextDim())
                 Spacer(Modifier.width(6.dp))
                 Column {
                     Text(a.name, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)

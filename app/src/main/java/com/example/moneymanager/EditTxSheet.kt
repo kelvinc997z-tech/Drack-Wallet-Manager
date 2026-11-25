@@ -364,7 +364,7 @@ private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onD
                         .padding(horizontal = 10.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    AppIcon(a.displayIcon, tint = if (sel) Sky else appTextDim(), size = 15.dp)
+                    AccountLogo(a, size = 15.dp, tint = if (sel) Sky else appTextDim())
                     Spacer(Modifier.width(5.dp))
                     Text(a.name + if (a.isArchived) " (arsip)" else "", color = if (sel) appTextPrimary() else appTextDim(), fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
                 }

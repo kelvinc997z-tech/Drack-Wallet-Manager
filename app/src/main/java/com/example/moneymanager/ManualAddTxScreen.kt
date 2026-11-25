@@ -471,7 +471,7 @@ fun ManualAddTxScreen(
                         label = {
                             Text("${acc.name} (${bal.rp()})")
                         },
-                        leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim, size = 16.dp) },
+                        leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim) },
                         colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
                         border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
                     )
@@ -501,7 +501,7 @@ fun ManualAddTxScreen(
                             label = {
                                 Text("${acc.name} (${bal.rp()})")
                             },
-                            leadingIcon = { AppIcon(acc.displayIcon, tint = if (isSelected) Mint else Dim, size = 16.dp) },
+                            leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) Mint else Dim) },
                             colors = appFilterChipColors(Mint),
                             border = appFilterChipBorder(isSelected, Mint)
                         )

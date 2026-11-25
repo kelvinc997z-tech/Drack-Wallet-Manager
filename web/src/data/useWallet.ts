@@ -207,22 +207,22 @@ export function useWallet(backend: Backend | null, onWriteError: (msg: string) =
         return OK
       },
 
-      addAccount(name: string, initial: number, type: string): Result {
+      addAccount(name: string, initial: number, type: string, icon = ''): Result {
         const n = name.trim()
         const c = checkName('Nama rekening', n, dataRef.current.accounts.map((a) => a.name))
         if (!c.ok) return c
         if (initial < 0 || initial > 1e14) return fail('Saldo awal tidak valid')
-        const a: Account = { id: newNumericId(), name: n, initialBalance: Math.round(initial), isArchived: false, type }
+        const a: Account = { id: newNumericId(), name: n, initialBalance: Math.round(initial), isArchived: false, type, icon: icon.slice(0, 16) }
         write([{ kind: 'set', col: 'accounts', id: a.id, data: accountDoc(a) }])
         return OK
       },
 
-      updateAccount(old: Account, name: string, initial: number, type: string): Result {
+      updateAccount(old: Account, name: string, initial: number, type: string, icon = old.icon ?? ''): Result {
         const n = name.trim()
         const c = checkName('Nama rekening', n, dataRef.current.accounts.filter((a) => a.id !== old.id).map((a) => a.name))
         if (!c.ok) return c
         if (initial < 0 || initial > 1e14) return fail('Saldo awal tidak valid')
-        const a: Account = { ...old, name: n, initialBalance: Math.round(initial), type }
+        const a: Account = { ...old, name: n, initialBalance: Math.round(initial), type, icon: icon.slice(0, 16) }
         write([{ kind: 'set', col: 'accounts', id: a.id, data: accountDoc(a) }])
         return OK
       },

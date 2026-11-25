@@ -56,8 +56,8 @@ data class AccountEntity(
     @ColumnInfo(defaultValue = "''") val icon: String = ""
 )
 
-/** Ikon yang ditampilkan: pilihan pengguna, atau ikon jenis rekening. */
-val AccountEntity.displayIcon: String get() = icon.ifBlank { AccountType.from(type).icon }
+/** Ikon emoji yang ditampilkan (kunci logo "bk:…" jatuh ke ikon jenis); untuk UI pakai AccountLogo. */
+val AccountEntity.displayIcon: String get() = accountEmoji(icon, type)
 
 @Entity(tableName = "categories")
 data class CategoryEntity(

@@ -152,18 +152,8 @@ export interface Contact {
 
 export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders' | 'plans'
 
-export const ACCOUNT_TYPES: { id: string; title: string; icon: string }[] = [
-  { id: 'TUNAI', title: 'Tunai / Kas', icon: '💵' },
-  { id: 'BANK', title: 'Bank', icon: '🏦' },
-  { id: 'EWALLET', title: 'E-Wallet', icon: '📱' },
-  { id: 'TABUNGAN', title: 'Tabungan', icon: '🐖' },
-  { id: 'INVESTASI', title: 'Investasi', icon: '📈' },
-  { id: 'KARTU_KREDIT', title: 'Kartu Kredit', icon: '💳' },
-  { id: 'LAINNYA', title: 'Lainnya', icon: '👛' },
-]
-
-export const accountType = (t: string | undefined) =>
-  ACCOUNT_TYPES.find((a) => a.id.toLowerCase() === (t ?? '').toLowerCase()) ?? ACCOUNT_TYPES[1]
+// Jenis rekening ada di data/brands.ts agar bisa diuji tanpa bundler.
+export { ACCOUNT_TYPES, accountType } from './data/brands'
 
 /** Kategori bawaan — sama dengan DEFAULT_CATEGORIES di Data.kt. */
 export const DEFAULT_CATEGORIES: Category[] = [

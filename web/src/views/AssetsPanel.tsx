@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import type { Account, Pocket } from '../types'
 import { accountType } from '../types'
+import { findBrand, isInvestment } from '../data/brands'
+import { AccountLogo } from '../components/AccountLogo'
 import { useApp } from '../ctx'
 import { EmojiIcon, Icon } from '../icons'
 import { argbToHex, rp } from '../format'
@@ -13,25 +15,33 @@ export function AssetsPanel({ full }: { full?: boolean }) {
   const { data, wealth, actions, notify } = useApp()
   const [tab, setTab] = useState(0)
   const [showArchived, setShowArchived] = useState(false)
-  const [accModal, setAccModal] = useState<{ edit?: Account } | null>(null)
+  const [accModal, setAccModal] = useState<{ edit?: Account; type?: string } | null>(null)
   const [pocketNew, setPocketNew] = useState(false)
   const [move, setMove] = useState<{ p: Pocket; dep: boolean } | null>(null)
-  const accounts = data.accounts.filter((a) => showArchived || !a.isArchived)
-  const archivedCount = data.accounts.filter((a) => a.isArchived).length
+  // Tab 0 Rekening, 1 Kantong, 2 Investasi (rekening jenis INVESTASI; tetap dihitung di total aset).
+  const inv = tab === 2
+  const ofTab = data.accounts.filter((a) => isInvestment(a.type) === inv)
+  const accounts = ofTab.filter((a) => showArchived || !a.isArchived)
+  const archivedCount = ofTab.filter((a) => a.isArchived).length
+  const activeCount = (i: boolean) => data.accounts.filter((a) => !a.isArchived && isInvestment(a.type) === i).length
+  const subtotal = ofTab.filter((a) => !a.isArchived).reduce((s, a) => s + (wealth.balances.get(a.id) ?? 0), 0)
+  const pocketTotal = data.pockets.reduce((s, p) => s + (wealth.pocketBalances.get(p.id) ?? 0), 0)
   const total = Math.max(1, wealth.total)
 
   return (
     <div>
-      <Seg label={tr('Jenis aset')} value={tab} onChange={setTab} options={[{ v: 0, label: tr('Rekening ({n})', { n: data.accounts.filter((a) => !a.isArchived).length }) }, { v: 1, label: tr('Kantong ({n})', { n: data.pockets.length }) }]} />
-      {tab === 0 ? (
+      <Seg label={tr('Jenis aset')} value={tab} onChange={setTab} options={[{ v: 0, label: tr('Rekening ({n})', { n: activeCount(false) }) }, { v: 1, label: tr('Kantong ({n})', { n: data.pockets.length }) }, { v: 2, label: tr('Investasi ({n})', { n: activeCount(true) }) }]} />
+      {tab !== 1 ? (
         <>
+          <div className="subtot"><span>{inv ? tr('Total investasi') : tr('Total rekening')}</span><b>{rp(subtotal)}</b></div>
+          {inv && !accounts.length && <Empty compact icon="trend" title={tr('Belum ada akun investasi')} text={tr('Catat saldo reksa dana, saham, emas, atau kripto Anda.')} />}
           {accounts.map((a) => {
             const t = accountType(a.type)
             const b = wealth.balances.get(a.id) ?? 0
             return (
               <div className={'acc' + (a.isArchived ? ' off' : '')} key={a.id}>
-                <div className="ai"><EmojiIcon emoji={a.icon || t.icon} color="var(--sky)" size={19} /></div>
-                <div><b>{a.name}</b><small>{t.title}{a.isArchived ? ' · diarsipkan' : ''}</small></div>
+                <div className={'ai' + (findBrand(a.icon) ? ' logo' : '')}><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 36 : 19} /></div>
+                <div><b>{a.name}</b><small>{tr(t.title)}{a.isArchived ? tr(' · diarsipkan') : ''}</small></div>
                 <div className={'r' + (b < 0 ? ' neg' : '')}>{rp(b)}<small>{Math.max(0, Math.round((b / total) * 100))}{tr('% aset')}</small></div>
                 {full && (
                   <div className="rowact">
@@ -46,10 +56,11 @@ export function AssetsPanel({ full }: { full?: boolean }) {
             )
           })}
           {full && archivedCount > 0 && <button className="btn quiet sm" onClick={() => setShowArchived(!showArchived)}>{showArchived ? tr('Sembunyikan arsip') : tr('Tampilkan arsip ({n})', { n: archivedCount })}</button>}
-          <button className="btn ghost block more" onClick={() => setAccModal({})}><Icon name="add" size={17} />{tr('Tambah Rekening')}</button>
+          <button className="btn ghost block more" onClick={() => setAccModal(inv ? { type: 'INVESTASI' } : {})}><Icon name="add" size={17} />{inv ? tr('Tambah Investasi') : tr('Tambah Rekening')}</button>
         </>
       ) : (
         <>
+          <div className="subtot"><span>{tr('Total semua kantong')}</span><b>{rp(pocketTotal)}</b></div>
           {data.pockets.map((p) => {
             const b = wealth.pocketBalances.get(p.id) ?? 0
             const hex = argbToHex(p.color)
@@ -71,7 +82,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
           <button className="btn ghost block more" onClick={() => setPocketNew(true)}><Icon name="add" size={17} />{tr('Kantong Baru')}</button>
         </>
       )}
-      {accModal && <AccountModal edit={accModal.edit} onClose={() => setAccModal(null)} />}
+      {accModal && <AccountModal edit={accModal.edit} initialType={accModal.type} onClose={() => setAccModal(null)} />}
       {pocketNew && <PocketModal onClose={() => setPocketNew(false)} />}
       {move && <PocketMoveModal pocket={move.p} initialDeposit={move.dep} onClose={() => setMove(null)} />}
     </div>

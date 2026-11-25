@@ -33,18 +33,13 @@ val CategoryPalette: List<Long> = listOf(
     0xFF5AA9F0, 0xFF818CF8, 0xFFA78BFA, 0xFFE879F9, 0xFFF472B6, 0xFF94A3B8
 )
 
-val AccountTypePresets = listOf(
-    tr("Tunai / Kas"), tr("Bank BCA"), tr("Bank Mandiri"), tr("Bank BRI"), tr("Bank BNI"),
-    tr("Bank Jago"), "GoPay", "OVO", "DANA", "ShopeePay", tr("Tabungan Khusus")
-)
-
 @Composable
 private fun ManageRow(
     initial: String,
     color: Color,
     title: String,
     subtitle: String,
-    typeIcon: String? = null,
+    account: AccountEntity? = null,
     typeTitle: String? = null,
     onClick: () -> Unit
 ) {
@@ -54,8 +49,8 @@ private fun ManageRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = .22f)), contentAlignment = Alignment.Center) {
-            if (typeIcon != null) {
-                AppIcon(typeIcon, tint = Sky, size = 20.dp)
+            if (account != null) {
+                AccountLogo(account, size = if (BrandLogos.find(account.icon) != null) 30.dp else 20.dp)
             } else {
                 Text(initial, color = color, fontWeight = FontWeight.Bold)
             }
@@ -105,21 +100,13 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
 
         s.accounts.forEach { (a, bal) ->
             val accType = AccountType.from(a.type)
-            val typeCol = when (accType) {
-                AccountType.TUNAI -> Mint
-                AccountType.BANK -> Sky
-                AccountType.EWALLET -> Color(0xFFA78BFA)
-                AccountType.TABUNGAN -> Color(0xFFFBBF24)
-                AccountType.INVESTASI -> Color(0xFF34D399)
-                AccountType.KARTU_KREDIT -> Coral
-                else -> Color(0xFF94A3B8)
-            }
+            val typeCol = accountTypeColor(accType)
             ManageRow(
                 initial = a.name.take(1),
                 color = typeCol,
                 title = a.name,
                 subtitle = tr("Saldo: {0} · Saldo awal: {1}", bal.rp(), a.initialBalance.rp()),
-                typeIcon = a.displayIcon,
+                account = a,
                 typeTitle = accType.title
             ) { editing = a }
         }
@@ -132,7 +119,7 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
                     color = Dim,
                     title = a.name,
                     subtitle = bal.rp(),
-                    typeIcon = a.displayIcon,
+                    account = a,
                     typeTitle = accType.title
                 ) { editing = a }
             }
@@ -157,82 +144,133 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
     }
 }
 
+/** Warna aksen per jenis rekening (kartu jenis & label). */
+fun accountTypeColor(t: AccountType): Color = when (t) {
+    AccountType.TUNAI -> Mint
+    AccountType.BANK -> Sky
+    AccountType.EWALLET -> Color(0xFFA78BFA)
+    AccountType.TABUNGAN -> Color(0xFFFBBF24)
+    AccountType.INVESTASI -> Color(0xFF34D399)
+    AccountType.KARTU_KREDIT -> Coral
+    else -> Color(0xFF94A3B8)
+}
+
+/**
+ * Tambah/ubah rekening: pilih jenis → pilih logo (dicari, difilter per jenis) → pratinjau langsung, nama, saldo awal.
+ * Logo disimpan di kolom icon sebagai kunci pendek (lihat BrandLogos); emoji lama tetap berlaku.
+ */
 @Composable
-private fun AccountDialog(
+fun AccountDialog(
     existing: AccountEntity?, otherNames: List<String>, onDismiss: () -> Unit,
-    onSave: (String, Long, String, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit
+    onSave: (String, Long, String, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit,
+    initialType: String = "BANK"
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var icon by remember { mutableStateOf(existing?.icon ?: "") }
     var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
-    var selectedType by remember { mutableStateOf(existing?.type ?: "BANK") }
+    var selectedType by remember { mutableStateOf(existing?.type ?: initialType) }
+    var query by remember { mutableStateOf("") }
     val init = initial.toLongOrNull() ?: 0L
     val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
     val balCheck = Ledger.checkInitialBalance(init)
     val err = (nameCheck as? Check.Error)?.message ?: (balCheck as? Check.Error)?.message
+    val type = AccountType.from(selectedType)
+    // Nama boleh diganti otomatis bila masih kosong atau masih berupa nama jenis / nama logo bawaan.
+    fun autoName() = name.isBlank() || AccountType.entries.any { name.equals(it.title, true) } || BrandLogos.all.any { name.equals(it.name, true) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
         title = { DialogTitle(if (existing == null) tr("Rekening Baru") else tr("Ubah Rekening")) },
         text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                // Account Type Selector
-                Text(tr("Pilih Jenis Rekening:"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    AccountType.entries.forEach { at ->
-                        val isSelected = selectedType == at.name || selectedType == at.id
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
-                                .border(1.dp, if (isSelected) Sky else Hairline.copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-                                .clickable {
-                                    selectedType = at.name
-                                    if (name.isBlank() || AccountType.entries.any { name.contains(it.title, true) }) {
-                                        name = at.title
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // Pratinjau langsung
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(accountTypeColor(type).copy(alpha = 0.12f))
+                        .border(1.dp, accountTypeColor(type).copy(alpha = 0.35f), RoundedCornerShape(16.dp)).padding(12.dp).testTag("account_preview"),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) { AccountLogo(icon, selectedType, size = if (BrandLogos.find(icon) != null) 44.dp else 26.dp, tint = accountTypeColor(type)) }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(name.ifBlank { tr("Nama rekening") }, color = if (name.isBlank()) Dim else Ink, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tr(type.title), color = Dim, fontSize = 11.sp)
+                    }
+                    Text(init.rp(), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+
+                Text(tr("Jenis apa?"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                AccountType.entries.chunked(4).forEach { rowTypes ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowTypes.forEach { at ->
+                            val sel = type == at
+                            val c = accountTypeColor(at)
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .background(if (sel) c.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
+                                    .border(1.dp, if (sel) c else Hairline.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        if (autoName() && BrandLogos.find(icon) == null) name = tr(at.title)
+                                        if (BrandLogos.find(icon) != null && BrandLogos.forType(at.name).none { it.key == icon }) { if (autoName()) name = tr(at.title); icon = "" }
+                                        selectedType = at.name
                                     }
-                                }
-                                .padding(horizontal = 10.dp, vertical = 6.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                AppIcon(at.icon, tint = if (isSelected) Sky else Dim, size = 14.dp)
-                                Text(at.title, color = if (isSelected) Sky else Ink, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal)
+                                    .padding(vertical = 8.dp, horizontal = 4.dp)
+                                    .testTag("acc_type_${at.name}"),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                AppIcon(at.icon, tint = if (sel) c else Dim, size = 18.dp)
+                                Text(tr(at.title), color = if (sel) Ink else Dim, fontSize = 10.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                             }
                         }
+                        repeat(4 - rowTypes.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
 
-                IconChoiceRow(icon = icon, fallbackIcon = AccountType.from(selectedType).icon, tint = Sky, onChange = { icon = it })
-
-                // Preset chips
-                Text(tr("Preset Nama Cepat:"), color = Dim, fontSize = 11.sp)
-                val relevantPresets = when (selectedType) {
-                    "TUNAI" -> listOf(tr("Tunai / Dompet"), tr("Kas Harian"), tr("Uang Saku"), tr("Brankas Tunai"))
-                    "EWALLET" -> listOf("GoPay", "OVO", "DANA", "ShopeePay", "LinkAja")
-                    "TABUNGAN" -> listOf(tr("Tabungan Utama"), tr("Celengan Impian"), tr("Dana Darurat"), tr("Deposito"))
-                    "INVESTASI" -> listOf(tr("Bibit (Reksadana)"), tr("Stockbit (Saham)"), tr("Kripto / Pintu"), tr("Logam Mulia"))
-                    "KARTU_KREDIT" -> listOf(tr("Kartu Kredit BCA"), tr("Kartu Kredit Mandiri"), "PayLater")
-                    else -> listOf(tr("Bank BCA"), tr("Bank Mandiri"), tr("Bank BRI"), tr("Bank BNI"), tr("Bank Jago"), tr("Bank Syariah"))
+                // Logo
+                val brands = BrandLogos.forType(selectedType)
+                val glyphs = if (type == AccountType.INVESTASI) BrandLogos.investGlyphs else emptyList()
+                if (brands.isNotEmpty()) {
+                    Text(tr("Logo"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    OutlinedTextField(
+                        colors = appFieldColors(), shape = AppFieldShape, value = query, onValueChange = { query = it.take(30) },
+                        placeholder = { Text(tr("Cari logo…")) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("logo_search")
+                    )
                 }
-
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    relevantPresets.forEach { preset ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(if (name.equals(preset, true)) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f))
-                                .border(1.dp, if (name.equals(preset, true)) Sky else Color.Transparent, RoundedCornerShape(8.dp))
-                                .clickable { name = preset }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(preset, color = Ink, fontSize = 11.sp)
+                val q = query.trim()
+                // Pilihan: tanpa logo (ikon jenis), ikon generik investasi, lalu logo merek yang cocok dengan pencarian.
+                val cells: List<Triple<String, String, @Composable () -> Unit>> = buildList {
+                    if (q.isEmpty()) add(Triple("", tr("Tanpa logo")) { AppIcon(type.icon, tint = accountTypeColor(type), size = 22.dp) })
+                    glyphs.filter { q.isEmpty() || tr(it.second).contains(q, true) }.forEach { (e, label) -> add(Triple(e, tr(label)) { AppIcon(e, tint = accountTypeColor(type), size = 22.dp) }) }
+                    brands.filter { q.isEmpty() || it.name.contains(q, true) || it.short.contains(q, true) }.forEach { b -> add(Triple(b.key, b.name) { BrandBadge(b, 36.dp) }) }
+                }
+                if (brands.isNotEmpty() && cells.isEmpty()) Text(tr("Logo tidak ditemukan"), color = Dim, fontSize = 12.sp)
+                cells.chunked(4).forEach { rowCells ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        rowCells.forEach { (key, label, glyph) ->
+                            val sel = icon == key
+                            Column(
+                                Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                                    .background(if (sel) Sky.copy(alpha = 0.18f) else Color.Transparent)
+                                    .border(1.dp, if (sel) Sky else Color.Transparent, RoundedCornerShape(12.dp))
+                                    .clickable {
+                                        val b = BrandLogos.find(key)
+                                        if (autoName()) name = b?.name ?: tr(type.title)
+                                        icon = key
+                                    }
+                                    .padding(vertical = 6.dp)
+                                    .testTag("logo_${key.ifBlank { "none" }}"),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { glyph() }
+                                Text(label, color = if (sel) Ink else Dim, fontSize = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                            }
                         }
+                        repeat(4 - rowCells.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
+
+                // Emoji bebas tetap bisa dipilih (data lama memakai emoji).
+                IconChoiceRow(icon = if (BrandLogos.find(icon) != null) "" else icon, fallbackIcon = type.icon, tint = Sky, onChange = { icon = it })
 
                 OutlinedTextField(
                     colors = appFieldColors(),
