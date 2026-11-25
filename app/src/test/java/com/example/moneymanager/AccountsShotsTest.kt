@@ -18,6 +18,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import org.robolectric.shadows.ShadowDialog
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -51,14 +55,22 @@ class AccountsShotsTest {
         File(out(), "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun render(dark: Boolean, list: List<Pair<AccountEntity, Long>> = accs) {
+    /** Harga contoh (bukan harga sungguhan): tes tidak memanggil jaringan. */
+    private val sample = mapOf(
+        "c:BTC" to Quote(1_520_000_000.0, 1.84, "IDR", 93_000.0), "c:ETH" to Quote(52_300_000.0, -0.92, "IDR", 3_200.0),
+        "s:SPY" to Quote(9_820_000.0, 0.45, "USD", 601.0), "s:BBCA.JK" to Quote(9_875.0, -0.5, "IDR", 9_875.0)
+    )
+
+    private fun render(dark: Boolean, list: List<Pair<AccountEntity, Long>> = accs, holdings: List<HoldingEntity> = emptyList()) {
         I18n.set(app, I18n.Lang.ID)
         ThemeState.isDark = dark
+        val dao = AppDb.build(app).dao()
+        kotlinx.coroutines.runBlocking { dao.clearHoldings(); dao.insertHoldings(holdings) }
         val vm = MainViewModel(app)
         val total = list.sumOf { it.second }
         val s = UiState(accounts = list, accountTotal = total, wealth = total)
         rule.setContent {
-            CompositionLocalProvider(LocalIsDark provides dark) {
+            CompositionLocalProvider(LocalIsDark provides dark, LocalSamplePrices provides sample) {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme(primary = BankBlue, background = BankBg, surface = BankSurface) else lightColorScheme()) {
                     Box(Modifier.fillMaxSize().background(if (dark) BankBg else Color(0xFFF1F5F9))) {
                         AssetsScreen(s, vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {})
@@ -71,18 +83,35 @@ class AccountsShotsTest {
     private fun tabs(dark: Boolean) {
         val v = if (dark) "gelap" else "terang"
         try {
-            render(dark)
+            render(dark, holdings = listOf(
+                HoldingEntity(id = 1, kind = "CRYPTO", symbol = "BTC", qty = "0.0025", avgCost = 1_350_000_000),
+                HoldingEntity(id = 2, kind = "ETF", symbol = "SPY", qty = "0.5", avgCost = 10_000_000)
+            ))
+            repeat(20) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); Thread.sleep(10) }
+            rule.waitForIdle()
             rule.onNodeWithText("Rekening (4)").assertExists()
             rule.onAllNodesWithContentDescription("BCA").assertCountEquals(1)
             rule.onAllNodesWithText("Bibit").assertCountEquals(0) // investasi tidak di tab Rekening
             save(rule.activity.window.decorView, "rekening-$v")
             rule.onNodeWithText("Investasi (2)").performClick()
-            rule.onAllNodesWithText("Bibit").assertCountEquals(1)
             rule.onAllNodesWithText("GoPay").assertCountEquals(0)
-            rule.onNodeWithText("Rp 17.200.000").assertExists() // subtotal investasi
+            // subtotal investasi = akun investasi 17,2 jt + nilai pasar (BTC 3,8 jt + SPY 4,91 jt)
+            rule.onNodeWithText("Rp 25.910.000").assertExists()
+            rule.onNodeWithTag("holdings_total").assertExists()
+            rule.onNodeWithTag("holding_BTC").assertExists()
             save(rule.activity.window.decorView, "investasi-$v")
+            rule.onNodeWithTag("btn_add_holding").performClick(); rule.waitForIdle()
+            rule.onNodeWithTag("sym_ETH").performClick()
+            rule.onNodeWithTag("holding_qty").performTextInput("0,5")
+            rule.waitForIdle()
+            rule.onNodeWithText("Nilai sekarang: Rp 26.150.000").assertExists() // 0,5 × 52,3 jt
+            save((ShadowDialog.getLatestDialog() as android.app.Dialog).window!!.decorView, "aset-baru-$v")
+            (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed()
+            rule.waitForIdle()
+            rule.onNodeWithTag("assets_screen").performScrollToNode(hasText("Bibit"))
+            rule.onAllNodesWithText("Bibit").assertCountEquals(1)
+            save(rule.activity.window.decorView, "investasi-akun-$v")
             // Dialog tambah rekening tidak difoto: OutlinedTextField berlabel di AlertDialog tak pernah idle di Robolectric.
-            rule.onNodeWithTag("btn_add_invest").assertExists()
         } finally { ThemeState.isDark = true }
     }
 
@@ -93,8 +122,10 @@ class AccountsShotsTest {
         try {
             render(false, accs.filter { AccountType.from(it.first.type) != AccountType.INVESTASI })
             rule.onNodeWithText("Investasi (0)").performClick()
-            rule.onNodeWithText("Belum ada akun investasi").assertExists()
+            rule.onNodeWithTag("price_ticker").assertExists() // pita harga populer saat belum punya aset
             save(rule.activity.window.decorView, "investasi-kosong-terang")
+            rule.onNodeWithTag("assets_screen").performScrollToNode(hasText("Belum ada akun investasi"))
+            rule.onNodeWithText("Belum ada akun investasi").assertExists()
         } finally { ThemeState.isDark = true }
     }
 }

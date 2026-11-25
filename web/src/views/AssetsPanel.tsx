@@ -9,6 +9,7 @@ import { argbToHex, rp } from '../format'
 import { Empty, Seg } from '../components/ui'
 import { AccountModal, PocketModal, PocketMoveModal } from '../components/AssetModals'
 import { AccountStack, RpSplit } from '../components/AccountStack'
+import { HoldingsSection, useMarketValue } from '../components/Holdings'
 import { tr } from '../i18n'
 
 /** Rekening & Kantong dalam satu panel (sama seperti menu "Aset" di aplikasi). */
@@ -26,6 +27,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
   const archived = showArchived ? ofTab.filter((a) => a.isArchived) : []
   const archivedCount = ofTab.filter((a) => a.isArchived).length
   const activeCount = (i: boolean) => data.accounts.filter((a) => !a.isArchived && isInvestment(a.type) === i).length
+  const market = useMarketValue().total
   const subtotal = ofTab.filter((a) => !a.isArchived).reduce((s, a) => s + (wealth.balances.get(a.id) ?? 0), 0)
   const pocketTotal = data.pockets.reduce((s, p) => s + (wealth.pocketBalances.get(p.id) ?? 0), 0)
   const total = Math.max(1, wealth.total)
@@ -34,7 +36,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
     <div>
       {full && (
         <div className="stackhead">
-          <div><small>{tr('{n} dompet · total saldo', { n: data.accounts.filter((a) => !a.isArchived).length })}</small><RpSplit v={wealth.total} /></div>
+          <div><small>{tr('{n} dompet · total saldo', { n: data.accounts.filter((a) => !a.isArchived).length })}</small><RpSplit v={wealth.total + market} />{market > 0 && <small>{tr('Rekening {a} · Kantong {p} · Aset investasi (harga pasar) {m}', { a: rp(wealth.accounts), p: rp(wealth.pockets), m: rp(market) })}</small>}</div>
           {archivedCount > 0 && tab !== 1 && <button className={'fchip' + (showArchived ? ' on' : '')} aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}><Icon name="filter" size={15} />{tr('Arsip ({n})', { n: archivedCount })}</button>}
           <button className="btn primary sm" onClick={() => (tab === 1 ? setPocketNew(true) : setAccModal(inv ? { type: 'INVESTASI' } : {}))}><Icon name="add" size={16} />{tr('Tambah')}</button>
         </div>
@@ -42,7 +44,11 @@ export function AssetsPanel({ full }: { full?: boolean }) {
       <Seg label={tr('Jenis aset')} value={tab} onChange={setTab} options={[{ v: 0, label: tr('Rekening ({n})', { n: activeCount(false) }) }, { v: 1, label: tr('Kantong ({n})', { n: data.pockets.length }) }, { v: 2, label: tr('Investasi ({n})', { n: activeCount(true) }) }]} />
       {tab !== 1 ? (
         <>
-          <div className="subtot"><span>{inv ? tr('Total investasi') : tr('Total rekening')}</span><b>{rp(subtotal)}</b></div>
+          {inv ? (
+            <div className="subtot"><span>{tr('Total investasi')}<small className="subbreak">{tr('Akun investasi {a} + nilai pasar {m}', { a: rp(subtotal), m: rp(market) })}</small></span><b>{rp(subtotal + market)}</b></div>
+          ) : <div className="subtot"><span>{tr('Total rekening')}</span><b>{rp(subtotal)}</b></div>}
+          {inv && <HoldingsSection />}
+          {inv && <h3 className="sechead">{tr('Akun investasi')}</h3>}
           <AccountStack accounts={active} onEdit={full ? (a) => setAccModal({ edit: a }) : undefined} onArchive={full ? (a) => {
             const r = actions.setAccountArchived(a, true)
             notify(r.ok ? tr('Rekening diarsipkan') : r.message, r.ok ? 'ok' : 'err')

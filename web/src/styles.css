@@ -1010,3 +1010,33 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .acard-pill.fill { border-color:transparent; }
 .acard-go { margin-left:auto; width:40px; height:40px; border-radius:50%; border:0; display:grid; place-items:center; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .acard { transition:none; } }
+
+/* ---------- Investasi: Crypto & ETF (harga live) ---------- */
+.subtot .subbreak { display:block; font-size:var(--fs-xs); color:var(--dim); margin-top:2px; }
+.stackhead small + .rpsplit + small { display:block; margin-top:2px; }
+.sechead { font-size:var(--fs-base); margin:18px 4px 6px; }
+.hold { border:1px solid var(--line); border-radius:var(--r-ctl); padding:12px; margin:4px 0 8px; }
+.hold-head { display:flex; align-items:flex-start; gap:8px; } .hold-head > div { flex:1; min-width:0; }
+.hold-head h3 { font-size:var(--fs-base); margin:0; } .hold-head small { color:var(--dim); font-size:var(--fs-xs); } .hold-head small.warn { color:var(--amber, #D97706); }
+.ticker { overflow:hidden; margin:10px -12px; border-block:1px solid var(--line); -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent); }
+.tick-track { display:flex; width:max-content; animation:tick linear infinite; }
+.ticker:hover .tick-track, .ticker:focus-within .tick-track { animation-play-state:paused; }
+.tick-row { display:flex; }
+.tick-item { display:inline-flex; gap:6px; align-items:baseline; padding:8px 16px; white-space:nowrap; font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
+.tick-item b { font-weight:800; } .tick-item em { font-style:normal; font-weight:700; }
+@keyframes tick { from { transform:translateX(0) } to { transform:translateX(-50%) } }
+@media (prefers-reduced-motion: reduce) { .tick-track { animation:none; width:auto; flex-wrap:wrap; } .tick-row[aria-hidden] { display:none; } .tick-row { flex-wrap:wrap; } }
+.gain { color:#4ADE80; } .loss { color:#F87171; } .light .gain { color:#15803D; } .light .loss { color:#DC2626; }
+.chg { font-style:normal; font-weight:700; }
+.live { border-radius:4px; transition:background-color .9s, color .9s; }
+.live.gain { background:color-mix(in srgb, #22C55E 22%, transparent); } .live.loss { background:color-mix(in srgb, #EF4444 22%, transparent); }
+@media (prefers-reduced-motion: reduce) { .live { transition:none; } }
+.hmono { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; color:#fff; font-weight:800; font-size:11px; letter-spacing:-.02em; }
+.hrow .hname { font-weight:400; color:var(--dim); font-size:var(--fs-sm); }
+.hrow .pnl { font-weight:700; }
+.symgrid { max-height:170px; } .symgrid .hmono { width:30px; height:30px; font-size:10px; }
+.hint.small { font-size:var(--fs-xs); margin-top:6px; }
+.acc .r small.pnl.gain, .acc small .chg.gain { color:#4ADE80; } .acc .r small.pnl.loss, .acc small .chg.loss { color:#F87171; }
+.light .acc .r small.pnl.gain, .light .acc small .chg.gain { color:#15803D; } .light .acc .r small.pnl.loss, .light .acc small .chg.loss { color:#DC2626; }
+.hrow > div:nth-child(2) { flex:1; min-width:0; } .hrow > div:nth-child(2) small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width: 560px) { .hrow .hname { display:none; } .hrow { flex-wrap:wrap; row-gap:2px; } .hrow .rowact { width:100%; } }

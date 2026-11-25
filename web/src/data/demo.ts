@@ -79,6 +79,12 @@ export function demoData(): WalletData {
 
   return {
     walletName: 'Dompet DRACK',
+    holdings: [
+      { id: 9301, kind: 'CRYPTO', symbol: 'BTC', name: 'Bitcoin', qty: '0.0025', avgCost: 1_350_000_000, note: '' },
+      { id: 9302, kind: 'CRYPTO', symbol: 'ETH', name: 'Ethereum', qty: '0.15', avgCost: 56_000_000, note: '' },
+      { id: 9303, kind: 'ETF', symbol: 'SPY', name: 'SPDR S&P 500', qty: '0.5', avgCost: 9_100_000, note: '' },
+      { id: 9304, kind: 'STOCK', symbol: 'BBCA.JK', name: 'Bank Central Asia', qty: '200', avgCost: 0, note: '' },
+    ],
     contacts: [{ id: 9001, name: 'Rina', note: '' }, { id: 9002, name: 'Budi', note: '' }],
     plans: [
       { id: 9201, title: 'Bayar SPP anak', date: new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + 3, 9).getTime(), amount: 750_000, note: '', done: false },

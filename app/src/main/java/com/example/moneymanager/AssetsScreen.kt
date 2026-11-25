@@ -68,6 +68,22 @@ fun AssetsScreen(
             onArchiveToggle = {}, onDelete = {}, initialType = t
         )
     }
+    // Crypto & ETF: harga live dipakai di header (total aset) dan tab Investasi
+    val holdings by vm.holdings.collectAsState()
+    val priceKeys = if (holdings.isEmpty()) Holdings.TICKER_DEFAULT else holdings.map { Holdings.priceKey(it) }
+    val prices = rememberLivePrices(priceKeys)
+    val market = Holdings.total(holdings, prices.quotes)
+    var holdingSheet by remember { mutableStateOf<HoldingEntity?>(null) }
+    var holdingNew by remember { mutableStateOf(false) }
+    if (holdingNew || holdingSheet != null) {
+        val ex = holdingSheet
+        val close = { holdingNew = false; holdingSheet = null }
+        HoldingSheet(
+            existing = ex, onDismiss = close,
+            onSave = { k, sym, n, q, avg -> vm.saveHolding(ex?.id, k, sym, n, q, avg); close() },
+            onDelete = { ex?.let { vm.deleteHolding(it.id) }; close() }
+        )
+    }
     // Rekening jenis Investasi tampil di tab Investasi, sisanya di tab Rekening (total aset tetap sama).
     fun isInvest(a: AccountEntity) = AccountType.from(a.type) == AccountType.INVESTASI
     val (invest, regular) = s.accounts.partition { isInvest(it.first) }
@@ -87,7 +103,7 @@ fun AssetsScreen(
         item {
             Column(Modifier.testTag("assets_summary_card")) {
                 AccountStackHeader(
-                    count = s.accounts.size, total = s.wealth, filterOn = showArchived,
+                    count = s.accounts.size, total = s.wealth + market, filterOn = showArchived,
                     onFilter = { showArchived = !showArchived }, onAdd = { if (segment == 1) onNew() else addType = if (segment == 2) "INVESTASI" else "BANK" },
                     filterLabel = if (showArchived) tr("Arsip ✓") else tr("Arsip")
                 )
@@ -95,6 +111,8 @@ fun AssetsScreen(
                 Row(Modifier.fillMaxWidth()) {
                     AssetLegend(tr("Rekening"), s.accountTotal, Sky, Modifier.weight(1f))
                     AssetLegend(tr("Kantong"), s.pocketAllTime, Mint, Modifier.weight(1f))
+                    // Nilai pasar holdings ditampilkan terpisah, tidak dicampur ke saldo rekening
+                    if (market > 0) AssetLegend(tr("Aset pasar"), market, Color(0xFFF97316), Modifier.weight(1f))
                 }
             }
         }
@@ -113,7 +131,11 @@ fun AssetsScreen(
             val inv = segment == 2
             val list = if (inv) invest else regular
             val arc = if (inv) investArc else regularArc
-            item { AssetSubtotal(if (inv) tr("Total investasi") else tr("Total rekening"), list.sumOf { it.second }, if (inv) "📈" else "🏦") }
+            if (inv) {
+                item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp())) }
+                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { holdingNew = true }, onEdit = { holdingSheet = it }) }
+                item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
+            } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
             if (list.isEmpty()) {
                 item {
                     if (inv) AssetEmptyState("📈", tr("Belum ada akun investasi"), tr("Catat saldo reksa dana, saham, emas, atau kripto Anda."))
@@ -291,11 +313,14 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 }
 
 @Composable
-private fun AssetSubtotal(label: String, value: Long, icon: String) {
+private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon, tint = appTextDim(), size = 16.dp)
         Spacer(Modifier.width(8.dp))
-        Text(label, color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text(label, color = appTextDim(), fontSize = 13.sp)
+            if (detail != null) Text(detail, color = appTextDim(), fontSize = 11.sp)
+        }
         Text(value.rp(), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }
 }

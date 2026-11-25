@@ -694,6 +694,23 @@ class CloudSync(
             fromDoc = { id, d -> id.toLongOrNull()?.let { key -> ContactEntity(id = key, name = d.str("name", "Tanpa nama"), note = d.str("note", "")) } },
             upsert = { dao.insertContacts(it) },
             delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteContactById(it) } }
+        ),
+        Spec(
+            // qty dikirim sebagai string desimal (validator 0008); field opsional hanya bila diisi — sama dengan web holdingDoc
+            name = "holdings",
+            local = dao.holdings(),
+            idOf = { it.id.toString() },
+            toMap = {
+                buildMap<String, Any?> {
+                    put("id", it.id); put("kind", it.kind); put("symbol", it.symbol); put("qty", it.qty)
+                    if (it.name.isNotBlank()) put("name", it.name)
+                    if (it.avgCost > 0) put("avgCost", it.avgCost)
+                    if (it.note.isNotBlank()) put("note", it.note)
+                }
+            },
+            fromDoc = { id, d -> id.toLongOrNull()?.let { key -> Holdings.fromDoc(key, d.str("kind", ""), d.str("symbol", ""), d.str("qty", ""), d.str("name", ""), d.long("avgCost"), d.str("note", "")) } },
+            upsert = { dao.insertHoldings(it) },
+            delete = { ids -> ids.mapNotNull { it.toLongOrNull() }.forEach { dao.deleteHoldingById(it) } }
         )
     )
 

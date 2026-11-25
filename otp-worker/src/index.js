@@ -3,6 +3,7 @@
 // POST /otp/request   Authorization: Bearer <Firebase ID token>
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
+// GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
 // POST /klepon        Authorization: Bearer <Supabase access token>   body { mode: 'analyze'|'analyze2'|'chat', stats?, input?, question?, history? }
 //   → Klepon 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
@@ -11,6 +12,7 @@
 // Error: { error: { code, message, retryAfterS? } } dengan status HTTP yang sesuai.
 import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './google.js'
 import { klepon } from './klepon.js'
+import { pricesResponse } from './prices.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -22,7 +24,7 @@ function corsHeaders(req, env) {
   const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean)
   const local = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) && env.ALLOW_LOCALHOST === 'true'
   if (!allowed.includes(origin) && !local) return null
-  return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Max-Age': '86400' }
+  return { 'Access-Control-Allow-Origin': origin, Vary: 'Origin', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Max-Age': '86400' }
 }
 
 /** Perbaiki JSON yang rusak saat ditempel: baris baru sungguhan di dalam string (mis. private_key) → \\n. */
@@ -177,6 +179,13 @@ export async function handle(req, env, fetchImpl = fetch) {
   if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp', klepon: 2 }, 200, cors)
+  if (req.method === 'GET' && url.pathname === '/prices') {
+    try { return await pricesResponse(url, fetchImpl, cors) } catch (e) {
+      if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
+      console.error('Harga gagal', e?.stack || e)
+      return json({ error: { code: 'unavailable', message: 'Harga sedang tidak dapat dimuat.' } }, 503, cors)
+    }
+  }
   if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
   try {
     const raw = await req.text()

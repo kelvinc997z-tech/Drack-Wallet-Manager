@@ -35,6 +35,7 @@ object LocalData {
             dao.clearDebts()
             dao.clearDebtEntries()
             dao.clearContacts()
+            dao.clearHoldings()
             dao.clearAccounts()
             dao.clearSubcategories()
             dao.clearCategories()

@@ -1,0 +1,287 @@
+package com.example.moneymanager
+
+import androidx.compose.animation.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/** Harga live yang sedang tampil. sample = harga contoh (tes / pratinjau), bukan harga sungguhan. */
+@Stable
+class LivePrices(quotes: Map<String, Quote>, updatedAt: Long, val sample: Boolean = false) {
+    var quotes by mutableStateOf(quotes)
+    var updatedAt by mutableStateOf(updatedAt)
+    var error by mutableStateOf(false)
+    var loading by mutableStateOf(false)
+}
+
+/** Harga contoh untuk tes/pratinjau; null = ambil dari Worker. */
+val LocalSamplePrices = staticCompositionLocalOf<Map<String, Quote>?> { null }
+
+/**
+ * Harga live untuk [keys]: dimuat segera (setelah jeda 300 ms agar mengetik simbol tidak membanjiri), lalu tiap
+ * 45 detik selama layar terlihat (RESUMED). Offline → harga terakhir dari cache dengan error = true.
+ */
+@Composable
+fun rememberLivePrices(keys: List<String>): LivePrices {
+    val ctx = LocalContext.current
+    val sample = LocalSamplePrices.current
+    val state = remember { if (sample != null) LivePrices(sample, System.currentTimeMillis(), sample = true) else Holdings.cached(ctx).let { LivePrices(it.first, it.second) } }
+    val sig = keys.distinct().sorted().joinToString(",")
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (sample == null) LaunchedEffect(sig) {
+        if (sig.isEmpty()) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(300)
+            while (true) {
+                state.loading = true
+                runCatching { Holdings.fetch(ctx, sig.split(',')) }
+                    .onSuccess { (q, at) -> state.quotes = q; state.updatedAt = at; state.error = false }
+                    .onFailure { state.error = true }
+                state.loading = false
+                delay(Holdings.POLL_MS)
+            }
+        }
+    }
+    return state
+}
+
+private val GainColor @Composable get() = if (LocalIsDark.current) Color(0xFF4ADE80) else Color(0xFF15803D)
+private val LossColor @Composable get() = if (LocalIsDark.current) Color(0xFFF87171) else Color(0xFFDC2626)
+@Composable private fun changeColor(c: Double?) = when { c == null || c == 0.0 -> appTextDim(); c > 0 -> GainColor; else -> LossColor }
+
+private fun kindColor(kind: String) = when (kind) { "CRYPTO" -> Color(0xFFB45309); "ETF" -> Color(0xFF1D4ED8); else -> Color(0xFF047857) }
+private fun kindLabel(kind: String) = when (kind) { "CRYPTO" -> tr("Kripto"); "ETF" -> tr("ETF"); else -> tr("Saham") }
+
+/** Angka yang berkedip hijau/merah sekilas saat nilainya naik/turun (tanpa kedip bila "kurangi gerakan"). */
+@Composable
+fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean = false, modifier: Modifier = Modifier) {
+    val reduce = rememberReduceMotion()
+    var prev by remember { mutableStateOf(value) }
+    val bg = remember { Animatable(Color.Transparent) }
+    val gain = GainColor; val loss = LossColor
+    LaunchedEffect(value) {
+        if (value != prev && !reduce) {
+            bg.snapTo((if (value > prev) gain else loss).copy(alpha = 0.25f))
+            bg.animateTo(Color.Transparent, tween(900))
+        }
+        prev = value
+    }
+    Text(text, color = color, fontSize = size.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(4.dp)).background(bg.value))
+}
+
+@Composable
+private fun Mono(kind: String, symbol: String, size: Int = 38) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(kindColor(kind)), contentAlignment = Alignment.Center) {
+        Text(Holdings.monogram(symbol), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
+    }
+}
+
+/** Pita harga berjalan (statis bila "kurangi gerakan"). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
+    val items = keys.distinct().filter { quotes[it] != null }
+    if (items.isEmpty()) return
+    val reduce = rememberReduceMotion()
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Hairline.copy(alpha = 0.06f))
+            .then(if (reduce) Modifier.horizontalScroll(rememberScrollState()) else Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
+            .padding(vertical = 8.dp).testTag("price_ticker")
+            .semantics { contentDescription = tr("Harga live") }
+    ) {
+        items.forEach { k ->
+            val q = quotes.getValue(k)
+            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(k.drop(2), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
+                Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+
+/** Bagian "Crypto & ETF (harga live)" di tab Investasi. */
+@Composable
+fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: List<String>, onAdd: () -> Unit, onEdit: (HoldingEntity) -> Unit) {
+    val q = prices.quotes
+    val total = Holdings.total(holdings, q)
+    val status = when {
+        prices.sample -> tr("Harga contoh, bukan harga sungguhan")
+        prices.error && prices.updatedAt > 0 -> tr("Offline · terakhir diperbarui {0}", timeOf(prices.updatedAt))
+        prices.error -> tr("Harga belum bisa dimuat")
+        prices.updatedAt > 0 -> tr("Diperbarui {0} · otomatis tiap 45 dtk", timeOf(prices.updatedAt))
+        else -> tr("Memuat harga…")
+    }
+    GlassCard(Modifier.fillMaxWidth().testTag("holdings_section")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Crypto & ETF (harga live)"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(status, color = if (prices.error) Color(0xFFD97706) else appTextDim(), fontSize = 11.sp)
+            }
+            Box(
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(appTextPrimary()).clickable(onClick = onAdd)
+                    .padding(horizontal = 14.dp).testTag("btn_add_holding"), contentAlignment = Alignment.Center
+            ) { Text("+ " + tr("Aset"), color = if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+        }
+        Spacer(Modifier.height(10.dp))
+        PriceTicker(keys, q)
+        if (holdings.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Nilai pasar"), color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                LiveText(total.rp(), total.toDouble(), appTextPrimary(), 16, bold = true, modifier = Modifier.testTag("holdings_total"))
+            }
+        }
+        holdings.forEach { h ->
+            val quote = q[Holdings.priceKey(h)]
+            val value = quote?.let { Holdings.value(h.qty, it.price) }
+            val pnl = quote?.let { Holdings.pnl(h.qty, it.price, h.avgCost) }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = tr("Ubah")) { onEdit(h) }
+                    .padding(vertical = 4.dp).testTag("holding_${h.symbol}"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Mono(h.kind, h.symbol)
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(h.symbol + "  " + Holdings.displayName(h), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (value != null) LiveText(value.rp(), value.toDouble(), appTextPrimary(), 14, bold = true) else Text("–", color = appTextDim())
+                    }
+                    val chg = changeColor(quote?.change24h)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            androidx.compose.ui.text.buildAnnotatedString {
+                                append(Holdings.fmtQty(h.qty) + " · ")
+                                if (quote != null) {
+                                    append(Holdings.fmtPrice(quote.price) + " ")
+                                    pushStyle(androidx.compose.ui.text.SpanStyle(color = chg, fontWeight = FontWeight.Bold)); append(Holdings.fmtChange(quote.change24h)); pop()
+                                } else append(tr("harga belum ada"))
+                            },
+                            color = appTextDim(), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+                        )
+                        if (pnl != null) Text(
+                            (if (pnl.rp >= 0) "+" else "−") + kotlin.math.abs(pnl.rp).rp() + " (" + Holdings.fmtChange(pnl.pct) + ")",
+                            color = changeColor(pnl.rp.toDouble()), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false
+                        )
+                    }
+                }
+            }
+        }
+        if (holdings.isEmpty()) Text(tr("Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening."), color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+        Text(tr("Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi."), color = appTextDim(), fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
+    }
+}
+
+/** Form tambah/ubah aset: pilih jenis & simbol → harga live tampil; nilai = jumlah × harga dihitung saat mengetik. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (String, String, String, String, Long) -> Unit, onDelete: () -> Unit) {
+    var kind by remember { mutableStateOf(existing?.kind ?: "CRYPTO") }
+    var symbol by remember { mutableStateOf(existing?.symbol ?: "") }
+    var name by remember { mutableStateOf(existing?.name ?: "") }
+    var query by remember { mutableStateOf("") }
+    var qty by remember { mutableStateOf(existing?.qty?.replace('.', ',') ?: "") }
+    var avg by remember { mutableStateOf(existing?.avgCost?.takeIf { it > 0 }?.toString() ?: "") }
+    val sym = Holdings.normSymbol(symbol)
+    val key = sym?.let { Holdings.priceKey(kind, it) }
+    val prices = rememberLivePrices(listOfNotNull(key))
+    val quote = key?.let { prices.quotes[it] }
+    val nq = Holdings.normQty(qty)
+    val value = if (quote != null && nq != null) Holdings.value(nq, quote.price) else null
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DialogSurface, properties = ImeFirstSheetProperties) {
+        ImeFirstBack(onDismiss)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(if (existing == null) tr("Tambah Aset") else tr("Ubah Aset"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            OkxSegmentedTabs(
+                selectedTab = Holdings.KINDS.indexOf(kind).coerceAtLeast(0),
+                onTabSelected = { kind = Holdings.KINDS[it]; if (existing == null) { symbol = ""; name = "" } },
+                tabs = Holdings.KINDS.map { kindLabel(it) }
+            )
+            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = query, onValueChange = { query = it.take(30) },
+                placeholder = { Text(tr("Cari simbol populer…")) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("holding_search"))
+            val list = Holdings.POPULAR.getValue(kind).filter { query.isBlank() || it.first.contains(query.trim(), true) || it.second.contains(query.trim(), true) }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                list.forEach { (s, n) ->
+                    val sel = sym == s
+                    Column(
+                        Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) Sky.copy(alpha = 0.18f) else Color.Transparent)
+                            .border(1.dp, if (sel) Sky else Hairline.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                            .clickable { symbol = s; name = n }.padding(vertical = 8.dp).testTag("sym_$s"),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) { Mono(kind, s, 30); Text(s, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 10.sp, maxLines = 1) }
+                }
+            }
+            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = symbol, onValueChange = { symbol = it.uppercase().take(20) },
+                placeholder = { Text(if (kind == "STOCK") "BBCA.JK / AAPL" else if (kind == "ETF") "SPY" else "BTC") }, singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("holding_symbol"))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("holding_live_price")) {
+                when {
+                    sym == null -> Text(tr("Pilih atau ketik simbol."), color = appTextDim(), fontSize = 12.sp)
+                    quote != null -> {
+                        Text(tr("Harga live") + ": ", color = appTextDim(), fontSize = 12.sp)
+                        LiveText(Holdings.fmtPrice(quote.price), quote.price, appTextPrimary(), 12, bold = true)
+                        Text(" " + Holdings.fmtChange(quote.change24h) + if (prices.sample) " · " + tr("contoh") else "", color = changeColor(quote.change24h), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                    prices.loading -> Text(tr("Memuat harga…"), color = appTextDim(), fontSize = 12.sp)
+                    else -> Text(tr("Harga belum tersedia untuk simbol ini."), color = appTextDim(), fontSize = 12.sp)
+                }
+            }
+            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = name, onValueChange = { name = it.take(60) },
+                placeholder = { Text(tr("Nama (opsional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = qty, onValueChange = { v -> qty = v.filter { it.isDigit() || it == ',' || it == '.' }.take(27) },
+                placeholder = { Text(tr("Jumlah unit, mis. 0,0025")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth().testTag("holding_qty"))
+            Text(
+                when { qty.isNotEmpty() && nq == null -> tr("Jumlah harus lebih dari 0 (maks. 10 angka desimal)"); value != null -> tr("Nilai sekarang: {0}", value.rp()); else -> " " },
+                color = if (qty.isNotEmpty() && nq == null) Coral else appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("holding_value")
+            )
+            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = avg, onValueChange = { v -> avg = v.filter(Char::isDigit).take(15) },
+                placeholder = { Text(tr("Harga beli rata-rata per unit (opsional)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                supportingText = { if (avg.isNotEmpty()) Text((avg.toLongOrNull() ?: 0L).rp()) }, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (existing != null) OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = Coral) }
+                Button({ onSave(kind, symbol, name, qty, avg.toLongOrNull() ?: 0L) }, Modifier.weight(1f).testTag("btn_save_holding"), enabled = sym != null && nq != null) { Text(tr("Simpan")) }
+            }
+        }
+    }
+}

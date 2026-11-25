@@ -122,10 +122,16 @@ export interface WalletData {
   reminders: PaymentReminder[]
   /** Rencana bertanggal buatan pengguna (Planner, web). */
   plans: Plan[]
+  /** Aset kripto/ETF/saham (harga dari Worker /prices; tidak masuk saldo rekening). */
+  holdings: Holding[]
   walletName: string
 }
 
 /** Rencana di Planner: judul + tanggal, nominal & catatan opsional, bisa dicentang selesai. */
+export type HoldingKind = 'CRYPTO' | 'ETF' | 'STOCK'
+/** qty = string desimal kanonik ("0.0025"); avgCost = harga beli rata-rata per unit (rupiah, 0 = tidak diisi). */
+export interface Holding { id: number; kind: HoldingKind; symbol: string; name: string; qty: string; avgCost: number; note: string }
+
 export interface Plan { id: number; title: string; date: number; amount: number; note: string; done: boolean }
 
 /** Pengingat tagihan (PaymentReminderEntity di Android). frequency: DAILY | WEEKLY | MONTHLY | YEARLY. */
@@ -150,7 +156,7 @@ export interface Contact {
   note: string
 }
 
-export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders' | 'plans'
+export type CollectionName = 'accounts' | 'categories' | 'subcategories' | 'pockets' | 'transactions' | 'spend_limits' | 'debts' | 'debt_entries' | 'contacts' | 'payment_reminders' | 'plans' | 'holdings'
 
 // Jenis rekening ada di data/brands.ts agar bisa diuji tanpa bundler.
 export { ACCOUNT_TYPES, accountType } from './data/brands'
