@@ -80,3 +80,22 @@ test('GET /prices lewat handle: CORS, galat 400, endpoint lama tetap', async () 
   assert.equal(blocked.status, 403)
   assert.equal((await handle(new Request('https://w.dev/otp/request'), env, fakeFetch())).status, 404) // GET ke endpoint POST tetap 404
 })
+
+test('Cadangan: CoinGecko & Yahoo query1 ditolak → Binance + Indodax + Yahoo query2', async () => {
+  const f = async (url) => {
+    const u = new URL(url)
+    if (u.hostname === 'api.coingecko.com' || u.hostname === 'query1.finance.yahoo.com') return new Response('blocked', { status: 403 })
+    if (u.hostname === 'indodax.com') return Response.json({ ticker: { last: '16000' } })
+    if (u.hostname === 'data-api.binance.vision') return Response.json([{ symbol: 'BTCUSDT', lastPrice: '90000', priceChangePercent: '-3.1' }])
+    if (u.hostname === 'query2.finance.yahoo.com' && u.pathname.endsWith('/SPY')) return Response.json(yahoo(600, 'USD', 594))
+    return new Response('nf', { status: 404 })
+  }
+  const r = await fetchPrices(parseIds('c:BTC,c:USDT,s:SPY'), f)
+  assert.equal(r.usdIdr, 16_000)
+  assert.equal(r.prices['c:BTC'].price, 90_000 * 16_000)
+  assert.equal(r.prices['c:BTC'].change24h, -3.1)
+  assert.equal(r.prices['c:USDT'].price, 16_000)
+  assert.equal(r.prices['s:SPY'].price, 600 * 16_000)
+  assert.deepEqual(r.missing, [])
+  assert.ok(r.errors.some((e) => e.startsWith('coingecko')))
+})

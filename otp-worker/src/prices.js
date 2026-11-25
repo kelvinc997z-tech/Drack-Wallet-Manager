@@ -50,6 +50,21 @@ export function parseCoinGecko(j, symbols) {
   return { prices: out, usdIdr }
 }
 
+/** Cadangan kripto (CoinGecko sering menolak IP Cloudflare): Binance data-api → { BTC: { price(USD), change24h } }. */
+export function parseBinance(arr, symbols) {
+  const out = {}
+  for (const s of symbols) {
+    if (s === 'USDT' || s === 'USDC') { out[s] = { usd: 1, change24h: 0 }; continue }
+    const r = Array.isArray(arr) ? arr.find((x) => x?.symbol === `${s === 'MATIC' ? 'POL' : s}USDT`) : null
+    const usd = r ? Number(r.lastPrice) : NaN
+    if (Number.isFinite(usd) && usd > 0) out[s] = { usd, change24h: Number.isFinite(Number(r.priceChangePercent)) ? Number(r.priceChangePercent) : null }
+  }
+  return out
+}
+
+/** Kurs USD→IDR cadangan dari Indodax (USDT/IDR). */
+export const parseIndodaxUsdt = (j) => { const v = Number(j?.ticker?.last); return Number.isFinite(v) && v > 0 ? v : null }
+
 /** Jawaban Yahoo chart → { native, currency, change24h } (perubahan dari penutupan sebelumnya). */
 export function parseYahoo(j) {
   const m = j?.chart?.result?.[0]?.meta
@@ -78,11 +93,21 @@ export async function fetchPrices(ids, fetchImpl) {
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
     return r.json()
   }
-  const [cg, ...ys] = await Promise.all([
-    get(cgUrl).catch((e) => { console.warn('CoinGecko gagal', e.message); return null }),
-    ...stocks.map((s) => get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`).catch(() => null)),
-  ])
-  const { prices: cp, usdIdr } = parseCoinGecko(cg, coins)
+  const errors = []
+  const fail = (src) => (e) => { errors.push(`${src}: ${e.message}`); return null }
+  const yahoo = (s) => get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`)
+    .catch(() => get(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`))
+    .catch(fail(`yahoo ${s}`))
+  const [cg, ...ys] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...stocks.map(yahoo)])
+  let { prices: cp, usdIdr } = parseCoinGecko(cg, coins)
+  // Cadangan bila CoinGecko gagal / kosong: Binance (USD) + Indodax (kurs USDT/IDR)
+  if (usdIdr == null) usdIdr = parseIndodaxUsdt(await get('https://indodax.com/api/ticker/usdtidr').catch(fail('indodax')))
+  const lack = coins.filter((s) => !cp[s])
+  if (lack.length && usdIdr) {
+    const pairs = [...new Set(lack.filter((s) => s !== 'USDT' && s !== 'USDC').map((s) => `"${s === 'MATIC' ? 'POL' : s}USDT"`))]
+    const arr = pairs.length ? await get(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(`[${pairs.join(',')}]`)}`).catch(fail('binance')) : []
+    for (const [s, q] of Object.entries(parseBinance(arr, lack))) cp[s] = { price: q.usd * usdIdr, change24h: q.change24h, currency: 'IDR', native: q.usd }
+  }
   const prices = {}
   const missing = [...unsupported]
   for (const s of coins) cp[s] ? (prices[`c:${s}`] = cp[s]) : missing.push(`c:${s}`)
@@ -92,7 +117,7 @@ export async function fetchPrices(ids, fetchImpl) {
     if (q && idr != null) prices[`s:${s}`] = { price: idr, change24h: q.change24h, currency: q.currency, native: q.native }
     else missing.push(`s:${s}`)
   })
-  return { prices, usdIdr, updatedAt: Date.now(), missing }
+  return { prices, usdIdr, updatedAt: Date.now(), missing, ...(errors.length ? { errors } : {}) }
 }
 
 /** Handler GET /prices dengan Cache API (CACHE_S detik) agar polling banyak pengguna tidak membanjiri sumber harga. */
