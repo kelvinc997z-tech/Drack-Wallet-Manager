@@ -164,7 +164,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   const showVerifyBanner = EMAIL_OTP_ENABLED && !user.demo && !user.emailVerified && !!user.email && !verifyBannerHidden
   const [view, setViewState] = useState<View>(() => (location.hash.slice(1) as View) || 'home')
   const [search, setSearch] = useState('')
-  const [txModal, setTxModal] = useState<{ type?: TxType | 'TF'; edit?: Tx } | null>(null)
+  const [txModal, setTxModal] = useState<{ type?: TxType | 'TF'; edit?: Tx; accountId?: number } | null>(null)
   const [exportModal, setExportModal] = useState<{ txs?: Tx[]; label?: string } | null>(null)
   const [del, setDel] = useState<Tx | null>(null)
   const setView = useCallback((v: View) => { setViewState(v); history.replaceState(null, '', '#' + v); window.scrollTo({ top: 0 }) }, [])
@@ -255,7 +255,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         </main>
       </div>
       <MobileNav view={view} setView={setView} main={NAV.filter((n) => MAIN_TABS.includes(n.v))} more={NAV.filter((n) => !MAIN_TABS.includes(n.v))} />
-      {txModal && <TxModal initial={txModal.type} edit={txModal.edit} onClose={() => setTxModal(null)} />}
+      {txModal && <TxModal initial={txModal.type} edit={txModal.edit} accountId={txModal.accountId} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
       {verifyOpen && user.email && (
         <Modal title={tr('Verifikasi email')} small onClose={() => setVerifyOpen(false)}>

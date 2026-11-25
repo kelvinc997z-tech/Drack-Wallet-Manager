@@ -9,13 +9,13 @@ import { tr } from '../i18n'
 
 type Mode = 'OUT' | 'IN' | 'TF'
 
-export function TxModal({ initial, edit, onClose }: { initial?: TxType | 'TF'; edit?: Tx; onClose: () => void }) {
+export function TxModal({ initial, edit, accountId, onClose }: { initial?: TxType | 'TF'; edit?: Tx; accountId?: number; onClose: () => void }) {
   const { data, categories, categoryOf, actions, notify, wealth } = useApp()
   const active = data.accounts.filter((a) => !a.isArchived || a.id === edit?.accountId)
   const [mode, setMode] = useState<Mode>(edit ? edit.type : initial ?? 'OUT')
   const [amount, setAmount] = useState(edit ? formatAmountInput(String(edit.amount)) : '')
   const [cat, setCat] = useState(edit?.categoryId ?? '')
-  const [acc, setAcc] = useState<number>(edit?.accountId ?? active[0]?.id ?? 0)
+  const [acc, setAcc] = useState<number>(edit?.accountId ?? (active.some((a) => a.id === accountId) ? accountId! : active[0]?.id ?? 0))
   const [to, setTo] = useState<number>(active.find((a) => a.id !== (edit?.accountId ?? active[0]?.id))?.id ?? 0)
   const [date, setDate] = useState(toDateInput(edit?.date ?? Date.now()))
   const [time, setTime] = useState(toTimeInput(edit?.date ?? Date.now()))

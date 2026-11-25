@@ -971,5 +971,17 @@ const d: Record<string, string> = {
   "Total semua kantong": "Jumlah semua poket",
   " · diarsipkan": " · diarkibkan",
   "Rekening Baru": "Akaun Baharu",
+  "Buka kartu": "Buka kad",
+  "Saldo": "Baki",
+  "Keluar minggu ini {v}": "Dibelanjakan minggu ini {v}",
+  "Grafik saldo 30 hari": "Carta baki 30 hari",
+  "Detail rekening": "Butiran akaun",
+  "{n} dompet · total saldo": "{n} dompet · jumlah baki",
+  "Tambah": "Tambah",
+  "Arsip": "Arkib",
+  "Arsip ✓": "Arkib ✓",
+  "Arsip ({n})": "Arkib ({n})",
+  "Riwayat {name}": "Sejarah {name}",
+  "Riwayat transaksi": "Sejarah transaksi",
 }
 export default d

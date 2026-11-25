@@ -78,7 +78,9 @@ data class UiState(
     val income: Long = 0,
     val expense: Long = 0,
     val monthTx: List<TxEntity> = emptyList(),
-    val recent: List<TxEntity> = emptyList()
+    val recent: List<TxEntity> = emptyList(),
+    /** Per rekening: keluar minggu ini + saldo 30 hari (tumpukan kartu). */
+    val cardStats: Map<Long, CardStats> = emptyMap()
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -163,7 +165,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             income = Ledger.monthIncome(monthTx),
             expense = Ledger.monthExpense(monthTx),
             monthTx = monthTx,
-            recent = txs.take(5)
+            recent = txs.take(5),
+            cardStats = accBalAll.associate { (a, bal) -> a.id to AccountCards.stats(a.id, bal, txs, System.currentTimeMillis(), zone) }
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), UiState())
 

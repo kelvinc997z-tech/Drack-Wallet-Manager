@@ -1103,5 +1103,16 @@ const d: Record<string, string> = {
   "Total semua kantong": "所有储蓄袋合计",
   " · diarsipkan": " · 已归档",
   "Rekening Baru": "新账户",
+  "Buka kartu": "打开卡片",
+  "Saldo": "余额",
+  "Keluar minggu ini {v}": "本周支出 {v}",
+  "Grafik saldo 30 hari": "30 天余额图",
+  "Detail rekening": "账户详情",
+  "{n} dompet · total saldo": "{n} 个钱包 · 总余额",
+  "Arsip": "归档",
+  "Arsip ✓": "归档 ✓",
+  "Arsip ({n})": "归档 ({n})",
+  "Riwayat {name}": "{name} 记录",
+  "Riwayat transaksi": "交易记录",
 }
 export default d
