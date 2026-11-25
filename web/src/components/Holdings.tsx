@@ -5,8 +5,9 @@ import { Icon } from '../icons'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { Modal, Seg } from './ui'
 import { tr } from '../i18n'
-import { POPULAR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
+import { CRYPTO_BADGE, CRYPTO_LOGOS, POPULAR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
 import { usePrices } from '../data/usePrices'
+import { contrast } from '../data/brands'
 
 const KIND_LABEL: Record<HoldingKind, string> = { CRYPTO: 'Kripto', ETF: 'ETF', STOCK: 'Saham' }
 const KIND_COLOR: Record<HoldingKind, string> = { CRYPTO: '#B45309', ETF: '#1D4ED8', STOCK: '#047857' }
@@ -33,8 +34,13 @@ function Live({ value, children }: { value: number; children: React.ReactNode })
   return <span className={'live ' + flash}>{children}</span>
 }
 
-function Mono({ h }: { h: Pick<Holding, 'kind' | 'symbol'> }) {
-  return <span className="hmono" style={{ background: KIND_COLOR[h.kind] }} aria-hidden="true">{monogram(h.symbol)}</span>
+function Mono({ h, size = 36 }: { h: Pick<Holding, 'kind' | 'symbol'>; size?: number }) {
+  const st = { width: size, height: size, fontSize: size * 0.3 }
+  // Logo kripto CC0 lokal (bulat penuh); kripto lain: lencana warna koin; ETF/saham: monogram warna jenis
+  if (h.kind === 'CRYPTO' && CRYPTO_LOGOS.includes(h.symbol)) return <img className="hmono" style={st} src={`${import.meta.env.BASE_URL}crypto/${h.symbol.toLowerCase()}.svg`} alt="" aria-hidden="true" loading="lazy" />
+  const badge = h.kind === 'CRYPTO' ? CRYPTO_BADGE[h.symbol] : undefined
+  const bg = badge?.[0] ?? KIND_COLOR[h.kind]
+  return <span className="hmono" style={{ ...st, background: bg, color: contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#fff' : '#111' }} aria-hidden="true">{badge?.[1] ?? monogram(h.symbol)}</span>
 }
 
 /** Pita harga berjalan: aset milik pengguna, atau aset populer bila belum ada. Statis bila "kurangi gerakan". */
@@ -45,7 +51,7 @@ export function PriceTicker({ keys, quotes }: { keys: string[]; quotes: Record<s
     <div className="tick-row" aria-hidden={hidden || undefined}>
       {items.map((k) => {
         const q = quotes[k]
-        return <span key={k} className="tick-item"><b>{k.slice(2)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
+        return <span key={k} className="tick-item"><Mono h={{ kind: k.startsWith('c:') ? 'CRYPTO' : 'ETF', symbol: k.slice(2) }} size={16} /><b>{k.slice(2)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
       })}
     </div>
   )
@@ -128,7 +134,7 @@ export function HoldingModal({ edit, onClose }: { edit?: Holding; onClose: () =>
       <div className="field"><div className="label" id="lbl-sym">{tr('Simbol')}</div>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 30))} placeholder={tr('Cari simbol populer…')} aria-label={tr('Cari simbol populer…')} style={{ marginBottom: 8 }} />
         <div className="catgrid symgrid" role="radiogroup" aria-labelledby="lbl-sym">
-          {list.map(([s, n]) => <button key={s} type="button" role="radio" aria-checked={sym === s} className={sym === s ? 'on' : ''} onClick={() => { setSymbol(s); setName(n) }}><Mono h={{ kind, symbol: s }} /><span>{s}</span></button>)}
+          {list.map(([s, n]) => <button key={s} type="button" role="radio" aria-checked={sym === s} className={sym === s ? 'on' : ''} onClick={() => { setSymbol(s); setName(n) }}><Mono h={{ kind, symbol: s }} size={30} /><span>{s}</span></button>)}
         </div>
       </div>
       <div className="field"><label htmlFor="hs">{tr('Atau ketik simbol')}</label><input id="hs" value={symbol} maxLength={20} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder={kind === 'STOCK' ? 'BBCA.JK / AAPL' : kind === 'ETF' ? 'SPY' : 'BTC'} />

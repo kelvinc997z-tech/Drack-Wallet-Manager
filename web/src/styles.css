@@ -993,8 +993,10 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .stackhead { display:flex; align-items:flex-end; gap:8px; margin:4px 0 12px; } .stackhead > div { flex:1; min-width:0; }
 .stackhead small { color:var(--dim); font-size:var(--fs-sm); } .stackhead .rpsplit { display:block; font-size:30px; line-height:1.15; color:var(--ink); }
 .astack { position:relative; margin:4px 0 12px; }
-.acard { position:absolute; left:0; right:0; top:0; height:252px; border-radius:24px; padding:14px 18px; display:flex; flex-direction:column; box-shadow:0 6px 18px -10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.16); transition:transform .5s cubic-bezier(.34,1.32,.64,1), box-shadow .3s; will-change:transform; }
-.acard.open { box-shadow:0 18px 40px -16px rgba(0,0,0,.55), inset 0 0 0 1px rgba(255,255,255,.16); }
+.acard { position:absolute; left:0; right:0; top:0; height:252px; border-radius:24px; padding:14px 18px; display:flex; flex-direction:column; color:var(--ink); background:linear-gradient(180deg, color-mix(in srgb, var(--acc) 16%, var(--card)), var(--card) 70%); box-shadow:0 6px 18px -10px rgba(0,0,0,.45), inset 0 0 0 1px var(--line2); transition:transform .5s cubic-bezier(.34,1.32,.64,1), box-shadow .3s; will-change:transform; }
+/* kartu depan: gaya studio --accent-card (hitam/putih) dengan rona aksen DRACK tipis */
+.acard.open { color:var(--accent-ink, var(--ink)); background:linear-gradient(160deg, color-mix(in srgb, var(--acc) 22%, var(--accent-card, var(--card))), var(--accent-card, var(--card)) 60%); box-shadow:0 18px 40px -16px rgba(0,0,0,.55), inset 0 0 0 1px var(--line2); }
+.acard.open .acard-body small { color:inherit; }
 .acard-top { display:flex; align-items:center; gap:10px; height:30px; width:100%; }
 .acard-strip { background:none; border:0; padding:0; margin:0; color:inherit; font:inherit; text-align:left; cursor:pointer; border-radius:12px; }
 .acard-strip:focus-visible, .acard button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
@@ -1007,7 +1009,7 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .acard-spark { flex:1; min-height:0; padding:6px 0; } .acard-spark .spark { width:100%; height:100%; display:block; }
 .acard-acts { display:flex; align-items:center; gap:8px; }
 .acard-pill { height:40px; padding:0 16px; border-radius:20px; border:1.5px solid transparent; background:transparent; font:inherit; font-weight:700; font-size:13px; cursor:pointer; }
-.acard-pill.fill { border-color:transparent; }
+.acard-pill { color:inherit; border-color:currentColor; } .acard-pill.fill, .acard-go { background:var(--accent-ink, var(--ink)); color:var(--accent-card, var(--card)); border-color:transparent; }
 .acard-go { margin-left:auto; width:40px; height:40px; border-radius:50%; border:0; display:grid; place-items:center; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .acard { transition:none; } }
 
@@ -1022,7 +1024,7 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .tick-track { display:flex; width:max-content; animation:tick linear infinite; }
 .ticker:hover .tick-track, .ticker:focus-within .tick-track { animation-play-state:paused; }
 .tick-row { display:flex; }
-.tick-item { display:inline-flex; gap:6px; align-items:baseline; padding:8px 16px; white-space:nowrap; font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
+.tick-item { display:inline-flex; gap:6px; align-items:center; padding:8px 16px; white-space:nowrap; font-size:var(--fs-sm); font-variant-numeric:tabular-nums; }
 .tick-item b { font-weight:800; } .tick-item em { font-style:normal; font-weight:700; }
 @keyframes tick { from { transform:translateX(0) } to { transform:translateX(-50%) } }
 @media (prefers-reduced-motion: reduce) { .tick-track { animation:none; width:auto; flex-wrap:wrap; } .tick-row[aria-hidden] { display:none; } .tick-row { flex-wrap:wrap; } }
@@ -1034,7 +1036,7 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .hmono { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; flex:none; color:#fff; font-weight:800; font-size:11px; letter-spacing:-.02em; }
 .hrow .hname { font-weight:400; color:var(--dim); font-size:var(--fs-sm); }
 .hrow .pnl { font-weight:700; }
-.symgrid { max-height:170px; } .symgrid .hmono { width:30px; height:30px; font-size:10px; }
+.symgrid { max-height:170px; }
 .hint.small { font-size:var(--fs-xs); margin-top:6px; }
 .acc .r small.pnl.gain, .acc small .chg.gain { color:#4ADE80; } .acc .r small.pnl.loss, .acc small .chg.loss { color:#F87171; }
 .light .acc .r small.pnl.gain, .light .acc small .chg.gain { color:#15803D; } .light .acc .r small.pnl.loss, .light .acc small .chg.loss { color:#DC2626; }

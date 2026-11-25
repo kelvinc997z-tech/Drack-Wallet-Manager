@@ -47,4 +47,16 @@ class HoldingsTest {
         assertEquals(emptyMap<String, Quote>(), Holdings.parsePrices("rusak").first)
         assertEquals("−2,35%", Holdings.fmtChange(-2.345)); assertEquals("+1,20%", Holdings.fmtChange(1.2)); assertEquals("–", Holdings.fmtChange(null))
     }
+
+    /** Logo kripto Android == web (CRYPTO_LOGOS & CRYPTO_BADGE di holdings.ts); semua koin populer tercakup. */
+    @Test fun cryptoLogosMatchWeb() {
+        val f = listOf(java.io.File("../web/src/data/holdings.ts"), java.io.File("web/src/data/holdings.ts")).first { it.exists() }
+        val txt = f.readText()
+        val web = Regex("'([A-Z]+)'").findAll(txt.substringAfter("export const CRYPTO_LOGOS").substringBefore("\n")).map { it.groupValues[1] }.toSet()
+        assertEquals(CryptoIconData.icons.keys, web)
+        val badges = Regex("([A-Z]+): \\['(#[0-9A-F]{6})'").findAll(txt.substringAfter("export const CRYPTO_BADGE")).map { it.groupValues[1] to it.groupValues[2] }.toMap()
+        assertEquals(Holdings.CRYPTO_BADGE.mapValues { "#%06X".format(it.value.first and 0xFFFFFF) }, badges)
+        Holdings.POPULAR.getValue("CRYPTO").forEach { (s, _) -> assert(s in CryptoIconData.icons || s in Holdings.CRYPTO_BADGE) { s } }
+        CryptoIconData.icons.values.flatten().forEach { l -> androidx.compose.ui.graphics.vector.PathParser().parsePathString(l.d) } // semua path bisa diurai
+    }
 }

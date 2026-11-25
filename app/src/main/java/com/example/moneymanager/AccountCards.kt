@@ -11,20 +11,40 @@ data class CardStats(val weekOut: Long, val spark: List<Long>)
 
 /** Logika tampilan "tumpukan kartu" rekening. Sama dengan web/src/data/accountCards.ts. */
 object AccountCards {
-    /** Warna kartu per jenis bila rekening tidak memakai logo merek. */
-    fun typeColor(type: String): Long = when (AccountType.from(type)) {
-        AccountType.TUNAI -> 0xFF22C55E
-        AccountType.EWALLET -> 0xFF7C3AED
-        AccountType.TABUNGAN -> 0xFF7DD3FC
-        AccountType.BANK -> 0xFFC6F432
-        AccountType.INVESTASI -> 0xFFF97316
-        AccountType.KARTU_KREDIT -> 0xFFDC2626
-        AccountType.LAINNYA -> 0xFF64748B
+    /** Permukaan kartu: gelap DRACK (sama dengan DialogSurface malam), di tema terang maupun gelap (gaya dua nada). */
+    const val CARD_BASE = 0xFF161B24
+    /** Kekuatan aksen di bagian atas kartu: kartu terbuka lebih terang, strip lebih redup. */
+    const val ACCENT_OPEN = 0.45f
+    const val ACCENT_STRIP = 0.28f
+
+    /** Aksen DRACK per jenis (bukan warna merek): Bank lavender, E-Wallet ungu kebiruan, Tunai mint, Tabungan amber, Kartu kredit coral. */
+    fun accent(type: String): Long = when (AccountType.from(type)) {
+        AccountType.BANK -> 0xFFC4B5FD
+        AccountType.EWALLET -> 0xFF8EA2FF
+        AccountType.TUNAI -> 0xFF5BE6A8
+        AccountType.TABUNGAN -> 0xFFFFD166
+        AccountType.INVESTASI -> 0xFFC4B5FD
+        AccountType.KARTU_KREDIT -> 0xFFFF9B9B
+        AccountType.LAINNYA -> 0xFF94A3B8
     }
 
-    fun cardColor(a: AccountEntity): Long = BrandLogos.find(a.icon)?.bg ?: typeColor(a.type)
+    /** Aksen kedua di bawah gradien (Investasi: lavender → mint); null = memudar ke permukaan. */
+    fun accent2(type: String): Long? = if (AccountType.from(type) == AccountType.INVESTASI) 0xFF5BE6A8 else null
 
-    /** Teks di atas kartu: putih atau hampir hitam, mana yang kontrasnya lebih tinggi (selalu ≥ 4,5:1 untuk palet di atas). */
+    /** Campuran warna ARGB: a = porsi [over] (0..1). */
+    fun mix(base: Long, over: Long, a: Float): Long {
+        fun ch(c: Long, sh: Int) = ((c shr sh) and 0xFF).toFloat()
+        fun m(sh: Int) = (ch(base, sh) * (1 - a) + ch(over, sh) * a).toInt().coerceIn(0, 255).toLong() shl sh
+        return 0xFF000000 or m(16) or m(8) or m(0)
+    }
+
+    /** Warna atas & bawah gradien kartu. */
+    fun gradient(type: String, open: Boolean): Pair<Long, Long> {
+        val a = if (open) ACCENT_OPEN else ACCENT_STRIP
+        return mix(CARD_BASE, accent(type), a) to (accent2(type)?.let { mix(CARD_BASE, it, a * 0.6f) } ?: mix(CARD_BASE, accent(type), a * 0.25f))
+    }
+
+    /** Teks di atas kartu: putih atau hampir hitam, mana yang kontrasnya lebih tinggi (≥ 4,5:1, dites). */
     fun textOn(bg: Long): Long = if (BrandLogos.whiteBetter(bg)) 0xFFFFFFFF else 0xFF111111
 
     /** Pengeluaran = OUT bukan transfer dan bukan setoran ke kantong. */

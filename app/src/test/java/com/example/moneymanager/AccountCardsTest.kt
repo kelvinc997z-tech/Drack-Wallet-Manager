@@ -14,9 +14,18 @@ class AccountCardsTest {
         TxEntity(id = id, accountId = acc, categoryId = "food", amount = amount, type = type, date = date, isTransfer = transfer, pocketId = pocket)
 
     @Test fun colorsReadable() {
-        assertEquals(0xFF005EB8, AccountCards.cardColor(AccountEntity(name = "x", initialBalance = 0, icon = "bk:bca")))
-        (AccountType.entries.map { AccountCards.typeColor(it.name) } + BrandLogos.all.map { it.bg }).forEach { c ->
-            assertTrue(c.toString(16), BrandLogos.contrast(c, AccountCards.textOn(c)) >= 4.5)
+        // Palet DRACK, bukan warna merek: BCA tetap aksen lavender Bank
+        assertEquals(AccountCards.accent("BANK"), 0xFFC4B5FD)
+        AccountType.entries.forEach { t ->
+            listOf(true, false).forEach { open ->
+                val (top, bottom) = AccountCards.gradient(t.name, open)
+                val fg = AccountCards.textOn(top)
+                assertEquals(0xFFFFFFFF, fg) // teks putih di atas permukaan gelap DRACK
+                assertTrue("${t.name} atas", BrandLogos.contrast(top, fg) >= 4.5)
+                assertTrue("${t.name} bawah", BrandLogos.contrast(bottom, fg) >= 4.5)
+                // tombol terisi: teks warna permukaan di atas latar fg
+                assertTrue(BrandLogos.contrast(fg, AccountCards.CARD_BASE) >= 4.5)
+            }
         }
     }
 

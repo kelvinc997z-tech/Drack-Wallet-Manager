@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,12 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -60,9 +59,9 @@ private val STRIP = 58.dp
 private val CARD = 252.dp
 
 /**
- * Rekening sebagai tumpukan kartu (gaya dompet): kartu lain hanya terlihat strip atasnya (nama + saldo),
- * kartu terpilih terbuka penuh di depan. Ketuk strip / geser vertikal → kartu naik ke depan (spring; tanpa
- * animasi bila "kurangi gerakan" aktif).
+ * Rekening sebagai tumpukan kartu (gaya dompet, palet DRACK): kartu lain hanya terlihat strip atasnya (nama + saldo),
+ * kartu terpilih terbuka penuh di depan. Ketuk strip → kartu naik ke depan (spring; tanpa
+ * animasi bila "kurangi gerakan" aktif). Tanpa gesture geser di tumpukan: geseran vertikal tetap menggulir halaman.
  */
 @Composable
 fun AccountCardStack(
@@ -81,14 +80,6 @@ fun AccountCardStack(
     val others = accounts.filter { it.first.id != selected }
     Box(
         modifier.fillMaxWidth().height(STRIP * others.size + CARD).testTag("account_stack")
-            .pointerInput(accounts.size, selIdx) {
-                var drag = 0f
-                detectVerticalDragGestures(onDragEnd = {
-                    // Geser ke atas → kartu berikutnya, ke bawah → sebelumnya
-                    val next = when { drag < -60f -> selIdx + 1; drag > 60f -> selIdx - 1; else -> selIdx }.coerceIn(0, accounts.lastIndex)
-                    selectedId = accounts[next].first.id; drag = 0f
-                }) { _, dy -> drag += dy }
-            }
     ) {
         accounts.forEach { (acc, bal) ->
             val isSel = acc.id == selected
@@ -113,11 +104,14 @@ private fun AccountCard(
     acc: AccountEntity, bal: Long, st: CardStats?, open: Boolean, modifier: Modifier,
     onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit
 ) {
-    val bg = Color(AccountCards.cardColor(acc))
-    val fg = Color(AccountCards.textOn(AccountCards.cardColor(acc)))
+    val (top, bottom) = AccountCards.gradient(acc.type, open)
+    val fg = Color(AccountCards.textOn(top))
+    // Warna latar tombol terisi (kontras dengan teks fg)
+    val bg = Color(AccountCards.CARD_BASE)
     val shape = RoundedCornerShape(24.dp)
     Column(
-        modifier.fillMaxWidth().height(CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape).background(bg)
+        modifier.fillMaxWidth().height(CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(top), Color(bottom))))
             .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
             .then(if (open) Modifier else Modifier.clickable(onClickLabel = tr("Buka kartu"), onClick = onSelect))
             .padding(horizontal = 18.dp, vertical = 14.dp)

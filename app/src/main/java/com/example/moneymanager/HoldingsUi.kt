@@ -20,6 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -104,8 +110,28 @@ fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean
 
 @Composable
 private fun Mono(kind: String, symbol: String, size: Int = 38) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(kindColor(kind)), contentAlignment = Alignment.Center) {
-        Text(Holdings.monogram(symbol), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
+    val layers = if (kind == "CRYPTO") CryptoIconData.icons[symbol] else null
+    val badge = if (kind == "CRYPTO") Holdings.CRYPTO_BADGE[symbol] else null
+    val desc = Modifier.semantics { contentDescription = symbol }
+    when {
+        // Logo kripto CC0 (cryptocurrency-icons): lapisan path SVG 32×32 digambar langsung, bulat penuh
+        layers != null -> {
+            val paths = remember(symbol) {
+                layers.map { l -> PathParser().parsePathString(l.d).toPath().apply { fillType = if (l.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero } }
+            }
+            Canvas(Modifier.size(size.dp).clip(CircleShape).then(desc)) {
+                scale(this.size.width / 32f, pivot = Offset.Zero) {
+                    layers.forEachIndexed { i, l -> translate(l.dx, l.dy) { drawPath(paths[i], Color(l.color)) } }
+                }
+            }
+        }
+        else -> {
+            val bg = badge?.first?.let { Color(it) } ?: kindColor(kind)
+            val fg = if (badge != null && !BrandLogos.whiteBetter(badge.first)) Color(0xFF111111) else Color.White
+            Box(Modifier.size(size.dp).clip(CircleShape).background(bg).then(desc), contentAlignment = Alignment.Center) {
+                Text(badge?.second ?: Holdings.monogram(symbol), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
+            }
+        }
     }
 }
 
@@ -125,6 +151,7 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
         items.forEach { k ->
             val q = quotes.getValue(k)
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Mono(if (k.startsWith("c:")) "CRYPTO" else "ETF", k.drop(2), 18)
                 Text(k.drop(2), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
                 Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)

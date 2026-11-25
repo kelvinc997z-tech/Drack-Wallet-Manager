@@ -104,6 +104,12 @@ object Holdings {
             "GOOGL" to "Alphabet", "AMZN" to "Amazon", "TSLA" to "Tesla", "META" to "Meta")
     )
 
+    /** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (warna latar, teks). */
+    val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
+        "TON" to (0xFF0098EAL to "TON"), "SHIB" to (0xFFE42D04L to "SHIB"), "NEAR" to (0xFF000000L to "Ⓝ"), "APT" to (0xFF06152AL to "APT"),
+        "ARB" to (0xFF213147L to "ARB"), "OP" to (0xFFFF0420L to "OP"), "SUI" to (0xFF4DA2FFL to "SUI"), "KAS" to (0xFF49EACBL to "KAS"), "PEPE" to (0xFF3D8130L to "PEPE")
+    )
+
     /** Pita harga saat belum punya aset. */
     val TICKER_DEFAULT = listOf("c:BTC", "c:ETH", "c:SOL", "c:XRP", "s:SPY", "s:QQQ", "s:BBCA.JK", "s:TLKM.JK")
 

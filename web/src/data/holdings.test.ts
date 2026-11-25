@@ -43,3 +43,10 @@ test('Parsing jawaban harga: perubahan 24 jam, entri rusak dibuang', () => {
   assert.equal(fmtChange(1.2), '+1,20%')
   assert.equal(fmtChange(null), '–')
 })
+
+test('Logo kripto: tiap koin populer punya logo SVG lokal atau lencana', async () => {
+  const { existsSync } = await import('node:fs')
+  const { CRYPTO_BADGE, CRYPTO_LOGOS, POPULAR } = await import('./holdings.ts')
+  for (const s of CRYPTO_LOGOS) assert.ok(existsSync(new URL(`../../public/crypto/${s.toLowerCase()}.svg`, import.meta.url)), s)
+  for (const [s] of POPULAR.CRYPTO) assert.ok(CRYPTO_LOGOS.includes(s) || CRYPTO_BADGE[s], s)
+})

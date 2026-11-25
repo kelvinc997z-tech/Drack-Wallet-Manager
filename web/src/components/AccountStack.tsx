@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { Account } from '../types'
 import { accountType } from '../types'
-import { cardColor, cardStats, splitThousands, textOn } from '../data/accountCards'
+import { cardStats, splitThousands, typeAccent } from '../data/accountCards'
 import { findBrand } from '../data/brands'
 import { AccountLogo } from './AccountLogo'
 import { Icon } from '../icons'
@@ -40,21 +40,20 @@ export function AccountStack({ accounts, onEdit, onArchive }: { accounts: Accoun
       {accounts.map((a) => {
         const open = a.id === selected
         const slot = open ? others.length : others.findIndex((o) => o.id === a.id)
-        const bg = cardColor(a), fg = textOn(bg)
         const bal = wealth.balances.get(a.id) ?? 0
         const st = open ? cardStats(a.id, bal, data.txs, now) : null
         return (
-          <div key={a.id} className={'acard' + (open ? ' open' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, background: bg, color: fg }}>
+          <div key={a.id} className={'acard' + (open ? ' open' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, '--acc': typeAccent(a.type) } as React.CSSProperties}>
             {open ? (
               <div className="acard-top">
-                <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color={fg} /></span>
+                <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color="currentColor" /></span>
                 <div className="acard-name"><b>{a.name}</b><small>{tr(accountType(a.type).title)}</small></div>
                 {onEdit && <button className="acard-ic" onClick={() => onEdit(a)} aria-label={tr('Ubah') + ' ' + a.name} title={tr('Ubah')}><Icon name="edit" size={16} /></button>}
                 {onArchive && <button className="acard-ic" onClick={() => onArchive(a)} aria-label={tr('Arsipkan ') + a.name} title={tr('Arsipkan')}><Icon name="lock" size={16} /></button>}
               </div>
             ) : (
               <button className="acard-top acard-strip" onClick={() => setSel(a.id)} aria-label={tr('Buka kartu') + ' ' + a.name}>
-                <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color={fg} /></span>
+                <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color="currentColor" /></span>
                 <div className="acard-name"><b>{a.name}</b></div>
                 <b className="acard-bal">{rp(bal)}</b>
               </button>
@@ -66,9 +65,9 @@ export function AccountStack({ accounts, onEdit, onArchive }: { accounts: Accoun
                 <small>{tr('Keluar minggu ini {v}', { v: rp(st.weekOut) })}</small>
                 <div className="acard-spark">{st.spark.length >= 2 && <Spark pts={st.spark} />}</div>
                 <div className="acard-acts">
-                  <button className="acard-pill fill" style={{ background: fg, color: bg }} onClick={() => openTx({ type: 'OUT', accountId: a.id })}>+ {tr('Catat')}</button>
-                  <button className="acard-pill" style={{ borderColor: fg, color: fg }} onClick={() => openTx({ type: 'TF', accountId: a.id })}>{tr('Transfer')}</button>
-                  <button className="acard-go" style={{ background: fg, color: bg }} onClick={() => { setSearch(a.name); setView('list') }} aria-label={tr('Riwayat {name}', { name: a.name })} title={tr('Riwayat transaksi')}><Icon name="ne" size={18} /></button>
+                  <button className="acard-pill fill" onClick={() => openTx({ type: 'OUT', accountId: a.id })}>+ {tr('Catat')}</button>
+                  <button className="acard-pill" onClick={() => openTx({ type: 'TF', accountId: a.id })}>{tr('Transfer')}</button>
+                  <button className="acard-go" onClick={() => { setSearch(a.name); setView('list') }} aria-label={tr('Riwayat {name}', { name: a.name })} title={tr('Riwayat transaksi')}><Icon name="ne" size={18} /></button>
                 </div>
               </div>
             )}

@@ -85,6 +85,14 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
     ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['TSLA', 'Tesla'], ['META', 'Meta']],
 }
 
+/** Kripto dengan logo SVG lokal di web/public/crypto/ (paket CC0 cryptocurrency-icons; sama dengan CryptoIcons.kt). */
+export const CRYPTO_LOGOS = ['ADA', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FIL', 'LINK', 'LTC', 'MATIC', 'POL', 'SOL', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XRP']
+/** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
+export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
+  TON: ['#0098EA', 'TON'], SHIB: ['#E42D04', 'SHIB'], NEAR: ['#000000', 'Ⓝ'], APT: ['#06152A', 'APT'],
+  ARB: ['#213147', 'ARB'], OP: ['#FF0420', 'OP'], SUI: ['#4DA2FF', 'SUI'], KAS: ['#49EACB', 'KAS'], PEPE: ['#3D8130', 'PEPE'],
+}
+
 /** Pita harga saat belum punya aset. */
 export const TICKER_DEFAULT = ['c:BTC', 'c:ETH', 'c:SOL', 'c:XRP', 's:SPY', 's:QQQ', 's:BBCA.JK', 's:TLKM.JK']
 
