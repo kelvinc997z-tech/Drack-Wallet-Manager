@@ -109,6 +109,12 @@ export async function fetchPrices(ids, fetchImpl) {
     const arr = pairs.length ? await get(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(`[${pairs.join(',')}]`)}`).catch(fail('binance')) : []
     for (const [s, q] of Object.entries(parseBinance(arr, lack))) cp[s] = { price: q.usd * usdIdr, change24h: q.change24h, currency: 'IDR', native: q.usd }
   }
+  // Cadangan terakhir kripto: Yahoo SYMBOL-USD (Binance juga sering menolak IP Cloudflare)
+  const still = coins.filter((c) => !cp[c])
+  if (still.length && usdIdr) {
+    const qs = await Promise.all(still.map((c) => yahoo(`${c === 'MATIC' ? 'POL' : c}-USD`)))
+    still.forEach((c, i) => { const q = parseYahoo(qs[i]); if (q?.currency === 'USD') cp[c] = { price: q.native * usdIdr, change24h: q.change24h, currency: 'IDR', native: q.native } })
+  }
   const prices = {}
   const missing = [...unsupported]
   for (const s of coins) cp[s] ? (prices[`c:${s}`] = cp[s]) : missing.push(`c:${s}`)
