@@ -101,6 +101,7 @@ export async function fetchPrices(ids, fetchImpl) {
   const [cg, ...ys] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...stocks.map(yahoo)])
   let { prices: cp, usdIdr } = parseCoinGecko(cg, coins)
   // Cadangan bila CoinGecko gagal / kosong: Binance (USD) + Indodax (kurs USDT/IDR)
+  if (usdIdr == null) { const fx = parseYahoo(await yahoo('IDR=X')); if (fx?.currency === 'IDR' && fx.native > 1000) usdIdr = fx.native }
   if (usdIdr == null) usdIdr = parseIndodaxUsdt(await get('https://indodax.com/api/ticker/usdtidr').catch(fail('indodax')))
   const lack = coins.filter((s) => !cp[s])
   if (lack.length && usdIdr) {
