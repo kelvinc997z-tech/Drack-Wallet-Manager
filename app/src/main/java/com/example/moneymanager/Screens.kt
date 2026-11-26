@@ -192,6 +192,9 @@ fun HomeScreen(
     val h: (Long) -> String = { if (hide) "Rp ••••••" else it.rp() }
     val user by vm.user.collectAsState()
     val spendLimit by vm.spendLimit.collectAsState()
+    // Aset investasi (Crypto & ETF, harga live) ikut Total Nilai Aset
+    val holdings by vm.holdings.collectAsState()
+    val market = Holdings.total(holdings, rememberLivePrices(holdings.map { Holdings.priceKey(it) }).quotes)
     var showSetLimitDialog by remember { mutableStateOf(false) }
     var showRenameWallet by remember { mutableStateOf(false) }
     val walletCtx = LocalContext.current
@@ -363,14 +366,15 @@ fun HomeScreen(
                             }
                         }
                         Text(
-                            text = h(s.wealth),
+                            text = h(s.wealth + market),
                             color = Color.White,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = (-0.5).sp
                         )
                         Text(
-                            text = tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
+                            text = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
+                                   else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
                             color = Color.White.copy(alpha = 0.78f),
                             fontSize = 11.sp
                         )

@@ -1,0 +1,9 @@
+# Konfigurasi Cloudflare Pages drack.site (dibaca oleh `wrangler pages deploy`, lihat .github/workflows/deploy-web.yml).
+name = "drack-wallet"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+# drack.site/api/* (functions/api) meneruskan ke Worker drack-otp tanpa lewat *.workers.dev
+[[services]]
+binding = "API"
+service = "drack-otp"

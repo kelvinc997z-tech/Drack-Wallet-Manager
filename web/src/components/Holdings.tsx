@@ -76,7 +76,7 @@ export function PriceTicker({ keys, quotes }: { keys: string[]; quotes: Record<s
   )
 }
 
-/** Bagian "Crypto & ETF (harga live)" di tab Investasi. */
+/** Bagian "Crypto & ETF" di tab Investasi. */
 export function HoldingsSection() {
   const { data, user, actions, notify } = useApp()
   const hs = data.holdings
@@ -91,7 +91,7 @@ export function HoldingsSection() {
   return (
     <section className="hold" aria-labelledby="hold-h">
       <div className="hold-head">
-        <div><h3 id="hold-h">{tr('Crypto & ETF (harga live)')}</h3><small className={p.error ? 'warn' : ''}>{status}</small></div>
+        <div><h3 id="hold-h">{tr('Crypto & ETF')}</h3><small className={p.error ? 'warn' : ''}>{status}</small></div>
         <button className="btn primary sm" onClick={() => setModal({})}><Icon name="add" size={16} />{tr('Aset')}</button>
       </div>
       <PriceTicker keys={keys} quotes={p.quotes} />

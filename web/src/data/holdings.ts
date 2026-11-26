@@ -4,7 +4,8 @@
  */
 import type { Holding, HoldingKind } from '../types'
 
-export const PRICES_URL = 'https://drack-otp.kelvinc997z.workers.dev/prices'
+// Lewat proxy drack.site/api (web/functions): *.workers.dev diblokir sebagian ISP Indonesia
+export const PRICES_URL = '/api/prices'
 export const POLL_MS = 45_000
 
 export interface Quote { price: number; change24h: number | null; currency: string; native: number | null }

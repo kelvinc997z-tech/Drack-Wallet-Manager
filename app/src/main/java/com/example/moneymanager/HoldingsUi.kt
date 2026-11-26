@@ -182,7 +182,7 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
 
 private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
 
-/** Bagian "Crypto & ETF (harga live)" di tab Investasi. */
+/** Bagian "Crypto & ETF" di tab Investasi. */
 @Composable
 fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: List<String>, onAdd: () -> Unit, onEdit: (HoldingEntity) -> Unit) {
     val q = prices.quotes
@@ -197,7 +197,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
     GlassCard(Modifier.fillMaxWidth().testTag("holdings_section")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(tr("Crypto & ETF (harga live)"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("Crypto & ETF"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text(status, color = if (prices.error) Color(0xFFD97706) else appTextDim(), fontSize = 11.sp)
             }
             Box(
