@@ -10,7 +10,7 @@ import os, re, sys, xml.etree.ElementTree as ET
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 # simbol DRACK → nama file di paket (POL = rebrand MATIC, memakai logo Polygon)
-FILES = {s: s.lower() for s in 'BTC ETH SOL BNB XRP USDT USDC DOGE ADA TRX AVAX DOT LINK LTC BCH ATOM UNI XLM ETC FIL'.split()}
+FILES = {s: s.lower() for s in 'BTC ETH SOL BNB XRP USDT USDC DOGE ADA TRX AVAX DOT LINK LTC BCH ATOM UNI XLM ETC FIL AAVE ALGO ICP XMR'.split()}
 FILES['POL'] = 'matic'
 FILES['MATIC'] = 'matic'
 NS = '{http://www.w3.org/2000/svg}'

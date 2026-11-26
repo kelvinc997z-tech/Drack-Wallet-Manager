@@ -132,6 +132,20 @@ test('Kripto cadangan terakhir dari Yahoo SYMBOL-USD bila CoinGecko & Binance me
   assert.deepEqual(r.missing, ['c:PEPE'])
 })
 
+test('Kripto dengan ID Yahoo bernomor (HYPE → HYPE32196-USD)', async () => {
+  const f = async (url) => {
+    const u = new URL(url)
+    if (u.hostname !== 'query1.finance.yahoo.com' && u.hostname !== 'query2.finance.yahoo.com') return new Response('no', { status: 403 })
+    const sym = decodeURIComponent(u.pathname.split('/').pop())
+    if (sym === 'IDR=X') return Response.json(yahoo(16_000, 'IDR', 16_000))
+    if (sym === 'HYPE32196-USD') return Response.json(yahoo(60, 'USD', 58))
+    return new Response('nf', { status: 404 })
+  }
+  const r = await fetchPrices(parseIds('c:HYPE'), f)
+  assert.equal(r.prices['c:HYPE'].price, 60 * 16_000)
+  assert.deepEqual(r.missing, [])
+})
+
 test('Kurs fx: rupiah per unit (USD dari kurs konversi, lainnya Yahoo KODEIDR=X), kode asing ditolak', async () => {
   assert.deepEqual(parseIds('fx:usd,fx:SGD').map((i) => i.key), ['fx:SGD', 'fx:USD'])
   assert.throws(() => parseIds('fx:XYZ'), /belum didukung/)

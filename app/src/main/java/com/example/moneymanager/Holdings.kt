@@ -90,24 +90,33 @@ object Holdings {
     fun fmtChange(c: Double?): String = if (c == null) "–" else
         (if (c > 0) "+" else if (c < 0) "−" else "") + String.format(Locale.US, "%.2f", kotlin.math.abs(c)).replace('.', ',') + "%"
 
-    fun monogram(symbol: String) = symbol.removePrefix("^").substringBefore('.').take(4)
+    fun monogram(symbol: String) = symbol.removePrefix("^").substringBefore('.').filter { it.isLetterOrDigit() }.take(4)
 
     val POPULAR: Map<String, List<Pair<String, String>>> = mapOf(
         "CRYPTO" to listOf("BTC" to "Bitcoin", "ETH" to "Ethereum", "SOL" to "Solana", "BNB" to "BNB", "XRP" to "XRP", "USDT" to "Tether", "USDC" to "USD Coin", "DOGE" to "Dogecoin",
             "ADA" to "Cardano", "TRX" to "TRON", "TON" to "Toncoin", "AVAX" to "Avalanche", "DOT" to "Polkadot", "LINK" to "Chainlink", "POL" to "Polygon", "SHIB" to "Shiba Inu",
             "LTC" to "Litecoin", "BCH" to "Bitcoin Cash", "ATOM" to "Cosmos", "NEAR" to "NEAR", "APT" to "Aptos", "ARB" to "Arbitrum", "OP" to "Optimism", "SUI" to "Sui",
-            "KAS" to "Kaspa", "PEPE" to "Pepe", "UNI" to "Uniswap", "XLM" to "Stellar", "ETC" to "Ethereum Classic", "FIL" to "Filecoin"),
+            "KAS" to "Kaspa", "PEPE" to "Pepe", "UNI" to "Uniswap", "XLM" to "Stellar", "ETC" to "Ethereum Classic", "FIL" to "Filecoin",
+            "HYPE" to "Hyperliquid", "TAO" to "Bittensor", "ENA" to "Ethena", "ONDO" to "Ondo", "AAVE" to "Aave", "RENDER" to "Render", "FET" to "ASI Alliance (FET)", "INJ" to "Injective", "SEI" to "Sei", "TIA" to "Celestia", "JUP" to "Jupiter", "WIF" to "dogwifhat", "BONK" to "Bonk", "ICP" to "Internet Computer", "HBAR" to "Hedera", "XMR" to "Monero", "ALGO" to "Algorand", "WLD" to "Worldcoin"),
         "ETF" to listOf("SPY" to "SPDR S&P 500", "VOO" to "Vanguard S&P 500", "QQQ" to "Invesco QQQ", "VTI" to "Vanguard Total Market", "IVV" to "iShares Core S&P 500",
-            "GLD" to "SPDR Gold", "SCHD" to "Schwab US Dividend", "VT" to "Vanguard Total World", "ARKK" to "ARK Innovation", "XLK" to "Technology Select"),
+            "GLD" to "SPDR Gold", "SCHD" to "Schwab US Dividend", "VT" to "Vanguard Total World", "ARKK" to "ARK Innovation", "XLK" to "Technology Select",
+            "DIA" to "SPDR Dow Jones", "IWM" to "iShares Russell 2000", "VUG" to "Vanguard Growth", "VGT" to "Vanguard Info Tech", "SMH" to "VanEck Semiconductor", "SOXX" to "iShares Semiconductor", "TLT" to "iShares 20+ Year Treasury", "IBIT" to "iShares Bitcoin Trust", "ETHA" to "iShares Ethereum Trust", "JEPI" to "JPMorgan Equity Premium", "VNQ" to "Vanguard Real Estate", "SLV" to "iShares Silver"),
         "STOCK" to listOf("BBCA.JK" to "Bank Central Asia", "BBRI.JK" to "Bank Rakyat Indonesia", "BMRI.JK" to "Bank Mandiri", "TLKM.JK" to "Telkom Indonesia", "ASII.JK" to "Astra International",
             "BBNI.JK" to "Bank Negara Indonesia", "GOTO.JK" to "GoTo", "ANTM.JK" to "Aneka Tambang", "AAPL" to "Apple", "NVDA" to "NVIDIA", "MSFT" to "Microsoft",
-            "GOOGL" to "Alphabet", "AMZN" to "Amazon", "TSLA" to "Tesla", "META" to "Meta")
+            "GOOGL" to "Alphabet", "AMZN" to "Amazon", "TSLA" to "Tesla", "META" to "Meta",
+            "NFLX" to "Netflix", "AMD" to "AMD", "AVGO" to "Broadcom", "TSM" to "TSMC", "BRK-B" to "Berkshire Hathaway", "JPM" to "JPMorgan Chase", "V" to "Visa", "MA" to "Mastercard", "COIN" to "Coinbase", "MSTR" to "Strategy", "PLTR" to "Palantir", "HOOD" to "Robinhood", "ORCL" to "Oracle", "INTC" to "Intel", "DIS" to "Disney", "KO" to "Coca-Cola", "WMT" to "Walmart", "COST" to "Costco", "UBER" to "Uber", "BABA" to "Alibaba")
     )
 
     /** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (warna latar, teks). */
     val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
         "TON" to (0xFF0098EAL to "TON"), "SHIB" to (0xFFE42D04L to "SHIB"), "NEAR" to (0xFF000000L to "Ⓝ"), "APT" to (0xFF06152AL to "APT"),
-        "ARB" to (0xFF213147L to "ARB"), "OP" to (0xFFFF0420L to "OP"), "SUI" to (0xFF4DA2FFL to "SUI"), "KAS" to (0xFF49EACBL to "KAS"), "PEPE" to (0xFF3D8130L to "PEPE")
+        "ARB" to (0xFF213147L to "ARB"), "OP" to (0xFFFF0420L to "OP"), "SUI" to (0xFF4DA2FFL to "SUI"), "KAS" to (0xFF49EACBL to "KAS"), "PEPE" to (0xFF3D8130L to "PEPE"),
+        "HYPE" to (0xFF97FCE4L to "HYPE"), "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "RENDER" to (0xFFCF1011L to "RNDR"), "FET" to (0xFF0D1B4BL to "FET"), "INJ" to (0xFF0082FAL to "INJ"), "SEI" to (0xFF9B1C2EL to "SEI"), "TIA" to (0xFF7B2BF9L to "TIA"), "JUP" to (0xFF1B2B33L to "JUP"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "HBAR" to (0xFF000000L to "ℏ"), "WLD" to (0xFF000000L to "WLD")
+    )
+
+    /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); sama dengan TICKER_COLOR di holdings.ts. */
+    val TICKER_COLOR: Map<String, Long> = mapOf(
+        "AAPL" to 0xFF111111L, "NVDA" to 0xFF76B900L, "MSFT" to 0xFF00A4EFL, "GOOGL" to 0xFF4285F4L, "AMZN" to 0xFFFF9900L, "TSLA" to 0xFFE31937L, "META" to 0xFF0866FFL, "NFLX" to 0xFFE50914L, "AMD" to 0xFF111111L, "AVGO" to 0xFFCC092FL, "TSM" to 0xFFC4161CL, "BRK-B" to 0xFF000080L, "JPM" to 0xFF0F5BA7L, "V" to 0xFF1A1F71L, "MA" to 0xFFEB001BL, "COIN" to 0xFF0052FFL, "MSTR" to 0xFFFF4F00L, "PLTR" to 0xFF101113L, "HOOD" to 0xFF00C805L, "ORCL" to 0xFFC74634L, "INTC" to 0xFF0071C5L, "DIS" to 0xFF113CCFL, "KO" to 0xFFF40009L, "WMT" to 0xFF0071CEL, "COST" to 0xFFE31837L, "UBER" to 0xFF000000L, "BABA" to 0xFFFF6A00L, "BBCA.JK" to 0xFF0060AFL, "BBRI.JK" to 0xFF00529CL, "BMRI.JK" to 0xFF003D79L, "TLKM.JK" to 0xFFE42313L, "BBNI.JK" to 0xFFF15A23L, "GOTO.JK" to 0xFF00AA13L, "ASII.JK" to 0xFF1D4F91L, "SPY" to 0xFFD6001CL, "GLD" to 0xFFD6001CL, "DIA" to 0xFFD6001CL, "XLK" to 0xFFD6001CL, "VOO" to 0xFF96151DL, "VTI" to 0xFF96151DL, "VT" to 0xFF96151DL, "VUG" to 0xFF96151DL, "VGT" to 0xFF96151DL, "VNQ" to 0xFF96151DL, "IVV" to 0xFF111111L, "IWM" to 0xFF111111L, "SOXX" to 0xFF111111L, "TLT" to 0xFF111111L, "IBIT" to 0xFF111111L, "ETHA" to 0xFF111111L, "SLV" to 0xFF111111L, "QQQ" to 0xFF001F5FL, "SCHD" to 0xFF00A0DFL, "ARKK" to 0xFF111111L, "SMH" to 0xFF0A2240L, "JEPI" to 0xFF0F5BA7L
     )
 
     /** Emas (kontrak berjangka COMEX, USD per troy ons) lewat Yahoo; dikonversi ke IDR oleh Worker. */

@@ -126,8 +126,9 @@ private fun Mono(kind: String, symbol: String, size: Int = 38) {
             }
         }
         else -> {
-            val bg = badge?.first?.let { Color(it) } ?: kindColor(kind)
-            val fg = if (badge != null && !BrandLogos.whiteBetter(badge.first)) Color(0xFF111111) else Color.White
+            val brand = badge?.first ?: if (kind == "CRYPTO") null else Holdings.TICKER_COLOR[symbol]
+            val bg = brand?.let { Color(it) } ?: kindColor(kind)
+            val fg = if (brand != null && !BrandLogos.whiteBetter(brand)) Color(0xFF111111) else Color.White
             Box(Modifier.size(size.dp).clip(CircleShape).background(bg).then(desc), contentAlignment = Alignment.Center) {
                 Text(badge?.second ?: Holdings.monogram(symbol), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
             }
