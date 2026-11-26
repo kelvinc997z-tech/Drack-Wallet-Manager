@@ -1,0 +1,52 @@
+// POST /saweria — webhook donasi Saweria → aktivasi DRACK Pro.
+// Signature: header Saweria-Callback-Signature = HMAC-SHA256(stream key, version+id+amount_raw+donator_name+donator_email), hex.
+// Kode akun "DRK-XXXXXXXX" (Pengaturan → DRACK Pro) dibaca dari pesan donasi; aktivasi di Supabase lewat RPC pro_grant_saweria
+// (token PRO_WEBHOOK_TOKEN, minimal Rp 129.000, satu id donasi sekali). Secret: SAWERIA_STREAM_KEY, PRO_WEBHOOK_TOKEN.
+import { HttpError } from './google.js'
+
+export const PRO_PRICE = 129000
+const enc = new TextEncoder()
+
+export async function saweriaSignature(key, p) {
+  const k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const data = `${p.version ?? ''}${p.id ?? ''}${p.amount_raw ?? ''}${p.donator_name ?? ''}${p.donator_email ?? ''}`
+  return [...new Uint8Array(await crypto.subtle.sign('HMAC', k, enc.encode(data)))].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const sameHex = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  let d = 0
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return d === 0
+}
+
+/** "... drk-1a2b3c4d ..." → "DRK-1A2B3C4D" (boleh tanpa tanda hubung). */
+export const findCode = (msg) => {
+  const m = /\bDRK-?([0-9A-F]{8})\b/i.exec(String(msg ?? ''))
+  return m ? `DRK-${m[1].toUpperCase()}` : null
+}
+
+export async function saweriaWebhook(req, env, fetchImpl = fetch) {
+  if (!env.SAWERIA_STREAM_KEY || !env.PRO_WEBHOOK_TOKEN) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
+  const raw = await req.text()
+  if (raw.length > 8192) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
+  let p
+  try { p = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'JSON tidak valid.') }
+  const sig = req.headers.get('Saweria-Callback-Signature')
+  if (!sig || !sameHex(sig.toLowerCase(), await saweriaSignature(env.SAWERIA_STREAM_KEY, p))) throw new HttpError(403, 'permission-denied', 'Signature tidak valid.')
+  if (p.type !== 'donation') return { result: 'ignored' }
+  const code = findCode(p.message)
+  if (!code) return { result: 'no_code' }
+  const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_token: env.PRO_WEBHOOK_TOKEN, p_code: code, p_ref: String(p.id ?? ''), p_amount: Number(p.amount_raw) }),
+  })
+  if (!res.ok) {
+    console.error('Aktivasi Pro gagal', res.status, (await res.text()).slice(0, 300))
+    throw new HttpError(503, 'unavailable', 'Aktivasi Pro gagal, coba lagi.')
+  }
+  const result = await res.json()
+  console.log('Saweria', p.id, code, p.amount_raw, result)
+  return { result }
+}

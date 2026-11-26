@@ -21,7 +21,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.postgrest.postgrest
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -87,6 +93,36 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
 }
 
 private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", I18n.locale))
+
+/**
+ * Pengaturan → "DRACK Pro": status + kode akun (RPC my_pro, migrasi 0010).
+ * Sengaja tanpa tombol / tautan pembelian: aplikasi Play Store tidak boleh mengarahkan ke pembayaran di luar Play.
+ */
+@Composable
+fun ProSection() {
+    var state by remember { mutableStateOf<Triple<Boolean, String?, String>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var tick by remember { mutableIntStateOf(0) }
+    val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+    LaunchedEffect(tick) {
+        failed = false
+        runCatching {
+            val o = Json.parseToJsonElement(Supa.client.postgrest.rpc("my_pro").data).jsonObject
+            Triple(o["pro"]?.jsonPrimitive?.booleanOrNull == true, o["source"]?.jsonPrimitive?.contentOrNull, o["code"]?.jsonPrimitive?.contentOrNull.orEmpty())
+        }.onSuccess { state = it }.onFailure { failed = true }
+    }
+    SettingsSection(tr("DRACK Pro"), Modifier.testTag("pro_section")) {
+        val st = state
+        when {
+            failed -> PrefRow("⭐", Color(0xFFFFB547), tr("Status Pro belum bisa dimuat"), null, "pro_retry", onClick = { tick++ }, trailing = { Text(tr("Cek status"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold) })
+            st == null -> PrefRow("⭐", Color(0xFFFFB547), tr("DRACK Pro"), "…", "pro_loading")
+            st.first -> PrefRow("⭐", Color(0xFF5BE6A8), if (st.second == "early") tr("Pro aktif · early adopter") else tr("Pro aktif"), tr("Sekali bayar, semua fitur selamanya"), "pro_active")
+            else -> PrefRow("⭐", Color(0xFFFFB547), tr("Belum Pro"), tr("Kode akun") + ": " + st.third, "pro_code",
+                onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(st.third)) },
+                trailing = { Text(tr("Salin"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold) })
+        }
+    }
+}
 
 /** Pengaturan → "Tampilan & preferensi" (tema, bahasa, suara, mata uang, pita harga, bilah navigasi, animasi). */
 @Composable
