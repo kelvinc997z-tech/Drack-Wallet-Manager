@@ -53,7 +53,7 @@ export function parsePrices(j: unknown): { quotes: Record<string, Quote>; update
   const o = (j ?? {}) as { prices?: Record<string, Record<string, unknown>>; updatedAt?: unknown }
   const quotes: Record<string, Quote> = {}
   for (const [k, v] of Object.entries(o.prices ?? {})) {
-    if (!/^[cs]:/.test(k) || !v || !finite(v.price) || v.price < 0) continue
+    if (!/^(c|s|fx):/.test(k) || !v || !finite(v.price) || v.price < 0) continue
     quotes[k] = { price: v.price, change24h: finite(v.change24h) ? v.change24h : null, currency: typeof v.currency === 'string' ? v.currency : 'IDR', native: finite(v.native) ? v.native : null }
   }
   return { quotes, updatedAt: finite(o.updatedAt) ? o.updatedAt : Date.now() }
@@ -85,6 +85,14 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
     ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['TSLA', 'Tesla'], ['META', 'Meta']],
 }
 
+/** Kripto dengan logo SVG lokal di web/public/crypto/ (paket CC0 cryptocurrency-icons; sama dengan CryptoIcons.kt). */
+export const CRYPTO_LOGOS = ['ADA', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FIL', 'LINK', 'LTC', 'MATIC', 'POL', 'SOL', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XRP']
+/** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
+export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
+  TON: ['#0098EA', 'TON'], SHIB: ['#E42D04', 'SHIB'], NEAR: ['#000000', 'Ⓝ'], APT: ['#06152A', 'APT'],
+  ARB: ['#213147', 'ARB'], OP: ['#FF0420', 'OP'], SUI: ['#4DA2FF', 'SUI'], KAS: ['#49EACB', 'KAS'], PEPE: ['#3D8130', 'PEPE'],
+}
+
 /** Pita harga saat belum punya aset. */
 export const TICKER_DEFAULT = ['c:BTC', 'c:ETH', 'c:SOL', 'c:XRP', 's:SPY', 's:QQQ', 's:BBCA.JK', 's:TLKM.JK']
 
@@ -93,6 +101,7 @@ export const DEMO_QUOTES: Record<string, Quote> = {
   'c:BTC': { price: 1_520_000_000, change24h: 1.84, currency: 'IDR', native: 93_000 }, 'c:ETH': { price: 52_300_000, change24h: -0.92, currency: 'IDR', native: 3_200 },
   'c:SOL': { price: 3_150_000, change24h: 3.41, currency: 'IDR', native: 193 }, 'c:XRP': { price: 38_500, change24h: -2.1, currency: 'IDR', native: 2.36 },
   's:SPY': { price: 9_820_000, change24h: 0.45, currency: 'USD', native: 601 }, 's:QQQ': { price: 8_610_000, change24h: 0.72, currency: 'USD', native: 527 },
+  's:GC=F': { price: 68_400_000, change24h: 0.31, currency: 'USD', native: 4_196 }, 'fx:USD': { price: 16_300, change24h: -0.12, currency: 'IDR', native: 16_300 },
   's:BBCA.JK': { price: 9_875, change24h: -0.5, currency: 'IDR', native: 9_875 }, 's:TLKM.JK': { price: 2_840, change24h: 1.07, currency: 'IDR', native: 2_840 },
 }
 

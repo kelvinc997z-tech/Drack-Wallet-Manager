@@ -196,7 +196,7 @@ fun AccountDialog(
                         Text(name.ifBlank { tr("Nama rekening") }, color = if (name.isBlank()) Dim else Ink, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(tr(type.title), color = Dim, fontSize = 11.sp)
                     }
-                    Text(init.rp(), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(init.idr(), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
 
                 Text(tr("Jenis apa?"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -291,7 +291,7 @@ fun AccountDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    supportingText = { Text(init.rp()) }
+                    supportingText = { Text(init.idr()) }
                 )
                 if (err != null && name.isNotEmpty()) Text(err, color = Coral, fontSize = 12.sp)
                 if (existing != null) {

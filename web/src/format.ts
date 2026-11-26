@@ -10,11 +10,22 @@ const M: Record<string, [string[], string[]]> = {
 export const MONTHS: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][0] as unknown as Record<string | symbol, unknown>)[k] })
 export const MONTHS_SHORT: string[] = new Proxy([] as string[], { get: (_, k) => (M[getLang()][1] as unknown as Record<string | symbol, unknown>)[k] })
 
+import { formatIdr, formatMoney } from './data/money.ts'
+
 const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 
-export const rp = (v: number) => (v < 0 ? '- ' : '') + 'Rp ' + nf.format(Math.abs(Math.round(v)))
+/** Mata uang tampilan aktif (diatur dari Pengaturan; data tetap rupiah). */
+const display = { code: 'IDR', rate: null as number | null }
+export const setDisplayCurrency = (code: string, rate: number | null) => { display.code = code; display.rate = rate }
+
+/** Uang untuk TAMPILAN: rupiah, atau mata uang pilihan (kurs terakhir). Input nominal tetap rupiah. */
+export const rp = (v: number) => formatMoney(v, display.code, display.rate)
+/** Selalu rupiah (ekspor, isian nominal). */
+export const idr = formatIdr
 
 export const rpShort = (v: number) => {
+  // Mata uang tampilan selain rupiah: angka lengkap (singkatan jt/rb hanya untuk rupiah)
+  if (display.code !== 'IDR' && display.rate) return rp(v)
   const a = Math.abs(v)
   const s = v < 0 ? '-' : ''
   // Singkatan per bahasa: id jt/rb (M = miliar), en & zh K/M/B, ms j/k

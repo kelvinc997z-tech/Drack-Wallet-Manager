@@ -1,14 +1,21 @@
 /** Logika tampilan "tumpukan kartu" rekening. Sama dengan AccountCards.kt di Android. */
-import type { Account, Tx } from '../types'
-import { accountType, contrast, findBrand } from './brands.ts'
+import type { Tx } from '../types'
+import { accountType } from './brands.ts'
 
-const TYPE_COLOR: Record<string, string> = {
-  TUNAI: '#22C55E', EWALLET: '#7C3AED', TABUNGAN: '#7DD3FC', BANK: '#C6F432', INVESTASI: '#F97316', KARTU_KREDIT: '#DC2626', LAINNYA: '#64748B',
+/** Aksen DRACK per jenis (bukan warna merek), sama dengan AccountCards.accent di Android. Dipakai sebagai rona tipis. */
+const TYPE_ACCENT: Record<string, string> = {
+  BANK: '#C4B5FD', EWALLET: '#8EA2FF', TUNAI: '#5BE6A8', TABUNGAN: '#FFD166', INVESTASI: '#C4B5FD', KARTU_KREDIT: '#FF9B9B', LAINNYA: '#94A3B8',
 }
-export const typeColor = (type: string) => TYPE_COLOR[accountType(type).id]
-export const cardColor = (a: Pick<Account, 'icon' | 'type'>) => findBrand(a.icon)?.bg ?? typeColor(a.type)
-/** Teks di atas kartu: putih atau hampir hitam, mana yang kontrasnya lebih tinggi. */
-export const textOn = (bg: string) => (contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#FFFFFF' : '#111111')
+export const typeAccent = (type: string) => TYPE_ACCENT[accountType(type).id]
+/** Rona kartu persen aksen: kartu depan (--accent-card) dan strip (--card); sama dengan color-mix di styles.css. */
+export const TINT_OPEN = 22
+export const TINT_STRIP = 16
+
+/** color-mix(in srgb, over p%, base) — untuk menguji kontras rona kartu. */
+export function mixHex(base: string, over: string, pct: number) {
+  const ch = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16)
+  return '#' + [0, 1, 2].map((i) => Math.round(ch(base, i) * (1 - pct / 100) + ch(over, i) * (pct / 100)).toString(16).padStart(2, '0')).join('').toUpperCase()
+}
 
 export interface CardStats { weekOut: number; spark: number[] }
 const isSpend = (t: Tx) => t.type === 'OUT' && !t.isTransfer && t.pocketId == null

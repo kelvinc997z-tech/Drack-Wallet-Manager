@@ -23,6 +23,7 @@ import { Debts } from './views/Debts'
 import { Couple } from './views/Couple'
 import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
+import { refreshFx, usePrefs } from './data/prefs'
 import { rp } from './format'
 import { tr } from './i18n'
 import { switchTheme } from './themeTransition'
@@ -160,6 +161,9 @@ type DashProps = Pick<AppCtxValue, 'user' | 'data' | 'ready' | 'sync' | 'actions
 
 function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice, dark, setDark, signOut, refreshUser, updateDisplayName }: DashProps) {
   const [verifyOpen, setVerifyOpen] = useState(false)
+  // Preferensi tampilan: berlangganan agar seluruh dasbor digambar ulang saat mata uang/kurs berganti
+  const prefs = usePrefs()
+  useEffect(() => { void refreshFx(prefs.currency, user.demo) }, [prefs.currency, user.demo])
   const [verifyBannerHidden, setVerifyBannerHidden] = useState(() => sessionStorage.getItem('drack_verify_banner') === '0')
   const showVerifyBanner = EMAIL_OTP_ENABLED && !user.demo && !user.emailVerified && !!user.email && !verifyBannerHidden
   const [view, setViewState] = useState<View>(() => (location.hash.slice(1) as View) || 'home')

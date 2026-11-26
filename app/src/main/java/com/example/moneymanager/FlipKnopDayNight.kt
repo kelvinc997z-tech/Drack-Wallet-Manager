@@ -46,6 +46,10 @@ class ThemePreference(context: Context) {
     var isDark: Boolean
         get() = prefs.getBoolean("is_dark", true)
         set(value) = prefs.edit().putBoolean("is_dark", value).apply()
+    /** Dua nada: latar terang, kartu utama (hero) gelap. Hanya berlaku saat isDark = false. */
+    var twoTone: Boolean
+        get() = prefs.getBoolean("two_tone", false)
+        set(value) = prefs.edit().putBoolean("two_tone", value).apply()
 }
 
 /**
@@ -55,15 +59,29 @@ class ThemePreference(context: Context) {
  */
 object ThemeState {
     var isDark by mutableStateOf(true)
+    var twoTone by mutableStateOf(false)
 
     fun init(context: Context) {
-        isDark = ThemePreference(context).isDark
+        val p = ThemePreference(context)
+        isDark = p.isDark
+        twoTone = p.twoTone && !p.isDark
+        AppPrefs.init(context)
+    }
+
+    /** "light" | "twotone" | "dark" */
+    val mode: String get() = if (isDark) "dark" else if (twoTone) "twotone" else "light"
+
+    fun setMode(context: Context, mode: String) {
+        val p = ThemePreference(context)
+        isDark = mode == "dark"; twoTone = mode == "twotone"
+        p.isDark = isDark; p.twoTone = twoTone
     }
 
     fun toggle(context: Context, newMode: Boolean? = null) {
         val target = newMode ?: !isDark
         isDark = target
-        ThemePreference(context).isDark = target
+        twoTone = false
+        ThemePreference(context).apply { isDark = target; twoTone = false }
     }
 }
 

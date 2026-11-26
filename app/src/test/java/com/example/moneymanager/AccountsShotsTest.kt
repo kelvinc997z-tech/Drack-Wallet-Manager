@@ -22,6 +22,10 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import org.robolectric.shadows.ShadowDialog
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.assertIsDisplayed
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -117,6 +121,21 @@ class AccountsShotsTest {
 
     @Test fun tabsDark() = tabs(true)
     @Test fun tabsLight() = tabs(false)
+
+    /** Setelah memilih kartu, geser ke atas di atas kartu tetap menggulir halaman (tumpukan tidak menelan gesture). */
+    @Test fun stackDoesNotBlockScroll() {
+        try {
+            render(true)
+            rule.onNodeWithTag("account_card_1").performClick() // BCA naik ke depan
+            rule.waitForIdle()
+            val before = rule.onNodeWithTag("account_stack").fetchSemanticsNode().boundsInRoot.top
+            rule.onNodeWithTag("account_card_1").performTouchInput { swipeUp() }
+            rule.waitForIdle()
+            val after = rule.onNodeWithTag("account_stack").fetchSemanticsNode().boundsInRoot.top
+            assertTrue("halaman harus tergulir: $before → $after", after < before - 100)
+            rule.onNodeWithTag("btn_manage_accounts").assertIsDisplayed()
+        } finally { ThemeState.isDark = true }
+    }
 
     @Test fun emptyInvestment() {
         try {

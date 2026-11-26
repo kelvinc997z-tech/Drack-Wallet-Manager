@@ -1,16 +1,20 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { cardColor, cardStats, splitThousands, textOn, typeColor } from './accountCards.ts'
-import { ACCOUNT_TYPES, BRANDS, contrast } from './brands.ts'
+import { TINT_OPEN, TINT_STRIP, cardStats, mixHex, splitThousands, typeAccent } from './accountCards.ts'
+import { ACCOUNT_TYPES, contrast } from './brands.ts'
 
 const tx = (o: object) => ({ id: 1, accountId: 1, categoryId: 'food', amount: 10_000, type: 'OUT' as const, note: '', date: 0, pocketId: null, isTransfer: false, transferId: null, isRecurring: false, recurringFrequency: null, nextRecurringDate: null, isUnlimitedRecurring: true, ...o })
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m, d, h).getTime()
 
-test('Kartu: warna dari logo, lalu palet jenis; teks selalu ≥ 4,5:1', () => {
-  assert.equal(cardColor({ icon: 'bk:bca', type: 'BANK' }), '#005EB8')
-  assert.equal(cardColor({ icon: '🐷', type: 'TUNAI' }), typeColor('TUNAI'))
-  for (const c of [...ACCOUNT_TYPES.map((t) => typeColor(t.id)), ...BRANDS.map((b) => b.bg)]) assert.ok(contrast(c, textOn(c)) >= 4.5, c)
+test('Kartu: aksen DRACK per jenis (bukan warna merek); teks tetap ≥ 4,5:1 di atas rona', () => {
+  assert.equal(typeAccent('BANK'), '#C4B5FD')
+  // token studio (styles.css body:has(.app)): [kartu, tinta, accent-card, accent-ink] gelap & terang
+  const themes = [['#161618', '#F4F4F2', '#F4F4F2', '#0B0B0C'], ['#F4F4F2', '#111111', '#0F0F10', '#F4F4F2']]
+  for (const t of ACCOUNT_TYPES) for (const [card, ink, acard, aink] of themes) {
+    assert.ok(contrast(mixHex(card, typeAccent(t.id), TINT_STRIP), ink) >= 4.5, t.id + ' strip')
+    assert.ok(contrast(mixHex(acard, typeAccent(t.id), TINT_OPEN), aink) >= 4.5, t.id + ' depan')
+  }
 })
 
 test('Kartu: keluar minggu ini (Senin–sekarang, tanpa transfer/kantong) & saldo 30 hari', () => {

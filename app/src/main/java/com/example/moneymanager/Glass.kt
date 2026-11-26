@@ -91,8 +91,11 @@ const val ENABLE_BACKDROP_BLUR = false
 /** Permukaan dialog/sheet. */
 val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
-fun Long.rp(): String =
-    (if (this < 0) "-" else "") + "Rp " + NumberFormat.getNumberInstance(Locale("id", "ID")).format(abs(this))
+/** Uang untuk TAMPILAN: rupiah, atau mata uang pilihan di Pengaturan (dikonversi dengan kurs terakhir). */
+fun Long.rp(): String = Money.format(this, DisplayCurrency.code, DisplayCurrency.rate)
+
+/** Selalu rupiah (input nominal, laporan PDF, pesan yang menyebut nominal yang diketik). */
+fun Long.idr(): String = Money.idr(this)
 
 fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
     .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))

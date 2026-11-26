@@ -9,7 +9,8 @@ type DocVT = Document & { startViewTransition?: (cb: () => void) => VT }
  */
 export function switchTheme(apply: () => void, e?: { clientX: number; clientY: number }) {
   const doc = document as DocVT
-  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return apply()
+  // Pengaturan → Animasi "Mati" juga mematikan transisi tema
+  if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('anim-off')) return apply()
   const x = e?.clientX || innerWidth - 40, y = e?.clientY || 40
   const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
   const vt = doc.startViewTransition(() => flushSync(apply))

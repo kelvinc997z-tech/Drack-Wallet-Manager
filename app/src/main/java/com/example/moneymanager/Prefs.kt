@@ -1,0 +1,64 @@
+package com.example.moneymanager
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+/**
+ * Preferensi tampilan lokal (tidak disinkron): mata uang tampilan + kurs, bahasa suara, pita harga, gaya bilah
+ * navigasi, tingkat animasi. Tema tetap di ThemeState (ditambah mode dua nada).
+ */
+object AppPrefs {
+    private var sp: SharedPreferences? = null
+
+    var voiceLang by mutableStateOf("id"); private set
+    var currency by mutableStateOf("IDR"); private set
+    /** Kurs rupiah per 1 unit, per kode; diperbarui dari Worker /prices fx:KODE. */
+    var fxRates by mutableStateOf<Map<String, Double>>(emptyMap()); private set
+    var fxAt by mutableStateOf(0L); private set
+    var tickerOn by mutableStateOf(false); private set
+    var tickerMove by mutableStateOf(true); private set
+    var navGlass by mutableStateOf(true); private set
+    /** "off" | "fast" | "full" */
+    var animation by mutableStateOf("full"); private set
+
+    fun init(ctx: Context) {
+        if (sp != null) return
+        val p = ctx.applicationContext.getSharedPreferences("drack_prefs", Context.MODE_PRIVATE).also { sp = it }
+        voiceLang = p.getString("voice_lang", "id") ?: "id"
+        currency = p.getString("currency", "IDR")?.takeIf { it in Money.CURRENCIES } ?: "IDR"
+        fxRates = (p.getString("fx_rates", "") ?: "").split(';').mapNotNull { e ->
+            val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            v.toDoubleOrNull()?.takeIf { it > 0 }?.let { k to it }
+        }.toMap()
+        fxAt = p.getLong("fx_at", 0L)
+        tickerOn = p.getBoolean("ticker_on", false)
+        tickerMove = p.getBoolean("ticker_move", true)
+        navGlass = p.getBoolean("nav_glass", true)
+        animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
+        applyCurrency()
+    }
+
+    private fun applyCurrency() { DisplayCurrency.code = currency; DisplayCurrency.rate = fxRates[currency] }
+
+    fun chooseVoiceLang(v: String) { voiceLang = v; sp?.edit()?.putString("voice_lang", v)?.apply() }
+    fun chooseCurrency(v: String) { currency = v; sp?.edit()?.putString("currency", v)?.apply(); applyCurrency() }
+    fun chooseTickerOn(v: Boolean) { tickerOn = v; sp?.edit()?.putBoolean("ticker_on", v)?.apply() }
+    fun chooseTickerMove(v: Boolean) { tickerMove = v; sp?.edit()?.putBoolean("ticker_move", v)?.apply() }
+    fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
+    fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }
+
+    /** Simpan kurs dari jawaban /prices (kunci fx:KODE). */
+    fun saveFx(quotes: Map<String, Quote>, at: Long) {
+        val got = quotes.filterKeys { it.startsWith("fx:") }.mapKeys { it.key.removePrefix("fx:") }.mapValues { it.value.price }.filterValues { it > 0 }
+        if (got.isEmpty()) return
+        fxRates = fxRates + got; fxAt = at
+        sp?.edit()?.putString("fx_rates", fxRates.entries.joinToString(";") { "${it.key}=${it.value}" })?.putLong("fx_at", at)?.apply()
+        applyCurrency()
+    }
+
+    /** Pengali durasi animasi: Mati 0, Cepat 0,5, Penuh 1. */
+    val animScale: Float get() = when (animation) { "off" -> 0f; "fast" -> 0.5f; else -> 1f }
+}

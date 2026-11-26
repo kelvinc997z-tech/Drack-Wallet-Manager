@@ -246,7 +246,7 @@ fun ManualAddTxScreen(
 
             // Large Formatted Display
             Text(
-                text = amountLong.rp(),
+                text = amountLong.idr(),
                 color = if (amountLong > 0) typeColor else Ink.copy(alpha = 0.4f),
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Bold,

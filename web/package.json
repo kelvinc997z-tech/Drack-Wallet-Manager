@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test src/data/couple.test.ts src/data/planner.test.ts src/data/brands.test.ts src/data/accountCards.test.ts src/data/holdings.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test src/data/couple.test.ts src/data/planner.test.ts src/data/brands.test.ts src/data/accountCards.test.ts src/data/holdings.test.ts src/data/money.test.ts",
     "deploy": "npm run build && npx wrangler pages deploy dist --project-name drack-wallet --branch main"
   },
   "dependencies": {

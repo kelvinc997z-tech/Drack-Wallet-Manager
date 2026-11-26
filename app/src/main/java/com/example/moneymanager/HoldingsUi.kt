@@ -20,6 +20,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -94,7 +100,7 @@ fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean
     LaunchedEffect(value) {
         if (value != prev && !reduce) {
             bg.snapTo((if (value > prev) gain else loss).copy(alpha = 0.25f))
-            bg.animateTo(Color.Transparent, tween(900))
+            bg.animateTo(Color.Transparent, tween((900 * AppPrefs.animScale).toInt()))
         }
         prev = value
     }
@@ -104,9 +110,37 @@ fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean
 
 @Composable
 private fun Mono(kind: String, symbol: String, size: Int = 38) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(kindColor(kind)), contentAlignment = Alignment.Center) {
-        Text(Holdings.monogram(symbol), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
+    val layers = if (kind == "CRYPTO") CryptoIconData.icons[symbol] else null
+    val badge = if (kind == "CRYPTO") Holdings.CRYPTO_BADGE[symbol] else null
+    val desc = Modifier.semantics { contentDescription = symbol }
+    when {
+        // Logo kripto CC0 (cryptocurrency-icons): lapisan path SVG 32×32 digambar langsung, bulat penuh
+        layers != null -> {
+            val paths = remember(symbol) {
+                layers.map { l -> PathParser().parsePathString(l.d).toPath().apply { fillType = if (l.evenOdd) PathFillType.EvenOdd else PathFillType.NonZero } }
+            }
+            Canvas(Modifier.size(size.dp).clip(CircleShape).then(desc)) {
+                scale(this.size.width / 32f, pivot = Offset.Zero) {
+                    layers.forEachIndexed { i, l -> translate(l.dx, l.dy) { drawPath(paths[i], Color(l.color)) } }
+                }
+            }
+        }
+        else -> {
+            val bg = badge?.first?.let { Color(it) } ?: kindColor(kind)
+            val fg = if (badge != null && !BrandLogos.whiteBetter(badge.first)) Color(0xFF111111) else Color.White
+            Box(Modifier.size(size.dp).clip(CircleShape).background(bg).then(desc), contentAlignment = Alignment.Center) {
+                Text(badge?.second ?: Holdings.monogram(symbol), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
+            }
+        }
     }
+}
+
+private fun tickerSymbol(k: String) = if (k == Holdings.GOLD_KEY) "AU" else k.substringAfter(':')
+/** Label pita: kurs "USD/IDR", emas "Emas/oz", lainnya simbol. */
+fun tickerLabel(k: String) = when {
+    k.startsWith("fx:") -> k.removePrefix("fx:") + "/IDR"
+    k == Holdings.GOLD_KEY -> tr("Emas/oz")
+    else -> k.substringAfter(':')
 }
 
 /** Pita harga berjalan (statis bila "kurangi gerakan"). */
@@ -115,7 +149,8 @@ private fun Mono(kind: String, symbol: String, size: Int = 38) {
 fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
     val items = keys.distinct().filter { quotes[it] != null }
     if (items.isEmpty()) return
-    val reduce = rememberReduceMotion()
+    // Diam bila "kurangi gerakan" atau Pengaturan → Gerak pita: Diam
+    val reduce = rememberReduceMotion() || !AppPrefs.tickerMove
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Hairline.copy(alpha = 0.06f))
             .then(if (reduce) Modifier.horizontalScroll(rememberScrollState()) else Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
@@ -125,7 +160,8 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
         items.forEach { k ->
             val q = quotes.getValue(k)
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(k.drop(2), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+                Mono(if (k.startsWith("c:")) "CRYPTO" else "ETF", tickerSymbol(k), 18)
+                Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
                 Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
@@ -277,11 +313,21 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
             )
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = avg, onValueChange = { v -> avg = v.filter(Char::isDigit).take(15) },
                 placeholder = { Text(tr("Harga beli rata-rata per unit (opsional)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                supportingText = { if (avg.isNotEmpty()) Text((avg.toLongOrNull() ?: 0L).rp()) }, modifier = Modifier.fillMaxWidth())
+                supportingText = { if (avg.isNotEmpty()) Text((avg.toLongOrNull() ?: 0L).idr()) }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (existing != null) OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = Coral) }
                 Button({ onSave(kind, symbol, name, qty, avg.toLongOrNull() ?: 0L) }, Modifier.weight(1f).testTag("btn_save_holding"), enabled = sym != null && nq != null) { Text(tr("Simpan")) }
             }
         }
     }
+}
+
+/** Pita harga pasar di Beranda (Pengaturan → Pita harga pasar): aset pengguna, BTC/ETH, emas, kurs USD. */
+@Composable
+fun HomeMarketTicker(vm: MainViewModel) {
+    val holdings by vm.holdings.collectAsState()
+    val keys = Holdings.homeTickerKeys(holdings)
+    val prices = rememberLivePrices(keys)
+    LaunchedEffect(prices.updatedAt) { AppPrefs.saveFx(prices.quotes, prices.updatedAt) }
+    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices.quotes) }
 }

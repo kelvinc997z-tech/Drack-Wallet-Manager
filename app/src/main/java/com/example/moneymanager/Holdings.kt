@@ -68,7 +68,7 @@ object Holdings {
         ps?.keys()?.forEach { k ->
             val v = ps.optJSONObject(k) ?: return@forEach
             val price = v.optDouble("price", Double.NaN)
-            if (!Regex("^[cs]:").containsMatchIn(k) || price.isNaN() || price.isInfinite() || price < 0) return@forEach
+            if (!Regex("^(c|s|fx):").containsMatchIn(k) || price.isNaN() || price.isInfinite() || price < 0) return@forEach
             fun d(n: String) = if (v.isNull(n)) null else v.optDouble(n, Double.NaN).takeIf { !it.isNaN() && !it.isInfinite() }
             out[k] = Quote(price, d("change24h"), v.optString("currency", "IDR"), d("native"))
         }
@@ -103,6 +103,17 @@ object Holdings {
             "BBNI.JK" to "Bank Negara Indonesia", "GOTO.JK" to "GoTo", "ANTM.JK" to "Aneka Tambang", "AAPL" to "Apple", "NVDA" to "NVIDIA", "MSFT" to "Microsoft",
             "GOOGL" to "Alphabet", "AMZN" to "Amazon", "TSLA" to "Tesla", "META" to "Meta")
     )
+
+    /** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (warna latar, teks). */
+    val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
+        "TON" to (0xFF0098EAL to "TON"), "SHIB" to (0xFFE42D04L to "SHIB"), "NEAR" to (0xFF000000L to "Ⓝ"), "APT" to (0xFF06152AL to "APT"),
+        "ARB" to (0xFF213147L to "ARB"), "OP" to (0xFFFF0420L to "OP"), "SUI" to (0xFF4DA2FFL to "SUI"), "KAS" to (0xFF49EACBL to "KAS"), "PEPE" to (0xFF3D8130L to "PEPE")
+    )
+
+    /** Emas (kontrak berjangka COMEX, USD per troy ons) lewat Yahoo; dikonversi ke IDR oleh Worker. */
+    const val GOLD_KEY = "s:GC=F"
+    /** Pita harga pasar di Beranda: aset pengguna + kripto utama, emas, kurs USD. */
+    fun homeTickerKeys(hs: List<HoldingEntity>) = (hs.map { priceKey(it) } + listOf("c:BTC", "c:ETH", GOLD_KEY, "fx:USD")).distinct().take(40)
 
     /** Pita harga saat belum punya aset. */
     val TICKER_DEFAULT = listOf("c:BTC", "c:ETH", "c:SOL", "c:XRP", "s:SPY", "s:QQQ", "s:BBCA.JK", "s:TLKM.JK")

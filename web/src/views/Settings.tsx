@@ -7,7 +7,8 @@ import { globalLimit } from '../ledger'
 import { EMAIL_OTP_ENABLED } from '../supabase'
 import { CategoryManager } from '../components/CategoryManager'
 import { BudgetManager } from '../components/BudgetManager'
-import { LANGS, setLang, tr, useLang, type Lang } from '../i18n'
+import { tr } from '../i18n'
+import { PrefsCard } from '../components/PrefsCard'
 
 function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; onClick?: () => void }) {
   return (
@@ -20,8 +21,7 @@ function Row({ icon, color, title, sub, right, onClick }: { icon: UiIcon; color:
 }
 
 export function Settings() {
-  const { user, data, sync, actions, notify, dark, toggleTheme, signOut, openExport, openVerifyEmail, updateDisplayName } = useApp()
-  const lang = useLang()
+  const { user, data, sync, actions, notify, signOut, openExport, openVerifyEmail, updateDisplayName } = useApp()
   const [nickOpen, setNickOpen] = useState(false)
   const [nick, setNick] = useState(user.displayName ?? '')
   const [nickBusy, setNickBusy] = useState(false)
@@ -46,23 +46,14 @@ export function Settings() {
           </div>
         </div>
         <div className="card c6">
-          <CardHead icon={<Icon name="settings" />} title={<>{tr('Tampilan & Data')}</>} sub={tr('Tema, batas pengeluaran, dan ekspor')} />
+          <CardHead icon={<Icon name="settings" />} title={<>{tr('Profil & Data')}</>} sub={tr('Nama panggilan, batas pengeluaran, dan ekspor')} />
           <Row icon="edit" color="#C4B5FD" title={tr('Nama panggilan')} sub={user.displayName?.trim() || tr('Belum diatur, sapaan memakai nama dari email')} onClick={() => { setNick(user.displayName ?? ''); setNickOpen(true) }} right={<Icon name="chevron" color="var(--dim)" />} />
-          <div className="sdiv" />
-          <div className="srow">
-            <div className="si" style={{ background: '#8AB4F826' }} aria-hidden="true"><Icon name="list" color="#8AB4F8" size={19} /></div>
-            <div><label htmlFor="lang-select"><b>{tr('Bahasa')}</b></label><small>{tr('Bahasa tampilan dasbor dan landing page')}</small></div>
-            <select id="lang-select" className="input lang-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-              {LANGS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}
-            </select>
-          </div>
-          <div className="sdiv" />
-          <Row icon={dark ? 'moon' : 'sun'} color="#8AB4F8" title={tr('Mode malam')} sub={dark ? tr('Aktif · latar hitam') : tr('Nonaktif')} right={<button className="toggle" onClick={(e) => toggleTheme(e)} aria-label={tr('Ganti mode')} aria-pressed={dark}><i /></button>} />
           <div className="sdiv" />
           <Row icon="lock" color="#FFD166" title={tr('Batas pengeluaran bulanan')} sub={gl ? rp(gl.monthlyLimit) : tr('Belum diatur')} onClick={() => setLimitOpen(true)} right={<Icon name="chevron" color="var(--dim)" />} />
           <div className="sdiv" />
           <Row icon="download" color="#5BE6A8" title={tr('Ekspor transaksi')} sub={tr('Excel, PDF, atau CSV')} onClick={() => openExport()} right={<Icon name="chevron" color="var(--dim)" />} />
         </div>
+        <PrefsCard />
         <div className="card c6">
           <CardHead tone="mint" icon={<Icon name="cloud" />} title={tr('Sinkronisasi')} sub={tr('Satu database dengan aplikasi HP')} />
           <Row icon="cloud" color="#5BE6A8" title={si.title} sub={si.text} right={<span className="pill strong" style={{ color: si.color }}>{sync.kind === 'synced' ? tr('Aktif') : sync.kind === 'demo' ? tr('Demo') : '…'}</span>} />

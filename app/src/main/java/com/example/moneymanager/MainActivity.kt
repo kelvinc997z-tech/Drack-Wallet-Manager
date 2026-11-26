@@ -103,8 +103,15 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         )
     }
 
+    // Kurs mata uang tampilan: diperbarui saat aplikasi dibuka (bila bukan IDR); offline → kurs terakhir tersimpan
+    val currency = AppPrefs.currency
+    LaunchedEffect(currency) {
+        if (currency != "IDR") runCatching { Holdings.fetch(context, listOf("fx:$currency")) }.onSuccess { (q, at) -> AppPrefs.saveFx(q, at) }
+    }
     CompositionLocalProvider(LocalIsDark provides isDark) {
         MaterialTheme(colorScheme = colorScheme) {
+          // Ganti mata uang/kurs → seluruh layar digambar ulang (format uang dibaca saat komposisi)
+          key(currency, AppPrefs.fxRates[currency]) {
             AppRoot(
                 vm = vm,
                 isDark = isDark,
@@ -112,6 +119,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
                     ThemeState.toggle(context, newDark)
                 }
             )
+          }
         }
     }
 }
@@ -320,7 +328,7 @@ fun AppRoot(
                     modifier = Modifier.fillMaxSize().then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-                        else (fadeIn(tween(240)) + slideInVertically(tween(280)) { it / 24 }) togetherWith fadeOut(tween(120))
+                        else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
                     },
                     label = "tabTransition"
                 ) { currentTab ->

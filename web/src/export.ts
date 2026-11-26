@@ -1,5 +1,5 @@
 import type { Account, Category, Pocket, Tx } from './types'
-import { dateLabel, rp, timeLabel } from './format'
+import { dateLabel, idr as rp, timeLabel } from './format' // ekspor selalu rupiah
 import { expense, expenseByCategory, income } from './ledger'
 import { buildXlsx, type XCell } from './xlsx'
 
