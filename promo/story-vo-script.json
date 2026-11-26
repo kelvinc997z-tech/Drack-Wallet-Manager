@@ -1,0 +1,17 @@
+{
+  "_catatan": "Naskah VO DrackStory 60 dtk (karakter Dita). Buat: python3 tools/make_vo.py story — lalu render: npm run render:story. max = batas detik per adegan (VO mulai 0,3 dtk setelah adegan dimulai).",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs) — narator perempuan",
+  "settings": { "stability": 0.5, "similarity_boost": 0.82, "style": 0.25, "use_speaker_boost": true, "speed": 1.0 },
+  "lines": [
+    { "id": "s1", "max": 5.4, "text": "Baru tanggal dua puluh delapan, gaji sudah habis?" },
+    { "id": "s2", "max": 6.4, "text": "Struk berserakan, tagihan kelupaan, utang ke teman pun lupa dicatat." },
+    { "id": "s3", "max": 6.4, "text": "Sampai akhirnya, Dita pakai DRACK Wallet." },
+    { "id": "s4", "max": 7.4, "text": "Catat pemasukan dan pengeluaran dalam hitungan detik, langsung rapi per kategori." },
+    { "id": "s5", "max": 6.4, "text": "Tagihan dan rencana tersusun di Planner, lengkap dengan pengingat." },
+    { "id": "s6", "max": 6.4, "text": "Klepon AI membaca keuanganmu, lalu kasih skor dan saran hemat." },
+    { "id": "s7", "max": 6.4, "text": "Rekening, kantong, sampai crypto dan ETF, terpantau dengan harga live." },
+    { "id": "s8", "max": 5.4, "text": "Atur uang bareng pasangan, dari HP maupun web." },
+    { "id": "s9", "max": 4.4, "text": "DRACK Wallet. Uang rapi, hidup tenang. Drack dot site." }
+  ]
+}

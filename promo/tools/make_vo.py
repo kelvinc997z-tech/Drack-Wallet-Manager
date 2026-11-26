@@ -21,8 +21,9 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Mode: "python3 tools/make_vo.py" (video 90 dtk) atau "python3 tools/make_vo.py reel" (reel 60 dtk, suara perempuan)
 # "python3 tools/make_vo.py web" = reel web drack.site 90 dtk (DrackWebReel)
+# "python3 tools/make_vo.py story" = promo karakter Dita 60 dtk (DrackStory)
 MODE = sys.argv[1] if len(sys.argv) > 1 else "promo"
-SCRIPT_NAME, OUT_NAME, SRC_DIR = {"reel": ("reel-vo-script.json", "vo-reel", "reel"), "web": ("web-vo-script.json", "vo-web", "web")}.get(MODE, ("vo-script.json", "vo", ""))
+SCRIPT_NAME, OUT_NAME, SRC_DIR = {"reel": ("reel-vo-script.json", "vo-reel", "reel"), "web": ("web-vo-script.json", "vo-web", "web"), "story": ("story-vo-script.json", "vo-story", "story")}.get(MODE, ("vo-script.json", "vo", ""))
 SCRIPT_FILE = ROOT / SCRIPT_NAME
 SCRIPT = json.loads(SCRIPT_FILE.read_text(encoding="utf-8"))
 OUT = ROOT / "public" / OUT_NAME
