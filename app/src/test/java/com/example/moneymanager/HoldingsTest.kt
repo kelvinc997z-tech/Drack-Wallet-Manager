@@ -53,10 +53,10 @@ class HoldingsTest {
         val f = listOf(java.io.File("../web/src/data/holdings.ts"), java.io.File("web/src/data/holdings.ts")).first { it.exists() }
         val txt = f.readText()
         val web = Regex("'([A-Z]+)'").findAll(txt.substringAfter("export const CRYPTO_LOGOS").substringBefore("\n")).map { it.groupValues[1] }.toSet()
-        assertEquals(CryptoIconData.icons.keys, web)
+        assertEquals(CryptoIconData.icons.keys + CRYPTO_RASTER.keys, web)
         val badges = Regex("([A-Z]+): \\['(#[0-9A-F]{6})'").findAll(txt.substringAfter("export const CRYPTO_BADGE")).map { it.groupValues[1] to it.groupValues[2] }.toMap()
         assertEquals(Holdings.CRYPTO_BADGE.mapValues { "#%06X".format(it.value.first and 0xFFFFFF) }, badges)
-        Holdings.POPULAR.getValue("CRYPTO").forEach { (s, _) -> assert(s in CryptoIconData.icons || s in Holdings.CRYPTO_BADGE) { s } }
+        Holdings.POPULAR.getValue("CRYPTO").forEach { (s, _) -> assert(s in CryptoIconData.icons || s in CRYPTO_RASTER || s in Holdings.CRYPTO_BADGE) { s } }
         val colors = Regex("'([A-Z0-9.-]+)': '(#[0-9A-F]{6})'").findAll(txt.substringAfter("export const TICKER_COLOR").substringBefore("}")).map { it.groupValues[1] to it.groupValues[2] }.toMap()
         assertEquals(Holdings.TICKER_COLOR.mapValues { "#%06X".format(it.value and 0xFFFFFF) }, colors)
         CryptoIconData.icons.values.flatten().forEach { l -> androidx.compose.ui.graphics.vector.PathParser().parsePathString(l.d) } // semua path bisa diurai

@@ -88,13 +88,11 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
     ['NFLX', 'Netflix'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['TSM', 'TSMC'], ['BRK-B', 'Berkshire Hathaway'], ['JPM', 'JPMorgan Chase'], ['V', 'Visa'], ['MA', 'Mastercard'], ['COIN', 'Coinbase'], ['MSTR', 'Strategy'], ['PLTR', 'Palantir'], ['HOOD', 'Robinhood'], ['ORCL', 'Oracle'], ['INTC', 'Intel'], ['DIS', 'Disney'], ['KO', 'Coca-Cola'], ['WMT', 'Walmart'], ['COST', 'Costco'], ['UBER', 'Uber'], ['BABA', 'Alibaba']],
 }
 
-/** Kripto dengan logo SVG lokal di web/public/crypto/ (paket CC0 cryptocurrency-icons; sama dengan CryptoIcons.kt). */
-export const CRYPTO_LOGOS = ['AAVE', 'ADA', 'ALGO', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FIL', 'ICP', 'LINK', 'LTC', 'MATIC', 'POL', 'SOL', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XMR', 'XRP']
-/** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
+/** Kripto dengan logo SVG lokal di web/public/crypto/: paket CC0 cryptocurrency-icons + @web3icons/core (MIT), lihat third_party/. Android: CryptoIcons.kt + CRYPTO_RASTER. */
+export const CRYPTO_LOGOS = ['AAVE', 'ADA', 'ALGO', 'APT', 'ARB', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FET', 'FIL', 'HBAR', 'HYPE', 'ICP', 'INJ', 'JUP', 'KAS', 'LINK', 'LTC', 'MATIC', 'NEAR', 'OP', 'PEPE', 'POL', 'RENDER', 'SEI', 'SHIB', 'SOL', 'SUI', 'TIA', 'TON', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XMR', 'XRP']
+/** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
 export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
-  TON: ['#0098EA', 'TON'], SHIB: ['#E42D04', 'SHIB'], NEAR: ['#000000', 'Ⓝ'], APT: ['#06152A', 'APT'],
-  ARB: ['#213147', 'ARB'], OP: ['#FF0420', 'OP'], SUI: ['#4DA2FF', 'SUI'], KAS: ['#49EACB', 'KAS'], PEPE: ['#3D8130', 'PEPE'],
-  HYPE: ['#97FCE4', 'HYPE'], TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], RENDER: ['#CF1011', 'RNDR'], FET: ['#0D1B4B', 'FET'], INJ: ['#0082FA', 'INJ'], SEI: ['#9B1C2E', 'SEI'], TIA: ['#7B2BF9', 'TIA'], JUP: ['#1B2B33', 'JUP'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], HBAR: ['#000000', 'ℏ'], WLD: ['#000000', 'WLD'],
+  TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], WLD: ['#000000', 'WLD'],
 }
 
 /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); lainnya warna jenis. Sama dengan Holdings.TICKER_COLOR. */

@@ -107,11 +107,9 @@ object Holdings {
             "NFLX" to "Netflix", "AMD" to "AMD", "AVGO" to "Broadcom", "TSM" to "TSMC", "BRK-B" to "Berkshire Hathaway", "JPM" to "JPMorgan Chase", "V" to "Visa", "MA" to "Mastercard", "COIN" to "Coinbase", "MSTR" to "Strategy", "PLTR" to "Palantir", "HOOD" to "Robinhood", "ORCL" to "Oracle", "INTC" to "Intel", "DIS" to "Disney", "KO" to "Coca-Cola", "WMT" to "Walmart", "COST" to "Costco", "UBER" to "Uber", "BABA" to "Alibaba")
     )
 
-    /** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (warna latar, teks). */
+    /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (warna latar, teks). */
     val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
-        "TON" to (0xFF0098EAL to "TON"), "SHIB" to (0xFFE42D04L to "SHIB"), "NEAR" to (0xFF000000L to "Ⓝ"), "APT" to (0xFF06152AL to "APT"),
-        "ARB" to (0xFF213147L to "ARB"), "OP" to (0xFFFF0420L to "OP"), "SUI" to (0xFF4DA2FFL to "SUI"), "KAS" to (0xFF49EACBL to "KAS"), "PEPE" to (0xFF3D8130L to "PEPE"),
-        "HYPE" to (0xFF97FCE4L to "HYPE"), "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "RENDER" to (0xFFCF1011L to "RNDR"), "FET" to (0xFF0D1B4BL to "FET"), "INJ" to (0xFF0082FAL to "INJ"), "SEI" to (0xFF9B1C2EL to "SEI"), "TIA" to (0xFF7B2BF9L to "TIA"), "JUP" to (0xFF1B2B33L to "JUP"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "HBAR" to (0xFF000000L to "ℏ"), "WLD" to (0xFF000000L to "WLD")
+        "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "WLD" to (0xFF000000L to "WLD")
     )
 
     /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); sama dengan TICKER_COLOR di holdings.ts. */
