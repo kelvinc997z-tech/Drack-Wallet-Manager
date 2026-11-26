@@ -1114,7 +1114,7 @@ const d: Record<string, string> = {
   "Harga belum bisa dimuat": "Prices could not be loaded yet",
   "Diperbarui {t} · otomatis tiap 45 dtk": "Updated {t} · auto every 45 s",
   "Memuat harga…": "Loading prices…",
-  "Crypto & ETF (harga live)": "Crypto & ETFs (live prices)",
+  "Crypto & ETF": "Crypto & ETFs",
   "Nilai pasar": "Market value",
   "harga belum ada": "no price yet",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "Track crypto, ETFs, and stocks with live-updating prices. Does not affect account balances.",

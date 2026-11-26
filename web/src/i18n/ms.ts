@@ -992,7 +992,7 @@ const d: Record<string, string> = {
   "Harga belum bisa dimuat": "Harga belum dapat dimuatkan",
   "Diperbarui {t} · otomatis tiap 45 dtk": "Dikemas kini {t} · automatik setiap 45 saat",
   "Memuat harga…": "Memuatkan harga…",
-  "Crypto & ETF (harga live)": "Kripto & ETF (harga langsung)",
+  "Crypto & ETF": "Kripto & ETF",
   "Aset": "Aset",
   "Nilai pasar": "Nilai pasaran",
   "harga belum ada": "belum ada harga",

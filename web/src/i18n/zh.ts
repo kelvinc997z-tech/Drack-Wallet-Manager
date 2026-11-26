@@ -1123,7 +1123,7 @@ const d: Record<string, string> = {
   "Harga belum bisa dimuat": "暂时无法加载价格",
   "Diperbarui {t} · otomatis tiap 45 dtk": "更新于 {t} · 每 45 秒自动刷新",
   "Memuat harga…": "正在加载价格…",
-  "Crypto & ETF (harga live)": "加密货币和 ETF（实时价格）",
+  "Crypto & ETF": "加密货币和 ETF",
   "Nilai pasar": "市值",
   "harga belum ada": "暂无价格",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "跟踪加密货币、ETF 和股票，价格自动更新。不影响账户余额。",
