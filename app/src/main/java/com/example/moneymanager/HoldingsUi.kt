@@ -3,6 +3,7 @@ package com.example.moneymanager
 import androidx.compose.animation.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -24,6 +25,8 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
@@ -108,12 +111,19 @@ fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean
         modifier = modifier.clip(RoundedCornerShape(4.dp)).background(bg.value))
 }
 
+/** Logo kripto dari @web3icons/core (MIT, third_party/web3icons): WebP 128 px di res/drawable-nodpi; sama dengan CRYPTO_LOGOS di holdings.ts. */
+val CRYPTO_RASTER: Map<String, Int> = mapOf(
+    "APT" to R.drawable.crypto_apt, "ARB" to R.drawable.crypto_arb, "FET" to R.drawable.crypto_fet, "HBAR" to R.drawable.crypto_hbar, "HYPE" to R.drawable.crypto_hype, "INJ" to R.drawable.crypto_inj, "JUP" to R.drawable.crypto_jup, "KAS" to R.drawable.crypto_kas, "NEAR" to R.drawable.crypto_near, "OP" to R.drawable.crypto_op, "PEPE" to R.drawable.crypto_pepe, "RENDER" to R.drawable.crypto_render, "SEI" to R.drawable.crypto_sei, "SHIB" to R.drawable.crypto_shib, "SUI" to R.drawable.crypto_sui, "TIA" to R.drawable.crypto_tia, "TON" to R.drawable.crypto_ton
+)
+
 @Composable
 private fun Mono(kind: String, symbol: String, size: Int = 38) {
     val layers = if (kind == "CRYPTO") CryptoIconData.icons[symbol] else null
+    val raster = if (kind == "CRYPTO") CRYPTO_RASTER[symbol] else null
     val badge = if (kind == "CRYPTO") Holdings.CRYPTO_BADGE[symbol] else null
     val desc = Modifier.semantics { contentDescription = symbol }
     when {
+        raster != null -> Image(painterResource(raster), contentDescription = null, modifier = Modifier.size(size.dp).clip(CircleShape).then(desc))
         // Logo kripto CC0 (cryptocurrency-icons): lapisan path SVG 32×32 digambar langsung, bulat penuh
         layers != null -> {
             val paths = remember(symbol) {
