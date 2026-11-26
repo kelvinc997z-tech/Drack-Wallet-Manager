@@ -20,7 +20,8 @@ data class Pnl(val rp: Long, val pct: Double)
  * qty = string desimal kanonik ("0.0025"); nilai = qty × harga live, dibulatkan ke rupiah (HALF_UP).
  */
 object Holdings {
-    const val PRICES_URL = "https://drack-otp.kelvinc997z.workers.dev/prices"
+    // Lewat proxy drack.site/api (web/functions): *.workers.dev diblokir sebagian ISP Indonesia
+    const val PRICES_URL = "https://drack.site/api/prices"
     const val POLL_MS = 45_000L
     val KINDS = listOf("CRYPTO", "ETF", "STOCK")
     private val QTY = Regex("^[0-9]{1,15}(\\.[0-9]{1,10})?$")

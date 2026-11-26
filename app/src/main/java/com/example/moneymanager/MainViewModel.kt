@@ -1354,7 +1354,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun postKlepon(token: String, body: JSONObject, timeoutMs: Long = 25_000L): JSONObject {
         val text = withTimeout(timeoutMs) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                val conn = java.net.URL("https://drack-otp.kelvinc997z.workers.dev/klepon").openConnection() as java.net.HttpURLConnection
+                val conn = java.net.URL("https://drack.site/api/klepon").openConnection() as java.net.HttpURLConnection
                 try {
                     conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = timeoutMs.toInt(); conn.doOutput = true
                     conn.setRequestProperty("Authorization", "Bearer $token")
@@ -1432,7 +1432,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val stats = "Bulan: $monthName\nPemasukan: Rp $income\nPengeluaran: Rp $expense\nArus kas bersih: Rp $netCashflow\nPengeluaran per kategori:\n$breakdownText"
                 val responseText = withTimeout(25_000L) {
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        val conn = java.net.URL("https://drack-otp.kelvinc997z.workers.dev/klepon").openConnection() as java.net.HttpURLConnection
+                        val conn = java.net.URL("https://drack.site/api/klepon").openConnection() as java.net.HttpURLConnection
                         try {
                             conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = 25_000; conn.doOutput = true
                             conn.setRequestProperty("Authorization", "Bearer $token")

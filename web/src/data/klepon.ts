@@ -275,7 +275,7 @@ const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Prom
 
 export class KleponError extends Error {}
 
-const KLEPON_URL = 'https://drack-otp.kelvinc997z.workers.dev/klepon'
+const KLEPON_URL = '/api/klepon' // proxy drack.site/api (web/functions)
 
 /** Klepon di server: Cloudflare Worker (Gemini, khusus pengguna login, batas harian per akun). */
 async function callKlepon<T>(body: Record<string, unknown>): Promise<T> {
