@@ -136,7 +136,9 @@ fun LiquidBulgeBottomBar(
     menuOpen: Boolean = false,
     onMenuClick: () -> Unit = {},
     /** Tombol + di samping bilah. Mati secara bawaan: catat transaksi ada di kartu saldo Beranda. */
-    showFab: Boolean = false
+    showFab: Boolean = false,
+    /** Pengaturan → Gaya bilah navigasi: Kaca (tembus pandang + kilau) atau Bawaan (solid). */
+    glass: Boolean = AppPrefs.navGlass
 ) {
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
@@ -210,8 +212,8 @@ fun LiquidBulgeBottomBar(
             // Glassmorphism: konten layar yang digulir di bawah bar terlihat buram (Android 12+).
             // Perangkat lama memakai warna solid sebagai cadangan.
             val haze = LocalHazeState.current
-            val canBlur = haze != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
-            val glassBorder = Brush.linearGradient(
+            val canBlur = glass && haze != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
+            val glassBorder = if (!glass) Brush.linearGradient(listOf(borderColor, borderColor)) else Brush.linearGradient(
                 if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
                 else listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.6f))
             )
@@ -227,7 +229,7 @@ fun LiquidBulgeBottomBar(
                                 blurRadius = 24.dp,
                                 tint = HazeTint(barBg.copy(alpha = if (isDark) 0.60f else 0.68f))
                             )
-                        ) else Modifier.background(barBg.copy(alpha = if (isDark) 0.88f else 0.90f))
+                        ) else Modifier.background(if (glass) barBg.copy(alpha = if (isDark) 0.88f else 0.90f) else barBg)
                     )
                     .border(1.dp, glassBorder, shape)
                     .testTag("liquid_bulge_glass")

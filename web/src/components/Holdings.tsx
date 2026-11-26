@@ -7,6 +7,7 @@ import { Modal, Seg } from './ui'
 import { tr } from '../i18n'
 import { CRYPTO_BADGE, CRYPTO_LOGOS, POPULAR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
 import { usePrices } from '../data/usePrices'
+import { usePrefs } from '../data/prefs'
 import { contrast } from '../data/brands'
 
 const KIND_LABEL: Record<HoldingKind, string> = { CRYPTO: 'Kripto', ETF: 'ETF', STOCK: 'Saham' }
@@ -43,20 +44,33 @@ function Mono({ h, size = 36 }: { h: Pick<Holding, 'kind' | 'symbol'>; size?: nu
   return <span className="hmono" style={{ ...st, background: bg, color: contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#fff' : '#111' }} aria-hidden="true">{badge?.[1] ?? monogram(h.symbol)}</span>
 }
 
+const GOLD_KEY = 's:GC=F'
+/** Label pita: kurs "USD/IDR", emas "Emas/oz", lainnya simbol. */
+const tickerLabel = (k: string) => (k.startsWith('fx:') ? k.slice(3) + '/IDR' : k === GOLD_KEY ? tr('Emas/oz') : k.split(':')[1])
+
+/** Pita harga pasar di Ringkasan (Pengaturan → Pita harga pasar): aset pengguna, BTC/ETH, emas, kurs USD. */
+export function MarketTicker() {
+  const { data, user } = useApp()
+  const keys = [...new Set([...data.holdings.map(priceKey), 'c:BTC', 'c:ETH', GOLD_KEY, 'fx:USD'])].slice(0, 40)
+  const p = usePrices(keys, user.demo)
+  return <div className="card c12 mticker"><PriceTicker keys={keys} quotes={p.quotes} />{p.sample && <small className="hint pad">{tr('Harga contoh (mode demo), bukan harga sungguhan')}</small>}</div>
+}
+
 /** Pita harga berjalan: aset milik pengguna, atau aset populer bila belum ada. Statis bila "kurangi gerakan". */
 export function PriceTicker({ keys, quotes }: { keys: string[]; quotes: Record<string, Quote> }) {
+  const still = !usePrefs().tickerMove // Pengaturan → Gerak pita: Diam
   const items = keys.filter((k) => quotes[k])
   if (!items.length) return null
   const row = (hidden?: boolean) => (
     <div className="tick-row" aria-hidden={hidden || undefined}>
       {items.map((k) => {
         const q = quotes[k]
-        return <span key={k} className="tick-item"><Mono h={{ kind: k.startsWith('c:') ? 'CRYPTO' : 'ETF', symbol: k.slice(2) }} size={16} /><b>{k.slice(2)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
+        return <span key={k} className="tick-item"><Mono h={{ kind: k.startsWith('c:') ? 'CRYPTO' : 'ETF', symbol: k === GOLD_KEY ? 'AU' : k.split(':')[1] }} size={16} /><b>{tickerLabel(k)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
       })}
     </div>
   )
   return (
-    <div className="ticker" role="region" aria-label={tr('Harga live')}>
+    <div className={'ticker' + (still ? ' still' : '')} role="region" aria-label={tr('Harga live')}>
       <div className="tick-track" style={{ animationDuration: `${Math.max(20, items.length * 5)}s` }}>{row()}{row(true)}</div>
     </div>
   )

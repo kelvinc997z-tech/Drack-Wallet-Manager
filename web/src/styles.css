@@ -1042,3 +1042,29 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .light .acc .r small.pnl.gain, .light .acc small .chg.gain { color:#15803D; } .light .acc .r small.pnl.loss, .light .acc small .chg.loss { color:#DC2626; }
 .hrow > div:nth-child(2) { flex:1; min-width:0; } .hrow > div:nth-child(2) small { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 @media (max-width: 560px) { .hrow .hname { display:none; } .hrow { flex-wrap:wrap; row-gap:2px; } .hrow .rowact { width:100%; } }
+
+/* ---------- Pengaturan: tampilan & preferensi ---------- */
+.si.round { border-radius:50%; }
+.prow-below { padding:2px 8px 10px 56px; }
+@media (max-width: 560px) { .prow-below { padding-left:8px; } }
+.hint.pad { padding:0 8px 6px 56px; }
+.themegrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.themecard { display:flex; flex-direction:column; align-items:center; gap:6px; background:none; border:0; padding:0; cursor:pointer; color:var(--dim); font:inherit; }
+.tc-prev { width:100%; height:78px; border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:5px; border:1px solid var(--line2); box-sizing:border-box; }
+.tc-prev i { display:block; border-radius:6px; }
+.tc-hero { height:28px; } .tc-l1 { height:6px; width:80%; border-radius:99px !important; } .tc-l2 { height:6px; width:55%; border-radius:99px !important; }
+.themecard.light .tc-prev { background:#F4F4F2; } .themecard.light .tc-hero { background:#fff; border:1px solid #DDD; } .themecard.light .tc-l1, .themecard.light .tc-l2 { background:#D4D4D0; }
+.themecard.twotone .tc-prev { background:#E9E8E4; } .themecard.twotone .tc-hero { background:#0F0F10; } .themecard.twotone .tc-l1, .themecard.twotone .tc-l2 { background:#C9C8C3; }
+.themecard.dark .tc-prev { background:#0B0B0C; } .themecard.dark .tc-hero { background:#1E1E22; } .themecard.dark .tc-l1, .themecard.dark .tc-l2 { background:#333338; }
+.themecard.on .tc-prev { border:2.5px solid var(--ink); } .themecard.on .tc-lbl { color:var(--ink); font-weight:800; }
+.themecard:focus-visible .tc-prev { outline:2px solid var(--focus); outline-offset:2px; }
+/* Tema "Terang": kartu utama ikut terang (tema "Dua nada" = kartu utama gelap, gaya studio bawaan) */
+body.light.tone-light:has(.app) { --accent-card:#FFFFFF; --accent-ink:#111111; --accent-dim:#6B6B66; }
+body.light.tone-light:has(.app) .bhero, body.light.tone-light:has(.app) .card.accent { box-shadow:inset 0 0 0 1px var(--line2); }
+/* Pita harga diam (Pengaturan → Gerak pita) */
+.ticker.still .tick-track { animation:none; width:auto; } .ticker.still { overflow-x:auto; -webkit-mask-image:none; mask-image:none; } .ticker.still .tick-row[aria-hidden] { display:none; }
+.mticker { padding:4px 0 !important; overflow:hidden; } .mticker .ticker { margin:0; border:0; }
+/* Pengaturan → Animasi */
+body.anim-off *, body.anim-off *::before, body.anim-off *::after { animation:none !important; transition:none !important; }
+body.anim-fast *, body.anim-fast *::before, body.anim-fast *::after { transition-duration:.12s !important; animation-duration:.18s !important; }
+body.anim-fast .tick-track { animation-duration:40s !important; }

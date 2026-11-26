@@ -42,6 +42,8 @@ import kotlin.math.roundToInt
 
 /** Rupiah ringkas untuk label sumbu: Rp0, Rp450rb, Rp1,2jt, Rp1,5M. */
 fun Long.rpShort(): String {
+    // Mata uang tampilan selain rupiah: angka lengkap (singkatan jt/rb hanya untuk rupiah)
+    if (DisplayCurrency.code != "IDR" && DisplayCurrency.rate != null) return rp()
     val v = abs(this).toDouble()
     val sign = if (this < 0) "-" else ""
     fun fmt(x: Double) = String.format(Locale.US, "%.1f", x).removeSuffix(".0").replace('.', ',')

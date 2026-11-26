@@ -317,8 +317,10 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("okx_balance_hero"),
+                // Tema dua nada: hero monokrom gelap di atas latar terang
                 background = Brush.linearGradient(
-                    listOf(Color(0xFF1E1650), Color(0xFF3B2A8C), Color(0xFF5B3DD6), Color(0xFF6D4AE8))
+                    if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))
+                    else listOf(Color(0xFF1E1650), Color(0xFF3B2A8C), Color(0xFF5B3DD6), Color(0xFF6D4AE8))
                 ),
                 glowColor = Color(0xFF8B6CF6)
             ) {
@@ -391,6 +393,8 @@ fun HomeScreen(
             }
         }
         // Pintasan Pengingat, Analisis, Pasangan, dan Utang & Piutang dihapus: semuanya ada di menu kartu tab bawah
+        // Pengaturan → Pita harga pasar
+        if (AppPrefs.tickerOn) item(key = "home_ticker") { HomeMarketTicker(vm) }
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
             GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {

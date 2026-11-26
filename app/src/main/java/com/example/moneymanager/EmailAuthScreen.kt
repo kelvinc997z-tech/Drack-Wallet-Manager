@@ -482,33 +482,12 @@ fun EmailAuthScreen(
         }
 
         // --- Pengaturan dikelompokkan (gaya OKX / iOS) ---
-        if (onToggleTheme != null) {
-            SettingsSection(tr("Tampilan"), Modifier.testTag("theme_settings_card")) {
-                SettingsRow(
-                    icon = if (isDark) "🌙" else "☀",
-                    accent = if (isDark) Sky else Amber,
-                    title = tr("Tema Tampilan"),
-                    subtitle = if (isDark) tr("Mode malam · latar hitam") else tr("Mode siang · terang & kontras"),
-                    trailing = { FlipKnopDayNight(isDark = isDark, onToggle = onToggleTheme) }
-                )
-            }
-        }
-
         // Bahasa tampilan aplikasi: disimpan di HP, Activity dibuat ulang agar semua layar ikut berganti
         run {
             val ctx = androidx.compose.ui.platform.LocalContext.current
             var pickLang by remember { mutableStateOf(false) }
-            SettingsSection(tr("Bahasa"), Modifier.testTag("language_settings_card")) {
-                SettingsRow(
-                    icon = "🌐",
-                    accent = Sky,
-                    title = tr("Bahasa aplikasi"),
-                    subtitle = I18n.lang.label,
-                    onClick = { pickLang = true },
-                    modifier = Modifier.testTag("btn_settings_language"),
-                    trailing = { Text("›", color = Dim, fontSize = 22.sp) }
-                )
-            }
+            // Tema, bahasa, bahasa suara, mata uang, pita harga, bilah navigasi, animasi (SettingsPrefs.kt)
+            PreferencesSection(onPickLanguage = { pickLang = true })
             if (pickLang) {
                 AlertDialog(
                     onDismissRequest = { pickLang = false },
@@ -535,7 +514,7 @@ fun EmailAuthScreen(
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text(tr("Mata uang tetap Rupiah."), color = Dim, fontSize = 12.sp)
+                            Text(tr("Mata uang tampilan diatur terpisah di Pengaturan."), color = Dim, fontSize = 12.sp)
                         }
                     },
                     confirmButton = { TextButton(onClick = { pickLang = false }) { Text(tr("Tutup")) } }

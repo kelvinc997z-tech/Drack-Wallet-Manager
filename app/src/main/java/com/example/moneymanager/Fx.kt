@@ -37,9 +37,9 @@ val EaseInOutMove = CubicBezierEasing(0.4f, 0.0f, 0.2f, 1.0f)
 @Composable
 fun rememberReduceMotion(): Boolean {
     val ctx = LocalContext.current
-    return remember {
-        Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
+    val system = remember { Settings.Global.getFloat(ctx.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
+    // Pengaturan → Animasi "Mati" juga dihitung sebagai kurangi gerakan
+    return system || AppPrefs.animation == "off"
 }
 
 /**
@@ -90,8 +90,8 @@ fun Modifier.entrance(index: Int): Modifier = composed {
             progress.animateTo(
                 targetValue = 1f,
                 animationSpec = tween(
-                    durationMillis = 240,
-                    delayMillis = (index * 30).coerceAtMost(300),
+                    durationMillis = (240 * AppPrefs.animScale).toInt(),
+                    delayMillis = ((index * 30).coerceAtMost(300) * AppPrefs.animScale).toInt(),
                     easing = EaseOutEntrance
                 )
             )

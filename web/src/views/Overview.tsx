@@ -15,6 +15,8 @@ import { kindOf } from '../export'
 import { argbToHex, dateLabel, greeting, monthLabel, MONTHS, MONTHS_SHORT, rp, rpShort } from '../format'
 import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expenseByCategory, globalLimit, inRange, income, monthRange, splitSubNote, subIcon } from '../ledger'
 import { tr } from '../i18n'
+import { MarketTicker } from '../components/Holdings'
+import { usePrefs } from '../data/prefs'
 
 /** Nama sapaan: nama panggilan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
 const displayName = (dn: string | null, email: string | null) => {
@@ -88,6 +90,7 @@ function RecentList({ txs }: { txs: Tx[] }) {
 
 export function Overview() {
   const { data, wealth, categoryOf, openTx, openExport, setView, user, dark } = useApp()
+  const { tickerOn } = usePrefs()
   const now = new Date()
   const today = startOfDay(now)
   const [a, b] = monthRange(now.getFullYear(), now.getMonth())
@@ -193,6 +196,8 @@ export function Overview() {
           )}
         </div>
 
+        {/* Pengaturan → Pita harga pasar */}
+        {tickerOn && <div className="grid"><MarketTicker /></div>}
         <div className="grid">
           <div className="card c5 bcard">
             <div className="bcard-hd"><span>{tr('Pengeluaran teratas')}</span><button className="roundbtn" onClick={() => setView('pie')} aria-label={tr('Buka Analisis')} title={tr('Buka Analisis')}><Icon name="chevron" size={18} /></button></div>

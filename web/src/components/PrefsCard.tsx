@@ -1,0 +1,71 @@
+import { useApp } from '../ctx'
+import { Icon, type UiIcon } from '../icons'
+import { CardHead, Seg } from './ui'
+import { LANGS, setLang, tr, useLang, type Lang } from '../i18n'
+import { setPrefs, usePrefs, type Prefs } from '../data/prefs'
+import { CURRENCIES, currencySymbol } from '../data/money'
+import { dateLabel, timeLabel } from '../format'
+
+type ThemeMode = 'light' | 'twotone' | 'dark'
+
+/** Baris preferensi: ikon bulat, judul + subjudul, kontrol di kanan atau di bawah. */
+function PRow({ icon, color, title, sub, right, children, id }: { icon: UiIcon; color: string; title: string; sub?: string; right?: React.ReactNode; children?: React.ReactNode; id?: string }) {
+  return (
+    <div className="prow">
+      <div className="srow">
+        <div className="si round" style={{ background: color + '26' }} aria-hidden="true"><Icon name={icon} color={color} size={19} /></div>
+        <div><b id={id}>{title}</b>{sub && <small>{sub}</small>}</div>
+        {right}
+      </div>
+      {children && <div className="prow-below">{children}</div>}
+    </div>
+  )
+}
+
+/** Kartu "Tampilan & preferensi" (web): tema 3 pilihan, bahasa, mata uang, pita harga pasar, gerak pita, animasi. */
+export function PrefsCard() {
+  const { dark, toggleTheme } = useApp()
+  const lang = useLang()
+  const p = usePrefs()
+  const mode: ThemeMode = dark ? 'dark' : p.tone
+  const pick = (m: ThemeMode, e: React.MouseEvent) => {
+    if (m !== 'dark') setPrefs({ tone: m })
+    if ((m === 'dark') !== dark) toggleTheme(e)
+  }
+  const sub = mode === 'light' ? tr('Terang, bersih untuk siang hari') : mode === 'twotone' ? tr('Latar terang dengan kartu utama gelap') : tr('Serba gelap, nyaman di malam hari')
+  const rate = p.fx[p.currency]
+  return (
+    <div className="card c6" id="prefs-card">
+      <CardHead icon={<Icon name="settings" />} title={tr('Tampilan & preferensi')} sub={tr('Disimpan di peramban ini')} />
+      <PRow icon={dark ? 'moon' : 'sun'} color="#C4B5FD" title={tr('Tema')} sub={sub} id="lbl-theme">
+        <div className="themegrid" role="radiogroup" aria-labelledby="lbl-theme">
+          {([['light', tr('Terang')], ['twotone', tr('Dua nada')], ['dark', tr('Gelap')]] as [ThemeMode, string][]).map(([m, l]) => (
+            <button key={m} type="button" role="radio" aria-checked={mode === m} className={'themecard ' + m + (mode === m ? ' on' : '')} onClick={(e) => pick(m, e)}>
+              <span className="tc-prev" aria-hidden="true"><i className="tc-hero" /><i className="tc-l1" /><i className="tc-l2" /></span>
+              <span className="tc-lbl">{l}</span>
+            </button>
+          ))}
+        </div>
+      </PRow>
+      <div className="sdiv" />
+      <PRow icon="list" color="#8AB4F8" title={tr('Bahasa')} sub={tr('Bahasa tampilan dasbor dan landing page')}
+        right={<select id="lang-select" aria-label={tr('Bahasa')} className="input lang-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>{LANGS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}</select>} />
+      <div className="sdiv" />
+      <PRow icon="cash" color="#5BE6A8" title={tr('Mata uang')}
+        sub={p.currency === 'IDR' ? tr('Rupiah · data disimpan dalam rupiah') : rate ? tr('Kurs terakhir diperbarui {t}', { t: `${dateLabel(p.fxAt)} ${timeLabel(p.fxAt)}` }) : tr('Kurs belum tersedia · tampil dalam rupiah')}
+        right={<select aria-label={tr('Mata uang tampilan')} className="input lang-select" value={p.currency} onChange={(e) => setPrefs({ currency: e.target.value })}>{CURRENCIES.map((c) => <option key={c} value={c}>{c} · {currencySymbol(c)}</option>)}</select>} />
+      <div className="hint pad">{tr('Hanya tampilan yang dikonversi. Data dan input nominal tetap dalam rupiah.')}</div>
+      <div className="sdiv" />
+      <PRow icon="trend" color="#FFD166" title={tr('Pita harga pasar')} sub={tr('Harga kripto, emas, kurs, dan aset Anda di Ringkasan')}
+        right={<button className="toggle" onClick={() => setPrefs({ tickerOn: !p.tickerOn })} aria-label={tr('Pita harga pasar')} aria-pressed={p.tickerOn}><i /></button>} />
+      <div className="sdiv" />
+      <PRow icon="swap" color="#FFD166" title={tr('Gerak pita')} sub={p.tickerMove ? tr('Pita harga bergeser perlahan') : tr('Pita harga diam, bisa digeser manual')}>
+        <Seg label={tr('Gerak pita')} value={p.tickerMove ? 'move' : 'still'} onChange={(v) => setPrefs({ tickerMove: v === 'move' })} options={[{ v: 'move', label: tr('Bergeser') }, { v: 'still', label: tr('Diam') }]} />
+      </PRow>
+      <div className="sdiv" />
+      <PRow icon="bolt" color="#FF9B9B" title={tr('Animasi')} sub={p.anim === 'off' ? tr('Tanpa animasi') : p.anim === 'fast' ? tr('Animasi singkat') : tr('Animasi penuh')}>
+        <Seg label={tr('Animasi')} value={p.anim} onChange={(v) => setPrefs({ anim: v as Prefs['anim'] })} options={[{ v: 'off', label: tr('Mati') }, { v: 'fast', label: tr('Cepat') }, { v: 'full', label: tr('Penuh') }]} />
+      </PRow>
+    </div>
+  )
+}

@@ -131,3 +131,22 @@ test('Kripto cadangan terakhir dari Yahoo SYMBOL-USD bila CoinGecko & Binance me
   assert.ok(r.prices['c:BTC'].change24h < 0)
   assert.deepEqual(r.missing, ['c:PEPE'])
 })
+
+test('Kurs fx: rupiah per unit (USD dari kurs konversi, lainnya Yahoo KODEIDR=X), kode asing ditolak', async () => {
+  assert.deepEqual(parseIds('fx:usd,fx:SGD').map((i) => i.key), ['fx:SGD', 'fx:USD'])
+  assert.throws(() => parseIds('fx:XYZ'), /belum didukung/)
+  const f = fakeFetch()
+  const fx = async (url) => {
+    const p = new URL(url).pathname
+    if (p.endsWith('/SGDIDR%3DX') || p.endsWith('/SGDIDR=X')) return Response.json(yahoo(12_150, 'IDR', 12_000))
+    if (p.endsWith('/JPYIDR%3DX') || p.endsWith('/JPYIDR=X')) return Response.json(yahoo(105.4, 'IDR', 105.4))
+    return f(url)
+  }
+  const r = await fetchPrices(parseIds('fx:USD,fx:SGD,fx:JPY,fx:EUR,c:BTC'), fx)
+  assert.equal(r.prices['fx:USD'].price, 16_300)
+  assert.equal(r.prices['fx:SGD'].price, 12_150)
+  assert.equal(r.prices['fx:SGD'].change24h, 1.25)
+  assert.equal(r.prices['fx:JPY'].price, 105.4)
+  assert.ok(r.missing.includes('fx:EUR')) // sumber gagal → missing, tidak menggagalkan yang lain
+  assert.equal(r.prices['c:BTC'].price, 1_500_000_000)
+})

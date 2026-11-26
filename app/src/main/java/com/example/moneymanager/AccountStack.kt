@@ -86,7 +86,7 @@ fun AccountCardStack(
             val slot = if (isSel) others.size else others.indexOfFirst { it.first.id == acc.id }
             val y by animateDpAsState(
                 STRIP * slot,
-                if (reduce) snap() else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+                if (reduce) snap() else spring(dampingRatio = 0.78f, stiffness = if (AppPrefs.animation == "fast") Spring.StiffnessMedium * 2 else Spring.StiffnessMediumLow),
                 label = "cardY"
             )
             AccountCard(

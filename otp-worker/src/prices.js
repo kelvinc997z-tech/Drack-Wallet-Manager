@@ -1,5 +1,6 @@
 // GET /prices?ids=c:BTC,c:ETH,s:SPY,s:BBCA.JK — harga terkini untuk pelacak aset (tanpa kunci rahasia).
 // c: = kripto (CoinGecko, peta simbol → id di bawah), s: = ETF/saham (Yahoo Finance chart).
+// fx: = kurs mata uang → IDR (fx:USD, fx:SGD, …; Yahoo {KODE}IDR=X, USD memakai kurs USD→IDR yang sama dengan konversi).
 // Tanpa awalan: kripto bila simbol ada di peta, selain itu ETF/saham.
 // Jawaban: { prices: { "c:BTC": { price, change24h, currency, native } }, usdIdr, updatedAt, missing: [] }
 //   price = harga dalam IDR (desimal), native = harga di mata uang asli, change24h = perubahan 24 jam dalam %.
@@ -13,6 +14,9 @@ export const COINS = {
   KAS: 'kaspa', PEPE: 'pepe', UNI: 'uniswap', XLM: 'stellar', ETC: 'ethereum-classic', FIL: 'filecoin',
 }
 
+/** Mata uang tampilan yang didukung untuk fx: (kurs = rupiah per 1 unit). */
+export const FX = ['USD', 'SGD', 'MYR', 'EUR', 'JPY', 'CNY', 'AUD', 'GBP']
+
 export const MAX_IDS = 40
 export const CACHE_S = 45
 const SYMBOL = /^[A-Z0-9^][A-Z0-9.\-=]{0,19}$/
@@ -24,8 +28,9 @@ export function parseIds(raw) {
   if (parts.length > MAX_IDS) throw new HttpError(400, 'invalid-argument', `Maksimal ${MAX_IDS} simbol per permintaan.`)
   const out = new Map()
   for (const p of parts) {
-    const m = /^(?:([cs]):)?(.+)$/i.exec(p)
+    const m = /^(?:(c|s|fx):)?(.+)$/i.exec(p)
     const symbol = m[2].toUpperCase()
+    if (m[1]?.toLowerCase() === 'fx' && !FX.includes(symbol)) throw new HttpError(400, 'invalid-argument', `Mata uang belum didukung: ${symbol.slice(0, 8)}`)
     if (!SYMBOL.test(symbol)) throw new HttpError(400, 'invalid-argument', `Simbol tidak valid: ${p.slice(0, 24)}`)
     const kind = m[1] ? m[1].toLowerCase() : COINS[symbol] ? 'c' : 's'
     out.set(`${kind}:${symbol}`, { key: `${kind}:${symbol}`, kind, symbol })
@@ -86,6 +91,7 @@ export async function fetchPrices(ids, fetchImpl) {
   const coins = ids.filter((i) => i.kind === 'c' && COINS[i.symbol]).map((i) => i.symbol)
   const unsupported = ids.filter((i) => i.kind === 'c' && !COINS[i.symbol]).map((i) => i.key)
   const stocks = ids.filter((i) => i.kind === 's').map((i) => i.symbol)
+  const fxs = ids.filter((i) => i.kind === 'fx').map((i) => i.symbol)
   const cgIds = [...new Set([...coins.map((s) => COINS[s]), 'tether'])]
   const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${cgIds.join(',')}&vs_currencies=idr,usd&include_24hr_change=true`
   const get = async (url) => {
@@ -98,7 +104,10 @@ export async function fetchPrices(ids, fetchImpl) {
   const yahoo = (s) => get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`)
     .catch(() => get(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`))
     .catch(fail(`yahoo ${s}`))
-  const [cg, ...ys] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...stocks.map(yahoo)])
+  const fxOthers = fxs.filter((c) => c !== 'USD')
+  const [cg, ...rest] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...stocks.map(yahoo), ...fxOthers.map((c) => yahoo(`${c}IDR=X`))])
+  const ys = rest.slice(0, stocks.length)
+  const fy = rest.slice(stocks.length)
   let { prices: cp, usdIdr } = parseCoinGecko(cg, coins)
   // Cadangan bila CoinGecko gagal / kosong: Binance (USD) + Indodax (kurs USDT/IDR)
   if (usdIdr == null) { const fx = parseYahoo(await yahoo('IDR=X')); if (fx?.currency === 'IDR' && fx.native > 1000) usdIdr = fx.native }
@@ -124,6 +133,13 @@ export async function fetchPrices(ids, fetchImpl) {
     if (q && idr != null) prices[`s:${s}`] = { price: idr, change24h: q.change24h, currency: q.currency, native: q.native }
     else missing.push(`s:${s}`)
   })
+  // Kurs: rupiah per 1 unit mata uang (USD dari kurs konversi; lainnya Yahoo {KODE}IDR=X)
+  for (const c of fxs) {
+    const q = c === 'USD' ? null : parseYahoo(fy[fxOthers.indexOf(c)])
+    const rate = c === 'USD' ? usdIdr : q?.currency === 'IDR' ? q.native : null
+    if (rate && rate > 0) prices[`fx:${c}`] = { price: rate, change24h: q?.change24h ?? null, currency: 'IDR', native: rate }
+    else missing.push(`fx:${c}`)
+  }
   return { prices, usdIdr, updatedAt: Date.now(), missing, ...(errors.length ? { errors } : {}) }
 }
 

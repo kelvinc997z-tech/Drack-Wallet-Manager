@@ -21,7 +21,7 @@ import com.example.data.model.TransactionType
 import com.example.moneymanager.TxEntity
 import com.example.moneymanager.TxType
 import com.example.moneymanager.categoryOf
-import com.example.moneymanager.rp
+import com.example.moneymanager.idr
 import java.io.File
 import java.io.FileOutputStream
 import java.text.NumberFormat
@@ -55,7 +55,7 @@ object PdfReportGenerator {
         return text.substring(0, end).trimEnd() + "…"
     }
 
-    private fun signed(v: Long): String = (if (v > 0) "+ " else if (v < 0) "- " else "") + kotlin.math.abs(v).rp()
+    private fun signed(v: Long): String = (if (v > 0) "+ " else if (v < 0) "- " else "") + kotlin.math.abs(v).idr()
 
     /**
      * Membuat laporan PDF (desain sama dengan ekspor PDF website): kop lavender dengan logo, ringkasan,
@@ -152,8 +152,8 @@ object PdfReportGenerator {
         val tw = (pageW - 2 * m - gap * 2) / 3f
         data class Tile(val label: String, val value: String, val sub: String, val color: Int)
         val tiles = listOf(
-            Tile("Pemasukan", totalIncome.rp(), "$realIncomeCount transaksi", PdfColors.inc),
-            Tile("Pengeluaran", totalExpense.rp(), if (totalIncome > 0) "${Math.round(totalExpense * 100.0 / totalIncome)}% dari pemasukan" else "$realExpenseCount transaksi", PdfColors.exp),
+            Tile("Pemasukan", totalIncome.idr(), "$realIncomeCount transaksi", PdfColors.inc),
+            Tile("Pengeluaran", totalExpense.idr(), if (totalIncome > 0) "${Math.round(totalExpense * 100.0 / totalIncome)}% dari pemasukan" else "$realExpenseCount transaksi", PdfColors.exp),
             Tile("Selisih", signed(net), when { totalIncome > 0 && net > 0 -> "${Math.round(net * 100.0 / totalIncome)}% pemasukan tersisa"; net < 0 -> "Pengeluaran melebihi pemasukan"; else -> "Belum ada pemasukan" }, if (net < 0) PdfColors.exp else PdfColors.accent)
         )
         val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = PdfColors.line; style = Paint.Style.STROKE; strokeWidth = 0.8f }
@@ -192,7 +192,7 @@ object PdfReportGenerator {
                 c0.drawText(ellipsize(name, text(tfSemi, 9f, PdfColors.ink), nameW - 8f), m, y + 8f, text(tfSemi, 9f, PdfColors.ink))
                 c0.drawRoundRect(RectF(barX, y + 1f, barX + barW, y + 10f), 4.5f, 4.5f, fill(PdfColors.accentSoft))
                 c0.drawRoundRect(RectF(barX, y + 1f, barX + maxOf(9f, barW * amount / max), y + 10f), 4.5f, 4.5f, fill(color))
-                c0.drawText(amount.rp(), pageW - m - 34f, y + 8f, text(tfSemi, 9f, PdfColors.ink, Paint.Align.RIGHT))
+                c0.drawText(amount.idr(), pageW - m - 34f, y + 8f, text(tfSemi, 9f, PdfColors.ink, Paint.Align.RIGHT))
                 c0.drawText("${if (totalExpense > 0) Math.round(amount * 100.0 / totalExpense) else 0}%", pageW - m, y + 8f, text(tfRegular, 8.5f, PdfColors.dim, Paint.Align.RIGHT))
                 y += 19f
             }

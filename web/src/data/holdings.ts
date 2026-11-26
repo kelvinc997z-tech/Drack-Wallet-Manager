@@ -53,7 +53,7 @@ export function parsePrices(j: unknown): { quotes: Record<string, Quote>; update
   const o = (j ?? {}) as { prices?: Record<string, Record<string, unknown>>; updatedAt?: unknown }
   const quotes: Record<string, Quote> = {}
   for (const [k, v] of Object.entries(o.prices ?? {})) {
-    if (!/^[cs]:/.test(k) || !v || !finite(v.price) || v.price < 0) continue
+    if (!/^(c|s|fx):/.test(k) || !v || !finite(v.price) || v.price < 0) continue
     quotes[k] = { price: v.price, change24h: finite(v.change24h) ? v.change24h : null, currency: typeof v.currency === 'string' ? v.currency : 'IDR', native: finite(v.native) ? v.native : null }
   }
   return { quotes, updatedAt: finite(o.updatedAt) ? o.updatedAt : Date.now() }
@@ -101,6 +101,7 @@ export const DEMO_QUOTES: Record<string, Quote> = {
   'c:BTC': { price: 1_520_000_000, change24h: 1.84, currency: 'IDR', native: 93_000 }, 'c:ETH': { price: 52_300_000, change24h: -0.92, currency: 'IDR', native: 3_200 },
   'c:SOL': { price: 3_150_000, change24h: 3.41, currency: 'IDR', native: 193 }, 'c:XRP': { price: 38_500, change24h: -2.1, currency: 'IDR', native: 2.36 },
   's:SPY': { price: 9_820_000, change24h: 0.45, currency: 'USD', native: 601 }, 's:QQQ': { price: 8_610_000, change24h: 0.72, currency: 'USD', native: 527 },
+  's:GC=F': { price: 68_400_000, change24h: 0.31, currency: 'USD', native: 4_196 }, 'fx:USD': { price: 16_300, change24h: -0.12, currency: 'IDR', native: 16_300 },
   's:BBCA.JK': { price: 9_875, change24h: -0.5, currency: 'IDR', native: 9_875 }, 's:TLKM.JK': { price: 2_840, change24h: 1.07, currency: 'IDR', native: 2_840 },
 }
 
