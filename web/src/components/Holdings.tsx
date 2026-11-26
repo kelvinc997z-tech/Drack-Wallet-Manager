@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Holding, HoldingKind } from '../types'
 import { useApp } from '../ctx'
 import { Icon } from '../icons'
+import { RemoteLogo } from './AccountLogo'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { Modal, Seg } from './ui'
 import { tr } from '../i18n'
@@ -41,7 +42,8 @@ function Mono({ h, size = 36 }: { h: Pick<Holding, 'kind' | 'symbol'>; size?: nu
   if (h.kind === 'CRYPTO' && CRYPTO_LOGOS.includes(h.symbol)) return <img className="hmono" style={st} src={`${import.meta.env.BASE_URL}crypto/${h.symbol.toLowerCase()}.svg`} alt="" aria-hidden="true" loading="lazy" />
   const badge = h.kind === 'CRYPTO' ? CRYPTO_BADGE[h.symbol] : undefined
   const bg = badge?.[0] ?? (h.kind === 'CRYPTO' ? undefined : TICKER_COLOR[h.symbol]) ?? KIND_COLOR[h.kind]
-  return <span className="hmono" style={{ ...st, background: bg, color: contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#fff' : '#111' }} aria-hidden="true">{badge?.[1] ?? monogram(h.symbol)}</span>
+  const mono = <span className="hmono" style={{ ...st, background: bg, color: contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#fff' : '#111' }} aria-hidden="true">{badge?.[1] ?? monogram(h.symbol)}</span>
+  return h.kind === 'ETF' || h.kind === 'STOCK' ? <RemoteLogo k={priceKey(h)} size={size} fallback={mono} /> : mono
 }
 
 const GOLD_KEY = 's:GC=F'

@@ -7,4 +7,6 @@
     <string name="widget_budget_description">本月支出上限：已用、剩余和每日额度</string>
     <string name="widget_recent_description">最近三笔交易和记账按钮</string>
     <string name="widget_reminder_description">下一个账单提醒</string>
+    <string name="widget_total_description">总资产：账户、存钱罐和投资</string>
+    <string name="widget_market_description">投资与市场价格：价格和24小时涨跌</string>
 </resources>

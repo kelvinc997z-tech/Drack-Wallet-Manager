@@ -7,4 +7,6 @@
     <string name="widget_budget_description">This month\'s spending limit: used, left, and daily allowance</string>
     <string name="widget_recent_description">Last three transactions and a record button</string>
     <string name="widget_reminder_description">Next bill reminder</string>
+    <string name="widget_total_description">Total asset value: accounts, pockets, and investments</string>
+    <string name="widget_market_description">Investments &amp; market prices: price and 24h change</string>
 </resources>

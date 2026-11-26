@@ -4,29 +4,35 @@
     android:id="@+id/widget_b_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_surface"
     android:orientation="vertical"
     android:padding="14dp">
 
     <TextView
+        android:id="@+id/widget_b_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:ellipsize="end"
         android:maxLines="1"
         android:text="Batas Pengeluaran"
-        android:textColor="#B3FFFFFF"
+        android:textColor="@color/widget_text2"
         android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/widget_b_spent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="30dp"
         android:layout_marginTop="4dp"
-        android:ellipsize="end"
+        android:autoSizeMaxTextSize="22sp"
+        android:autoSizeMinTextSize="14sp"
+        android:autoSizeTextType="uniform"
+        android:fontFamily="sans-serif-black"
+        android:gravity="center_vertical"
         android:maxLines="1"
-        android:textColor="#FFFFFFFF"
-        android:textSize="20sp"
-        android:textStyle="bold" />
+        android:text="Rp ••••••"
+        android:textColor="@color/widget_text"
+        android:textSize="22sp" />
 
     <TextView
         android:id="@+id/widget_b_limit"
@@ -34,15 +40,15 @@
         android:layout_height="wrap_content"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#80FFFFFF"
+        android:textColor="@color/widget_text3"
         android:textSize="11sp" />
 
     <ProgressBar
         android:id="@+id/widget_b_progress"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="10dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="8dp"
+        android:layout_marginTop="10dp"
         android:max="100"
         android:progressDrawable="@drawable/widget_progress" />
 
@@ -50,8 +56,8 @@
         android:id="@+id/widget_b_progress_over"
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
-        android:layout_height="10dp"
-        android:layout_marginTop="8dp"
+        android:layout_height="8dp"
+        android:layout_marginTop="10dp"
         android:max="100"
         android:progress="100"
         android:progressDrawable="@drawable/widget_progress_over"
@@ -64,6 +70,7 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:textColor="#FF5BE6A8"
-        android:textSize="12sp" />
+        android:textColor="@color/widget_pos"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>

@@ -1,6 +1,6 @@
-// Proxy drack.site/api/{prices,klepon} → Worker drack-otp lewat service binding API (web/wrangler.toml).
+// Proxy drack.site/api/{prices,klepon,logo} → Worker drack-otp lewat service binding API (web/wrangler.toml).
 // Alasan: *.workers.dev diblokir sebagian ISP Indonesia (peringatan sertifikat / TrustPositif), drack.site tidak.
-const PATHS = new Set(['prices', 'klepon'])
+const PATHS = new Set(['prices', 'klepon', 'logo'])
 
 export async function onRequest({ request, params, env }) {
   const path = [].concat(params.path ?? []).join('/')

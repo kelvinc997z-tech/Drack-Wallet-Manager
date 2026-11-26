@@ -7,4 +7,6 @@
     <string name="widget_budget_description">Had perbelanjaan bulan ini: digunakan, baki dan peruntukan harian</string>
     <string name="widget_recent_description">Tiga transaksi terakhir dan butang catat</string>
     <string name="widget_reminder_description">Peringatan bil seterusnya</string>
+    <string name="widget_total_description">Jumlah nilai aset: akaun, poket dan pelaburan</string>
+    <string name="widget_market_description">Pelaburan &amp; harga pasaran: harga dan perubahan 24 jam</string>
 </resources>

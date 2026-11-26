@@ -125,6 +125,30 @@
                 android:resource="@xml/drack_widget_reminder_info" />
         </receiver>
 
+        <receiver
+            android:name="com.example.moneymanager.DrackTotalWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Total Aset">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_total_info" />
+        </receiver>
+
+        <receiver
+            android:name="com.example.moneymanager.DrackMarketWidgetProvider"
+            android:exported="false"
+            android:label="DRACK · Investasi">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/drack_widget_market_info" />
+        </receiver>
+
         <!-- SDK resmi Kaspa (WebView + WASM) di proses terpisah: kehabisan memori tidak menutup aplikasi -->
         <service
             android:name="com.example.moneymanager.defi.KaspaService"

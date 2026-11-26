@@ -4,31 +4,34 @@
     android:id="@+id/widget_r_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_surface"
     android:orientation="vertical"
     android:padding="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <TextView
+            android:id="@+id/widget_r_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:ellipsize="end"
             android:maxLines="1"
             android:text="Transaksi Terakhir"
-            android:textColor="#B3FFFFFF"
-            android:textSize="12sp"
+            android:textColor="@color/widget_text"
+            android:textSize="13sp"
             android:textStyle="bold" />
         <ImageView
             android:id="@+id/widget_r_add"
-            android:layout_width="30dp"
-            android:layout_height="30dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:background="@drawable/widget_tile_blue"
             android:contentDescription="Catat pengeluaran"
-            android:padding="7dp"
+            android:padding="8dp"
             android:src="@drawable/ic_tx_expense" />
     </LinearLayout>
 
@@ -39,7 +42,7 @@
         android:layout_weight="1"
         android:gravity="center"
         android:text="Belum ada transaksi"
-        android:textColor="#80FFFFFF"
+        android:textColor="@color/widget_text3"
         android:textSize="12sp"
         android:visibility="gone" />
     <LinearLayout
@@ -51,10 +54,11 @@
         android:orientation="horizontal">
         <ImageView
             android:id="@+id/widget_r1_icon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_tile_dark"
-            android:padding="7dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_tile_out"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
             android:src="@drawable/ic_tx_expense" />
         <LinearLayout
             android:layout_width="0dp"
@@ -68,7 +72,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/widget_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
             <TextView
@@ -77,7 +81,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#80FFFFFF"
+                android:textColor="@color/widget_text3"
                 android:textSize="11sp" />
         </LinearLayout>
         <TextView
@@ -86,6 +90,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:maxLines="1"
+            android:textColor="@color/widget_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -98,10 +103,11 @@
         android:orientation="horizontal">
         <ImageView
             android:id="@+id/widget_r2_icon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_tile_dark"
-            android:padding="7dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_tile_out"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
             android:src="@drawable/ic_tx_expense" />
         <LinearLayout
             android:layout_width="0dp"
@@ -115,7 +121,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/widget_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
             <TextView
@@ -124,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#80FFFFFF"
+                android:textColor="@color/widget_text3"
                 android:textSize="11sp" />
         </LinearLayout>
         <TextView
@@ -133,6 +139,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:maxLines="1"
+            android:textColor="@color/widget_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -145,10 +152,11 @@
         android:orientation="horizontal">
         <ImageView
             android:id="@+id/widget_r3_icon"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
-            android:background="@drawable/widget_tile_dark"
-            android:padding="7dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/widget_tile_out"
+            android:importantForAccessibility="no"
+            android:padding="8dp"
             android:src="@drawable/ic_tx_expense" />
         <LinearLayout
             android:layout_width="0dp"
@@ -162,7 +170,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#FFFFFFFF"
+                android:textColor="@color/widget_text"
                 android:textSize="13sp"
                 android:textStyle="bold" />
             <TextView
@@ -171,7 +179,7 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="#80FFFFFF"
+                android:textColor="@color/widget_text3"
                 android:textSize="11sp" />
         </LinearLayout>
         <TextView
@@ -180,6 +188,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
             android:maxLines="1"
+            android:textColor="@color/widget_text"
             android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
