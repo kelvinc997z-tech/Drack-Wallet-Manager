@@ -50,3 +50,10 @@ test('Logo kripto: tiap koin populer punya logo SVG lokal atau lencana', async (
   for (const s of CRYPTO_LOGOS) assert.ok(existsSync(new URL(`../../public/crypto/${s.toLowerCase()}.svg`, import.meta.url)), s)
   for (const [s] of POPULAR.CRYPTO) assert.ok(CRYPTO_LOGOS.includes(s) || CRYPTO_BADGE[s], s)
 })
+
+test('Emas: kunci harga g:XAU, nilai = gram × harga per gram', async () => {
+  const { priceKey, holdingValue, parsePrices } = await import('./holdings.ts')
+  assert.equal(priceKey({ kind: 'GOLD', symbol: 'XAU' }), 'g:XAU')
+  assert.equal(holdingValue('2.5', 1_600_000), 4_000_000)
+  assert.equal(parsePrices({ prices: { 'g:XAU': { price: 1_600_000 } } }).quotes['g:XAU'].price, 1_600_000)
+})

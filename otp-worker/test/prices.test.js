@@ -164,3 +164,19 @@ test('Kurs fx: rupiah per unit (USD dari kurs konversi, lainnya Yahoo KODEIDR=X)
   assert.ok(r.missing.includes('fx:EUR')) // sumber gagal → missing, tidak menggagalkan yang lain
   assert.equal(r.prices['c:BTC'].price, 1_500_000_000)
 })
+
+test('Emas digital g:XAU = GC=F (USD/oz) × kurs ÷ 31,1035 per gram; logam lain → missing, tidak 400', async () => {
+  const f = async (url) => {
+    const u = new URL(url)
+    if (!u.hostname.endsWith('finance.yahoo.com')) return new Response('no', { status: 403 })
+    const sym = decodeURIComponent(u.pathname.split('/').pop())
+    if (sym === 'IDR=X') return Response.json(yahoo(16_000, 'IDR', 16_000))
+    if (sym === 'GC=F') return Response.json(yahoo(3_110.34768, 'USD', 3_000))
+    return new Response('nf', { status: 404 })
+  }
+  const r = await fetchPrices(parseIds('g:XAU,g:XAG'), f)
+  assert.ok(Math.abs(r.prices['g:XAU'].price - 1_600_000) < 1)
+  assert.ok(Math.abs(r.prices['g:XAU'].native - 100) < 1e-6)
+  assert.equal(r.prices['s:GC=F'], undefined) // hanya diambil untuk emas, tidak ikut dijawab
+  assert.deepEqual(r.missing, ['g:XAG'])
+})

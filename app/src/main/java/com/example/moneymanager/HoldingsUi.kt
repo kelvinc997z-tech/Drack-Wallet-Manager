@@ -90,8 +90,8 @@ private val GainColor @Composable get() = if (LocalIsDark.current) Color(0xFF4AD
 private val LossColor @Composable get() = if (LocalIsDark.current) Color(0xFFF87171) else Color(0xFFDC2626)
 @Composable private fun changeColor(c: Double?) = when { c == null || c == 0.0 -> appTextDim(); c > 0 -> GainColor; else -> LossColor }
 
-private fun kindColor(kind: String) = when (kind) { "CRYPTO" -> Color(0xFFB45309); "ETF" -> Color(0xFF1D4ED8); else -> Color(0xFF047857) }
-private fun kindLabel(kind: String) = when (kind) { "CRYPTO" -> tr("Kripto"); "ETF" -> tr("ETF"); else -> tr("Saham") }
+private fun kindColor(kind: String) = when (kind) { "CRYPTO" -> Color(0xFFB45309); "ETF" -> Color(0xFF1D4ED8); "GOLD" -> Color(0xFFC9A227); else -> Color(0xFF047857) }
+private fun kindLabel(kind: String) = when (kind) { "CRYPTO" -> tr("Kripto"); "ETF" -> tr("ETF"); "GOLD" -> tr("Emas"); else -> tr("Saham") }
 
 /** Angka yang berkedip hijau/merah sekilas saat nilainya naik/turun (tanpa kedip bila "kurangi gerakan"). */
 @Composable
@@ -151,6 +151,7 @@ private fun tickerSymbol(k: String) = if (k == Holdings.GOLD_KEY) "AU" else k.su
 fun tickerLabel(k: String) = when {
     k.startsWith("fx:") -> k.removePrefix("fx:") + "/IDR"
     k == Holdings.GOLD_KEY -> tr("Emas/oz")
+    k == "g:XAU" -> tr("Emas/g")
     else -> k.substringAfter(':')
 }
 
@@ -171,7 +172,7 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
         items.forEach { k ->
             val q = quotes.getValue(k)
             Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Mono(if (k.startsWith("c:")) "CRYPTO" else "ETF", tickerSymbol(k), 18)
+                Mono(if (k.startsWith("c:")) "CRYPTO" else if (k.startsWith("g:")) "GOLD" else "ETF", tickerSymbol(k), 18)
                 Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
                 LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
                 Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
@@ -281,7 +282,7 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
             Text(if (existing == null) tr("Tambah Aset") else tr("Ubah Aset"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
             OkxSegmentedTabs(
                 selectedTab = Holdings.KINDS.indexOf(kind).coerceAtLeast(0),
-                onTabSelected = { kind = Holdings.KINDS[it]; if (existing == null) { symbol = ""; name = "" } },
+                onTabSelected = { kind = Holdings.KINDS[it]; if (existing == null) { symbol = if (kind == "GOLD") "XAU" else ""; name = "" } },
                 tabs = Holdings.KINDS.map { kindLabel(it) }
             )
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = query, onValueChange = { query = it.take(30) },
@@ -299,7 +300,7 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
                 }
             }
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = symbol, onValueChange = { symbol = it.uppercase().take(20) },
-                placeholder = { Text(if (kind == "STOCK") "BBCA.JK / AAPL" else if (kind == "ETF") "SPY" else "BTC") }, singleLine = true,
+                placeholder = { Text(when (kind) { "STOCK" -> "BBCA.JK / AAPL"; "ETF" -> "SPY"; "GOLD" -> "XAU"; else -> "BTC" }) }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("holding_symbol"))
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("holding_live_price")) {
                 when {
@@ -316,7 +317,7 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = name, onValueChange = { name = it.take(60) },
                 placeholder = { Text(tr("Nama (opsional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = qty, onValueChange = { v -> qty = v.filter { it.isDigit() || it == ',' || it == '.' }.take(27) },
-                placeholder = { Text(tr("Jumlah unit, mis. 0,0025")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                placeholder = { Text(if (kind == "GOLD") tr("Jumlah gram, mis. 1,5") else tr("Jumlah unit, mis. 0,0025")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth().testTag("holding_qty"))
             Text(
                 when { qty.isNotEmpty() && nq == null -> tr("Jumlah harus lebih dari 0 (maks. 10 angka desimal)"); value != null -> tr("Nilai sekarang: {0}", value.rp()); else -> " " },

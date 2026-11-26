@@ -84,6 +84,7 @@ export function demoData(): WalletData {
       { id: 9302, kind: 'CRYPTO', symbol: 'ETH', name: 'Ethereum', qty: '0.15', avgCost: 56_000_000, note: '' },
       { id: 9303, kind: 'ETF', symbol: 'SPY', name: 'SPDR S&P 500', qty: '0.5', avgCost: 9_100_000, note: '' },
       { id: 9304, kind: 'STOCK', symbol: 'BBCA.JK', name: 'Bank Central Asia', qty: '200', avgCost: 0, note: '' },
+      { id: 9305, kind: 'GOLD', symbol: 'XAU', name: 'Emas digital', qty: '5', avgCost: 1_950_000, note: '' },
     ],
     contacts: [{ id: 9001, name: 'Rina', note: '' }, { id: 9002, name: 'Budi', note: '' }],
     plans: [

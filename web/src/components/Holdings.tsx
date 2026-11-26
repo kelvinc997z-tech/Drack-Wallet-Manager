@@ -10,8 +10,8 @@ import { usePrices } from '../data/usePrices'
 import { usePrefs } from '../data/prefs'
 import { contrast } from '../data/brands'
 
-const KIND_LABEL: Record<HoldingKind, string> = { CRYPTO: 'Kripto', ETF: 'ETF', STOCK: 'Saham' }
-const KIND_COLOR: Record<HoldingKind, string> = { CRYPTO: '#B45309', ETF: '#1D4ED8', STOCK: '#047857' }
+const KIND_LABEL: Record<HoldingKind, string> = { CRYPTO: 'Kripto', ETF: 'ETF', STOCK: 'Saham', GOLD: 'Emas' }
+const KIND_COLOR: Record<HoldingKind, string> = { CRYPTO: '#B45309', ETF: '#1D4ED8', STOCK: '#047857', GOLD: '#C9A227' }
 const dir = (c: number | null) => (c == null || c === 0 ? '' : c > 0 ? ' gain' : ' loss')
 
 /** Nilai pasar total holdings (harga live bersama; untuk ringkasan total aset). */
@@ -46,7 +46,7 @@ function Mono({ h, size = 36 }: { h: Pick<Holding, 'kind' | 'symbol'>; size?: nu
 
 const GOLD_KEY = 's:GC=F'
 /** Label pita: kurs "USD/IDR", emas "Emas/oz", lainnya simbol. */
-const tickerLabel = (k: string) => (k.startsWith('fx:') ? k.slice(3) + '/IDR' : k === GOLD_KEY ? tr('Emas/oz') : k.split(':')[1])
+const tickerLabel = (k: string) => (k.startsWith('fx:') ? k.slice(3) + '/IDR' : k === GOLD_KEY ? tr('Emas/oz') : k === 'g:XAU' ? tr('Emas/g') : k.split(':')[1])
 
 /** Pita harga pasar di Ringkasan (Pengaturan → Pita harga pasar): aset pengguna, BTC/ETH, emas, kurs USD. */
 export function MarketTicker() {
@@ -65,7 +65,7 @@ export function PriceTicker({ keys, quotes }: { keys: string[]; quotes: Record<s
     <div className="tick-row" aria-hidden={hidden || undefined}>
       {items.map((k) => {
         const q = quotes[k]
-        return <span key={k} className="tick-item"><Mono h={{ kind: k.startsWith('c:') ? 'CRYPTO' : 'ETF', symbol: k === GOLD_KEY ? 'AU' : k.split(':')[1] }} size={16} /><b>{tickerLabel(k)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
+        return <span key={k} className="tick-item"><Mono h={{ kind: k.startsWith('c:') ? 'CRYPTO' : k.startsWith('g:') ? 'GOLD' : 'ETF', symbol: k === GOLD_KEY ? 'AU' : k.split(':')[1] }} size={16} /><b>{tickerLabel(k)}</b><Live value={q.price}>{fmtPrice(q.price)}</Live><em className={dir(q.change24h)}>{fmtChange(q.change24h)}</em></span>
       })}
     </div>
   )
@@ -144,17 +144,17 @@ export function HoldingModal({ edit, onClose }: { edit?: Holding; onClose: () =>
   }
   return (
     <Modal title={edit ? tr('Ubah Aset') : tr('Tambah Aset')} sub={tr('Kripto, ETF, atau saham. Harga diperbarui otomatis.')} onClose={onClose} small>
-      <Seg label={tr('Jenis aset')} value={kind} onChange={(k) => { setKind(k); if (!edit) { setSymbol(''); setName('') } }} options={(['CRYPTO', 'ETF', 'STOCK'] as const).map((k) => ({ v: k, label: tr(KIND_LABEL[k]) }))} />
+      <Seg label={tr('Jenis aset')} value={kind} onChange={(k) => { setKind(k); if (!edit) { setSymbol(k === 'GOLD' ? 'XAU' : ''); setName('') } }} options={(['CRYPTO', 'ETF', 'STOCK', 'GOLD'] as const).map((k) => ({ v: k, label: tr(KIND_LABEL[k]) }))} />
       <div className="field"><div className="label" id="lbl-sym">{tr('Simbol')}</div>
         <input type="search" value={q} onChange={(e) => setQ(e.target.value.slice(0, 30))} placeholder={tr('Cari simbol populer…')} aria-label={tr('Cari simbol populer…')} style={{ marginBottom: 8 }} />
         <div className="catgrid symgrid" role="radiogroup" aria-labelledby="lbl-sym">
           {list.map(([s, n]) => <button key={s} type="button" role="radio" aria-checked={sym === s} className={sym === s ? 'on' : ''} onClick={() => { setSymbol(s); setName(n) }}><Mono h={{ kind, symbol: s }} size={30} /><span>{s}</span></button>)}
         </div>
       </div>
-      <div className="field"><label htmlFor="hs">{tr('Atau ketik simbol')}</label><input id="hs" value={symbol} maxLength={20} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder={kind === 'STOCK' ? 'BBCA.JK / AAPL' : kind === 'ETF' ? 'SPY' : 'BTC'} />
+      <div className="field"><label htmlFor="hs">{tr('Atau ketik simbol')}</label><input id="hs" value={symbol} maxLength={20} onChange={(e) => setSymbol(e.target.value.toUpperCase())} placeholder={kind === 'STOCK' ? 'BBCA.JK / AAPL' : kind === 'ETF' ? 'SPY' : kind === 'GOLD' ? 'XAU' : 'BTC'} />
         <div className="hint" aria-live="polite">{!sym ? tr('Pilih atau ketik simbol.') : quote ? <>{tr('Harga live')}: <b><Live value={quote.price}>{fmtPrice(quote.price)}</Live></b> <em className={'chg' + dir(quote.change24h)}>{fmtChange(quote.change24h)}</em>{p.sample ? ' · ' + tr('contoh') : ''}</> : p.loading ? tr('Memuat harga…') : tr('Harga belum tersedia untuk simbol ini.')}</div></div>
       <div className="field"><label htmlFor="hn">{tr('Nama (opsional)')}</label><input id="hn" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} /></div>
-      <div className="field"><label htmlFor="hq">{tr('Jumlah unit')}</label><input id="hq" className="bigamt" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 27))} placeholder="0,0025" />
+      <div className="field"><label htmlFor="hq">{kind === 'GOLD' ? tr('Jumlah gram') : tr('Jumlah unit')}</label><input id="hq" className="bigamt" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^0-9.,]/g, '').slice(0, 27))} placeholder={kind === 'GOLD' ? '1,5' : '0,0025'} />
         <div className="hint" aria-live="polite">{qty && !nq ? tr('Jumlah harus lebih dari 0 (maks. 10 angka desimal)') : value != null ? <>{tr('Nilai sekarang')}: <b>{rp(value)}</b></> : ' '}</div></div>
       <div className="field"><label htmlFor="ha">{tr('Harga beli rata-rata per unit (opsional)')}</label><input id="ha" inputMode="numeric" value={avg ? 'Rp ' + avg : ''} placeholder={tr('Rp 0')} onChange={(e) => setAvg(formatAmountInput(e.target.value))} /></div>
       {error && <div className="err" role="alert">{error}</div>}

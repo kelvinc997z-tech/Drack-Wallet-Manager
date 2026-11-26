@@ -128,7 +128,7 @@ export interface WalletData {
 }
 
 /** Rencana di Planner: judul + tanggal, nominal & catatan opsional, bisa dicentang selesai. */
-export type HoldingKind = 'CRYPTO' | 'ETF' | 'STOCK'
+export type HoldingKind = 'CRYPTO' | 'ETF' | 'STOCK' | 'GOLD'
 /** qty = string desimal kanonik ("0.0025"); avgCost = harga beli rata-rata per unit (rupiah, 0 = tidak diisi). */
 export interface Holding { id: number; kind: HoldingKind; symbol: string; name: string; qty: string; avgCost: number; note: string }
 

@@ -115,7 +115,7 @@ export const parseHolding = (id: string, d: D): Holding | null => {
   const kind = str(d, 'kind', '') as HoldingKind
   const symbol = normSymbol(str(d, 'symbol', ''))
   const qty = normQty(str(d, 'qty', ''))
-  if (key == null || !['CRYPTO', 'ETF', 'STOCK'].includes(kind) || !symbol || !qty) return null
+  if (key == null || !['CRYPTO', 'ETF', 'STOCK', 'GOLD'].includes(kind) || !symbol || !qty) return null
   return { id: key, kind, symbol, name: str(d, 'name', ''), qty, avgCost: Math.max(0, num(d, 'avgCost')), note: str(d, 'note', '') }
 }
 // qty dikirim sebagai string desimal (presisi aman, sesuai validator 0008); field opsional hanya bila diisi
