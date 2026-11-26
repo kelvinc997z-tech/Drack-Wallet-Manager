@@ -293,6 +293,7 @@ fun AppRoot(
             DrackWidget.ACTION_ADD_EXPENSE -> { addTxType = 0; go(4) }
             DrackWidget.ACTION_ADD_TRANSFER -> { addTxType = 2; go(4) }
             DrackWidget.ACTION_OPEN_REMINDERS -> go(6)
+            DrackWidget.ACTION_OPEN_ASSETS -> go(3)
         }
         if (widgetAction != null) DrackWidget.pendingAction = null
     }

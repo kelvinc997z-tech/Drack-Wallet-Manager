@@ -1715,5 +1715,11 @@
 "Emas/oz": "Gold/oz",
 "Disimpan di peramban ini": "Saved in this browser",
 "Profil & Data": "Profile & data",
-"Nama panggilan, batas pengeluaran, dan ekspor": "Nickname, spending limit, and export"
+"Nama panggilan, batas pengeluaran, dan ekspor": "Nickname, spending limit, and export",
+"Harga Pasar": "Market Prices",
+"Harga per {0}": "Prices as of {0}",
+"Transaksi Terakhir": "Recent Transactions",
+"Belum ada transaksi": "No transactions yet",
+"Pengingat Berikutnya": "Next Reminder",
+"Catat pengeluaran": "Record spending"
 }

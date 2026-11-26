@@ -343,6 +343,7 @@ interface AppDao {
 
     // Pelacak aset kripto/ETF/saham
     @Query("SELECT * FROM holdings ORDER BY kind, symbol") fun holdings(): Flow<List<HoldingEntity>>
+    @Query("SELECT * FROM holdings ORDER BY kind, symbol") suspend fun holdingsOnce(): List<HoldingEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertHoldings(list: List<HoldingEntity>)
     @Query("DELETE FROM holdings WHERE id = :id") suspend fun deleteHoldingById(id: Long)
     @Query("DELETE FROM holdings") suspend fun clearHoldings()

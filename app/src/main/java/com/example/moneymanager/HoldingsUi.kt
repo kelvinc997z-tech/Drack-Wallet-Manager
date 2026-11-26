@@ -76,7 +76,7 @@ fun rememberLivePrices(keys: List<String>): LivePrices {
             while (true) {
                 state.loading = true
                 runCatching { Holdings.fetch(ctx, sig.split(',')) }
-                    .onSuccess { (q, at) -> state.quotes = q; state.updatedAt = at; state.error = false }
+                    .onSuccess { (q, at) -> state.quotes = q; state.updatedAt = at; state.error = false; DrackWidget.updateAll(ctx, DrackWidget.MARKET_KINDS) }
                     .onFailure { state.error = true }
                 state.loading = false
                 delay(Holdings.POLL_MS)

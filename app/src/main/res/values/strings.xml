@@ -8,4 +8,6 @@
     <string name="widget_budget_description">Batas pengeluaran bulan ini: terpakai, sisa, dan jatah per hari</string>
     <string name="widget_recent_description">Tiga transaksi terakhir dan tombol catat</string>
     <string name="widget_reminder_description">Pengingat tagihan berikutnya</string>
+    <string name="widget_total_description">Total nilai aset: rekening, kantong, dan investasi</string>
+    <string name="widget_market_description">Investasi &amp; harga pasar: harga dan perubahan 24 jam</string>
 </resources>

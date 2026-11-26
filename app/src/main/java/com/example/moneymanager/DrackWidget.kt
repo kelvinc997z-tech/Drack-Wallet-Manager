@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.View
 import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
@@ -30,8 +31,15 @@ import java.util.Locale
  * - [DrackBudgetWidgetProvider]   Batas Pengeluaran: terpakai vs batas bulan ini, sisa, jatah per hari.
  * - [DrackRecentWidgetProvider]   Transaksi Terakhir: 3 transaksi terbaru.
  * - [DrackReminderWidgetProvider] Pengingat Berikutnya: tagihan terdekat dan waktunya.
+ * - [DrackTotalWidgetProvider]    Total Aset: rekening + kantong + nilai pasar investasi (harga dari cache).
+ * - [DrackMarketWidgetProvider]   Investasi: aset teratas (atau BTC/ETH/Emas/SOL) dengan harga & perubahan 24 jam.
  *
- * Privasi: nominal disembunyikan bila "Sembunyikan saldo" atau kunci aplikasi (PIN/sidik jari) aktif.
+ * Tampilan: kartu hero ungu (Saldo, Total Aset, Catat Cepat) seperti kartu Total Nilai Aset di Beranda; widget daftar
+ * memakai permukaan terang/gelap mengikuti tema sistem (res/values-night/widget.xml).
+ * Harga pasar tidak pernah diambil di main thread: widget memakai [Holdings.cached], lalu menyegarkan di latar.
+ *
+ * Privasi: nominal disembunyikan bila "Sembunyikan saldo" atau kunci aplikasi (PIN/sidik jari) aktif; widget Investasi
+ * lalu hanya menampilkan harga pasar umum, bukan daftar aset pengguna.
  * Tombol membuka aplikasi seperti biasa, jadi kunci aplikasi tetap berlaku.
  */
 abstract class DrackBaseWidgetProvider(private val kind: DrackWidget.Kind) : AppWidgetProvider() {
@@ -40,6 +48,7 @@ abstract class DrackBaseWidgetProvider(private val kind: DrackWidget.Kind) : App
         DrackWidget.scope.launch {
             try { DrackWidget.render(context, manager, mapOf(kind to ids)) } catch (_: Exception) { } finally { pending.finish() }
         }
+        if (kind in DrackWidget.MARKET_KINDS) DrackWidget.refreshPrices(context)
     }
 }
 
@@ -48,15 +57,20 @@ class DrackQuickWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.QUICK)
 class DrackBudgetWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.BUDGET)
 class DrackRecentWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.RECENT)
 class DrackReminderWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.REMINDER)
+class DrackTotalWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.TOTAL)
+class DrackMarketWidgetProvider : DrackBaseWidgetProvider(DrackWidget.Kind.MARKET)
 
 object DrackWidget {
-    enum class Kind { BALANCE, QUICK, BUDGET, RECENT, REMINDER }
+    enum class Kind { BALANCE, QUICK, BUDGET, RECENT, REMINDER, TOTAL, MARKET }
+    /** Widget yang memakai harga pasar. */
+    val MARKET_KINDS = setOf(Kind.TOTAL, Kind.MARKET)
 
     const val ACTION_ADD_INCOME = "com.example.drack.widget.ADD_INCOME"
     const val ACTION_ADD_EXPENSE = "com.example.drack.widget.ADD_EXPENSE"
     const val ACTION_ADD_TRANSFER = "com.example.drack.widget.ADD_TRANSFER"
     const val ACTION_OPEN_REMINDERS = "com.example.drack.widget.OPEN_REMINDERS"
     const val ACTION_OPEN = "com.example.drack.widget.OPEN"
+    const val ACTION_OPEN_ASSETS = "com.example.drack.widget.OPEN_ASSETS"
 
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -65,7 +79,7 @@ object DrackWidget {
 
     fun handleIntent(intent: Intent?) {
         when (intent?.action) {
-            ACTION_ADD_INCOME, ACTION_ADD_EXPENSE, ACTION_ADD_TRANSFER, ACTION_OPEN_REMINDERS -> pendingAction = intent.action
+            ACTION_ADD_INCOME, ACTION_ADD_EXPENSE, ACTION_ADD_TRANSFER, ACTION_OPEN_REMINDERS, ACTION_OPEN_ASSETS -> pendingAction = intent.action
         }
     }
 
@@ -75,19 +89,81 @@ object DrackWidget {
         Kind.BUDGET -> DrackBudgetWidgetProvider::class.java
         Kind.RECENT -> DrackRecentWidgetProvider::class.java
         Kind.REMINDER -> DrackReminderWidgetProvider::class.java
+        Kind.TOTAL -> DrackTotalWidgetProvider::class.java
+        Kind.MARKET -> DrackMarketWidgetProvider::class.java
     }
 
-    /** Memperbarui semua widget yang terpasang (aman dipanggil kapan saja). */
-    fun updateAll(context: Context) {
+    /** Memperbarui widget yang terpasang (aman dipanggil kapan saja; tanpa widget terpasang tidak melakukan apa pun). */
+    fun updateAll(context: Context, kinds: Collection<Kind> = Kind.values().toList()) {
         val app = context.applicationContext
         scope.launch {
             runCatching {
                 val manager = AppWidgetManager.getInstance(app)
-                val ids = Kind.values().associateWith { manager.getAppWidgetIds(ComponentName(app, providerOf(it))) }
+                val ids = kinds.associateWith { manager.getAppWidgetIds(ComponentName(app, providerOf(it))) }
                     .filterValues { it.isNotEmpty() }
                 if (ids.isNotEmpty()) render(app, manager, ids)
             }
         }
+    }
+
+    /** Harga pasar bila belum punya aset (atau saldo disembunyikan): BTC, ETH, emas, SOL. */
+    val MARKET_DEFAULT = listOf("c:BTC", "c:ETH", Holdings.GOLD_KEY, "c:SOL")
+
+    /**
+     * Ambil harga terbaru di latar (IO) lalu gambar ulang widget harga; gagal/offline → tetap pakai cache.
+     * shortcut: hanya saat widget diperbarui sistem (±30 menit) atau aplikasi terbuka; WorkManager bila perlu lebih sering.
+     */
+    fun refreshPrices(context: Context) {
+        val app = context.applicationContext
+        scope.launch {
+            runCatching {
+                val hs = AppDb.build(app).dao().holdingsOnce()
+                Holdings.fetch(app, (Holdings.homeTickerKeys(hs) + MARKET_DEFAULT).distinct())
+                updateAll(app, MARKET_KINDS)
+            }
+        }
+    }
+
+    /** Rincian Total Nilai Aset (sama dengan kartu Beranda: rekening + kantong + nilai pasar investasi). */
+    data class AssetTotals(val accounts: Long, val pockets: Long, val investments: Long) {
+        val total: Long get() = accounts + pockets + investments
+    }
+
+    fun assetTotals(accounts: List<AccountEntity>, pockets: List<PocketEntity>, txs: List<TxEntity>, holdings: List<HoldingEntity>, quotes: Map<String, Quote>) =
+        AssetTotals(
+            accounts.sumOf { Ledger.accountBalance(it.initialBalance, it.id, txs) },
+            pockets.sumOf { Ledger.pocketBalance(it.id, txs) },
+            Holdings.total(holdings, quotes)
+        )
+
+    /** Satu baris widget Investasi. */
+    data class MarketRow(val key: String, val kind: String, val symbol: String, val name: String, val sub: String, val quote: Quote?)
+
+    /** Aset dengan nilai pasar terbesar (maks. [max]); tanpa aset atau saat disembunyikan → [MARKET_DEFAULT]. */
+    fun marketRows(holdings: List<HoldingEntity>, quotes: Map<String, Quote>, hide: Boolean, max: Int = 4): List<MarketRow> {
+        if (hide || holdings.isEmpty()) return MARKET_DEFAULT.take(max).map { k ->
+            val gold = k == Holdings.GOLD_KEY
+            val sym = if (gold) "XAU" else k.substringAfter(':')
+            val name = if (gold) tr("Emas") else Holdings.POPULAR["CRYPTO"]?.firstOrNull { it.first == sym }?.second ?: sym
+            MarketRow(k, if (gold) "GOLD" else "CRYPTO", sym, name, tickerLabel(k), quotes[k])
+        }
+        return holdings.groupBy { Holdings.priceKey(it) }
+            .map { (k, hs) -> Triple(k, hs.first(), quotes[k]?.let { q -> hs.sumOf { Holdings.value(it.qty, q.price) } } ?: -1L) }
+            .sortedByDescending { it.third }
+            .take(max)
+            .map { (k, h, _) -> MarketRow(k, h.kind, h.symbol, Holdings.displayName(h), h.symbol + " · " + kindLabel(h.kind), quotes[k]) }
+    }
+
+    private fun kindLabel(kind: String) = when (kind) { "CRYPTO" -> tr("Kripto"); "ETF" -> tr("ETF"); "GOLD" -> tr("Emas"); else -> tr("Saham") }
+
+    private fun badgeColor(kind: String, symbol: String): Long = when (kind) {
+        "CRYPTO" -> Holdings.CRYPTO_BADGE[symbol]?.first ?: CryptoIconData.icons[symbol]?.firstOrNull()?.color ?: 0xFFB45309
+        else -> Holdings.TICKER_COLOR[symbol] ?: when (kind) { "ETF" -> 0xFF1D4ED8; "GOLD" -> 0xFFC9A227; else -> 0xFF047857 }
+    }
+
+    /** Warna teks dari resource: Android 12+ mengikuti tema siang/malam saat widget digambar. */
+    private fun RemoteViews.textColorRes(context: Context, id: Int, res: Int) {
+        if (Build.VERSION.SDK_INT >= 31) setColorStateList(id, "setTextColor", res) else setTextColor(id, context.getColor(res))
     }
 
     private fun hidden(context: Context): Boolean {
@@ -109,6 +185,12 @@ object DrackWidget {
     private val idLocale: Locale get() = I18n.locale
 
     internal suspend fun render(context: Context, manager: AppWidgetManager, targets: Map<Kind, IntArray>) {
+        val views = build(context, targets.keys)
+        for ((kind, ids) in targets) manager.updateAppWidget(ids, views.getValue(kind))
+    }
+
+    /** Membangun tampilan widget untuk [kinds] (data dibaca sekali). */
+    internal suspend fun build(context: Context, kinds: Set<Kind>): Map<Kind, RemoteViews> {
         val dao = AppDb.build(context).dao()
         val txs = dao.txsOnce()
         val zone = ZoneId.systemDefault()
@@ -119,8 +201,16 @@ object DrackWidget {
         val hide = hidden(context)
         fun money(v: Long) = if (hide) "Rp ••••••" else v.rp()
 
-        for ((kind, ids) in targets) {
-            val views = when (kind) {
+        val needsPrices = kinds.any { it in MARKET_KINDS }
+        val holdings = if (needsPrices) dao.holdingsOnce() else emptyList()
+        val (quotes, quotedAt) = if (needsPrices) Holdings.cached(context) else emptyMap<String, Quote>() to 0L
+        fun quotedLabel(): String? = quotedAt.takeIf { it > 0 }?.let {
+            val dt = Instant.ofEpochMilli(it).atZone(zone)
+            dt.format(DateTimeFormatter.ofPattern(if (dt.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "d MMM", idLocale))
+        }
+
+        return kinds.associateWith { kind ->
+            when (kind) {
                 Kind.BALANCE -> {
                     val accounts = dao.accountsOnce().sumOf { Ledger.accountBalance(it.initialBalance, it.id, txs) }
                     val pockets = dao.pocketsOnce().sumOf { Ledger.pocketBalance(it.id, txs) }
@@ -135,6 +225,8 @@ object DrackWidget {
                         setOnClickPendingIntent(R.id.widget_root, launch(context, ACTION_OPEN, 30))
                         setOnClickPendingIntent(R.id.widget_btn_income, launch(context, ACTION_ADD_INCOME, 31))
                         setOnClickPendingIntent(R.id.widget_btn_expense, launch(context, ACTION_ADD_EXPENSE, 32))
+                        setTextViewText(R.id.widget_btn_income, "↓ " + tr("Pemasukan"))
+                        setTextViewText(R.id.widget_btn_expense, "↑ " + tr("Pengeluaran"))
                     }
                 }
 
@@ -142,12 +234,16 @@ object DrackWidget {
                     setOnClickPendingIntent(R.id.widget_q_expense, launch(context, ACTION_ADD_EXPENSE, 40))
                     setOnClickPendingIntent(R.id.widget_q_income, launch(context, ACTION_ADD_INCOME, 41))
                     setOnClickPendingIntent(R.id.widget_q_transfer, launch(context, ACTION_ADD_TRANSFER, 42))
+                    setTextViewText(R.id.widget_q_expense_label, tr("Pengeluaran"))
+                    setTextViewText(R.id.widget_q_income_label, tr("Pemasukan"))
+                    setTextViewText(R.id.widget_q_transfer_label, tr("Transfer"))
                 }
 
                 Kind.BUDGET -> {
                     val limit = dao.spendLimitsOnce().firstOrNull { it.categoryId == null }?.monthlyLimit?.takeIf { it > 0 }
                     val spent = Ledger.monthExpense(monthTx)
                     RemoteViews(context.packageName, R.layout.widget_budget).apply {
+                        setTextViewText(R.id.widget_b_title, tr("Batas Pengeluaran"))
                         setTextViewText(R.id.widget_b_spent, money(spent))
                         if (limit == null) {
                             setTextViewText(R.id.widget_b_limit, tr("terpakai bulan ini"))
@@ -155,7 +251,7 @@ object DrackWidget {
                             setViewVisibility(R.id.widget_b_progress, View.VISIBLE)
                             setViewVisibility(R.id.widget_b_progress_over, View.GONE)
                             setTextViewText(R.id.widget_b_left, tr("Belum ada batas. Atur di Beranda → Batas Pengeluaran."))
-                            setTextColor(R.id.widget_b_left, 0xB3FFFFFF.toInt())
+                            textColorRes(context, R.id.widget_b_left, R.color.widget_text2)
                         } else {
                             val pct = ((spent * 100) / limit).coerceAtLeast(0)
                             val over = spent > limit
@@ -171,7 +267,7 @@ object DrackWidget {
                                 if (over) tr("Melewati batas {0}", money(-left))
                                 else tr("Sisa {0} · {1}/hari ({2} hari lagi)", money(left), money(left / daysLeft), daysLeft)
                             )
-                            setTextColor(R.id.widget_b_left, if (over) 0xFFFF9B9B.toInt() else if (pct >= 80) 0xFFFFC56B.toInt() else 0xFF5BE6A8.toInt())
+                            textColorRes(context, R.id.widget_b_left, if (over) R.color.widget_neg else if (pct >= 80) R.color.widget_warn else R.color.widget_pos)
                         }
                         setOnClickPendingIntent(R.id.widget_b_root, launch(context, ACTION_OPEN, 50))
                     }
@@ -187,6 +283,9 @@ object DrackWidget {
                         RecentRow(R.id.widget_r3, R.id.widget_r3_icon, R.id.widget_r3_title, R.id.widget_r3_sub, R.id.widget_r3_amount),
                     )
                     RemoteViews(context.packageName, R.layout.widget_recent).apply {
+                        setTextViewText(R.id.widget_r_title, tr("Transaksi Terakhir"))
+                        setTextViewText(R.id.widget_r_empty, tr("Belum ada transaksi"))
+                        setContentDescription(R.id.widget_r_add, tr("Catat pengeluaran"))
                         setViewVisibility(R.id.widget_r_empty, if (recent.isEmpty()) View.VISIBLE else View.GONE)
                         rows.forEachIndexed { i, rr ->
                             val row = rr.row; val icon = rr.icon; val title = rr.title; val sub = rr.sub; val amount = rr.amount
@@ -195,11 +294,12 @@ object DrackWidget {
                             setViewVisibility(row, View.VISIBLE)
                             val income = t.type == TxType.IN
                             setImageViewResource(icon, when { t.isTransfer -> R.drawable.ic_tx_transfer; income -> R.drawable.ic_tx_income; else -> R.drawable.ic_tx_expense })
+                            setInt(icon, "setBackgroundResource", when { t.isTransfer -> R.drawable.widget_tile_tr; income -> R.drawable.widget_tile_in; else -> R.drawable.widget_tile_out })
                             setTextViewText(title, if (t.isTransfer) tr("Transfer") else names[t.categoryId] ?: categoryOf(t.categoryId).name)
                             val date = Instant.ofEpochMilli(t.date).atZone(zone).toLocalDate().format(dateFmt)
                             setTextViewText(sub, listOf(date, t.note.trim()).filter { it.isNotEmpty() }.joinToString(" · "))
                             setTextViewText(amount, (if (income) "+" else "−") + money(t.amount).removePrefix("-"))
-                            setTextColor(amount, when { t.isTransfer -> 0xFF8AB4F8.toInt(); income -> 0xFF5BE6A8.toInt(); else -> 0xFFFF9B9B.toInt() })
+                            textColorRes(context, amount, when { t.isTransfer -> R.color.widget_accent; income -> R.color.widget_pos; else -> R.color.widget_neg })
                         }
                         setOnClickPendingIntent(R.id.widget_r_root, launch(context, ACTION_OPEN, 60))
                         setOnClickPendingIntent(R.id.widget_r_add, launch(context, ACTION_ADD_EXPENSE, 61))
@@ -211,6 +311,7 @@ object DrackWidget {
                         .map { it to runCatching { com.example.notification.ReminderScheduler.calculateNextTriggerTime(it) }.getOrDefault(Long.MAX_VALUE) }
                         .minByOrNull { it.second }
                     RemoteViews(context.packageName, R.layout.widget_reminder).apply {
+                        setTextViewText(R.id.widget_p_label, tr("Pengingat Berikutnya"))
                         if (next == null) {
                             setTextViewText(R.id.widget_p_title, tr("Belum ada pengingat"))
                             setTextViewText(R.id.widget_p_when, tr("Ketuk untuk menambahkan"))
@@ -225,10 +326,70 @@ object DrackWidget {
                         setOnClickPendingIntent(R.id.widget_p_root, launch(context, ACTION_OPEN_REMINDERS, 70))
                     }
                 }
+
+                Kind.TOTAL -> {
+                    val t = assetTotals(dao.accountsOnce(), dao.pocketsOnce(), txs, holdings, quotes)
+                    RemoteViews(context.packageName, R.layout.widget_total).apply {
+                        setTextViewText(R.id.widget_t_title, tr("Total Nilai Aset"))
+                        setTextViewText(R.id.widget_t_total, money(t.total))
+                        setTextViewText(R.id.widget_t_acc_label, tr("Rekening"))
+                        setTextViewText(R.id.widget_t_pocket_label, tr("Kantong"))
+                        setTextViewText(R.id.widget_t_invest_label, tr("Investasi"))
+                        setTextViewText(R.id.widget_t_acc, money(t.accounts))
+                        setTextViewText(R.id.widget_t_pocket, money(t.pockets))
+                        setTextViewText(R.id.widget_t_invest, money(t.investments))
+                        val at = quotedLabel()
+                        setViewVisibility(R.id.widget_t_updated, if (holdings.isNotEmpty() && at != null) View.VISIBLE else View.GONE)
+                        if (at != null) setTextViewText(R.id.widget_t_updated, tr("Harga per {0}", at))
+                        setOnClickPendingIntent(R.id.widget_t_root, launch(context, ACTION_OPEN_ASSETS, 80))
+                    }
+                }
+
+                Kind.MARKET -> {
+                    val list = marketRows(holdings, quotes, hide)
+                    val rows = listOf(
+                        MarketIds(R.id.widget_m1, R.id.widget_m1_badge, R.id.widget_m1_mono, R.id.widget_m1_name, R.id.widget_m1_sub, R.id.widget_m1_price, R.id.widget_m1_chg),
+                        MarketIds(R.id.widget_m2, R.id.widget_m2_badge, R.id.widget_m2_mono, R.id.widget_m2_name, R.id.widget_m2_sub, R.id.widget_m2_price, R.id.widget_m2_chg),
+                        MarketIds(R.id.widget_m3, R.id.widget_m3_badge, R.id.widget_m3_mono, R.id.widget_m3_name, R.id.widget_m3_sub, R.id.widget_m3_price, R.id.widget_m3_chg),
+                        MarketIds(R.id.widget_m4, R.id.widget_m4_badge, R.id.widget_m4_mono, R.id.widget_m4_name, R.id.widget_m4_sub, R.id.widget_m4_price, R.id.widget_m4_chg),
+                    )
+                    RemoteViews(context.packageName, R.layout.widget_market).apply {
+                        setTextViewText(R.id.widget_m_title, if (!hide && holdings.isNotEmpty()) tr("Investasi") else tr("Harga Pasar"))
+                        val at = quotedLabel()
+                        setViewVisibility(R.id.widget_m_updated, if (at != null) View.VISIBLE else View.GONE)
+                        if (at != null) setTextViewText(R.id.widget_m_updated, at)
+                        rows.forEachIndexed { i, ids ->
+                            val r = list.getOrNull(i)
+                            if (r == null) { setViewVisibility(ids.row, View.GONE); return@forEachIndexed }
+                            setViewVisibility(ids.row, View.VISIBLE)
+                            val raster = if (r.kind == "CRYPTO") CRYPTO_RASTER[r.symbol] else null
+                            if (raster != null) {
+                                setImageViewResource(ids.badge, raster)
+                                setInt(ids.badge, "setColorFilter", 0)
+                                setTextViewText(ids.mono, "")
+                            } else {
+                                val bg = badgeColor(r.kind, r.symbol)
+                                setImageViewResource(ids.badge, R.drawable.widget_circle)
+                                setInt(ids.badge, "setColorFilter", bg.toInt())
+                                setTextViewText(ids.mono, Holdings.CRYPTO_BADGE[r.symbol]?.second?.takeIf { r.kind == "CRYPTO" } ?: Holdings.monogram(r.symbol))
+                                setTextColor(ids.mono, if (BrandLogos.whiteBetter(bg)) 0xFFFFFFFF.toInt() else 0xFF111111.toInt())
+                            }
+                            setTextViewText(ids.name, r.name)
+                            setTextViewText(ids.sub, r.sub)
+                            val q = r.quote
+                            setTextViewText(ids.price, if (q == null) "–" else Holdings.fmtPrice(q.price))
+                            setTextViewText(ids.chg, Holdings.fmtChange(q?.change24h))
+                            val c = q?.change24h
+                            textColorRes(context, ids.chg, when { c == null || c == 0.0 -> R.color.widget_text3; c > 0 -> R.color.widget_pos; else -> R.color.widget_neg })
+                        }
+                        setOnClickPendingIntent(R.id.widget_m_root, launch(context, ACTION_OPEN_ASSETS, 90))
+                    }
+                }
             }
-            manager.updateAppWidget(ids, views)
         }
     }
+
+    private class MarketIds(val row: Int, val badge: Int, val mono: Int, val name: Int, val sub: Int, val price: Int, val chg: Int)
 
     private class RecentRow(val row: Int, val icon: Int, val title: Int, val sub: Int, val amount: Int)
 

@@ -1723,5 +1723,11 @@
 "Emas/oz": "黄金/盎司",
 "Disimpan di peramban ini": "保存在此浏览器中",
 "Profil & Data": "个人资料与数据",
-"Nama panggilan, batas pengeluaran, dan ekspor": "昵称、支出上限和导出"
+"Nama panggilan, batas pengeluaran, dan ekspor": "昵称、支出上限和导出",
+"Harga Pasar": "市场价格",
+"Harga per {0}": "价格更新于 {0}",
+"Transaksi Terakhir": "最近交易",
+"Belum ada transaksi": "暂无交易",
+"Pengingat Berikutnya": "下一个提醒",
+"Catat pengeluaran": "记录支出"
 }

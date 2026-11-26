@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Warna & ukuran widget layar utama. Kartu "hero" (Saldo, Total Aset, Catat Cepat) selalu gradasi ungu seperti
+     kartu Total Nilai Aset di Beranda; kartu daftar memakai permukaan terang/gelap mengikuti tema sistem (values-night). -->
+<resources>
+    <color name="widget_surface">#FFFFFFFF</color>
+    <color name="widget_surface_end">#FFF5F3FF</color>
+    <color name="widget_stroke">#1F3B2A8C</color>
+    <color name="widget_text">#FF14112B</color>
+    <color name="widget_text2">#FF55516E</color>
+    <color name="widget_text3">#FF7E7A99</color>
+    <color name="widget_pos">#FF12805C</color>
+    <color name="widget_neg">#FFD92D20</color>
+    <color name="widget_warn">#FFB45309</color>
+    <color name="widget_accent">#FF5B3DD6</color>
+    <color name="widget_track">#FFECE9F7</color>
+    <color name="widget_chip">#FFF0EDFF</color>
+    <dimen name="widget_radius">24dp</dimen>
+</resources>

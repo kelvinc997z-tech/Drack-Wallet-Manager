@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon lonceng pengingat untuk widget -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFF" android:pathData="M12,22a2.5,2.5 0,0 0,2.45 -2h-4.9A2.5,2.5 0,0 0,12 22zM18.5,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4a2,2 0,0 0,-4 0v0.68C7.13,5.36 5.5,7.92 5.5,11v5l-1.7,1.7A0.7,0.7 0,0 0,4.3 19h15.4a0.7,0.7 0,0 0,0.5 -1.3z" />
+</vector>
