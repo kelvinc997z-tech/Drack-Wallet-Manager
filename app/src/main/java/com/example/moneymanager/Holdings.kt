@@ -23,7 +23,7 @@ object Holdings {
     // Lewat proxy drack.site/api (web/functions): *.workers.dev diblokir sebagian ISP Indonesia
     const val PRICES_URL = "https://drack.site/api/prices"
     const val POLL_MS = 45_000L
-    val KINDS = listOf("CRYPTO", "ETF", "STOCK")
+    val KINDS = listOf("CRYPTO", "ETF", "STOCK", "GOLD")
     private val QTY = Regex("^[0-9]{1,15}(\\.[0-9]{1,10})?$")
     private val SYMBOL = Regex("^[A-Z0-9^][A-Z0-9.=-]{0,19}$")
 
@@ -38,7 +38,7 @@ object Holdings {
 
     fun normSymbol(s: String): String? = s.trim().uppercase().takeIf { SYMBOL.matches(it) }
 
-    fun priceKey(kind: String, symbol: String) = (if (kind == "CRYPTO") "c:" else "s:") + symbol
+    fun priceKey(kind: String, symbol: String) = (when (kind) { "CRYPTO" -> "c:"; "GOLD" -> "g:"; else -> "s:" }) + symbol
     fun priceKey(h: HoldingEntity) = priceKey(h.kind, h.symbol)
 
     fun value(qty: String, price: Double): Long =
@@ -69,7 +69,7 @@ object Holdings {
         ps?.keys()?.forEach { k ->
             val v = ps.optJSONObject(k) ?: return@forEach
             val price = v.optDouble("price", Double.NaN)
-            if (!Regex("^(c|s|fx):").containsMatchIn(k) || price.isNaN() || price.isInfinite() || price < 0) return@forEach
+            if (!Regex("^(c|s|fx|g):").containsMatchIn(k) || price.isNaN() || price.isInfinite() || price < 0) return@forEach
             fun d(n: String) = if (v.isNull(n)) null else v.optDouble(n, Double.NaN).takeIf { !it.isNaN() && !it.isInfinite() }
             out[k] = Quote(price, d("change24h"), v.optString("currency", "IDR"), d("native"))
         }
@@ -105,7 +105,8 @@ object Holdings {
         "STOCK" to listOf("BBCA.JK" to "Bank Central Asia", "BBRI.JK" to "Bank Rakyat Indonesia", "BMRI.JK" to "Bank Mandiri", "TLKM.JK" to "Telkom Indonesia", "ASII.JK" to "Astra International",
             "BBNI.JK" to "Bank Negara Indonesia", "GOTO.JK" to "GoTo", "ANTM.JK" to "Aneka Tambang", "AAPL" to "Apple", "NVDA" to "NVIDIA", "MSFT" to "Microsoft",
             "GOOGL" to "Alphabet", "AMZN" to "Amazon", "TSLA" to "Tesla", "META" to "Meta",
-            "NFLX" to "Netflix", "AMD" to "AMD", "AVGO" to "Broadcom", "TSM" to "TSMC", "BRK-B" to "Berkshire Hathaway", "JPM" to "JPMorgan Chase", "V" to "Visa", "MA" to "Mastercard", "COIN" to "Coinbase", "MSTR" to "Strategy", "PLTR" to "Palantir", "HOOD" to "Robinhood", "ORCL" to "Oracle", "INTC" to "Intel", "DIS" to "Disney", "KO" to "Coca-Cola", "WMT" to "Walmart", "COST" to "Costco", "UBER" to "Uber", "BABA" to "Alibaba")
+            "NFLX" to "Netflix", "AMD" to "AMD", "AVGO" to "Broadcom", "TSM" to "TSMC", "BRK-B" to "Berkshire Hathaway", "JPM" to "JPMorgan Chase", "V" to "Visa", "MA" to "Mastercard", "COIN" to "Coinbase", "MSTR" to "Strategy", "PLTR" to "Palantir", "HOOD" to "Robinhood", "ORCL" to "Oracle", "INTC" to "Intel", "DIS" to "Disney", "KO" to "Coca-Cola", "WMT" to "Walmart", "COST" to "Costco", "UBER" to "Uber", "BABA" to "Alibaba"),
+        "GOLD" to listOf("XAU" to "Emas (per gram)")
     )
 
     /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (warna latar, teks). */
@@ -115,7 +116,7 @@ object Holdings {
 
     /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); sama dengan TICKER_COLOR di holdings.ts. */
     val TICKER_COLOR: Map<String, Long> = mapOf(
-        "AAPL" to 0xFF111111L, "NVDA" to 0xFF76B900L, "MSFT" to 0xFF00A4EFL, "GOOGL" to 0xFF4285F4L, "AMZN" to 0xFFFF9900L, "TSLA" to 0xFFE31937L, "META" to 0xFF0866FFL, "NFLX" to 0xFFE50914L, "AMD" to 0xFF111111L, "AVGO" to 0xFFCC092FL, "TSM" to 0xFFC4161CL, "BRK-B" to 0xFF000080L, "JPM" to 0xFF0F5BA7L, "V" to 0xFF1A1F71L, "MA" to 0xFFEB001BL, "COIN" to 0xFF0052FFL, "MSTR" to 0xFFFF4F00L, "PLTR" to 0xFF101113L, "HOOD" to 0xFF00C805L, "ORCL" to 0xFFC74634L, "INTC" to 0xFF0071C5L, "DIS" to 0xFF113CCFL, "KO" to 0xFFF40009L, "WMT" to 0xFF0071CEL, "COST" to 0xFFE31837L, "UBER" to 0xFF000000L, "BABA" to 0xFFFF6A00L, "BBCA.JK" to 0xFF0060AFL, "BBRI.JK" to 0xFF00529CL, "BMRI.JK" to 0xFF003D79L, "TLKM.JK" to 0xFFE42313L, "BBNI.JK" to 0xFFF15A23L, "GOTO.JK" to 0xFF00AA13L, "ASII.JK" to 0xFF1D4F91L, "SPY" to 0xFFD6001CL, "GLD" to 0xFFD6001CL, "DIA" to 0xFFD6001CL, "XLK" to 0xFFD6001CL, "VOO" to 0xFF96151DL, "VTI" to 0xFF96151DL, "VT" to 0xFF96151DL, "VUG" to 0xFF96151DL, "VGT" to 0xFF96151DL, "VNQ" to 0xFF96151DL, "IVV" to 0xFF111111L, "IWM" to 0xFF111111L, "SOXX" to 0xFF111111L, "TLT" to 0xFF111111L, "IBIT" to 0xFF111111L, "ETHA" to 0xFF111111L, "SLV" to 0xFF111111L, "QQQ" to 0xFF001F5FL, "SCHD" to 0xFF00A0DFL, "ARKK" to 0xFF111111L, "SMH" to 0xFF0A2240L, "JEPI" to 0xFF0F5BA7L
+        "AAPL" to 0xFF111111L, "NVDA" to 0xFF76B900L, "MSFT" to 0xFF00A4EFL, "GOOGL" to 0xFF4285F4L, "AMZN" to 0xFFFF9900L, "TSLA" to 0xFFE31937L, "META" to 0xFF0866FFL, "NFLX" to 0xFFE50914L, "AMD" to 0xFF111111L, "AVGO" to 0xFFCC092FL, "TSM" to 0xFFC4161CL, "BRK-B" to 0xFF000080L, "JPM" to 0xFF0F5BA7L, "V" to 0xFF1A1F71L, "MA" to 0xFFEB001BL, "COIN" to 0xFF0052FFL, "MSTR" to 0xFFFF4F00L, "PLTR" to 0xFF101113L, "HOOD" to 0xFF00C805L, "ORCL" to 0xFFC74634L, "INTC" to 0xFF0071C5L, "DIS" to 0xFF113CCFL, "KO" to 0xFFF40009L, "WMT" to 0xFF0071CEL, "COST" to 0xFFE31837L, "UBER" to 0xFF000000L, "BABA" to 0xFFFF6A00L, "XAU" to 0xFFC9A227L, "BBCA.JK" to 0xFF0060AFL, "BBRI.JK" to 0xFF00529CL, "BMRI.JK" to 0xFF003D79L, "TLKM.JK" to 0xFFE42313L, "BBNI.JK" to 0xFFF15A23L, "GOTO.JK" to 0xFF00AA13L, "ASII.JK" to 0xFF1D4F91L, "SPY" to 0xFFD6001CL, "GLD" to 0xFFD6001CL, "DIA" to 0xFFD6001CL, "XLK" to 0xFFD6001CL, "VOO" to 0xFF96151DL, "VTI" to 0xFF96151DL, "VT" to 0xFF96151DL, "VUG" to 0xFF96151DL, "VGT" to 0xFF96151DL, "VNQ" to 0xFF96151DL, "IVV" to 0xFF111111L, "IWM" to 0xFF111111L, "SOXX" to 0xFF111111L, "TLT" to 0xFF111111L, "IBIT" to 0xFF111111L, "ETHA" to 0xFF111111L, "SLV" to 0xFF111111L, "QQQ" to 0xFF001F5FL, "SCHD" to 0xFF00A0DFL, "ARKK" to 0xFF111111L, "SMH" to 0xFF0A2240L, "JEPI" to 0xFF0F5BA7L
     )
 
     /** Emas (kontrak berjangka COMEX, USD per troy ons) lewat Yahoo; dikonversi ke IDR oleh Worker. */

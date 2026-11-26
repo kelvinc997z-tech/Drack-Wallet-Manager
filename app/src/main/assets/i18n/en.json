@@ -1710,6 +1710,8 @@
 "Mata uang tampilan": "Display currency",
 "Hanya tampilan yang dikonversi. Data dan input nominal tetap dalam rupiah.": "Only the display is converted. Data and amount inputs stay in rupiah.",
 "Mata uang tampilan diatur terpisah di Pengaturan.": "Display currency is set separately in Settings.",
+"Jumlah gram, mis. 1,5": "Grams, e.g. 1.5",
+"Emas/g": "Gold/g",
 "Emas/oz": "Gold/oz",
 "Disimpan di peramban ini": "Saved in this browser",
 "Profil & Data": "Profile & data",

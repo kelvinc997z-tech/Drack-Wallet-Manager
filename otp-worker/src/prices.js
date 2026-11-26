@@ -1,5 +1,6 @@
 // GET /prices?ids=c:BTC,c:ETH,s:SPY,s:BBCA.JK — harga terkini untuk pelacak aset (tanpa kunci rahasia).
 // c: = kripto (CoinGecko, peta simbol → id di bawah), s: = ETF/saham (Yahoo Finance chart).
+// g:XAU = emas per gram dalam IDR (emas digital: Pluang, Tokopedia Emas, Pegadaian…), dari GC=F (USD/troy ons) × kurs ÷ 31,1035.
 // fx: = kurs mata uang → IDR (fx:USD, fx:SGD, …; Yahoo {KODE}IDR=X, USD memakai kurs USD→IDR yang sama dengan konversi).
 // Tanpa awalan: kripto bila simbol ada di peta, selain itu ETF/saham.
 // Jawaban: { prices: { "c:BTC": { price, change24h, currency, native } }, usdIdr, updatedAt, missing: [] }
@@ -21,6 +22,9 @@ export const YAHOO_ID = { POL: 'POL28321', MATIC: 'POL28321', SUI: 'SUI20947', A
 /** Mata uang tampilan yang didukung untuk fx: (kurs = rupiah per 1 unit). */
 export const FX = ['USD', 'SGD', 'MYR', 'EUR', 'JPY', 'CNY', 'AUD', 'GBP']
 
+/** Gram per troy ons (harga emas dunia dikutip per troy ons). */
+export const GRAM_PER_OZ = 31.1034768
+
 export const MAX_IDS = 40
 export const CACHE_S = 45
 const SYMBOL = /^[A-Z0-9^][A-Z0-9.\-=]{0,19}$/
@@ -32,7 +36,7 @@ export function parseIds(raw) {
   if (parts.length > MAX_IDS) throw new HttpError(400, 'invalid-argument', `Maksimal ${MAX_IDS} simbol per permintaan.`)
   const out = new Map()
   for (const p of parts) {
-    const m = /^(?:(c|s|fx):)?(.+)$/i.exec(p)
+    const m = /^(?:(c|s|fx|g):)?(.+)$/i.exec(p)
     const symbol = m[2].toUpperCase()
     if (m[1]?.toLowerCase() === 'fx' && !FX.includes(symbol)) throw new HttpError(400, 'invalid-argument', `Mata uang belum didukung: ${symbol.slice(0, 8)}`)
     if (!SYMBOL.test(symbol)) throw new HttpError(400, 'invalid-argument', `Simbol tidak valid: ${p.slice(0, 24)}`)
@@ -93,9 +97,11 @@ export function toIdr(q, usdIdr) {
 export async function fetchPrices(ids, fetchImpl) {
   // Kripto di luar peta tidak didukung: dilaporkan di missing, tidak menggagalkan simbol lain
   const coins = ids.filter((i) => i.kind === 'c' && COINS[i.symbol]).map((i) => i.symbol)
-  const unsupported = ids.filter((i) => i.kind === 'c' && !COINS[i.symbol]).map((i) => i.key)
+  const unsupported = ids.filter((i) => (i.kind === 'c' && !COINS[i.symbol]) || (i.kind === 'g' && i.symbol !== 'XAU')).map((i) => i.key)
   const stocks = ids.filter((i) => i.kind === 's').map((i) => i.symbol)
   const fxs = ids.filter((i) => i.kind === 'fx').map((i) => i.symbol)
+  const gold = ids.some((i) => i.key === 'g:XAU')
+  const fetchStocks = gold && !stocks.includes('GC=F') ? [...stocks, 'GC=F'] : stocks
   const cgIds = [...new Set([...coins.map((s) => COINS[s]), 'tether'])]
   const cgUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${cgIds.join(',')}&vs_currencies=idr,usd&include_24hr_change=true`
   const get = async (url) => {
@@ -109,9 +115,9 @@ export async function fetchPrices(ids, fetchImpl) {
     .catch(() => get(`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(s)}?range=1d&interval=1d`))
     .catch(fail(`yahoo ${s}`))
   const fxOthers = fxs.filter((c) => c !== 'USD')
-  const [cg, ...rest] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...stocks.map(yahoo), ...fxOthers.map((c) => yahoo(`${c}IDR=X`))])
-  const ys = rest.slice(0, stocks.length)
-  const fy = rest.slice(stocks.length)
+  const [cg, ...rest] = await Promise.all([get(cgUrl).catch(fail('coingecko')), ...fetchStocks.map(yahoo), ...fxOthers.map((c) => yahoo(`${c}IDR=X`))])
+  const ys = rest.slice(0, fetchStocks.length)
+  const fy = rest.slice(fetchStocks.length)
   let { prices: cp, usdIdr } = parseCoinGecko(cg, coins)
   // Cadangan bila CoinGecko gagal / kosong: Binance (USD) + Indodax (kurs USDT/IDR)
   if (usdIdr == null) { const fx = parseYahoo(await yahoo('IDR=X')); if (fx?.currency === 'IDR' && fx.native > 1000) usdIdr = fx.native }
@@ -137,6 +143,12 @@ export async function fetchPrices(ids, fetchImpl) {
     if (q && idr != null) prices[`s:${s}`] = { price: idr, change24h: q.change24h, currency: q.currency, native: q.native }
     else missing.push(`s:${s}`)
   })
+  if (gold) {
+    const q = parseYahoo(ys[fetchStocks.indexOf('GC=F')])
+    const idr = q ? toIdr(q, usdIdr) : null
+    if (q && idr != null) prices['g:XAU'] = { price: idr / GRAM_PER_OZ, change24h: q.change24h, currency: q.currency, native: q.native / GRAM_PER_OZ }
+    else missing.push('g:XAU')
+  }
   // Kurs: rupiah per 1 unit mata uang (USD dari kurs konversi; lainnya Yahoo {KODE}IDR=X)
   for (const c of fxs) {
     const q = c === 'USD' ? null : parseYahoo(fy[fxOthers.indexOf(c)])

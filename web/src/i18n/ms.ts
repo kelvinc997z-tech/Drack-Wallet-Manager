@@ -632,6 +632,8 @@ const d: Record<string, string> = {
   "{n} tahun": "{n} tahun",
   "{t} ({a}) akan hilang dari ruang ini untuk kalian berdua.": "{t} ({a}) akan hilang daripada ruang ini untuk anda berdua.",
   "{t} dan setoran {a} akan hilang untuk kalian berdua.": "{t} dan simpanan {a} akan hilang untuk kamu berdua.",
+  "Emas/g": "Emas/g",
+  "Jumlah gram": "Jumlah gram",
   "· Investasi:": "· Pelaburan:",
   "· Kantong:": "· Poket:",
   "· bukan nasihat keuangan profesional": "· bukan nasihat kewangan profesional",

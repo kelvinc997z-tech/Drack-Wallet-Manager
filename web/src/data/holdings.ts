@@ -29,8 +29,8 @@ export const normSymbol = (s: string) => {
   return SYMBOL.test(u) ? u : null
 }
 
-/** Kunci harga untuk Worker: c: kripto, s: ETF/saham. */
-export const priceKey = (h: Pick<Holding, 'kind' | 'symbol'>) => (h.kind === 'CRYPTO' ? 'c:' : 's:') + h.symbol
+/** Kunci harga untuk Worker: c: kripto, g: emas per gram, s: ETF/saham. */
+export const priceKey = (h: Pick<Holding, 'kind' | 'symbol'>) => (h.kind === 'CRYPTO' ? 'c:' : h.kind === 'GOLD' ? 'g:' : 's:') + h.symbol
 
 /** Nilai rupiah = qty × harga, dibulatkan ke rupiah terdekat. */
 export const holdingValue = (qty: string, price: number) => Math.round(Number(qty) * price)
@@ -54,7 +54,7 @@ export function parsePrices(j: unknown): { quotes: Record<string, Quote>; update
   const o = (j ?? {}) as { prices?: Record<string, Record<string, unknown>>; updatedAt?: unknown }
   const quotes: Record<string, Quote> = {}
   for (const [k, v] of Object.entries(o.prices ?? {})) {
-    if (!/^(c|s|fx):/.test(k) || !v || !finite(v.price) || v.price < 0) continue
+    if (!/^(c|s|fx|g):/.test(k) || !v || !finite(v.price) || v.price < 0) continue
     quotes[k] = { price: v.price, change24h: finite(v.change24h) ? v.change24h : null, currency: typeof v.currency === 'string' ? v.currency : 'IDR', native: finite(v.native) ? v.native : null }
   }
   return { quotes, updatedAt: finite(o.updatedAt) ? o.updatedAt : Date.now() }
@@ -87,6 +87,7 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
     ['BBNI.JK', 'Bank Negara Indonesia'], ['GOTO.JK', 'GoTo'], ['ANTM.JK', 'Aneka Tambang'], ['AAPL', 'Apple'], ['NVDA', 'NVIDIA'], ['MSFT', 'Microsoft'],
     ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['TSLA', 'Tesla'], ['META', 'Meta'],
     ['NFLX', 'Netflix'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['TSM', 'TSMC'], ['BRK-B', 'Berkshire Hathaway'], ['JPM', 'JPMorgan Chase'], ['V', 'Visa'], ['MA', 'Mastercard'], ['COIN', 'Coinbase'], ['MSTR', 'Strategy'], ['PLTR', 'Palantir'], ['HOOD', 'Robinhood'], ['ORCL', 'Oracle'], ['INTC', 'Intel'], ['DIS', 'Disney'], ['KO', 'Coca-Cola'], ['WMT', 'Walmart'], ['COST', 'Costco'], ['UBER', 'Uber'], ['BABA', 'Alibaba']],
+  GOLD: [['XAU', 'Emas (per gram)']],
 }
 
 /** Kripto dengan logo SVG lokal di web/public/crypto/: paket CC0 cryptocurrency-icons + @web3icons/core (MIT), lihat third_party/. Android: CryptoIcons.kt + CRYPTO_RASTER. */
@@ -98,7 +99,7 @@ export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
 
 /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); lainnya warna jenis. Sama dengan Holdings.TICKER_COLOR. */
 export const TICKER_COLOR: Record<string, string> = {
-  'AAPL': '#111111', 'NVDA': '#76B900', 'MSFT': '#00A4EF', 'GOOGL': '#4285F4', 'AMZN': '#FF9900', 'TSLA': '#E31937', 'META': '#0866FF', 'NFLX': '#E50914', 'AMD': '#111111', 'AVGO': '#CC092F', 'TSM': '#C4161C', 'BRK-B': '#000080', 'JPM': '#0F5BA7', 'V': '#1A1F71', 'MA': '#EB001B', 'COIN': '#0052FF', 'MSTR': '#FF4F00', 'PLTR': '#101113', 'HOOD': '#00C805', 'ORCL': '#C74634', 'INTC': '#0071C5', 'DIS': '#113CCF', 'KO': '#F40009', 'WMT': '#0071CE', 'COST': '#E31837', 'UBER': '#000000', 'BABA': '#FF6A00', 'BBCA.JK': '#0060AF', 'BBRI.JK': '#00529C', 'BMRI.JK': '#003D79', 'TLKM.JK': '#E42313', 'BBNI.JK': '#F15A23', 'GOTO.JK': '#00AA13', 'ASII.JK': '#1D4F91', 'SPY': '#D6001C', 'GLD': '#D6001C', 'DIA': '#D6001C', 'XLK': '#D6001C', 'VOO': '#96151D', 'VTI': '#96151D', 'VT': '#96151D', 'VUG': '#96151D', 'VGT': '#96151D', 'VNQ': '#96151D', 'IVV': '#111111', 'IWM': '#111111', 'SOXX': '#111111', 'TLT': '#111111', 'IBIT': '#111111', 'ETHA': '#111111', 'SLV': '#111111', 'QQQ': '#001F5F', 'SCHD': '#00A0DF', 'ARKK': '#111111', 'SMH': '#0A2240', 'JEPI': '#0F5BA7',
+  'AAPL': '#111111', 'NVDA': '#76B900', 'MSFT': '#00A4EF', 'GOOGL': '#4285F4', 'AMZN': '#FF9900', 'TSLA': '#E31937', 'META': '#0866FF', 'NFLX': '#E50914', 'AMD': '#111111', 'AVGO': '#CC092F', 'TSM': '#C4161C', 'BRK-B': '#000080', 'JPM': '#0F5BA7', 'V': '#1A1F71', 'MA': '#EB001B', 'COIN': '#0052FF', 'MSTR': '#FF4F00', 'PLTR': '#101113', 'HOOD': '#00C805', 'ORCL': '#C74634', 'INTC': '#0071C5', 'DIS': '#113CCF', 'KO': '#F40009', 'WMT': '#0071CE', 'COST': '#E31837', 'UBER': '#000000', 'BABA': '#FF6A00', 'XAU': '#C9A227', 'BBCA.JK': '#0060AF', 'BBRI.JK': '#00529C', 'BMRI.JK': '#003D79', 'TLKM.JK': '#E42313', 'BBNI.JK': '#F15A23', 'GOTO.JK': '#00AA13', 'ASII.JK': '#1D4F91', 'SPY': '#D6001C', 'GLD': '#D6001C', 'DIA': '#D6001C', 'XLK': '#D6001C', 'VOO': '#96151D', 'VTI': '#96151D', 'VT': '#96151D', 'VUG': '#96151D', 'VGT': '#96151D', 'VNQ': '#96151D', 'IVV': '#111111', 'IWM': '#111111', 'SOXX': '#111111', 'TLT': '#111111', 'IBIT': '#111111', 'ETHA': '#111111', 'SLV': '#111111', 'QQQ': '#001F5F', 'SCHD': '#00A0DF', 'ARKK': '#111111', 'SMH': '#0A2240', 'JEPI': '#0F5BA7',
 }
 
 /** Pita harga saat belum punya aset. */
@@ -109,7 +110,7 @@ export const DEMO_QUOTES: Record<string, Quote> = {
   'c:BTC': { price: 1_520_000_000, change24h: 1.84, currency: 'IDR', native: 93_000 }, 'c:ETH': { price: 52_300_000, change24h: -0.92, currency: 'IDR', native: 3_200 },
   'c:SOL': { price: 3_150_000, change24h: 3.41, currency: 'IDR', native: 193 }, 'c:XRP': { price: 38_500, change24h: -2.1, currency: 'IDR', native: 2.36 },
   's:SPY': { price: 9_820_000, change24h: 0.45, currency: 'USD', native: 601 }, 's:QQQ': { price: 8_610_000, change24h: 0.72, currency: 'USD', native: 527 },
-  's:GC=F': { price: 68_400_000, change24h: 0.31, currency: 'USD', native: 4_196 }, 'fx:USD': { price: 16_300, change24h: -0.12, currency: 'IDR', native: 16_300 },
+  's:GC=F': { price: 68_400_000, change24h: 0.31, currency: 'USD', native: 4_196 }, 'g:XAU': { price: 2_199_000, change24h: 0.31, currency: 'USD', native: 134.9 }, 'fx:USD': { price: 16_300, change24h: -0.12, currency: 'IDR', native: 16_300 },
   's:BBCA.JK': { price: 9_875, change24h: -0.5, currency: 'IDR', native: 9_875 }, 's:TLKM.JK': { price: 2_840, change24h: 1.07, currency: 'IDR', native: 2_840 },
 }
 
