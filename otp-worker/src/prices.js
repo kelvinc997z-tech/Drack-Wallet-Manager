@@ -12,7 +12,11 @@ export const COINS = {
   LINK: 'chainlink', POL: 'polygon-ecosystem-token', MATIC: 'polygon-ecosystem-token', SHIB: 'shiba-inu', LTC: 'litecoin',
   BCH: 'bitcoin-cash', ATOM: 'cosmos', NEAR: 'near', APT: 'aptos', ARB: 'arbitrum', OP: 'optimism', SUI: 'sui',
   KAS: 'kaspa', PEPE: 'pepe', UNI: 'uniswap', XLM: 'stellar', ETC: 'ethereum-classic', FIL: 'filecoin',
+  HYPE: 'hyperliquid', TAO: 'bittensor', ENA: 'ethena', ONDO: 'ondo-finance', AAVE: 'aave', RENDER: 'render-token', FET: 'fetch-ai', INJ: 'injective-protocol', SEI: 'sei-network', TIA: 'celestia', JUP: 'jupiter-exchange-solana', WIF: 'dogwifcoin', BONK: 'bonk', ICP: 'internet-computer', HBAR: 'hedera-hashgraph', XMR: 'monero', ALGO: 'algorand', WLD: 'worldcoin-wld',
 }
+
+/** Yahoo memakai ID bernomor untuk koin yang simbolnya bentrok (mis. HYPE32196-USD); lainnya SYMBOL-USD. */
+export const YAHOO_ID = { POL: 'POL28321', MATIC: 'POL28321', SUI: 'SUI20947', APT: 'APT21794', PEPE: 'PEPE24478', HYPE: 'HYPE32196', TAO: 'TAO22974', JUP: 'JUP29210' }
 
 /** Mata uang tampilan yang didukung untuk fx: (kurs = rupiah per 1 unit). */
 export const FX = ['USD', 'SGD', 'MYR', 'EUR', 'JPY', 'CNY', 'AUD', 'GBP']
@@ -121,7 +125,7 @@ export async function fetchPrices(ids, fetchImpl) {
   // Cadangan terakhir kripto: Yahoo SYMBOL-USD (Binance juga sering menolak IP Cloudflare)
   const still = coins.filter((c) => !cp[c])
   if (still.length && usdIdr) {
-    const qs = await Promise.all(still.map((c) => yahoo(`${c === 'MATIC' ? 'POL' : c}-USD`)))
+    const qs = await Promise.all(still.map((c) => yahoo(`${YAHOO_ID[c] ?? c}-USD`)))
     still.forEach((c, i) => { const q = parseYahoo(qs[i]); if (q?.currency === 'USD') cp[c] = { price: q.native * usdIdr, change24h: q.change24h, currency: 'IDR', native: q.native } })
   }
   const prices = {}

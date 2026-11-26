@@ -5,7 +5,7 @@ import { Icon } from '../icons'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { Modal, Seg } from './ui'
 import { tr } from '../i18n'
-import { CRYPTO_BADGE, CRYPTO_LOGOS, POPULAR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
+import { CRYPTO_BADGE, CRYPTO_LOGOS, POPULAR, TICKER_COLOR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
 import { usePrices } from '../data/usePrices'
 import { usePrefs } from '../data/prefs'
 import { contrast } from '../data/brands'
@@ -37,10 +37,10 @@ function Live({ value, children }: { value: number; children: React.ReactNode })
 
 function Mono({ h, size = 36 }: { h: Pick<Holding, 'kind' | 'symbol'>; size?: number }) {
   const st = { width: size, height: size, fontSize: size * 0.3 }
-  // Logo kripto CC0 lokal (bulat penuh); kripto lain: lencana warna koin; ETF/saham: monogram warna jenis
+  // Logo kripto CC0 lokal (bulat penuh); kripto lain: lencana warna koin; ETF/saham: monogram warna merek (atau warna jenis)
   if (h.kind === 'CRYPTO' && CRYPTO_LOGOS.includes(h.symbol)) return <img className="hmono" style={st} src={`${import.meta.env.BASE_URL}crypto/${h.symbol.toLowerCase()}.svg`} alt="" aria-hidden="true" loading="lazy" />
   const badge = h.kind === 'CRYPTO' ? CRYPTO_BADGE[h.symbol] : undefined
-  const bg = badge?.[0] ?? KIND_COLOR[h.kind]
+  const bg = badge?.[0] ?? (h.kind === 'CRYPTO' ? undefined : TICKER_COLOR[h.symbol]) ?? KIND_COLOR[h.kind]
   return <span className="hmono" style={{ ...st, background: bg, color: contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#fff' : '#111' }} aria-hidden="true">{badge?.[1] ?? monogram(h.symbol)}</span>
 }
 

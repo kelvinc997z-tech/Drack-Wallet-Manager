@@ -77,20 +77,29 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
   CRYPTO: [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['BNB', 'BNB'], ['XRP', 'XRP'], ['USDT', 'Tether'], ['USDC', 'USD Coin'], ['DOGE', 'Dogecoin'],
     ['ADA', 'Cardano'], ['TRX', 'TRON'], ['TON', 'Toncoin'], ['AVAX', 'Avalanche'], ['DOT', 'Polkadot'], ['LINK', 'Chainlink'], ['POL', 'Polygon'], ['SHIB', 'Shiba Inu'],
     ['LTC', 'Litecoin'], ['BCH', 'Bitcoin Cash'], ['ATOM', 'Cosmos'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['SUI', 'Sui'],
-    ['KAS', 'Kaspa'], ['PEPE', 'Pepe'], ['UNI', 'Uniswap'], ['XLM', 'Stellar'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin']],
+    ['KAS', 'Kaspa'], ['PEPE', 'Pepe'], ['UNI', 'Uniswap'], ['XLM', 'Stellar'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'],
+    ['HYPE', 'Hyperliquid'], ['TAO', 'Bittensor'], ['ENA', 'Ethena'], ['ONDO', 'Ondo'], ['AAVE', 'Aave'], ['RENDER', 'Render'], ['FET', 'ASI Alliance (FET)'], ['INJ', 'Injective'], ['SEI', 'Sei'], ['TIA', 'Celestia'], ['JUP', 'Jupiter'], ['WIF', 'dogwifhat'], ['BONK', 'Bonk'], ['ICP', 'Internet Computer'], ['HBAR', 'Hedera'], ['XMR', 'Monero'], ['ALGO', 'Algorand'], ['WLD', 'Worldcoin']],
   ETF: [['SPY', 'SPDR S&P 500'], ['VOO', 'Vanguard S&P 500'], ['QQQ', 'Invesco QQQ'], ['VTI', 'Vanguard Total Market'], ['IVV', 'iShares Core S&P 500'],
-    ['GLD', 'SPDR Gold'], ['SCHD', 'Schwab US Dividend'], ['VT', 'Vanguard Total World'], ['ARKK', 'ARK Innovation'], ['XLK', 'Technology Select']],
+    ['GLD', 'SPDR Gold'], ['SCHD', 'Schwab US Dividend'], ['VT', 'Vanguard Total World'], ['ARKK', 'ARK Innovation'], ['XLK', 'Technology Select'],
+    ['DIA', 'SPDR Dow Jones'], ['IWM', 'iShares Russell 2000'], ['VUG', 'Vanguard Growth'], ['VGT', 'Vanguard Info Tech'], ['SMH', 'VanEck Semiconductor'], ['SOXX', 'iShares Semiconductor'], ['TLT', 'iShares 20+ Year Treasury'], ['IBIT', 'iShares Bitcoin Trust'], ['ETHA', 'iShares Ethereum Trust'], ['JEPI', 'JPMorgan Equity Premium'], ['VNQ', 'Vanguard Real Estate'], ['SLV', 'iShares Silver']],
   STOCK: [['BBCA.JK', 'Bank Central Asia'], ['BBRI.JK', 'Bank Rakyat Indonesia'], ['BMRI.JK', 'Bank Mandiri'], ['TLKM.JK', 'Telkom Indonesia'], ['ASII.JK', 'Astra International'],
     ['BBNI.JK', 'Bank Negara Indonesia'], ['GOTO.JK', 'GoTo'], ['ANTM.JK', 'Aneka Tambang'], ['AAPL', 'Apple'], ['NVDA', 'NVIDIA'], ['MSFT', 'Microsoft'],
-    ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['TSLA', 'Tesla'], ['META', 'Meta']],
+    ['GOOGL', 'Alphabet'], ['AMZN', 'Amazon'], ['TSLA', 'Tesla'], ['META', 'Meta'],
+    ['NFLX', 'Netflix'], ['AMD', 'AMD'], ['AVGO', 'Broadcom'], ['TSM', 'TSMC'], ['BRK-B', 'Berkshire Hathaway'], ['JPM', 'JPMorgan Chase'], ['V', 'Visa'], ['MA', 'Mastercard'], ['COIN', 'Coinbase'], ['MSTR', 'Strategy'], ['PLTR', 'Palantir'], ['HOOD', 'Robinhood'], ['ORCL', 'Oracle'], ['INTC', 'Intel'], ['DIS', 'Disney'], ['KO', 'Coca-Cola'], ['WMT', 'Walmart'], ['COST', 'Costco'], ['UBER', 'Uber'], ['BABA', 'Alibaba']],
 }
 
 /** Kripto dengan logo SVG lokal di web/public/crypto/ (paket CC0 cryptocurrency-icons; sama dengan CryptoIcons.kt). */
-export const CRYPTO_LOGOS = ['ADA', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FIL', 'LINK', 'LTC', 'MATIC', 'POL', 'SOL', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XRP']
+export const CRYPTO_LOGOS = ['AAVE', 'ADA', 'ALGO', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FIL', 'ICP', 'LINK', 'LTC', 'MATIC', 'POL', 'SOL', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XMR', 'XRP']
 /** Kripto tanpa logo di paket CC0: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
 export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
   TON: ['#0098EA', 'TON'], SHIB: ['#E42D04', 'SHIB'], NEAR: ['#000000', 'Ⓝ'], APT: ['#06152A', 'APT'],
   ARB: ['#213147', 'ARB'], OP: ['#FF0420', 'OP'], SUI: ['#4DA2FF', 'SUI'], KAS: ['#49EACB', 'KAS'], PEPE: ['#3D8130', 'PEPE'],
+  HYPE: ['#97FCE4', 'HYPE'], TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], RENDER: ['#CF1011', 'RNDR'], FET: ['#0D1B4B', 'FET'], INJ: ['#0082FA', 'INJ'], SEI: ['#9B1C2E', 'SEI'], TIA: ['#7B2BF9', 'TIA'], JUP: ['#1B2B33', 'JUP'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], HBAR: ['#000000', 'ℏ'], WLD: ['#000000', 'WLD'],
+}
+
+/** Warna merek ETF/saham untuk lencana bulat (teks = monogram); lainnya warna jenis. Sama dengan Holdings.TICKER_COLOR. */
+export const TICKER_COLOR: Record<string, string> = {
+  'AAPL': '#111111', 'NVDA': '#76B900', 'MSFT': '#00A4EF', 'GOOGL': '#4285F4', 'AMZN': '#FF9900', 'TSLA': '#E31937', 'META': '#0866FF', 'NFLX': '#E50914', 'AMD': '#111111', 'AVGO': '#CC092F', 'TSM': '#C4161C', 'BRK-B': '#000080', 'JPM': '#0F5BA7', 'V': '#1A1F71', 'MA': '#EB001B', 'COIN': '#0052FF', 'MSTR': '#FF4F00', 'PLTR': '#101113', 'HOOD': '#00C805', 'ORCL': '#C74634', 'INTC': '#0071C5', 'DIS': '#113CCF', 'KO': '#F40009', 'WMT': '#0071CE', 'COST': '#E31837', 'UBER': '#000000', 'BABA': '#FF6A00', 'BBCA.JK': '#0060AF', 'BBRI.JK': '#00529C', 'BMRI.JK': '#003D79', 'TLKM.JK': '#E42313', 'BBNI.JK': '#F15A23', 'GOTO.JK': '#00AA13', 'ASII.JK': '#1D4F91', 'SPY': '#D6001C', 'GLD': '#D6001C', 'DIA': '#D6001C', 'XLK': '#D6001C', 'VOO': '#96151D', 'VTI': '#96151D', 'VT': '#96151D', 'VUG': '#96151D', 'VGT': '#96151D', 'VNQ': '#96151D', 'IVV': '#111111', 'IWM': '#111111', 'SOXX': '#111111', 'TLT': '#111111', 'IBIT': '#111111', 'ETHA': '#111111', 'SLV': '#111111', 'QQQ': '#001F5F', 'SCHD': '#00A0DF', 'ARKK': '#111111', 'SMH': '#0A2240', 'JEPI': '#0F5BA7',
 }
 
 /** Pita harga saat belum punya aset. */
@@ -109,4 +118,4 @@ export const DEMO_QUOTES: Record<string, Quote> = {
 export const holdingName = (h: Pick<Holding, 'kind' | 'symbol' | 'name'>) => h.name || POPULAR[h.kind].find(([s]) => s === h.symbol)?.[1] || h.symbol
 
 /** Monogram bulat simbol: 2–4 huruf pertama sebelum titik. */
-export const monogram = (symbol: string) => symbol.replace(/^\^/, '').split('.')[0].slice(0, 4)
+export const monogram = (symbol: string) => symbol.replace(/^\^/, '').split('.')[0].replace(/[^A-Z0-9]/g, '').slice(0, 4)

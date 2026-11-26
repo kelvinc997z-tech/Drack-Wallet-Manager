@@ -10,6 +10,7 @@
     "render:institusional": "remotion render DrackInstitusional out/drack-institusional-90s.mp4 --codec h264 --crf 18 --pixel-format=yuv420p",
     "still:institusional": "remotion still DrackInstitusional out/institusional-frame.png --frame=900",
     "render:web": "remotion render DrackWebReel out/drack-web-reel-90s.mp4 --codec h264 --crf 18 --pixel-format=yuv420p",
+    "render:story": "remotion render DrackStory out/drack-story-60s.mp4 --codec h264 --crf 18 --pixel-format=yuv420p",
     "still:reel": "remotion still DrackReel out/reel-frame.png --frame=900"
   },
   "dependencies": {

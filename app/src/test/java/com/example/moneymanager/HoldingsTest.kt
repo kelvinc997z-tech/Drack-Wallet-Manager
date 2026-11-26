@@ -57,6 +57,8 @@ class HoldingsTest {
         val badges = Regex("([A-Z]+): \\['(#[0-9A-F]{6})'").findAll(txt.substringAfter("export const CRYPTO_BADGE")).map { it.groupValues[1] to it.groupValues[2] }.toMap()
         assertEquals(Holdings.CRYPTO_BADGE.mapValues { "#%06X".format(it.value.first and 0xFFFFFF) }, badges)
         Holdings.POPULAR.getValue("CRYPTO").forEach { (s, _) -> assert(s in CryptoIconData.icons || s in Holdings.CRYPTO_BADGE) { s } }
+        val colors = Regex("'([A-Z0-9.-]+)': '(#[0-9A-F]{6})'").findAll(txt.substringAfter("export const TICKER_COLOR").substringBefore("}")).map { it.groupValues[1] to it.groupValues[2] }.toMap()
+        assertEquals(Holdings.TICKER_COLOR.mapValues { "#%06X".format(it.value and 0xFFFFFF) }, colors)
         CryptoIconData.icons.values.flatten().forEach { l -> androidx.compose.ui.graphics.vector.PathParser().parsePathString(l.d) } // semua path bisa diurai
     }
 }

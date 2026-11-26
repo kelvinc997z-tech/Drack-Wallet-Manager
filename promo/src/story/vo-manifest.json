@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "files": {
+    "s1": "vo-story/s1.mp3",
+    "s2": "vo-story/s2.mp3",
+    "s3": "vo-story/s3.mp3",
+    "s4": "vo-story/s4.mp3",
+    "s5": "vo-story/s5.mp3",
+    "s6": "vo-story/s6.mp3",
+    "s7": "vo-story/s7.mp3",
+    "s8": "vo-story/s8.mp3",
+    "s9": "vo-story/s9.mp3"
+  },
+  "durations": {
+    "s1": 3.239,
+    "s2": 5.329,
+    "s3": 3.004,
+    "s4": 4.754,
+    "s5": 4.284,
+    "s6": 4.519,
+    "s7": 5.564,
+    "s8": 3.396,
+    "s9": 4.415
+  }
+}
