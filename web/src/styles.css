@@ -992,7 +992,7 @@ body:has(.app) .fchip.on { background:var(--cta); color:var(--cta-ink); border-c
 .rpsplit { font-weight:800; letter-spacing:-.02em; white-space:nowrap; } .rpsplit i { font-style:normal; font-weight:400; opacity:.55; }
 .stackhead { display:flex; align-items:flex-end; gap:8px; margin:4px 0 12px; } .stackhead > div { flex:1; min-width:0; }
 .stackhead small { color:var(--dim); font-size:var(--fs-sm); } .stackhead .rpsplit { display:block; font-size:30px; line-height:1.15; color:var(--ink); }
-.astack { position:relative; margin:4px 0 12px; }
+.astack { position:relative; isolation:isolate; /* z-index kartu tetap di dalam tumpukan, tidak menutupi modal */ margin:4px 0 12px; }
 .acard { position:absolute; left:0; right:0; top:0; height:252px; border-radius:24px; padding:14px 18px; display:flex; flex-direction:column; color:var(--ink); background:linear-gradient(180deg, color-mix(in srgb, var(--acc) 16%, var(--card)), var(--card) 70%); box-shadow:0 6px 18px -10px rgba(0,0,0,.45), inset 0 0 0 1px var(--line2); transition:transform .5s cubic-bezier(.34,1.32,.64,1), box-shadow .3s; will-change:transform; }
 /* kartu depan: gaya studio --accent-card (hitam/putih) dengan rona aksen DRACK tipis */
 .acard.open { color:var(--accent-ink, var(--ink)); background:linear-gradient(160deg, color-mix(in srgb, var(--acc) 22%, var(--accent-card, var(--card))), var(--accent-card, var(--card)) 60%); box-shadow:0 18px 40px -16px rgba(0,0,0,.55), inset 0 0 0 1px var(--line2); }
