@@ -119,6 +119,8 @@ object DrackWidget {
             runCatching {
                 val hs = AppDb.build(app).dao().holdingsOnce()
                 Holdings.fetch(app, (Holdings.homeTickerKeys(hs) + MARKET_DEFAULT).distinct())
+                // Logo saham/ETF untuk widget (RemoteViews tidak bisa memuat dari jaringan sendiri)
+                hs.filter { it.kind == "ETF" || it.kind == "STOCK" }.forEach { RemoteLogos.load(app, Holdings.priceKey(it.kind, it.symbol)) }
                 updateAll(app, MARKET_KINDS)
             }
         }
@@ -363,8 +365,9 @@ object DrackWidget {
                             if (r == null) { setViewVisibility(ids.row, View.GONE); return@forEachIndexed }
                             setViewVisibility(ids.row, View.VISIBLE)
                             val raster = if (r.kind == "CRYPTO") CRYPTO_RASTER[r.symbol] else null
-                            if (raster != null) {
-                                setImageViewResource(ids.badge, raster)
+                            val logo = if (r.kind == "ETF" || r.kind == "STOCK") RemoteLogos.cached(context, Holdings.priceKey(r.kind, r.symbol)) else null
+                            if (raster != null || logo != null) {
+                                if (raster != null) setImageViewResource(ids.badge, raster) else setImageViewBitmap(ids.badge, logo)
                                 setInt(ids.badge, "setColorFilter", 0)
                                 setTextViewText(ids.mono, "")
                             } else {

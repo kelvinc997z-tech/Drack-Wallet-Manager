@@ -111,9 +111,9 @@ fun LiveText(text: String, value: Double, color: Color, size: Int, bold: Boolean
         modifier = modifier.clip(RoundedCornerShape(4.dp)).background(bg.value))
 }
 
-/** Logo kripto dari @web3icons/core (MIT, third_party/web3icons): WebP 128 px di res/drawable-nodpi; sama dengan CRYPTO_LOGOS di holdings.ts. */
+/** Logo kripto WebP 128 px (res/drawable-nodpi): CC0 cryptocurrency-icons + @web3icons/core (MIT), lihat third_party/. Aplikasi memakai vektor CryptoIconData bila ada; widget (RemoteViews) selalu memakai WebP ini. */
 val CRYPTO_RASTER: Map<String, Int> = mapOf(
-    "APT" to R.drawable.crypto_apt, "ARB" to R.drawable.crypto_arb, "FET" to R.drawable.crypto_fet, "HBAR" to R.drawable.crypto_hbar, "HYPE" to R.drawable.crypto_hype, "INJ" to R.drawable.crypto_inj, "JUP" to R.drawable.crypto_jup, "KAS" to R.drawable.crypto_kas, "NEAR" to R.drawable.crypto_near, "OP" to R.drawable.crypto_op, "PEPE" to R.drawable.crypto_pepe, "RENDER" to R.drawable.crypto_render, "SEI" to R.drawable.crypto_sei, "SHIB" to R.drawable.crypto_shib, "SUI" to R.drawable.crypto_sui, "TIA" to R.drawable.crypto_tia, "TON" to R.drawable.crypto_ton
+    "AAVE" to R.drawable.crypto_aave, "ADA" to R.drawable.crypto_ada, "ALGO" to R.drawable.crypto_algo, "APT" to R.drawable.crypto_apt, "ARB" to R.drawable.crypto_arb, "ATOM" to R.drawable.crypto_atom, "AVAX" to R.drawable.crypto_avax, "BCH" to R.drawable.crypto_bch, "BNB" to R.drawable.crypto_bnb, "BTC" to R.drawable.crypto_btc, "DOGE" to R.drawable.crypto_doge, "DOT" to R.drawable.crypto_dot, "ETC" to R.drawable.crypto_etc, "ETH" to R.drawable.crypto_eth, "FET" to R.drawable.crypto_fet, "FIL" to R.drawable.crypto_fil, "HBAR" to R.drawable.crypto_hbar, "HYPE" to R.drawable.crypto_hype, "ICP" to R.drawable.crypto_icp, "INJ" to R.drawable.crypto_inj, "JUP" to R.drawable.crypto_jup, "KAS" to R.drawable.crypto_kas, "LINK" to R.drawable.crypto_link, "LTC" to R.drawable.crypto_ltc, "MATIC" to R.drawable.crypto_matic, "NEAR" to R.drawable.crypto_near, "OP" to R.drawable.crypto_op, "PEPE" to R.drawable.crypto_pepe, "POL" to R.drawable.crypto_pol, "RENDER" to R.drawable.crypto_render, "SEI" to R.drawable.crypto_sei, "SHIB" to R.drawable.crypto_shib, "SOL" to R.drawable.crypto_sol, "SUI" to R.drawable.crypto_sui, "TIA" to R.drawable.crypto_tia, "TON" to R.drawable.crypto_ton, "TRX" to R.drawable.crypto_trx, "UNI" to R.drawable.crypto_uni, "USDC" to R.drawable.crypto_usdc, "USDT" to R.drawable.crypto_usdt, "XLM" to R.drawable.crypto_xlm, "XMR" to R.drawable.crypto_xmr, "XRP" to R.drawable.crypto_xrp
 )
 
 @Composable
@@ -123,7 +123,6 @@ private fun Mono(kind: String, symbol: String, size: Int = 38) {
     val badge = if (kind == "CRYPTO") Holdings.CRYPTO_BADGE[symbol] else null
     val desc = Modifier.semantics { contentDescription = symbol }
     when {
-        raster != null -> Image(painterResource(raster), contentDescription = null, modifier = Modifier.size(size.dp).clip(CircleShape).then(desc))
         // Logo kripto CC0 (cryptocurrency-icons): lapisan path SVG 32×32 digambar langsung, bulat penuh
         layers != null -> {
             val paths = remember(symbol) {
@@ -135,14 +134,19 @@ private fun Mono(kind: String, symbol: String, size: Int = 38) {
                 }
             }
         }
-        else -> {
-            val brand = badge?.first ?: if (kind == "CRYPTO") null else Holdings.TICKER_COLOR[symbol]
-            val bg = brand?.let { Color(it) } ?: kindColor(kind)
-            val fg = if (brand != null && !BrandLogos.whiteBetter(brand)) Color(0xFF111111) else Color.White
-            Box(Modifier.size(size.dp).clip(CircleShape).background(bg).then(desc), contentAlignment = Alignment.Center) {
-                Text(badge?.second ?: Holdings.monogram(symbol), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
-            }
-        }
+        raster != null -> Image(painterResource(raster), contentDescription = null, modifier = Modifier.size(size.dp).clip(CircleShape).then(desc))
+        kind == "ETF" || kind == "STOCK" -> RemoteLogo(Holdings.priceKey(kind, symbol), size.dp, label = symbol) { MonoBadge(kind, symbol, size, badge) }
+        else -> MonoBadge(kind, symbol, size, badge)
+    }
+}
+
+@Composable
+private fun MonoBadge(kind: String, symbol: String, size: Int, badge: Pair<Long, String>?) {
+    val brand = badge?.first ?: if (kind == "CRYPTO") null else Holdings.TICKER_COLOR[symbol]
+    val bg = brand?.let { Color(it) } ?: kindColor(kind)
+    val fg = if (brand != null && !BrandLogos.whiteBetter(brand)) Color(0xFF111111) else Color.White
+    Box(Modifier.size(size.dp).clip(CircleShape).background(bg).semantics { contentDescription = symbol }, contentAlignment = Alignment.Center) {
+        Text(badge?.second ?: Holdings.monogram(symbol), color = fg, fontWeight = FontWeight.ExtraBold, fontSize = (size * 0.28f).sp, maxLines = 1, softWrap = false)
     }
 }
 

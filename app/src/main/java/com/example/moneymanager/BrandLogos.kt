@@ -1,12 +1,26 @@
 package com.example.moneymanager
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,7 +130,48 @@ fun AccountLogo(account: AccountEntity, size: Dp = 22.dp, tint: Color = Sky, mod
 @Composable
 fun AccountLogo(icon: String, type: String, size: Dp = 22.dp, tint: Color = Sky, modifier: Modifier = Modifier) {
     val b = BrandLogos.find(icon)
-    if (b == null) AppIcon(accountEmoji(icon, type), modifier, tint, size) else BrandBadge(b, size, modifier)
+    if (b == null) AppIcon(accountEmoji(icon, type), modifier, tint, size) else RemoteLogo(b.key, size, modifier, b.name) { BrandBadge(b, size, modifier) }
+}
+
+/**
+ * Logo resmi merek dari drack.site/api/logo (kunci "bk:bca", "s:AAPL"; daftar tetap di Worker logo.js),
+ * disimpan di memori + cacheDir/logos agar widget bisa memakainya tanpa jaringan. Tidak tersedia → null.
+ */
+object RemoteLogos {
+    private val mem = LruCache<String, Bitmap>(80)
+    private val missing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private fun file(ctx: Context, key: String) = File(ctx.cacheDir, "logos/" + key.replace(Regex("[^A-Za-z0-9.-]"), "_") + ".png")
+
+    /** Dari memori / disk saja (aman untuk widget; tanpa jaringan). */
+    fun cached(ctx: Context, key: String): Bitmap? = mem.get(key) ?: file(ctx, key).takeIf { it.length() > 0 }
+        ?.let { runCatching { BitmapFactory.decodeFile(it.path) }.getOrNull() }?.also { mem.put(key, it) }
+
+    suspend fun load(ctx: Context, key: String): Bitmap? = cached(ctx, key) ?: if (key in missing) null else withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = java.net.URL("https://drack.site/api/logo?k=" + java.net.URLEncoder.encode(key, "UTF-8")).openConnection() as java.net.HttpURLConnection
+            try {
+                conn.connectTimeout = 10_000; conn.readTimeout = 10_000
+                if (conn.responseCode != 200) { if (conn.responseCode == 404) missing.add(key); return@runCatching null }
+                val bytes = conn.inputStream.use { it.readNBytes(200_001) }
+                if (bytes.size > 200_000) return@runCatching null
+                val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
+                file(ctx, key).apply { parentFile?.mkdirs() }.writeBytes(bytes)
+                mem.put(key, bmp); bmp
+            } finally { conn.disconnect() }
+        }.getOrNull()
+    }
+}
+
+/** Logo resmi (bulat, latar putih) bila tersedia; selama memuat / tidak ada → [fallback]. */
+@Composable
+fun RemoteLogo(key: String, size: Dp, modifier: Modifier = Modifier, label: String? = null, fallback: @Composable () -> Unit) {
+    val ctx = LocalContext.current
+    val bmp by produceState(RemoteLogos.cached(ctx, key), key) { if (value == null) value = RemoteLogos.load(ctx, key) }
+    val img = bmp
+    if (img == null) fallback() else Image(
+        img.asImageBitmap(), contentDescription = label, contentScale = ContentScale.Fit,
+        modifier = modifier.size(size).clip(CircleShape).background(Color.White).padding(size * 0.07f)
+    )
 }
 
 @Composable

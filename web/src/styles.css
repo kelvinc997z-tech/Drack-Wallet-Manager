@@ -1068,3 +1068,6 @@ body.light.tone-light:has(.app) .bhero, body.light.tone-light:has(.app) .card.ac
 body.anim-off *, body.anim-off *::before, body.anim-off *::after { animation:none !important; transition:none !important; }
 body.anim-fast *, body.anim-fast *::before, body.anim-fast *::after { transition-duration:.12s !important; animation-duration:.18s !important; }
 body.anim-fast .tick-track { animation-duration:40s !important; }
+
+/* Logo resmi merek (favicon lewat /api/logo): bulat, latar putih agar logo transparan tetap terbaca */
+.rlogo { display:inline-block; flex:none; border-radius:50%; background:#fff; object-fit:contain; padding:7%; box-sizing:border-box; box-shadow:0 0 0 1px rgba(0,0,0,.06); }

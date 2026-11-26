@@ -3,6 +3,7 @@
 // POST /otp/request   Authorization: Bearer <Firebase ID token>
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
+// GET  /logo?k=bk:bca            logo merek dari daftar tetap, PNG ≥ 32 px, cache 30 hari (logo.js)
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
 // POST /klepon        Authorization: Bearer <Supabase access token>   body { mode: 'analyze'|'analyze2'|'chat', stats?, input?, question?, history? }
@@ -13,6 +14,7 @@
 import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './google.js'
 import { klepon } from './klepon.js'
 import { pricesResponse } from './prices.js'
+import { logoResponse } from './logo.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -179,6 +181,7 @@ export async function handle(req, env, fetchImpl = fetch) {
   if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp', klepon: 2 }, 200, cors)
+  if (req.method === 'GET' && url.pathname === '/logo') return logoResponse(url, fetchImpl, cors)
   if (req.method === 'GET' && url.pathname === '/prices') {
     try { return await pricesResponse(url, fetchImpl, cors) } catch (e) {
       if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
