@@ -6,6 +6,10 @@ name = "drack-otp"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# Domain sendiri: *.workers.dev diblokir sebagian ISP Indonesia (TrustPositif). workers.dev tetap aktif untuk APK lama.
+routes = [
+  { pattern = "api.drack.site", custom_domain = true }
+]
 preview_urls = false
 # Jangan hapus variabel yang diatur di dasbor Cloudflare saat deploy otomatis dari GitHub
 keep_vars = true
