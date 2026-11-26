@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { onRequest } from './[[path]].js'
+import { onRequest } from '../functions/api/[[path]].js'
 
 test('Proxy /api: hanya prices & klepon, query + method + body diteruskan ke Worker', async () => {
   const seen = []
