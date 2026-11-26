@@ -935,6 +935,7 @@
 "Rekening asal dan tujuan tidak boleh sama": "Source and destination accounts can't be the same",
 "Rekening dengan riwayat transaksi tidak bisa dihapus (arsipkan saja)": "Accounts with transaction history can't be deleted (archive them instead)",
 "Rekening tidak ditemukan": "Account not found",
+"Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}": "Accounts: {0}  ·  Pockets: {1}  ·  Investments: {2}",
 "Rekening: {0}  ·  Kantong: {1}": "Accounts: {0}  ·  Pockets: {1}",
 "Rekomendasi & Tips Harmonis Berdua": "Recommendations & tips for the two of you",
 "Rekomendasi dari Riwayat Transaksi": "Suggestions from transaction history",

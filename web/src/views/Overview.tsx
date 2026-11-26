@@ -15,7 +15,7 @@ import { kindOf } from '../export'
 import { argbToHex, dateLabel, greeting, monthLabel, MONTHS, MONTHS_SHORT, rp, rpShort } from '../format'
 import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expenseByCategory, globalLimit, inRange, income, monthRange, splitSubNote, subIcon } from '../ledger'
 import { tr } from '../i18n'
-import { MarketTicker } from '../components/Holdings'
+import { MarketTicker, useMarketValue } from '../components/Holdings'
 import { usePrefs } from '../data/prefs'
 
 /** Nama sapaan: nama panggilan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
@@ -90,6 +90,7 @@ function RecentList({ txs }: { txs: Tx[] }) {
 
 export function Overview() {
   const { data, wealth, categoryOf, openTx, openExport, setView, user, dark } = useApp()
+  const market = useMarketValue().total // aset investasi (harga live) ikut Total Nilai Aset
   const { tickerOn } = usePrefs()
   const now = new Date()
   const today = startOfDay(now)
@@ -158,11 +159,11 @@ export function Overview() {
             <div className="bhero-bal">
               <div>
                 <span className="lbl">{tr('Total Nilai Aset')}</span>
-                <div className="bal" data-testid="wealth">{rp(wealth.total)}</div>
+                <div className="bal" data-testid="wealth">{rp(wealth.total + market)}</div>
               </div>
               <span className="chip"><Icon name={net >= 0 ? 'trend' : 'trenddown'} size={14} />{net >= 0 ? '+ ' : '- '}{rp(Math.abs(net))} {tr('bulan ini')}</span>
             </div>
-            <div className="lbl">{tr('Rekening:')} {rp(wealth.accounts)} {tr('· Kantong:')} {rp(wealth.pockets)}</div>
+            <div className="lbl">{tr('Rekening:')} {rp(wealth.accounts)} {tr('· Kantong:')} {rp(wealth.pockets)}{market > 0 && <> {tr('· Investasi:')} {rp(market)}</>}</div>
             <div className="acts">
               <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={18} />{tr('Catat Transaksi')}</button>
               <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} color="currentColor" />{tr('Transfer')}</button>

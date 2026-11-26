@@ -729,6 +729,7 @@ const d: Record<string, string> = {
   "{n} tahun": "{n} 年",
   "{t} ({a}) akan hilang dari ruang ini untuk kalian berdua.": "{t}（{a}）将从此空间中删除，你们双方都看不到。",
   "{t} dan setoran {a} akan hilang untuk kalian berdua.": "{t} 及其已存的 {a} 将对你们两人消失。",
+  "· Investasi:": "· 投资：",
   "· Kantong:": "· 储蓄袋：",
   "· bukan nasihat keuangan profesional": "· 并非专业理财建议",
   "· masuk": "· 收入",
