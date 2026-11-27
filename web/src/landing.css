@@ -306,3 +306,20 @@
   .mm-security-split .mm-wrap { grid-template-columns:1fr; gap:32px; }
 }
 @media (max-width: 640px) { .mm-flist { grid-template-columns:1fr; } .mm-security-split .mm-sec-cards { grid-template-columns:1fr; } }
+
+/* Pelacak investasi (kartu contoh) */
+.mm-hold { width:min(420px,100%); margin:0 auto; padding:18px; border-radius:24px; background:#fff; border:1px solid var(--line); box-shadow:0 40px 80px -40px rgba(60,40,140,.4); }
+.mm-hold-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:4px 6px 12px; font-size:14px; color:var(--dim); }
+.mm-hold-head > b { font-size:17px; color:var(--ink); }
+.mm-hold-head span b { color:var(--ink); }
+.mm-hold-row { display:flex; align-items:center; gap:12px; padding:11px 6px; border-top:1px solid var(--line); }
+.mm-hold-row img, .mm-hold-badge { width:36px; height:36px; border-radius:50%; flex:none; }
+.mm-hold-badge { display:grid; place-items:center; background:#D6001C; color:#fff; font-size:10px; font-weight:800; }
+.mm-hold-badge.gold { background:#C9A227; color:#1A1200; }
+.mm-hold-name, .mm-hold-val { display:flex; flex-direction:column; min-width:0; }
+.mm-hold-name { flex:1; } .mm-hold-val { text-align:right; }
+.mm-hold-name small, .mm-hold-val small { font-size:12px; color:var(--dim); }
+.mm-hold-val small.up { color:#16A34A; } .mm-hold-val small.down { color:#DC2626; }
+.mm-hold-note { display:block; padding:10px 6px 0; font-size:11px; color:var(--dim); }
+.mm.dark .mm-hold { background:#0F1524; }
+.mm-motion .mm-gallery { scroll-snap-type:none; } /* posisi geser dikendalikan scroll halaman */
