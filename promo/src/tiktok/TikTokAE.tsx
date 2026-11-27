@@ -1,0 +1,615 @@
+import React from 'react';
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposisi lain
+import { Sfx } from '../components';
+import { FONT } from '../theme';
+import { Cursor, clamp, tween, useSpring } from '../web/kit';
+
+/**
+ * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
+ * Ritme mengikuti referensi gaya dari pengguna (hanya pacing & jenis transisi, tanpa aset referensi).
+ * Semua potongan adegan dikunci ke ketukan music/bed.mp3 (±92 BPM, ketukan pertama 0,63 dtk).
+ */
+const BEAT0 = 37.6; // frame ketukan pertama (60 fps)
+const BEAT = 39.0; // frame per ketukan
+const b = (n: number) => (n === 0 ? 0 : Math.round(BEAT0 + n * BEAT));
+
+const NAVY = 'radial-gradient(120% 80% at 50% 45%, #13286b 0%, #0a1438 45%, #04060f 100%)';
+const ORANGE = '#FF8A1F';
+const pop = (s: number) => ({ opacity: Math.min(1, s * 1.4), transform: `scale(${0.6 + 0.4 * s})` });
+const rise = (s: number, d = 50) => ({ opacity: Math.min(1, s * 1.3), transform: `translateY(${(1 - s) * d}px)`, filter: s < 0.98 ? `blur(${(1 - s) * 10}px)` : undefined });
+const center: React.CSSProperties = { position: 'absolute', left: 0, right: 0, display: 'flex', justifyContent: 'center', alignItems: 'center' };
+
+/** Kata-kata muncul bertahap (blur + naik), gaya kinetic typography. */
+const Words: React.FC<{ text: string; at: number; step?: number; style?: React.CSSProperties }> = ({ text, at, step = 4, style }) => {
+  const f = useCurrentFrame();
+  return (
+    <span style={style}>
+      {text.split(' ').map((w, i) => {
+        const s = tween(f, at + i * step, at + i * step + 14, 0, 1);
+        return <span key={i} style={{ display: 'inline-block', marginRight: '0.26em', ...rise(s, 40) }}>{w}</span>;
+      })}
+    </span>
+  );
+};
+
+/** Teks diketik huruf demi huruf, dengan caret berkedip. */
+const typed = (f: number, text: string, at: number, per: number) => text.slice(0, Math.max(0, Math.min(text.length, Math.floor((f - at) / per) + 1)));
+const Caret: React.FC<{ color?: string; h?: number }> = ({ color = '#111', h = 54 }) => {
+  const f = useCurrentFrame();
+  return <span style={{ display: 'inline-block', width: 4, height: h, marginLeft: 6, background: color, opacity: Math.floor(f / 16) % 2 ? 0 : 1, verticalAlign: 'middle' }} />;
+};
+const KeySfx: React.FC<{ text: string; at: number; per: number }> = ({ text, at, per }) => (
+  <>{text.split('').map((ch, i) => (ch === ' ' ? null : <Sfx key={i} name="key" at={at + i * per} volume={0.22} />))}</>
+);
+
+/** Kilau cahaya (light leak) yang bergerak pelan, blend screen. */
+const Leak: React.FC<{ color: string; x0: number; x1: number; y: number; size?: number; o?: number; dur?: number }> = ({ color, x0, x1, y, size = 900, o = 0.55, dur = 200 }) => {
+  const f = useCurrentFrame();
+  const x = interpolate(f, [0, dur], [x0, x1], clamp);
+  return <div style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: '50%', background: `radial-gradient(circle, ${color} 0%, transparent 65%)`, opacity: o, mixBlendMode: 'screen' }} />;
+};
+
+const Logo: React.FC<{ size: number; at: number; glow?: string }> = ({ size, at, glow = 'rgba(80,120,255,0.55)' }) => {
+  const f = useCurrentFrame();
+  const s = useSpring(at, 9, 140);
+  return (
+    <Img src={staticFile('logo.png')} style={{ width: size, height: size, borderRadius: size * 0.24, opacity: Math.min(1, s * 2), transform: `scale(${s}) rotate(${(1 - s) * -14}deg)`, boxShadow: `0 30px 90px -10px ${glow}, 0 0 0 ${interpolate(f - at, [0, 30], [0, 26], clamp)}px rgba(255,255,255,${interpolate(f - at, [0, 30], [0.35, 0], clamp)})` }} />
+  );
+};
+
+const Chip: React.FC<{ label: string; color: string; at: number; dark?: boolean }> = ({ label, color, at, dark }) => {
+  const s = useSpring(at, 11, 160);
+  return (
+    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 14, padding: '16px 30px', borderRadius: 999, background: dark ? 'rgba(255,255,255,0.08)' : '#fff', border: `2px solid ${color}55`, color: dark ? '#fff' : '#1b1d24', fontSize: 34, fontWeight: 700, boxShadow: dark ? 'none' : '0 14px 30px -18px rgba(20,30,80,0.4)', ...pop(s) }}>
+      <span style={{ width: 16, height: 16, borderRadius: 8, background: color }} />
+      {label}
+    </div>
+  );
+};
+
+/** Bingkai HP sederhana untuk tangkapan layar aplikasi (rasio tangkapan layar dipertahankan). */
+const Shot: React.FC<{ src: string; w: number; ratio: number; style?: React.CSSProperties; radius?: number }> = ({ src, w, ratio, style, radius = 44 }) => (
+  <div style={{ position: 'absolute', width: w + 16, padding: 8, borderRadius: radius + 8, background: '#0c0d10', boxShadow: '0 50px 90px -30px rgba(0,0,0,0.55)', ...style }}>
+    <Img src={staticFile(src)} style={{ width: w, height: w * ratio, borderRadius: radius, display: 'block', objectFit: 'cover', objectPosition: 'top' }} />
+  </div>
+);
+
+// ───────────────────────── Adegan ─────────────────────────
+
+/** 1 · Hook: dua titik berkedip ("mata") lalu headline dengan kata ber-pill. */
+const Hook: React.FC = () => {
+  const f = useCurrentFrame();
+  const blink = (a: number) => interpolate(f, [a, a + 4, a + 8], [1, 0.1, 1], clamp);
+  const eyes = Math.min(blink(8), blink(26));
+  const eyesOut = tween(f, 34, 46, 0, 1);
+  const pill = tween(f, 62, 82, 0, 1);
+  const word = tween(f, 72, 88, 0, 1);
+  const strike = tween(f, 108, 124, 0, 1);
+  return (
+    <AbsoluteFill style={{ background: '#000', transform: `scale(${1 + f * 0.0006})` }}>
+      <div style={{ position: 'absolute', left: -200, right: -200, bottom: -500, height: 1100, background: 'radial-gradient(closest-side, rgba(40,60,255,0.55), transparent)', opacity: tween(f, 20, 80, 0.2, 1) }} />
+      {[-1, 1].map((d) => (
+        <div key={d} style={{ position: 'absolute', left: 540 + d * 46 - 13, top: 860 - eyesOut * 80, width: 26, height: 26, borderRadius: 13, background: d === 1 && eyesOut > 0 ? '#3d6bff' : '#fff', transform: `scaleY(${eyes}) scale(${1 - eyesOut * 0.5})`, opacity: 1 - tween(f, 48, 58, 0, 1) }} />
+      ))}
+      <div style={{ ...center, top: 760, flexDirection: 'column', color: '#fff', textAlign: 'center' }}>
+        <Words text="Masih nyatat keuangan" at={36} style={{ fontSize: 76, fontWeight: 700, letterSpacing: -1.5 }} />
+        <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 26, fontSize: 128, fontWeight: 900, letterSpacing: -4 }}>
+          <span style={rise(tween(f, 52, 66, 0, 1))}>di</span>
+          <span style={{ position: 'relative', display: 'inline-block', padding: '6px 44px 18px', borderRadius: 90, border: '6px solid #fff', clipPath: `inset(0 ${(1 - pill) * 100}% 0 0 round 90px)`, background: 'rgba(61,107,255,0.25)', boxShadow: '0 0 60px rgba(61,107,255,0.6)' }}>
+            <span style={{ display: 'inline-block', opacity: word, transform: `translateY(${(1 - word) * 40}px)` }}>catatan?</span>
+            <span style={{ position: 'absolute', left: 30, right: 30, top: '55%', height: 10, borderRadius: 5, background: '#ff4d5e', transform: `scaleX(${strike})`, transformOrigin: 'left' }} />
+          </span>
+        </div>
+        <div style={{ marginTop: 44, fontSize: 46, fontWeight: 600, color: 'rgba(255,255,255,0.75)', ...rise(tween(f, 112, 128, 0, 1)) }}>Gaji habis tanpa jejak.</div>
+      </div>
+      <Sfx name="pop" at={8} volume={0.18} />
+      <Sfx name="pop" at={26} volume={0.18} />
+      <Sfx name="whoosh" at={60} volume={0.22} />
+      <Sfx name="tap" at={110} volume={0.4} />
+    </AbsoluteFill>
+  );
+};
+
+const LightBg: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: '#EEF1F8' }}>
+      <div style={{ position: 'absolute', left: 140 + Math.sin(f / 50) * 60, top: 560, width: 800, height: 800, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(110,150,255,0.45), transparent)', filter: 'blur(20px)' }} />
+      {children}
+    </AbsoluteFill>
+  );
+};
+
+/** 2 · Kolom pencarian, nama produk diketik. */
+const Search: React.FC = () => {
+  const f = useCurrentFrame();
+  const s = useSpring(0, 14, 140);
+  const NAME = 'DRACK Wallet';
+  const t = typed(f, NAME, 34, 5);
+  const zoom = tween(f, 150, 175, 0, 1);
+  return (
+    <LightBg>
+      <AbsoluteFill style={{ transform: `scale(${1 + f * 0.0009 + zoom * 1.6})`, filter: zoom > 0 ? `blur(${zoom * 14}px)` : undefined, opacity: 1 - zoom * 0.6 }}>
+        <div style={{ ...center, top: 900, gap: 22, opacity: s, transform: `translateY(${(1 - s) * 160}px) scale(${0.7 + 0.3 * s})` }}>
+          <div style={{ width: 92, height: 92, borderRadius: 46, background: '#fff', boxShadow: '0 14px 30px -16px rgba(20,30,80,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, color: '#555', fontWeight: 700 }}>‹</div>
+          <div style={{ width: 760, height: 120, borderRadius: 60, background: '#fff', boxShadow: '0 30px 60px -30px rgba(20,30,80,0.45)', display: 'flex', alignItems: 'center', padding: '0 40px', gap: 24, fontSize: 52, fontWeight: 600, color: '#111' }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2.6" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" /></svg>
+            {f < 34 ? <span style={{ color: '#9a9ca5', fontWeight: 500 }}>Cari aplikasi…</span> : <span>{t}</span>}
+            <Caret />
+          </div>
+          <div style={{ width: 92, height: 92, borderRadius: 46, background: '#fff', boxShadow: '0 14px 30px -16px rgba(20,30,80,0.35)' }} />
+        </div>
+        {f > 100 && <Cursor x={tween(f, 100, 130, 860, 700)} y={tween(f, 100, 130, 1200, 985)} press={f > 134 && f < 158 ? (f - 134) / 24 : 0} />}
+      </AbsoluteFill>
+      <KeySfx text={NAME} at={34} per={5} />
+      <Sfx name="whoosh" at={2} volume={0.2} />
+      <Sfx name="tap" at={134} volume={0.4} />
+    </LightBg>
+  );
+};
+
+/** 3 · Logo pop + nama + chip. */
+const Brand: React.FC = () => {
+  const f = useCurrentFrame();
+  const up = tween(f, 90, 117, 0, 1);
+  return (
+    <LightBg>
+      <div style={{ ...center, top: 640, flexDirection: 'column', transform: `translateY(${-up * 120}px) scale(${1.15 - 0.15 * tween(f, 0, 60, 0, 1)})` }}>
+        <Logo size={260} at={0} />
+        <div style={{ marginTop: 52, fontSize: 112, fontWeight: 900, letterSpacing: -4, color: '#111', ...rise(tween(f, 10, 26, 0, 1)) }}>DRACK Wallet</div>
+        <div style={{ marginTop: 10, fontSize: 40, fontWeight: 500, color: '#5d6170', ...rise(tween(f, 18, 34, 0, 1)) }}>Keuangan pribadi, rapi tiap hari</div>
+        <div style={{ marginTop: 50, display: 'flex', gap: 20 }}>
+          <Chip label="Catat" color="#3d6bff" at={30} />
+          <Chip label="Aset" color="#f59e0b" at={36} />
+          <Chip label="Klepon AI" color="#a855f7" at={42} />
+        </div>
+      </div>
+      <Sfx name="pop" at={0} volume={0.5} />
+      {[30, 36, 42].map((a) => <Sfx key={a} name="pop" at={a} volume={0.16} />)}
+    </LightBg>
+  );
+};
+
+/** 4 · "Di balik layar": kartu tangkapan layar asli dalam kipas, kursor hover. */
+const Behind: React.FC = () => {
+  const f = useCurrentFrame();
+  const hover = tween(f, 58, 74, 0, 1);
+  const cards = [
+    { src: 'shots-inst/a-beranda.webp', label: 'Ringkasan', rot: -9, x: -270 },
+    { src: 'shots-inst/a-aset.webp', label: 'Rekening & Aset', rot: 0, x: 0 },
+    { src: 'shots-inst/p-1-kas-bersama.webp', label: 'Ruang Pasangan', rot: 9, x: 270 },
+  ];
+  return (
+    <LightBg>
+      <div style={{ ...center, top: 300, fontSize: 92, fontWeight: 900, letterSpacing: -3, color: '#111' }}><Words text="Di balik layar" at={2} /></div>
+      {cards.map((c, i) => {
+        const s = useSpring(4 + i * 6, 15, 120);
+        const mid = i === 1;
+        const spread = 1 + hover * 0.08;
+        return (
+          <div key={i} style={{ position: 'absolute', left: 540 - 170 + c.x * spread * s, top: 640, width: 340, zIndex: mid ? 3 : 1, opacity: Math.min(1, s * 1.5), transform: `translateY(${(1 - s) * 900 + (mid ? -hover * 50 : 30)}px) rotate(${c.rot * s * spread}deg) scale(${mid ? 1 + hover * 0.08 : 0.92})`, transformOrigin: '50% 100%' }}>
+            <div style={{ borderRadius: 40, overflow: 'hidden', background: '#fff', boxShadow: mid && hover > 0 ? '0 50px 90px -30px rgba(40,60,200,0.55)' : '0 40px 80px -30px rgba(0,0,0,0.45)' }}>
+              <Img src={staticFile(c.src)} style={{ width: 340, height: 600, objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+              <div style={{ padding: '22px 26px', fontSize: 30, fontWeight: 800, color: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                {c.label}
+                <span style={{ width: 44, height: 44, borderRadius: 12, background: '#111', color: '#fff', fontSize: 26, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>›</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
+      {f > 30 && <Cursor x={tween(f, 30, 66, 900, 600)} y={tween(f, 30, 66, 1650, 1200)} press={f > 70 && f < 94 ? (f - 70) / 24 : 0} />}
+      <Sfx name="whoosh" at={4} volume={0.2} />
+      <Sfx name="tap" at={70} volume={0.4} />
+    </LightBg>
+  );
+};
+
+/** 5 · Biru gelap: total aset + harga live, kartu terbang masuk, keluar dengan iris wipe. */
+const Assets: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const iris = tween(f, dur - 18, dur, 0, 1);
+  const fly = (at: number) => useSpring(at, 16, 90);
+  const a = fly(16), w = fly(24), m = fly(32);
+  const drift = f * 0.08;
+  return (
+    <AbsoluteFill style={{ background: '#fff' }}>
+      <AbsoluteFill style={{ background: NAVY, clipPath: iris > 0 ? `circle(${(1 - iris) * 1150}px at 50% 50%)` : undefined, transform: `scale(${1 + iris * 0.08})` }}>
+        <Leak color="rgba(90,110,255,0.9)" x0={100} x1={900} y={420} size={1100} o={0.4} dur={dur} />
+        <div style={{ position: 'absolute', top: 210, left: 0, right: 0, textAlign: 'center', color: '#fff' }}>
+          <Words text="Total aset, harga" at={0} style={{ fontSize: 88, fontWeight: 900, letterSpacing: -3 }} />
+          <span style={{ fontSize: 88, fontWeight: 900, letterSpacing: -3, background: 'linear-gradient(90deg,#5eead4,#818cf8,#e879f9)', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block', ...rise(tween(f, 12, 28, 0, 1)) }}>live</span>
+        </div>
+        <div style={{ ...center, top: 360, gap: 14, flexWrap: 'wrap', padding: '0 60px' }}>
+          {['Kripto', 'Saham', 'ETF', 'Emas digital'].map((l, i) => <Chip key={l} label={l} color={['#f7931a', '#22c55e', '#38bdf8', '#facc15'][i]} at={22 + i * 5} dark />)}
+        </div>
+        <div style={{ position: 'absolute', inset: 0, perspective: 1600 }}>
+          <div style={{ position: 'absolute', left: 60, top: 640, width: 960, borderRadius: 30, overflow: 'hidden', boxShadow: '0 60px 120px -30px rgba(0,0,0,0.8), 0 0 0 2px rgba(255,255,255,0.08)', opacity: w, transform: `translateY(${(1 - w) * 500}px) rotateX(${(1 - w) * 40 + 8}deg) rotateY(${-6 + Math.sin(drift / 6) * 2}deg)` }}>
+            <div style={{ height: 50, background: '#1b1b1d', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9a9aa2', fontSize: 22, fontWeight: 600 }}>drack.site</div>
+            <Img src={staticFile('web-reel/d-home.webp')} style={{ width: 960, height: 600, display: 'block' }} />
+          </div>
+          <Shot src="shots-inst/a-aset.webp" w={300} ratio={1350 / 624} style={{ left: 40, top: 1040, opacity: a, transform: `translateX(${(1 - a) * -600}px) rotate(${-8 * a}deg)` }} />
+          <Shot src="web-reel/m-home.webp" w={320} ratio={1688 / 780} style={{ left: 700, top: 1000, opacity: m, transform: `translateX(${(1 - m) * 600}px) rotate(${7 * m}deg)` }} />
+        </div>
+        <div style={{ ...center, top: 1700, ...rise(tween(f, 50, 66, 0, 1)) }}>
+          <div style={{ padding: '18px 36px', borderRadius: 999, background: 'rgba(10,15,40,0.75)', border: '2px solid rgba(255,255,255,0.14)', color: '#fff', fontSize: 36, fontWeight: 700 }}>Web drack.site sinkron dengan HP</div>
+        </div>
+      </AbsoluteFill>
+      <Sfx name="impact" at={0} volume={0.3} />
+      <Sfx name="whoosh" at={18} volume={0.18} />
+      <Sfx name="whoosh" at={30} volume={0.14} />
+      <Sfx name="whoosh" at={dur - 18} volume={0.22} />
+    </AbsoluteFill>
+  );
+};
+
+/** 6 · Wipe kolom ungu dengan teks bertumpuk. */
+const Columns: React.FC = () => {
+  const f = useCurrentFrame();
+  const cols = [
+    { x: 0, w: 300, c: '#8B5CF6', at: 0 },
+    { x: 300, w: 480, c: '#7C3AED', at: 3 },
+    { x: 780, w: 300, c: '#6D28D9', at: 6 },
+  ];
+  const out = tween(f, 46, 59, 0, 1);
+  return (
+    <AbsoluteFill style={{ background: '#fff' }}>
+      {cols.map((c, i) => (
+        <div key={i} style={{ position: 'absolute', left: c.x, width: c.w, top: 0, bottom: 0, background: c.c, transform: `translateY(${(1 - tween(f, c.at, c.at + 14, 0, 1)) * 1920 - out * 1920 * (i === 1 ? 1 : 0.7)}px)` }} />
+      ))}
+      <div style={{ ...center, top: 760, flexDirection: 'column', color: '#fff', textAlign: 'center', transform: `translateY(${-out * 1500}px)` }}>
+        <div style={{ padding: '12px 28px', borderRadius: 18, background: '#111', fontSize: 50, fontWeight: 900, ...pop(useSpring(10, 10, 160)) }}>DRACK</div>
+        <div style={{ marginTop: 18, fontSize: 48, fontWeight: 600, ...rise(tween(f, 16, 28, 0, 1)) }}>cocok buat</div>
+        <div style={{ fontSize: 92, fontWeight: 900, letterSpacing: -3, lineHeight: 1, ...rise(tween(f, 20, 32, 0, 1)) }}>SIAPA<br />AJA</div>
+      </div>
+      <Sfx name="whoosh" at={0} volume={0.25} />
+      <Sfx name="pop" at={10} volume={0.25} />
+    </AbsoluteFill>
+  );
+};
+
+/** 7 · Pill oranye bercahaya yang berganti peran, dengan kursor "Kamu". */
+const Roles: React.FC = () => {
+  const f = useCurrentFrame();
+  const roles = [
+    { r: 'Mahasiswa', d: 'Batas belanja bulanan', x: -120, y: -40 },
+    { r: 'Freelancer', d: 'Pemasukan & pengeluaran tercatat', x: 110, y: 60 },
+    { r: 'Investor', d: 'Kripto, saham, emas: harga live', x: -60, y: 150 },
+    { r: 'Pasangan', d: 'Ruang Pasangan untuk kas bersama', x: 80, y: -10 },
+  ];
+  const STEP = 39;
+  const i = Math.min(roles.length - 1, Math.floor(f / STEP));
+  const local = f - i * STEP;
+  const prev = roles[Math.max(0, i - 1)], cur = roles[i];
+  const mv = i === 0 ? 1 : tween(local, 0, 12, 0, 1);
+  const x = prev.x + (cur.x - prev.x) * mv, y = prev.y + (cur.y - prev.y) * mv;
+  const txt = tween(local, 0, 10, 0, 1);
+  const s = useSpring(0, 12, 150);
+  const glow = 0.7 + 0.3 * Math.sin(f / 6);
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(100% 70% at 50% 50%, #3a1d07 0%, #160b03 55%, #060302 100%)' }}>
+      <Leak color="rgba(255,140,40,0.7)" x0={300} x1={760} y={960} size={1200} o={0.35} dur={160} />
+      <div style={{ ...center, top: 620, color: 'rgba(255,255,255,0.8)', fontSize: 52, fontWeight: 700, ...rise(tween(f, 0, 14, 0, 1)) }}>Buat kamu yang</div>
+      <div style={{ position: 'absolute', left: 540 + x, top: 900 + y, transform: `translate(-50%, -50%) scale(${s})` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '26px 54px', borderRadius: 999, border: `4px solid ${ORANGE}`, background: 'rgba(255,138,31,0.14)', boxShadow: `0 0 ${60 * glow}px rgba(255,138,31,0.75), inset 0 0 30px rgba(255,138,31,0.3)`, color: '#fff', fontSize: 72, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden' }}>
+          <span style={{ width: 22, height: 22, borderRadius: 11, background: '#fff', boxShadow: `0 0 18px ${ORANGE}` }} />
+          <span style={{ display: 'inline-block', opacity: txt, transform: `translateY(${(1 - txt) * 50}px)` }}>{cur.r}</span>
+        </div>
+        <div style={{ position: 'absolute', right: -30, bottom: -76 }}>
+          <svg width="56" height="64" viewBox="0 0 23 27"><path d="M1.5 1.5 L1.5 21 L6.6 16.4 L10 24.5 L13.6 23 L10.3 15.2 L17.5 15.2 Z" fill={ORANGE} stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" /></svg>
+          <div style={{ position: 'absolute', left: 40, top: 54, padding: '6px 18px', borderRadius: 999, background: ORANGE, color: '#1a0c02', fontSize: 28, fontWeight: 800 }}>Kamu</div>
+        </div>
+      </div>
+      <div style={{ ...center, top: 1230, color: '#ffd9b3', fontSize: 44, fontWeight: 600, opacity: txt, transform: `translateY(${(1 - txt) * 20}px)` }}>{cur.d}</div>
+      {roles.map((_, k) => <Sfx key={k} name="tap" at={k * STEP} volume={0.35} />)}
+    </AbsoluteFill>
+  );
+};
+
+/** 8 · Terowongan kotak 3D berputar dengan lens flare. */
+const Tunnel: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useCurrentFrame();
+  const N = 14;
+  const flareX = tween(f, 0, dur, 250, 900);
+  const flash = interpolate(f, [dur - 10, dur], [0, 1], clamp);
+  return (
+    <AbsoluteFill style={{ background: '#d9cbb0', overflow: 'hidden' }}>
+      {Array.from({ length: N }).map((_, k) => {
+        const z = (k + f / 10) % N; // kotak bergerak mendekat terus-menerus
+        const sc = Math.pow(1.32, z) * 0.12;
+        const shade = 230 - k * 3 - z * 4;
+        return (
+          <div key={k} style={{ position: 'absolute', left: 540 - 500, top: 960 - 500, width: 1000, height: 1000, transform: `scale(${sc}) rotate(${z * 7 + f * 0.9}deg)`, border: '22px solid rgba(255,255,255,0.55)', background: `rgb(${shade},${shade - 14},${shade - 40})`, boxShadow: '0 0 80px rgba(0,0,0,0.35)', zIndex: Math.round(-z * 10) + 200 }} />
+        );
+      }).reverse()}
+      <div style={{ position: 'absolute', left: 540 - 130, top: 960 - 130, width: 260, height: 260, background: '#2b2620', transform: `rotate(${f * 2}deg) scale(${1 + f / dur})`, zIndex: 500, boxShadow: '0 0 60px rgba(0,0,0,0.6)' }} />
+      <div style={{ position: 'absolute', left: flareX - 450, top: 760 - 450, width: 900, height: 900, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,240,1) 0%, rgba(255,220,120,0.75) 12%, rgba(255,200,90,0.2) 35%, transparent 65%)', mixBlendMode: 'screen', zIndex: 600 }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 754, height: 12, background: 'linear-gradient(90deg, transparent, rgba(255,240,200,0.9), transparent)', filter: 'blur(4px)', zIndex: 600 }} />
+      {[0.35, 0.6, 1.3].map((k, i) => (
+        <div key={i} style={{ position: 'absolute', left: 540 + (540 - flareX) * k - 60, top: 960 + (960 - 760) * k - 60, width: 120 - i * 30, height: 120 - i * 30, borderRadius: '50%', background: 'rgba(255,230,170,0.25)', zIndex: 600 }} />
+      ))}
+      <AbsoluteFill style={{ background: '#fff', opacity: flash, zIndex: 700 }} />
+      <Sfx name="riser" at={0} volume={0.35} />
+    </AbsoluteFill>
+  );
+};
+
+const ICONS: Record<string, React.ReactNode> = {
+  Transaksi: <path d="M12 5v14M5 12h14" />,
+  Rekening: <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18" /></>,
+  Kantong: <><path d="M5 7h14v8a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" /><path d="M9 11.5c1.5 1.4 4.5 1.4 6 0" /></>,
+  Investasi: <path d="M3 17l5-5 4 3 8-8M15 7h5v5" />,
+  'Klepon AI': <path d="M12 3c.6 4.6 2.4 6.4 7 7-4.6.6-6.4 2.4-7 7-.6-4.6-2.4-6.4-7-7 4.6-.6 6.4-2.4 7-7z" />,
+  Planner: <><rect x="3.5" y="5" width="17" height="15" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
+  Widget: <><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></>,
+  Ekspor: <path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14" />,
+};
+
+/** 9 · Grid fitur menyala satu per satu. */
+const Features: React.FC = () => {
+  const f = useCurrentFrame();
+  const names = Object.keys(ICONS);
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(120% 80% at 30% 20%, #262833 0%, #121318 60%, #08080b 100%)' }}>
+      <div style={{ position: 'absolute', left: -300, top: -200, width: 700, height: 2600, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)', transform: `rotate(-25deg) translateX(${f * 3}px)` }} />
+      <div style={{ position: 'absolute', top: 250, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -3, lineHeight: 1.08 }}>
+        <Words text="Kuasai seluruh" at={0} />
+        <div style={{ color: ORANGE, ...rise(tween(f, 8, 22, 0, 1)) }}>keuanganmu.</div>
+      </div>
+      <div style={{ position: 'absolute', left: 90, top: 560, width: 900, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 26 }}>
+        {names.map((n, i) => {
+          const at = 14 + i * 9;
+          const s = useSpring(i * 2, 14, 150);
+          const lit = tween(f, at, at + 6, 0, 1);
+          const hot = interpolate(f, [at, at + 6, at + 16], [0, 1, 0.35], clamp);
+          return (
+            <div key={n} style={{ height: 200, borderRadius: 34, padding: '0 34px', display: 'flex', alignItems: 'center', gap: 26, background: `rgba(255,${138 + 60 * (1 - hot)},${31 + 200 * (1 - hot)},${0.06 + 0.22 * hot})`, border: `2.5px solid rgba(255,138,31,${0.08 + 0.7 * hot})`, boxShadow: `0 0 ${50 * hot}px rgba(255,138,31,${0.6 * hot})`, ...pop(s) }}>
+              <div style={{ width: 96, height: 96, borderRadius: 26, background: lit > 0.5 ? ORANGE : 'rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke={lit > 0.5 ? '#1a0c02' : '#bbb'} strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round">{ICONS[n]}</svg>
+              </div>
+              <div style={{ color: lit > 0.5 ? '#fff' : 'rgba(255,255,255,0.55)', fontSize: 40, fontWeight: 800 }}>{n}</div>
+            </div>
+          );
+        })}
+      </div>
+      <div style={{ ...center, top: 1560, gap: 18 }}>
+        <Chip label="Android" color="#22c55e" at={92} dark />
+        <Chip label="drack.site" color="#3d6bff" at={98} dark />
+      </div>
+      {names.map((_, i) => <Sfx key={i} name="pop" at={14 + i * 9} volume={0.12} />)}
+    </AbsoluteFill>
+  );
+};
+
+/** 10 · Alur "Catat": tombol → nominal diketik → kategori → Simpan. */
+const Catat: React.FC = () => {
+  const f = useCurrentFrame();
+  const word = interpolate(f, [0, 8, 26, 34], [0, 1, 1, 0], clamp);
+  const btn = useSpring(30, 12, 160);
+  const panel = useSpring(58, 15, 130);
+  const AMT = '25.000';
+  const amt = typed(f, AMT, 76, 4);
+  const cat = f >= 118;
+  const saved = f >= 150;
+  const curPts: [number, number, number][] = [[30, 860, 1500], [48, 620, 980], [100, 620, 980], [114, 300, 1260], [130, 300, 1260], [146, 560, 1500]];
+  let cx = curPts[0][1], cy = curPts[0][2];
+  for (let k = 0; k < curPts.length - 1; k++) {
+    const [fa, xa, ya] = curPts[k], [fb, xb, yb] = curPts[k + 1];
+    if (f >= fa) { cx = tween(f, fa, fb, xa, xb); cy = tween(f, fa, fb, ya, yb); }
+  }
+  const press = [50, 118, 150].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
+  return (
+    <AbsoluteFill style={{ background: NAVY }}>
+      <Leak color="rgba(70,110,255,0.8)" x0={800} x1={300} y={1500} size={1200} o={0.35} dur={180} />
+      <div style={{ ...center, top: 820, color: '#fff', fontSize: 190, fontWeight: 900, letterSpacing: -7, opacity: word, transform: `scale(${1.3 - 0.3 * word})`, filter: `blur(${(1 - word) * 12}px)` }}>Catat</div>
+      {f >= 30 && f < 64 && (
+        <div style={{ ...center, top: 930 }}>
+          <div style={{ padding: '30px 60px', borderRadius: 999, background: 'rgba(61,107,255,0.25)', border: '3px solid #6f8fff', boxShadow: '0 0 50px rgba(61,107,255,0.7)', color: '#fff', fontSize: 52, fontWeight: 800, ...pop(btn), transform: `scale(${(0.6 + 0.4 * btn) * (f > 50 && f < 58 ? 0.93 : 1)})` }}>+ Catat Transaksi</div>
+        </div>
+      )}
+      {f >= 58 && (
+        <div style={{ position: 'absolute', left: 90, top: 560, width: 900, borderRadius: 48, padding: 50, background: 'rgba(16,20,40,0.92)', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 60px 120px -30px rgba(0,0,0,0.8), 0 0 80px rgba(61,107,255,0.25)', color: '#fff', opacity: panel, transform: `scale(${0.5 + 0.5 * panel})` }}>
+          <div style={{ fontSize: 44, fontWeight: 800 }}>Transaksi baru</div>
+          <div style={{ marginTop: 30, display: 'flex', gap: 10, padding: 8, borderRadius: 999, background: 'rgba(255,255,255,0.06)' }}>
+            {['Keluar', 'Masuk', 'Transfer'].map((t, k) => <div key={t} style={{ flex: 1, textAlign: 'center', padding: '16px 0', borderRadius: 999, fontSize: 32, fontWeight: 700, background: k === 0 ? '#fff' : 'transparent', color: k === 0 ? '#111' : 'rgba(255,255,255,0.6)' }}>{t}</div>)}
+          </div>
+          <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Nominal</div>
+          <div style={{ marginTop: 10, padding: '22px 30px', borderRadius: 26, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${f >= 70 && f < 112 ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 84, fontWeight: 900, letterSpacing: -2 }}>
+            <span style={{ color: 'rgba(255,255,255,0.5)' }}>Rp </span>{f >= 76 ? amt : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0</span>}{f >= 70 && f < 112 && <Caret color="#fff" h={70} />}
+          </div>
+          <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Kategori</div>
+          <div style={{ marginTop: 14, display: 'flex', gap: 16 }}>
+            {['Makan', 'Transport', 'Belanja'].map((c, k) => {
+              const on = cat && k === 0;
+              return <div key={c} style={{ padding: '16px 30px', borderRadius: 999, fontSize: 32, fontWeight: 700, background: on ? '#22c55e' : 'rgba(255,255,255,0.08)', color: on ? '#04140a' : '#fff', transform: `scale(${on ? 1 + 0.12 * interpolate(f, [118, 124, 134], [0, 1, 0], clamp) : 1})` }}>{c}</div>;
+            })}
+          </div>
+          <div style={{ marginTop: 44, padding: '28px 0', borderRadius: 999, textAlign: 'center', fontSize: 40, fontWeight: 800, background: saved ? '#22c55e' : '#3d6bff', transform: `scale(${f > 150 && f < 158 ? 0.95 : 1})` }}>Simpan</div>
+        </div>
+      )}
+      {f >= 30 && <Cursor x={cx} y={cy} press={press} dark />}
+      <Sfx name="impact" at={0} volume={0.25} />
+      <Sfx name="tap" at={50} volume={0.45} />
+      <Sfx name="whoosh" at={58} volume={0.16} />
+      <KeySfx text={AMT} at={76} per={4} />
+      <Sfx name="toggle" at={118} volume={0.35} />
+      <Sfx name="tap" at={150} volume={0.45} />
+    </AbsoluteFill>
+  );
+};
+
+/** 11 · Layar hijau penuh dengan centang besar. */
+const Done: React.FC = () => {
+  const f = useCurrentFrame();
+  const s = useSpring(0, 9, 170);
+  const draw = tween(f, 6, 22, 0, 1);
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(70% 50% at 50% 48%, #2fdc6c 0%, #109140 55%, #04361a 100%)' }}>
+      <div style={{ ...center, top: 700, flexDirection: 'column' }}>
+        <div style={{ width: 300, height: 300, borderRadius: 150, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 30px rgba(255,255,255,0.15), 0 40px 80px -20px rgba(0,0,0,0.4)', transform: `scale(${s})` }}>
+          <svg width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="#109140" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} /></svg>
+        </div>
+        <div style={{ marginTop: 50, color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -2, ...rise(tween(f, 10, 24, 0, 1)) }}>Tersimpan</div>
+      </div>
+      <Sfx name="ding" at={4} volume={0.5} />
+    </AbsoluteFill>
+  );
+};
+
+const Cloud: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => (
+  <div style={{ position: 'absolute', left: x, top: y, transform: `scale(${s})`, transformOrigin: '0 0', filter: 'drop-shadow(0 20px 30px rgba(40,110,180,0.25))' }}>
+    {[[0, 80, 200], [120, 20, 260], [300, 60, 220], [440, 110, 170]].map(([cx, cy, d], k) => (
+      <div key={k} style={{ position: 'absolute', left: cx, top: cy, width: d, height: d, borderRadius: '50%', background: '#fff' }} />
+    ))}
+    <div style={{ position: 'absolute', left: 60, top: 160, width: 500, height: 130, borderRadius: 65, background: '#fff' }} />
+  </div>
+);
+
+/** 12 · Wipe lingkaran putih ke langit biru dengan promo harga. */
+const Promo99: React.FC = () => {
+  const f = useCurrentFrame();
+  const circle = tween(f, 0, 20, 0, 1);
+  const sky = tween(f, 14, 34, 0, 1);
+  const n = Math.round(tween(f, 40, 80, 129000, 99000));
+  const strike = tween(f, 86, 100, 0, 1);
+  const clouds = (k: number) => f * (0.4 + k * 0.25);
+  return (
+    <AbsoluteFill style={{ background: '#109140' }}>
+      <AbsoluteFill style={{ clipPath: `circle(${circle * 1200}px at 50% 50%)`, background: '#f3f8ff' }}>
+        <AbsoluteFill style={{ opacity: sky, background: 'linear-gradient(180deg, #1d9bf0 0%, #5cc2ff 50%, #bde6ff 100%)' }}>
+          <Cloud x={-120 + clouds(0)} y={1300} s={1.3} />
+          <Cloud x={520 - clouds(1)} y={1420} s={1.2} />
+          <Cloud x={-260 + clouds(2)} y={1560} s={1.7} />
+          <Cloud x={600 - clouds(0)} y={240} s={0.6} />
+        </AbsoluteFill>
+        <div style={{ ...center, top: 420, flexDirection: 'column', color: '#fff', textAlign: 'center', textShadow: '0 10px 40px rgba(0,60,140,0.35)' }}>
+          <div style={{ padding: '14px 34px', borderRadius: 999, background: 'rgba(255,255,255,0.22)', border: '2px solid rgba(255,255,255,0.6)', fontSize: 38, fontWeight: 800, ...pop(useSpring(24, 12, 150)) }}>DRACK Pro · sekali bayar</div>
+          <div style={{ marginTop: 40, fontSize: 168, fontWeight: 900, letterSpacing: -6, lineHeight: 1, fontVariantNumeric: 'tabular-nums', ...rise(tween(f, 36, 50, 0, 1)) }}>Rp {n.toLocaleString('id-ID')}</div>
+          <div style={{ position: 'relative', marginTop: 24, fontSize: 60, fontWeight: 700, color: 'rgba(255,255,255,0.85)', ...rise(tween(f, 80, 92, 0, 1)) }}>
+            normal{' '}
+            <span style={{ position: 'relative' }}>
+              Rp 129.000
+              <span style={{ position: 'absolute', left: -6, right: -6, top: '52%', height: 7, borderRadius: 4, background: '#ff4d5e', transform: `scaleX(${strike})`, transformOrigin: 'left' }} />
+            </span>
+          </div>
+          <div style={{ marginTop: 40, padding: '18px 40px', borderRadius: 999, background: '#fff', color: '#0b6fd6', fontSize: 46, fontWeight: 900, textShadow: 'none', ...pop(useSpring(104, 10, 160)) }}>Hemat Rp 30.000</div>
+          <div style={{ marginTop: 28, fontSize: 44, fontWeight: 700, ...rise(tween(f, 116, 130, 0, 1)) }}>Promo s.d. 27 Des 2026</div>
+        </div>
+      </AbsoluteFill>
+      <Sfx name="whoosh" at={0} volume={0.25} />
+      <Sfx name="coin" at={40} volume={0.35} />
+      <Sfx name="coin" at={78} volume={0.35} />
+      <Sfx name="tap" at={88} volume={0.35} />
+      <Sfx name="ding" at={104} volume={0.4} />
+    </AbsoluteFill>
+  );
+};
+
+/** 13 · Kolom ketik "drack.site" berubah jadi gelembung chat CTA. */
+const Cta: React.FC = () => {
+  const f = useCurrentFrame();
+  const URL = 'drack.site';
+  const s = useSpring(0, 14, 150);
+  const morph = tween(f, 54, 66, 0, 1);
+  const bubble = useSpring(60, 10, 170);
+  return (
+    <AbsoluteFill style={{ background: '#f3f8ff' }}>
+      <div style={{ position: 'absolute', left: 600, top: 300, width: 700, height: 700, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(92,194,255,0.7), transparent)', filter: 'blur(30px)' }} />
+      {morph < 1 && (
+        <div style={{ ...center, top: 900, opacity: 1 - morph, transform: `scale(${1 - morph * 0.3})` }}>
+          <div style={{ width: 760, height: 120, borderRadius: 60, background: '#fff', boxShadow: '0 30px 60px -30px rgba(20,30,80,0.45)', display: 'flex', alignItems: 'center', padding: '0 44px', fontSize: 54, fontWeight: 600, color: '#111', opacity: s, transform: `translateY(${(1 - s) * 120}px)` }}>
+            <span style={{ color: '#9a9ca5', marginRight: 16 }}>Buka</span>{typed(f, URL, 8, 4)}<Caret />
+          </div>
+        </div>
+      )}
+      {f >= 60 && (
+        <div style={{ ...center, top: 860, flexDirection: 'column' }}>
+          <div style={{ padding: '40px 64px', borderRadius: '70px 70px 70px 18px', background: 'linear-gradient(135deg,#2f7bff,#1d5bff)', color: '#fff', fontSize: 64, fontWeight: 800, boxShadow: '0 40px 80px -30px rgba(30,90,255,0.7)', transform: `scale(${bubble})`, transformOrigin: '0% 100%' }}>Coba di drack.site</div>
+          <div style={{ marginTop: 28, fontSize: 38, fontWeight: 600, color: '#4b5563', ...rise(tween(f, 70, 84, 0, 1)) }}>Ada juga di Android</div>
+        </div>
+      )}
+      <KeySfx text={URL} at={8} per={4} />
+      <Sfx name="notif" at={60} volume={0.4} />
+    </AbsoluteFill>
+  );
+};
+
+/** 14 · Kartu penutup: logo, nama, tagline. */
+const EndCard: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ background: NAVY }}>
+      <Leak color="rgba(90,120,255,0.8)" x0={200} x1={880} y={900} size={1300} o={0.35} dur={120} />
+      <div style={{ ...center, top: 660, flexDirection: 'column', color: '#fff', textAlign: 'center' }}>
+        <Logo size={220} at={2} />
+        <div style={{ marginTop: 50, fontSize: 108, fontWeight: 900, letterSpacing: -4, ...rise(tween(f, 12, 28, 0, 1)) }}>DRACK Wallet</div>
+        <div style={{ marginTop: 14, fontSize: 40, fontWeight: 500, color: 'rgba(255,255,255,0.7)', ...rise(tween(f, 20, 36, 0, 1)) }}>Android · Web drack.site</div>
+        <div style={{ marginTop: 60, padding: '18px 38px', borderRadius: 999, border: '2px solid rgba(255,255,255,0.25)', fontSize: 36, fontWeight: 700, ...rise(tween(f, 30, 46, 0, 1)) }}>Pro Rp 99.000 · s.d. 27 Des 2026</div>
+      </div>
+      <Sfx name="impact" at={2} volume={0.35} />
+    </AbsoluteFill>
+  );
+};
+
+// ───────────────────────── Rangkaian ─────────────────────────
+
+/** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
+const CUT = { hook: 0, search: 3, brand: 7.5, behind: 10.5, assets: 13.5, columns: 17.5, roles: 19, tunnel: 23, features: 25, catat: 28.5, done: 33, promo: 34.5, cta: 40, end: 42.5 };
+export const TIKTOK_AE_FRAMES = 1800;
+const IRIS = 18;
+
+type S = { id: string; from: number; dur: number; el: React.ReactNode; punch?: boolean };
+const span = (a: keyof typeof CUT, z: keyof typeof CUT | null) => ({ from: b(CUT[a]), dur: (z ? b(CUT[z]) : TIKTOK_AE_FRAMES) - b(CUT[a]) });
+const SHOTS: S[] = [
+  { id: 'hook', ...span('hook', 'search'), el: <Hook /> },
+  { id: 'search', ...span('search', 'brand'), el: <Search /> },
+  { id: 'brand', ...span('brand', 'behind'), el: <Brand />, punch: true },
+  { id: 'behind', ...span('behind', 'assets'), el: <Behind />, punch: true },
+  { id: 'columns', ...span('columns', 'roles'), el: <Columns /> },
+  (() => { const s = span('assets', 'columns'); return { id: 'assets', from: s.from, dur: s.dur + IRIS, el: <Assets dur={s.dur + IRIS} />, punch: true }; })(),
+  { id: 'roles', ...span('roles', 'tunnel'), el: <Roles />, punch: true },
+  (() => { const s = span('tunnel', 'features'); return { id: 'tunnel', ...s, el: <Tunnel dur={s.dur} /> }; })(),
+  { id: 'features', ...span('features', 'catat'), el: <Features /> },
+  { id: 'catat', ...span('catat', 'done'), el: <Catat />, punch: true },
+  { id: 'done', ...span('done', 'promo'), el: <Done />, punch: true },
+  { id: 'promo', ...span('promo', 'cta'), el: <Promo99 /> },
+  { id: 'cta', ...span('cta', 'end'), el: <Cta />, punch: true },
+  { id: 'end', ...span('end', null), el: <EndCard />, punch: true },
+];
+
+/** Potongan "punch-in": adegan masuk sedikit membesar + zoom blur lalu mengendap, seperti whip-cut AE. */
+const Punch: React.FC<{ on?: boolean; children: React.ReactNode }> = ({ on, children }) => {
+  const f = useCurrentFrame();
+  if (!on) return <AbsoluteFill>{children}</AbsoluteFill>;
+  const p = tween(f, 0, 10, 1, 0);
+  return <AbsoluteFill style={{ transform: `scale(${1 + 0.1 * p})`, filter: p > 0.02 ? `blur(${p * 10}px)` : undefined }}>{children}</AbsoluteFill>;
+};
+
+/** Grain film halus + vinyet, digambar setengah resolusi lalu diperbesar. */
+const Grain: React.FC = () => {
+  const f = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <svg width="540" height="960" style={{ position: 'absolute', left: 0, top: 0, transform: 'scale(2)', transformOrigin: '0 0', opacity: 0.09, mixBlendMode: 'overlay' }}>
+        <filter id="g"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed={Math.floor(f / 2) % 12} /></filter>
+        <rect width="540" height="960" filter="url(#g)" />
+      </svg>
+      <AbsoluteFill style={{ background: 'radial-gradient(120% 90% at 50% 50%, transparent 60%, rgba(0,0,0,0.28) 100%)' }} />
+    </AbsoluteFill>
+  );
+};
+
+const music = (f: number) => 0.55 * interpolate(f, [0, 10, TIKTOK_AE_FRAMES - 60, TIKTOK_AE_FRAMES], [0, 1, 1, 0], clamp);
+
+export const TikTokAE: React.FC = () => (
+  <AbsoluteFill style={{ background: '#000', fontFamily: FONT }}>
+    <Audio src={staticFile('music/bed.mp3')} volume={music} />
+    {SHOTS.map((s) => (
+      <Sequence key={s.id} from={s.from} durationInFrames={s.dur} name={s.id}>
+        <Punch on={s.punch}>{s.el}</Punch>
+      </Sequence>
+    ))}
+    <Grain />
+  </AbsoluteFill>
+);
