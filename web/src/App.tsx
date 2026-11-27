@@ -27,6 +27,8 @@ import { refreshFx, usePrefs } from './data/prefs'
 import { rp } from './format'
 import { tr } from './i18n'
 import { switchTheme } from './themeTransition'
+import { usePro } from './data/pro'
+import { ProLocked, UpgradeModal } from './components/Upgrade'
 
 const NAV: { v: View; icon: UiIcon; label: string; short: string; hint?: string }[] = [
   { v: 'home', icon: 'home', label: 'Ringkasan', short: 'Ringkasan' },
@@ -171,6 +173,16 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   const [txModal, setTxModal] = useState<{ type?: TxType | 'TF'; edit?: Tx; accountId?: number } | null>(null)
   const [exportModal, setExportModal] = useState<{ txs?: Tx[]; label?: string } | null>(null)
   const [del, setDel] = useState<Tx | null>(null)
+  const proSt = usePro(user.uid, user.demo)
+  const [upgrade, setUpgrade] = useState<{ feature: string | null } | null>(null)
+  const requirePro = (feature: string) => { if (proSt.pro) return true; setUpgrade({ feature }); return false }
+  // Sambutan sekali untuk akun yang belum Pro (setelah status dimuat)
+  useEffect(() => {
+    if (!proSt.loaded || proSt.pro || user.demo) return
+    const k = 'drack_pro_intro_' + user.uid
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1') } catch { return }
+    setUpgrade({ feature: null })
+  }, [proSt.loaded, proSt.pro, user.uid, user.demo])
   const setView = useCallback((v: View) => { setViewState(v); history.replaceState(null, '', '#' + v); window.scrollTo({ top: 0 }) }, [])
   useEffect(() => { const h = () => setViewState((location.hash.slice(1) as View) || 'home'); window.addEventListener('hashchange', h); return () => window.removeEventListener('hashchange', h) }, [])
 
@@ -191,12 +203,13 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
         return
       }
       setTxModal(o ?? {})
-    }, openExport: (p) => setExportModal(p ?? {}), confirmDelete: (t) => {
+    }, openExport: (p) => { if (requirePro('Ekspor')) setExportModal(p ?? {}) }, confirmDelete: (t) => {
       // Transaksi milik Utang & Piutang hanya dihapus lewat menu itu, agar catatan dan saldo tetap sinkron
       if (t && debtTxIds.has(t.id)) { notify(tr('Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.'), 'err'); return }
       setDel(t)
     }, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
     dark, toggleTheme: (e?: { clientX: number; clientY: number }) => switchTheme(() => setDark(!dark), e), signOut,
+    pro: proSt.pro, requirePro,
   }
   const si = syncInfo(sync)
   const initial = ((user.displayName || user.email || 'D').match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
@@ -246,11 +259,11 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
               <>
                 {view === 'home' && <Overview />}
                 {view === 'list' && <Transactions />}
-                {view === 'planner' && <Planner />}
+                {view === 'planner' && (proSt.pro ? <Planner /> : <ProLocked feature="Planner" onUpgrade={() => setUpgrade({ feature: 'Planner' })} />)}
                 {view === 'pie' && <Analysis />}
                 {view === 'wallet' && <Assets />}
                 {view === 'debts' && <Debts />}
-                {view === 'couple' && <Couple />}
+                {view === 'couple' && (proSt.pro ? <Couple /> : <ProLocked feature="Ruang Pasangan" onUpgrade={() => setUpgrade({ feature: 'Ruang Pasangan' })} />)}
                 {view === 'defi' && <Defi />}
                 {view === 'settings' && <Settings />}
               </>
@@ -261,6 +274,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       <MobileNav view={view} setView={setView} main={NAV.filter((n) => MAIN_TABS.includes(n.v))} more={NAV.filter((n) => !MAIN_TABS.includes(n.v))} />
       {txModal && <TxModal initial={txModal.type} edit={txModal.edit} accountId={txModal.accountId} onClose={() => setTxModal(null)} />}
       {exportModal && <ExportModal preset={exportModal} onClose={() => setExportModal(null)} />}
+      {upgrade && <UpgradeModal feature={upgrade.feature} onClose={() => setUpgrade(null)} />}
       {verifyOpen && user.email && (
         <Modal title={tr('Verifikasi email')} small onClose={() => setVerifyOpen(false)}>
           <VerifyEmail variant="modal" email={user.email} onSignOut={() => setVerifyOpen(false)} onVerified={async () => {

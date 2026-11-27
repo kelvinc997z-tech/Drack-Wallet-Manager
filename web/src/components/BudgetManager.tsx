@@ -24,7 +24,7 @@ export const sortLimits = (limits: SpendLimit[], order: (catId: string) => numbe
 
 /** Kartu pengaturan anggaran per kategori / subkategori (Akun). */
 export function BudgetManager() {
-  const { data, categories, categoryOf } = useApp()
+  const { data, categories, categoryOf, requirePro } = useApp()
   const [form, setForm] = useState<{ edit?: SpendLimit } | null>(null)
   const now = new Date()
   const [a, b] = monthRange(now.getFullYear(), now.getMonth())
@@ -38,7 +38,7 @@ export function BudgetManager() {
   return (
     <div className="card c12">
       <CardHead tone="amber" icon={<Icon name="lock" />} title={tr('Anggaran per Kategori')} sub={tr('Batas bulanan untuk kategori atau subkategori · terpakai bulan ini')}>
-        <button className="btn ghost sm" onClick={() => setForm({})}><Icon name="add" size={16} />{tr('Tambah anggaran')}</button>
+        <button className="btn ghost sm" onClick={() => { if (requirePro('Anggaran per kategori')) setForm({}) }}><Icon name="add" size={16} />{tr('Tambah anggaran')}</button>
       </CardHead>
       {limits.length ? limits.map((l) => <BudgetRow key={l.id} limit={l} spent={limitSpent(month, l.categoryId!, data.subcategories)} onClick={() => setForm({ edit: l })} />)
         : <Empty compact icon="lock" title={tr('Belum ada anggaran kategori')} text={tr('Contoh: batasi “Makan › Jajanan & Kopi” Rp 400.000 per bulan.')} />}

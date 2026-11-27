@@ -424,6 +424,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _events.tryEmit(UiEvent.Message(tr("Batas kategori {0} dinonaktifkan", catName)))
             } else {
                 val existing = dao.spendLimitsOnce().firstOrNull { it.categoryId == catId }
+                if (existing == null && !Pro.allow("Anggaran per kategori")) return@withLock
                 if (existing != null) {
                     dao.upsertSpendLimit(existing.copy(monthlyLimit = limitAmount))
                 } else {
@@ -607,6 +608,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val n = name.trim()
             val existing = state.value.pockets
+            if (existing.size >= Pro.FREE_POCKETS && !Pro.allow("Lebih dari 2 kantong")) return@withLock
             when {
                 n.isEmpty() -> { _events.tryEmit(UiEvent.Message(tr("Nama kantong wajib diisi"))); return@withLock }
                 existing.any { it.p.name.equals(n, ignoreCase = true) } -> { _events.tryEmit(UiEvent.Message(tr("Nama kantong sudah dipakai"))); return@withLock }
@@ -735,6 +737,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
+            // Paket Gratis: maks. 3 rekening aktif, rekening investasi khusus Pro
+            if (type == "INVESTASI" && !Pro.allow("Investasi")) return@withLock
+            if (accs.count { !it.isArchived } >= Pro.FREE_ACCOUNTS && !Pro.allow("Lebih dari 3 rekening")) return@withLock
             if (reject(Ledger.checkName(tr("Nama rekening"), n, accs.map { it.name }))) return@withLock
             if (reject(Ledger.checkInitialBalance(initial))) return@withLock
             dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type, icon = icon.take(16)))
@@ -780,6 +785,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** qty berupa teks pengguna ("0,0025"); disimpan sebagai string desimal kanonik. */
     fun saveHolding(id: Long?, kind: String, symbol: String, name: String, qty: String, avgCost: Long) = viewModelScope.launch {
+        if (!Pro.allow("Investasi")) return@launch
         val sym = Holdings.normSymbol(symbol)
         val q = Holdings.normQty(qty)
         when {
@@ -1545,6 +1551,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun addReminder(context: Context, reminder: PaymentReminderEntity) = viewModelScope.launch {
+        if (dao.remindersOnce().size >= Pro.FREE_REMINDERS && !Pro.allow("Lebih dari 3 pengingat")) return@launch
         val id = dao.insertReminder(reminder)
         val created = reminder.copy(id = id)
         ReminderScheduler.scheduleReminder(context, created)

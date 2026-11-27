@@ -64,6 +64,8 @@ object DrackWidget {
     enum class Kind { BALANCE, QUICK, BUDGET, RECENT, REMINDER, TOTAL, MARKET }
     /** Widget yang memakai harga pasar. */
     val MARKET_KINDS = setOf(Kind.TOTAL, Kind.MARKET)
+    /** Widget paket Gratis (lainnya khusus DRACK Pro). */
+    val FREE_KINDS = setOf(Kind.BALANCE, Kind.QUICK)
 
     const val ACTION_ADD_INCOME = "com.example.drack.widget.ADD_INCOME"
     const val ACTION_ADD_EXPENSE = "com.example.drack.widget.ADD_EXPENSE"
@@ -211,7 +213,13 @@ object DrackWidget {
             dt.format(DateTimeFormatter.ofPattern(if (dt.toLocalDate() == LocalDate.now(zone)) "HH:mm" else "d MMM", idLocale))
         }
 
+        val pro = Pro.cachedPro(context)
         return kinds.associateWith { kind ->
+            // Paket Gratis: hanya Saldo & Catat Cepat; widget lain menampilkan ajakan DRACK Pro
+            if (!pro && kind !in FREE_KINDS) return@associateWith RemoteViews(context.packageName, R.layout.widget_locked).apply {
+                setTextViewText(R.id.widget_lock_sub, tr("Widget ini khusus DRACK Pro"))
+                setOnClickPendingIntent(R.id.widget_lock_root, launch(context, ACTION_OPEN, 40))
+            }
             when (kind) {
                 Kind.BALANCE -> {
                     val accounts = dao.accountsOnce().sumOf { Ledger.accountBalance(it.initialBalance, it.id, txs) }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { supabase } from '../supabase'
+import { useState } from 'react'
+import { refreshPro, useProState } from '../data/pro'
 import { useApp } from '../ctx'
 import { tr } from '../i18n'
 import { Icon } from '../icons'
@@ -9,29 +9,19 @@ import { CardHead } from './ui'
 export const SAWERIA_URL = 'https://saweria.co/drackverse'
 export const PRO_PRICE = 'Rp 129.000'
 
-type Pro = { pro: boolean; source: string | null; code: string }
-
 /** Kartu DRACK Pro di Pengaturan: status, kode akun, dan cara beli lewat Saweria (web saja, bukan di aplikasi Play Store). */
 export function ProCard() {
   const { user } = useApp()
-  const [st, setSt] = useState<Pro | null>(null)
-  const [err, setErr] = useState(false)
+  const st = useProState()
   const [copied, setCopied] = useState(false)
-  const load = async () => {
-    if (!supabase || user.demo) return
-    setErr(false)
-    const { data, error } = await supabase.rpc('my_pro')
-    if (error || !data) setErr(true); else setSt(data as Pro)
-  }
-  useEffect(() => { void load() }, [user.demo]) // eslint-disable-line react-hooks/exhaustive-deps
-  const copy = async () => { if (!st) return; try { await navigator.clipboard.writeText(st.code); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* tanpa izin papan klip */ } }
+  const load = () => void refreshPro()
+  const copy = async () => { try { await navigator.clipboard.writeText(st.code); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch { /* tanpa izin papan klip */ } }
 
   return (
     <div className="card c6">
       <CardHead tone="amber" icon={<Icon name="lock" />} title={tr('DRACK Pro')} sub={tr('Sekali bayar, semua fitur selamanya')} />
       {user.demo ? <p className="muted">{tr('Mode demo: pembelian tidak tersedia')}</p>
-        : err ? <p className="muted">{tr('Status Pro belum bisa dimuat')} <button className="btn sm" onClick={load}>{tr('Cek status')}</button></p>
-        : !st ? <p className="muted">…</p>
+        : !st.loaded ? <p className="muted">…</p>
         : st.pro ? <p><span className="pill strong" style={{ color: '#5BE6A8' }}>{st.source === 'early' ? tr('Pro aktif · early adopter') : tr('Pro aktif')}</span></p>
         : (
           <div className="prose sm">
