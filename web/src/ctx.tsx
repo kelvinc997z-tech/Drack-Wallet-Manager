@@ -34,6 +34,10 @@ export interface AppCtxValue {
   dark: boolean
   toggleTheme: (e?: { clientX: number; clientY: number }) => void
   signOut: () => void | Promise<void>
+  /** Akun DRACK Pro (atau early adopter / demo). */
+  pro: boolean
+  /** true bila boleh; selain itu buka pop-up upgrade untuk [feature] dan kembalikan false. */
+  requirePro: (feature: string) => boolean
 }
 
 export const AppCtx = createContext<AppCtxValue | null>(null)

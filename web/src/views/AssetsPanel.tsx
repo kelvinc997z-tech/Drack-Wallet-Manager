@@ -10,11 +10,13 @@ import { Empty, Seg } from '../components/ui'
 import { AccountModal, PocketModal, PocketMoveModal } from '../components/AssetModals'
 import { AccountStack, RpSplit } from '../components/AccountStack'
 import { HoldingsSection, useMarketValue } from '../components/Holdings'
+import { ProLocked } from '../components/Upgrade'
+import { FREE_ACCOUNTS, FREE_POCKETS } from '../data/pro'
 import { tr } from '../i18n'
 
 /** Rekening & Kantong dalam satu panel (sama seperti menu "Aset" di aplikasi). */
 export function AssetsPanel({ full }: { full?: boolean }) {
-  const { data, wealth, actions, notify } = useApp()
+  const { pro, requirePro, data, wealth, actions, notify } = useApp()
   const [tab, setTab] = useState(0)
   const [showArchived, setShowArchived] = useState(false)
   const [accModal, setAccModal] = useState<{ edit?: Account; type?: string } | null>(null)
@@ -28,6 +30,11 @@ export function AssetsPanel({ full }: { full?: boolean }) {
   const archivedCount = ofTab.filter((a) => a.isArchived).length
   const activeCount = (i: boolean) => data.accounts.filter((a) => !a.isArchived && isInvestment(a.type) === i).length
   const market = useMarketValue().total
+  // Batas paket Gratis: 3 rekening aktif, 2 kantong, rekening investasi & Crypto/ETF khusus Pro
+  const addAccount = () => {
+    if (inv ? requirePro('Investasi') : activeCount(false) < FREE_ACCOUNTS || requirePro('Lebih dari 3 rekening')) setAccModal(inv ? { type: 'INVESTASI' } : {})
+  }
+  const addPocket = () => { if (data.pockets.length < FREE_POCKETS || requirePro('Lebih dari 2 kantong')) setPocketNew(true) }
   const subtotal = ofTab.filter((a) => !a.isArchived).reduce((s, a) => s + (wealth.balances.get(a.id) ?? 0), 0)
   const pocketTotal = data.pockets.reduce((s, p) => s + (wealth.pocketBalances.get(p.id) ?? 0), 0)
   const total = Math.max(1, wealth.total)
@@ -38,7 +45,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
         <div className="stackhead">
           <div><small>{tr('{n} dompet · total saldo', { n: data.accounts.filter((a) => !a.isArchived).length })}</small><RpSplit v={wealth.total + market} />{market > 0 && <small>{tr('Rekening {a} · Kantong {p} · Aset investasi (harga pasar) {m}', { a: rp(wealth.accounts), p: rp(wealth.pockets), m: rp(market) })}</small>}</div>
           {archivedCount > 0 && tab !== 1 && <button className={'fchip' + (showArchived ? ' on' : '')} aria-pressed={showArchived} onClick={() => setShowArchived(!showArchived)}><Icon name="filter" size={15} />{tr('Arsip ({n})', { n: archivedCount })}</button>}
-          <button className="btn primary sm" onClick={() => (tab === 1 ? setPocketNew(true) : setAccModal(inv ? { type: 'INVESTASI' } : {}))}><Icon name="add" size={16} />{tr('Tambah')}</button>
+          <button className="btn primary sm" onClick={() => (tab === 1 ? addPocket() : addAccount())}><Icon name="add" size={16} />{tr('Tambah')}</button>
         </div>
       )}
       <Seg label={tr('Jenis aset')} value={tab} onChange={setTab} options={[{ v: 0, label: tr('Rekening ({n})', { n: activeCount(false) }) }, { v: 1, label: tr('Kantong ({n})', { n: data.pockets.length }) }, { v: 2, label: tr('Investasi ({n})', { n: activeCount(true) }) }]} />
@@ -47,7 +54,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
           {inv ? (
             <div className="subtot"><span>{tr('Total investasi')}<small className="subbreak">{tr('Akun investasi {a} + nilai pasar {m}', { a: rp(subtotal), m: rp(market) })}</small></span><b>{rp(subtotal + market)}</b></div>
           ) : <div className="subtot"><span>{tr('Total rekening')}</span><b>{rp(subtotal)}</b></div>}
-          {inv && <HoldingsSection />}
+          {inv && (pro ? <HoldingsSection /> : <ProLocked feature="Investasi" onUpgrade={() => requirePro('Investasi')} />)}
           {inv && <h3 className="sechead">{tr('Akun investasi')}</h3>}
           <AccountStack accounts={active} onEdit={full ? (a) => setAccModal({ edit: a }) : undefined} onArchive={full ? (a) => {
             const r = actions.setAccountArchived(a, true)
@@ -74,7 +81,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
               </div>
             )
           })}
-          <button className="btn ghost block more" onClick={() => setAccModal(inv ? { type: 'INVESTASI' } : {})}><Icon name="add" size={17} />{inv ? tr('Tambah Investasi') : tr('Tambah Rekening')}</button>
+          <button className="btn ghost block more" onClick={addAccount}><Icon name="add" size={17} />{inv ? tr('Tambah Investasi') : tr('Tambah Rekening')}</button>
         </>
       ) : (
         <>
@@ -97,7 +104,7 @@ export function AssetsPanel({ full }: { full?: boolean }) {
             )
           })}
           {!data.pockets.length && <Empty compact icon="savings" title={tr('Belum ada kantong.')} />}
-          <button className="btn ghost block more" onClick={() => setPocketNew(true)}><Icon name="add" size={17} />{tr('Kantong Baru')}</button>
+          <button className="btn ghost block more" onClick={addPocket}><Icon name="add" size={17} />{tr('Kantong Baru')}</button>
         </>
       )}
       {accModal && <AccountModal edit={accModal.edit} initialType={accModal.type} onClose={() => setAccModal(null)} />}
