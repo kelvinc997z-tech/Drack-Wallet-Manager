@@ -29,3 +29,13 @@ test('Webhook: signature salah 403; benar → RPC pro_grant_saweria dengan token
   assert.equal((await saweriaWebhook(req(await saweriaSignature('stream-key', noCode), noCode), env, f)).result, 'no_code')
   assert.equal(calls.length, 1)
 })
+
+test('Tanpa stream key: kunci rahasia di URL webhook (?k=) wajib cocok', async () => {
+  const hookEnv = { ...env, SAWERIA_STREAM_KEY: undefined, SAWERIA_HOOK_SECRET: 'h'.repeat(48) }
+  const f = async () => Response.json('ok')
+  const req = (k) => new Request('https://w/saweria' + (k ? '?k=' + k : ''), { method: 'POST', body: JSON.stringify(donation) })
+  await assert.rejects(saweriaWebhook(req(''), hookEnv, f), (e) => e.status === 403)
+  await assert.rejects(saweriaWebhook(req('h'.repeat(47)), hookEnv, f), (e) => e.status === 403)
+  assert.equal((await saweriaWebhook(req('h'.repeat(48)), hookEnv, f)).result, 'ok')
+  await assert.rejects(saweriaWebhook(req('h'.repeat(48)), { ...hookEnv, SAWERIA_HOOK_SECRET: 'pendek' }, f), (e) => e.status === 503)
+})

@@ -1,7 +1,9 @@
 // POST /saweria — webhook donasi Saweria → aktivasi DRACK Pro.
 // Signature: header Saweria-Callback-Signature = HMAC-SHA256(stream key, version+id+amount_raw+donator_name+donator_email), hex.
 // Kode akun "DRK-XXXXXXXX" (Pengaturan → DRACK Pro) dibaca dari pesan donasi; aktivasi di Supabase lewat RPC pro_grant_saweria
-// (token PRO_WEBHOOK_TOKEN, minimal Rp 129.000, satu id donasi sekali). Secret: SAWERIA_STREAM_KEY, PRO_WEBHOOK_TOKEN.
+// (token PRO_WEBHOOK_TOKEN, minimal Rp 129.000, satu id donasi sekali).
+// Bukti asal Saweria: signature (secret SAWERIA_STREAM_KEY) bila diisi; selain itu kunci rahasia di URL webhook
+// /saweria?k=... (secret SAWERIA_HOOK_SECRET, min. 32 karakter) — URL itu hanya diisi pemilik di dasbor Saweria.
 import { HttpError } from './google.js'
 
 export const PRO_PRICE = 129000
@@ -27,13 +29,18 @@ export const findCode = (msg) => {
 }
 
 export async function saweriaWebhook(req, env, fetchImpl = fetch) {
-  if (!env.SAWERIA_STREAM_KEY || !env.PRO_WEBHOOK_TOKEN) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
+  const hook = env.SAWERIA_HOOK_SECRET && env.SAWERIA_HOOK_SECRET.length >= 32 ? env.SAWERIA_HOOK_SECRET : null
+  if ((!env.SAWERIA_STREAM_KEY && !hook) || !env.PRO_WEBHOOK_TOKEN) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
   const raw = await req.text()
   if (raw.length > 8192) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
   let p
   try { p = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'JSON tidak valid.') }
-  const sig = req.headers.get('Saweria-Callback-Signature')
-  if (!sig || !sameHex(sig.toLowerCase(), await saweriaSignature(env.SAWERIA_STREAM_KEY, p))) throw new HttpError(403, 'permission-denied', 'Signature tidak valid.')
+  if (env.SAWERIA_STREAM_KEY) {
+    const sig = req.headers.get('Saweria-Callback-Signature')
+    if (!sig || !sameHex(sig.toLowerCase(), await saweriaSignature(env.SAWERIA_STREAM_KEY, p))) throw new HttpError(403, 'permission-denied', 'Signature tidak valid.')
+  } else if (!sameHex(new URL(req.url).searchParams.get('k') ?? '', hook)) {
+    throw new HttpError(403, 'permission-denied', 'Kunci webhook tidak valid.')
+  }
   if (p.type !== 'donation') return { result: 'ignored' }
   const code = findCode(p.message)
   if (!code) return { result: 'no_code' }
