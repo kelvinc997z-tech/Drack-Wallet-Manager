@@ -13,7 +13,6 @@
 .mm h1, .mm h2, .mm h3 { margin:0; color:var(--ink); }
 .mm p { margin:0; }
 .mm-wrap { width:100%; max-width:1200px; margin:0 auto; padding:0 32px; position:relative; }
-.mm-blue { color:var(--blue); }
 .mm .pos { color:#16A34A; } .mm .neg { color:#E5484D; } .mm .tf { color:var(--blue); }
 
 /* tombol */

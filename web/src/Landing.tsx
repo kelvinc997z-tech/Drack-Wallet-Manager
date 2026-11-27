@@ -166,7 +166,7 @@ export default function Landing() {
             <Shot className="solo" src="/shots/beranda.webp" alt={tr('Layar ringkasan DRACK Wallet di ponsel')} w={300} />
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Catat transaksi, lalu lihat')} <span className="mm-blue">{tr('semua saldo')}</span> {tr('di satu layar')}</h2>
+            <h2 data-anim="up">{tr('Catat transaksi, lalu lihat')} {tr('semua saldo')} {tr('di satu layar')}</h2>
             <div className="mm-duo" data-anim="stagger">
               <div><h3>{tr('Pengeluaran, pemasukan, transfer')}</h3><p>{tr('Catat dari beranda, widget, atau dasbor web. Transfer antar-rekening mengubah saldo kedua rekening sekaligus.')}</p></div>
               <div><h3>{tr('Kategori & rekening Anda sendiri')}</h3><p>{tr('Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.')}</p></div>
@@ -179,7 +179,7 @@ export default function Landing() {
       {/* DASBOR WEB TERBARU */}
       <section id="dasbor" className="mm-sec mm-dash-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Di laptop,')} <span className="mm-blue">{tr('semua angka di satu layar')}</span></h2>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Di laptop,')} {tr('semua angka di satu layar')}</h2>
             <p className="mm-p">{tr('Total aset, pemasukan, pengeluaran, anggaran, dan transaksi terbaru, masing-masing di kartunya sendiri. Ada mode terang dan gelap.')}</p></div>
           <div className="mm-browser" data-anim="up">
             <div className="mm-browser-bar"><i /><i /><i /><span>{tr('drack.site/app')}</span></div>
@@ -192,7 +192,7 @@ export default function Landing() {
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} <span className="mm-blue">{tr('layar kecil')}</span></h2>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
             <p className="mm-p">{tr('Dasbor web yang dibuka di ponsel, ditambah DeFi Wallet dan widget dari aplikasi Android. Geser ke samping untuk melihat semuanya.')}</p></div>
           <div className="mm-gallery" data-anim="grid">
             {GALLERY.map(([src, t, d, wide]) => (
@@ -208,7 +208,7 @@ export default function Landing() {
       {/* GRID FITUR */}
       <section id="fitur" className="mm-sec mm-grid-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Fitur untuk')} <span className="mm-blue">{tr('urusan uang sehari-hari')}</span></h2></div>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Fitur untuk')} {tr('urusan uang sehari-hari')}</h2></div>
           <div className="mm-feat-lead" data-anim="grid">
             {LEAD_FEATURES.map(([ic, t, d]) => (
               <article className="mm-feat card mm-feat-lead-card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{tr(t)}</h3><p>{tr(d)}</p></article>
@@ -226,7 +226,7 @@ export default function Landing() {
       <section id="investasi" className="mm-sec mm-split">
         <div className="mm-wrap mm-split-in">
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Kripto, saham, ETF, dan emas,')} <span className="mm-blue">{tr('nilainya ikut harga live')}</span></h2>
+            <h2 data-anim="up">{tr('Kripto, saham, ETF, dan emas,')} {tr('nilainya ikut harga live')}</h2>
             <p className="mm-p">{tr('Masukkan jumlah koin atau unit yang Anda punya. DRACK menghitung nilainya dari harga pasar terbaru dan menjumlahkannya ke Total Nilai Aset di beranda.')}</p>
             <div className="mm-quad" data-anim="stagger">
               <div><h3>{tr('40+ kripto')}</h3><p>{tr('BTC, ETH, SOL, Hyperliquid (HYPE), dan koin populer lain, lengkap dengan logonya.')}</p></div>
@@ -261,7 +261,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Atur keuangan')} <span className="mm-blue">{tr('bareng pasangan')}</span></h2>
+            <h2 data-anim="up">{tr('Atur keuangan')} {tr('bareng pasangan')}</h2>
             <p className="mm-p">{tr('Undang pasangan dengan kode, lalu kelola uang berdua di Ruang Pasangan. Semua yang dicatat salah satu dari Anda langsung terlihat di HP dan web pasangan.')}</p>
             <div className="mm-quad" data-anim="stagger">
               <div><h3>{tr('Kas bersama')}</h3><p>{tr('Catat setoran dan pengeluaran bersama, lengkap dengan siapa yang menyetor.')}</p></div>
@@ -278,7 +278,7 @@ export default function Landing() {
         <Facets className="fx-soft" />
         <div className="mm-wrap mm-split-in">
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Dompet kripto non-kustodian:')} <span className="mm-blue">{tr('kuncinya Anda yang pegang')}</span></h2>
+            <h2 data-anim="up">{tr('Dompet kripto non-kustodian:')} {tr('kuncinya Anda yang pegang')}</h2>
             <p className="mm-p">{tr('Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.')}</p>
             <div className="mm-nets" data-anim="nets">
               {NETS.map(([id, n]) => <figure key={id}><img src={`/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
@@ -300,7 +300,7 @@ export default function Landing() {
             </div>
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Tanya Klepon soal')} <span className="mm-blue">{tr('uang Anda sendiri')}</span></h2>
+            <h2 data-anim="up">{tr('Tanya Klepon soal')} {tr('uang Anda sendiri')}</h2>
             <p className="mm-p">{tr('Klepon 2.0 membaca catatan Anda sampai 6 bulan ke belakang, lalu menyusun skor, pola belanja, dan rencana aksi per minggu. Anda juga bisa bertanya langsung dengan bahasa sehari-hari.')}</p>
             <div className="mm-quad" data-anim="stagger">
               <div><h3>{tr('Tren 6 bulan')}</h3><p>{tr('Kategori yang naik atau turun dibanding rata-rata bulan-bulan sebelumnya.')}</p></div>
@@ -315,7 +315,7 @@ export default function Landing() {
       {/* KEAMANAN */}
       <section id="keamanan" className="mm-sec mm-security mm-security-split">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Data Anda')} <span className="mm-blue">{tr('hanya untuk Anda')}</span></h2>
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Data Anda')} {tr('hanya untuk Anda')}</h2>
             <p className="mm-p">{tr('Data keuangan hanya bisa dibuka oleh pemilik akun. Aturan basis data diuji otomatis, dan semua koneksi memakai HTTPS.')}</p></div>
           <div className="mm-sec-cards" data-anim="grid">
             {SECURITY.map(([ic, t, d]) => <article className="mm-feat card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{tr(t)}</h3><p>{tr(d)}</p></article>)}
