@@ -196,6 +196,11 @@ const SB = 'https://sb.test'
 const withGemini = (g, reply) => async (url, init) => {
   const u = String(url)
   if (u === `${SB}/auth/v1/user`) return init.headers.Authorization === 'Bearer sb-user-token' ? new Response(JSON.stringify({ id: 'uuid-1', email: 'user@contoh.com' })) : new Response('{}', { status: 401 })
+  if (u === `${SB}/rest/v1/rpc/klepon_consume_v2`) {
+    if (!g.v2) return new Response('{"code":"PGRST202"}', { status: 404 }) // migrasi 0010 belum dijalankan → fungsi lama
+    g.used = (g.used ?? 0) + 1
+    return new Response(JSON.stringify(g.used > 3 ? null : { used: g.used, limit: 3, pro: false }))
+  }
   if (u === `${SB}/rest/v1/rpc/klepon_consume_self`) {
     assert.equal(init.headers.Authorization, 'Bearer sb-user-token')
     g.used = (g.used ?? 0) + 1
@@ -234,4 +239,12 @@ test('Klepon: tanpa GEMINI_API_KEY → 503; input tidak valid → 400; batas har
   assert.equal((await kcall(g, withGemini(g, 'x'), { mode: 'chat', stats: 's', question: 'q' })).status, 429)
   assert.throws(() => parseKleponBody({ mode: 'chat', stats: '', question: 'q' }))
   assert.equal(parseKleponBody({ mode: 'chat', stats: 's', question: 'q', history: Array(30).fill({ role: 'user', text: 'a' }) }).history.length, 10)
+})
+
+test('Klepon v2 (migrasi 0010): akun Gratis 3× per bulan lalu 429 dengan pesan Pro', async () => {
+  const g = { fetch: async () => new Response('{}', { status: 404 }), v2: true }
+  for (let i = 0; i < 3; i++) assert.equal((await kcall(g, withGemini(g, 'ok'), { mode: 'chat', stats: 's', question: 'q' })).status, 200)
+  const r = await kcall(g, withGemini(g, 'ok'), { mode: 'chat', stats: 's', question: 'q' })
+  assert.equal(r.status, 429)
+  assert.match(r.body.error.message, /DRACK Pro/)
 })

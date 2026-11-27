@@ -3,6 +3,7 @@
 // POST /otp/request   Authorization: Bearer <Firebase ID token>
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
+// POST /saweria                  webhook donasi Saweria → aktivasi DRACK Pro (pro.js)
 // GET  /logo?k=bk:bca            logo merek dari daftar tetap, PNG ≥ 32 px, cache 30 hari (logo.js)
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
@@ -15,6 +16,7 @@ import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './g
 import { klepon } from './klepon.js'
 import { pricesResponse } from './prices.js'
 import { logoResponse } from './logo.js'
+import { saweriaWebhook } from './pro.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -187,6 +189,13 @@ export async function handle(req, env, fetchImpl = fetch) {
       if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
       console.error('Harga gagal', e?.stack || e)
       return json({ error: { code: 'unavailable', message: 'Harga sedang tidak dapat dimuat.' } }, 503, cors)
+    }
+  }
+  if (req.method === 'POST' && url.pathname === '/saweria') {
+    try { return json(await saweriaWebhook(req, env, fetchImpl), 200, cors) } catch (e) {
+      if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
+      console.error('Saweria gagal', e?.stack || e)
+      return json({ error: { code: 'internal', message: 'Gagal.' } }, 500, cors)
     }
   }
   if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)

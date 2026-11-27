@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useApp } from '../ctx'
 import { Icon, type UiIcon } from '../icons'
 import { CardHead, Modal, PageHead, syncInfo } from '../components/ui'
+import { ProCard } from '../components/ProCard'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { globalLimit } from '../ledger'
 import { EMAIL_OTP_ENABLED } from '../supabase'
@@ -54,6 +55,7 @@ export function Settings() {
           <Row icon="download" color="#5BE6A8" title={tr('Ekspor transaksi')} sub={tr('Excel, PDF, atau CSV')} onClick={() => openExport()} right={<Icon name="chevron" color="var(--dim)" />} />
         </div>
         <PrefsCard />
+        <ProCard />
         <div className="card c6">
           <CardHead tone="mint" icon={<Icon name="cloud" />} title={tr('Sinkronisasi')} sub={tr('Satu database dengan aplikasi HP')} />
           <Row icon="cloud" color="#5BE6A8" title={si.title} sub={si.text} right={<span className="pill strong" style={{ color: si.color }}>{sync.kind === 'synced' ? tr('Aktif') : sync.kind === 'demo' ? tr('Demo') : '…'}</span>} />

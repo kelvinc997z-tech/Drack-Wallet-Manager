@@ -54,13 +54,27 @@ export function parseKleponBody(body) {
 
 const todayKey = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10) // tanggal WIB
 
-/** Batas harian per akun: RPC Supabase klepon_consume_self (atomik, memakai token pengguna). */
+/**
+ * Kuota per akun (atomik, memakai token pengguna): RPC klepon_consume_v2 (Pro 60×/hari, Gratis 3×/bulan; migrasi 0010).
+ * Bila 0010 belum dijalankan (fungsi tidak ada) → klepon_consume_self lama (60×/hari untuk semua).
+ */
 async function consumeQuota(ctx, env, fetchImpl) {
-  const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/klepon_consume_self`, {
+  const call = (fn, body) => fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
     headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: ctx.supabaseAuth, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_day: todayKey(), p_limit: DAILY_LIMIT }),
+    body: JSON.stringify(body),
   })
+  const v2 = await call('klepon_consume_v2', { p_day: todayKey() })
+  if (v2.ok) {
+    const r = await v2.json()
+    if (r == null) throw new HttpError(429, 'resource-exhausted', 'Kuota Klepon habis. Gratis: 3 pertanyaan per bulan; DRACK Pro: 60 per hari.')
+    return Number(r.limit) - Number(r.used)
+  }
+  if (v2.status !== 404) {
+    console.error('Kuota Klepon gagal', v2.status, (await v2.text()).slice(0, 300))
+    throw new HttpError(503, 'unavailable', 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  }
+  const res = await call('klepon_consume_self', { p_day: todayKey(), p_limit: DAILY_LIMIT })
   if (!res.ok) {
     console.error('Kuota Klepon gagal', res.status, (await res.text()).slice(0, 300))
     throw new HttpError(503, 'unavailable', 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')

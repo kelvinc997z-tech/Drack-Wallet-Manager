@@ -488,6 +488,7 @@ fun EmailAuthScreen(
             var pickLang by remember { mutableStateOf(false) }
             // Tema, bahasa, bahasa suara, mata uang, pita harga, bilah navigasi, animasi (SettingsPrefs.kt)
             PreferencesSection(onPickLanguage = { pickLang = true })
+            ProSection()
             if (pickLang) {
                 AlertDialog(
                     onDismissRequest = { pickLang = false },
