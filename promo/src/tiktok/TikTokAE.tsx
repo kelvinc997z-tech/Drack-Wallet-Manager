@@ -363,6 +363,9 @@ const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
   const value = f >= 104 ? tween(f, 104, 140, 0, 2.5 * BTC_PRICE / 1000) : 0; // 0,0025 × harga
   const avg = typed(f, BTC_AVG.toLocaleString('id-ID'), 150, 2);
   const pnl = useSpring(212, 11, 150);
+  // hook dipanggil di atas (bukan di dalam blok kondisional) agar urutannya tetap tiap frame
+  const coinS = COINS.map((_, k) => useSpring(10 + k * 5, 12, 160));
+  const rowS = [0, 1, 2, 3].map((k) => useSpring(282 + k * 14, 15, 130));
   const rows = [
     { sym: 'BTC', img: 'crypto/btc.svg', kind: 'Kripto', color: '#B45309', sub: '0,0025 BTC', v: 3_900_000, chg: '+11,4%' },
     { sym: 'BBCA.JK', kind: 'Saham', color: '#047857', sub: 'Bank Central Asia', v: 2_150_000, chg: '+3,2%' },
@@ -392,7 +395,7 @@ const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
           <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
             {COINS.map(([s], k) => {
               const on = picked && k === 0;
-              const sp = useSpring(10 + k * 5, 12, 160);
+              const sp = coinS[k];
               return (
                 <div key={s} style={{ padding: '18px 0', borderRadius: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, background: on ? 'rgba(255,138,31,0.16)' : 'rgba(255,255,255,0.05)', border: `2.5px solid ${on ? ORANGE : 'transparent'}`, boxShadow: on ? '0 0 30px rgba(255,138,31,0.45)' : 'none', ...pop(sp) }}>
                   <Img src={staticFile(`crypto/${s.toLowerCase()}.svg`)} style={{ width: 64, height: 64, borderRadius: 32 }} />
@@ -421,7 +424,7 @@ const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
       {f >= 280 && (
         <div style={{ position: 'absolute', left: 70, top: 560, width: 940 }}>
           {rows.map((r, k) => {
-            const s = useSpring(282 + k * 14, 15, 130);
+            const s = rowS[k];
             return (
               <div key={r.sym} style={{ marginBottom: 20, padding: '26px 30px', borderRadius: 32, background: 'rgba(16,20,40,0.9)', border: '2px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: 24, color: '#fff', opacity: s, transform: `translateX(${(1 - s) * 500}px)` }}>
                 {r.img ? <Img src={staticFile(r.img)} style={{ width: 76, height: 76, borderRadius: 38 }} /> : <div style={{ width: 76, height: 76, borderRadius: 38, background: r.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: r.sym.length > 3 ? 20 : 26, fontWeight: 900 }}>{r.sym.replace('.JK', '')}</div>}
@@ -540,6 +543,8 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
   const slide = tween(f, 170, 186, 0, 1) + tween(f, 216, 232, 0, 1); // 0..2
   const enter = useSpring(118, 16, 110);
   const sync = useSpring(292, 12, 140);
+  const avS = [useSpring(40, 11, 150), useSpring(58, 11, 150)];
+  const linked = useSpring(86, 10, 160);
   return (
     <AbsoluteFill style={{ background: 'radial-gradient(110% 80% at 50% 40%, #4a1238 0%, #1d0716 55%, #080206 100%)' }}>
       <Bokeh seed="couple" color="rgba(255,120,170,0.85)" n={20} />
@@ -561,14 +566,14 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
                     <svg width="70" height="70" viewBox="0 0 24 24" style={{ position: 'absolute', left: 95, top: -31, transform: `scale(${interpolate(f, [78, 86, 96], [0, 1.3, 1], clamp)})` }}><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z" fill="#ff4d8d" /></svg>
                   </div>
                 )}
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, ...pop(useSpring(40 + k * 18, 11, 150)) }}>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, ...pop(avS[k]) }}>
                   <div style={{ width: 130, height: 130, borderRadius: 65, background: c, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 60, fontWeight: 900 }}>{ini}</div>
                   <div style={{ fontSize: 34, fontWeight: 700 }}>{name}</div>
                 </div>
               </React.Fragment>
             ))}
           </div>
-          <div style={{ marginTop: 40, padding: '12px 30px', borderRadius: 999, background: 'rgba(34,197,94,0.18)', border: '2px solid #22c55e', color: '#4ade80', fontSize: 32, fontWeight: 800, ...pop(useSpring(86, 10, 160)) }}>Terhubung</div>
+          <div style={{ marginTop: 40, padding: '12px 30px', borderRadius: 999, background: 'rgba(34,197,94,0.18)', border: '2px solid #22c55e', color: '#4ade80', fontSize: 32, fontWeight: 800, ...pop(linked) }}>Terhubung</div>
         </div>
       )}
       {f >= 112 && (
