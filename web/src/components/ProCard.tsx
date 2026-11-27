@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { refreshPro, useProState } from '../data/pro'
+import { proPrice, refreshPro, useProState } from '../data/pro'
+import { PriceTag } from './Upgrade'
 import { useApp } from '../ctx'
 import { tr } from '../i18n'
 import { Icon } from '../icons'
@@ -7,7 +8,6 @@ import { CardHead } from './ui'
 
 /** Halaman Saweria pembelian DRACK Pro; donasi berisi kode akun → webhook Worker /saweria mengaktifkan Pro. */
 export const SAWERIA_URL = 'https://saweria.co/drackverse'
-export const PRO_PRICE = 'Rp 129.000'
 
 /** Kartu DRACK Pro di Pengaturan: status, kode akun, dan cara beli lewat Saweria (web saja, bukan di aplikasi Play Store). */
 export function ProCard() {
@@ -25,7 +25,8 @@ export function ProCard() {
         : st.pro ? <p><span className="pill strong" style={{ color: '#5BE6A8' }}>{st.source === 'early' ? tr('Pro aktif · early adopter') : tr('Pro aktif')}</span></p>
         : (
           <div className="prose sm">
-            <p><b>{PRO_PRICE}</b> · {tr('Cara aktivasi: kirim Rp 129.000 lewat Saweria dan tulis kode akun di pesan. Pro aktif otomatis dalam beberapa menit.')}</p>
+            <p><PriceTag /></p>
+            <p>{tr('Cara aktivasi: kirim {p} lewat Saweria dan tulis kode akun di pesan. Pro aktif otomatis dalam beberapa menit.', { p: proPrice() })}</p>
             <p>{tr('Kode akun')}: <code style={{ fontSize: 16, fontWeight: 800 }}>{st.code}</code> <button className="btn sm" onClick={copy}>{copied ? tr('Tersalin') : tr('Salin')}</button></p>
             <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a className="btn primary sm" href={SAWERIA_URL} target="_blank" rel="noopener noreferrer">{tr('Beli lewat Saweria')}</a>

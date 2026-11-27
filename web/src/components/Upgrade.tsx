@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { refreshPro, useProState } from '../data/pro'
+import { NORMAL_PRICE, isPromo, proPrice, refreshPro, useProState } from '../data/pro'
 import { tr } from '../i18n'
 import { Icon } from '../icons'
 import { Modal } from './ui'
-import { PRO_PRICE, SAWERIA_URL } from './ProCard'
+import { SAWERIA_URL } from './ProCard'
 
 const BENEFITS = [
   'Rekening & kantong tanpa batas',
@@ -13,6 +13,12 @@ const BENEFITS = [
   'Klepon AI 60× per hari',
   'Semua widget HP',
 ]
+
+/** Harga Pro; saat promo: harga normal dicoret + label batas promo. */
+export function PriceTag() {
+  if (!isPromo()) return <b>{NORMAL_PRICE}</b>
+  return <><s className="muted">{NORMAL_PRICE}</s> <b style={{ color: '#5BE6A8' }}>{proPrice()}</b> <span className="pill strong" style={{ color: '#FFB547' }}>{tr('Promo s.d. 27 Des 2026')}</span></>
+}
 
 /** Pop-up upgrade: [feature] = fitur yang memicu (null = sambutan akun baru). */
 export function UpgradeModal({ feature, onClose }: { feature: string | null; onClose: () => void }) {
@@ -24,7 +30,7 @@ export function UpgradeModal({ feature, onClose }: { feature: string | null; onC
       <div className="prose sm">
         <p>{feature ? tr('{f} khusus DRACK Pro.', { f: tr(feature) }) : tr('Selamat datang! Akun Anda memakai paket Gratis. Buka semua fitur dengan sekali bayar.')}</p>
         <ul>{BENEFITS.map((b) => <li key={b}>{tr(b)}</li>)}</ul>
-        <p><b>{PRO_PRICE}</b> · {tr('sekali bayar, selamanya')}</p>
+        <p><PriceTag /> · {tr('sekali bayar, selamanya')}</p>
         {st.code && <p>{tr('Tulis kode akun ini di pesan Saweria')}: <code style={{ fontSize: 16, fontWeight: 800 }}>{st.code}</code> <button className="btn sm" onClick={copy}>{copied ? tr('Tersalin') : tr('Salin')}</button></p>}
       </div>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
@@ -42,7 +48,7 @@ export function ProLocked({ feature, onUpgrade }: { feature: string; onUpgrade: 
     <div className="card c12" style={{ textAlign: 'center', padding: 32 }}>
       <div style={{ fontSize: 40 }} aria-hidden="true">⭐</div>
       <h3 style={{ margin: '8px 0' }}>{tr('{f} khusus DRACK Pro', { f: tr(feature) })}</h3>
-      <p className="muted">{tr('Buka semua fitur dengan sekali bayar {p}.', { p: PRO_PRICE })}</p>
+      <p className="muted">{tr('Buka semua fitur dengan sekali bayar {p}.', { p: proPrice() })}</p>
       <button className="btn primary" onClick={onUpgrade}><Icon name="lock" size={16} />{tr('Upgrade ke Pro')}</button>
     </div>
   )
