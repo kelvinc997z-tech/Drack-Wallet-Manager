@@ -243,6 +243,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
               <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun') + ' · ' + si.title} title={si.title + ' · ' + si.text}>
                 <span className="avatar">{initial}<i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
               </button>
+              {proSt.loaded && !proSt.pro && <button className="btn tb-pro" onClick={() => setUpgrade({ feature: null })} id="btn-upgrade-pro" aria-label={tr('Upgrade ke Pro')}><span aria-hidden="true">⭐</span><span>{tr('Upgrade Pro')}</span></button>}
               <button className="btn primary tb-new" onClick={() => ctx.openTx()} id="btn-new-tx"><Icon name="add" size={18} /><span>{tr('Baru')}</span></button>
             </div>
           </header>

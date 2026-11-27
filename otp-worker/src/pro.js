@@ -1,7 +1,7 @@
 // POST /saweria — webhook donasi Saweria → aktivasi DRACK Pro.
 // Signature: header Saweria-Callback-Signature = HMAC-SHA256(stream key, version+id+amount_raw+donator_name+donator_email), hex.
 // Kode akun "DRK-XXXXXXXX" (Pengaturan → DRACK Pro) dibaca dari pesan donasi; aktivasi di Supabase lewat RPC pro_grant_saweria
-// (token PRO_WEBHOOK_TOKEN, minimal Rp 129.000, satu id donasi sekali).
+// (token PRO_WEBHOOK_TOKEN, satu id donasi sekali; nominal minimal dicek di SQL: Rp 99.000 promo s.d. 27 Des 2026, lalu Rp 129.000).
 // Bukti asal Saweria: signature (secret SAWERIA_STREAM_KEY) bila diisi; selain itu kunci rahasia di URL webhook
 // /saweria?k=... (secret SAWERIA_HOOK_SECRET, min. 32 karakter) — URL itu hanya diisi pemilik di dasbor Saweria.
 import { HttpError } from './google.js'

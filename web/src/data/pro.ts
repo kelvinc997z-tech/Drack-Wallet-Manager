@@ -8,6 +8,12 @@ export interface ProState { pro: boolean; source: string | null; code: string; l
 export const FREE_ACCOUNTS = 3
 export const FREE_POCKETS = 2
 
+/** Harga Pro: promo Rp 99.000 s.d. 27 Des 2026 23:59 WIB, lalu Rp 129.000 (sama dengan migrasi 0011 & Pro.kt). */
+export const PROMO_END = Date.parse('2026-12-28T00:00:00+07:00')
+export const NORMAL_PRICE = 'Rp 129.000'
+export const isPromo = (now = Date.now()) => now < PROMO_END
+export const proPrice = (now = Date.now()) => (isPromo(now) ? 'Rp 99.000' : NORMAL_PRICE)
+
 let st: ProState = { pro: false, source: null, code: '', loaded: false }
 let uid: string | null = null
 const subs = new Set<() => void>()
