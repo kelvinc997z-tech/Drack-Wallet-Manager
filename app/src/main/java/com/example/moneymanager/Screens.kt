@@ -1327,8 +1327,9 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
 
         // Summary Card for filtered or total
         item {
-            val totalIn = filteredTxs.filter { it.type == TxType.IN }.sumOf { it.amount }
-            val totalOut = filteredTxs.filter { it.type == TxType.OUT }.sumOf { it.amount }
+            // Transfer antar rekening/kantong hanya memindahkan uang: tidak dihitung (sama dengan web ledger.income/expense)
+            val totalIn = filteredTxs.filter { it.type == TxType.IN && !it.isTransfer }.sumOf { it.amount }
+            val totalOut = filteredTxs.filter { it.type == TxType.OUT && !it.isTransfer }.sumOf { it.amount }
 
             if (selAcc != null) {
                 val accType = AccountType.from(selAcc.first.type)
