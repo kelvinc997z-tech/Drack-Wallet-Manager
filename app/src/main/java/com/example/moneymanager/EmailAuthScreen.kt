@@ -1100,6 +1100,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         GooseyCenter.toast(tr("Tidak ada data transaksi yang cocok dengan filter"))
                         return@Button
                     }
+                    if (!Pro.allow("Ekspor")) return@Button
                     val result = TransactionExportHelper.exportTransactions(
                         context = context,
                         txs = allTxs,
@@ -1128,6 +1129,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         GooseyCenter.toast(tr("Tidak ada data transaksi yang cocok untuk dibagikan"))
                         return@OutlinedButton
                     }
+                    if (!Pro.allow("Ekspor")) return@OutlinedButton
                     val result = TransactionExportHelper.exportTransactions(
                         context = context,
                         txs = allTxs,

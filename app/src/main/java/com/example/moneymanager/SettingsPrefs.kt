@@ -100,17 +100,13 @@ private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
  */
 @Composable
 fun ProSection() {
-    var state by remember { mutableStateOf<Triple<Boolean, String?, String>?>(null) }
-    var failed by remember { mutableStateOf(false) }
-    var tick by remember { mutableIntStateOf(0) }
+    val ctx = LocalContext.current
     val clip = androidx.compose.ui.platform.LocalClipboardManager.current
-    LaunchedEffect(tick) {
-        failed = false
-        runCatching {
-            val o = Json.parseToJsonElement(Supa.client.postgrest.rpc("my_pro").data).jsonObject
-            Triple(o["pro"]?.jsonPrimitive?.booleanOrNull == true, o["source"]?.jsonPrimitive?.contentOrNull, o["code"]?.jsonPrimitive?.contentOrNull.orEmpty())
-        }.onSuccess { state = it }.onFailure { failed = true }
-    }
+    val user = Supa.currentUser()
+    var tick by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tick) { if (tick > 0) Pro.load(ctx, user?.uid) }
+    val state = if (Pro.loaded) Triple(Pro.isPro, Pro.source, Pro.code) else null
+    val failed = false
     ProRows(state, failed, onRetry = { tick++ }, onCopy = { clip.setText(androidx.compose.ui.text.AnnotatedString(it)) })
 }
 

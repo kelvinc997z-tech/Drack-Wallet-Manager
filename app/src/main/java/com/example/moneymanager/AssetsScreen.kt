@@ -133,7 +133,7 @@ fun AssetsScreen(
             val arc = if (inv) investArc else regularArc
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp())) }
-                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { holdingNew = true }, onEdit = { holdingSheet = it }) }
+                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
                 item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
             } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
             if (list.isEmpty()) {

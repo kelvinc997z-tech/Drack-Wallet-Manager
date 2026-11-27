@@ -110,6 +110,10 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     }
     CompositionLocalProvider(LocalIsDark provides isDark) {
         MaterialTheme(colorScheme = colorScheme) {
+          // Status DRACK Pro mengikuti akun yang masuk; dialog upgrade untuk seluruh aplikasi
+          val proUser by vm.user.collectAsState()
+          LaunchedEffect(proUser?.uid) { Pro.load(context, proUser?.uid) }
+          ProUpgradeDialog()
           // Ganti mata uang/kurs → seluruh layar digambar ulang (format uang dibaca saat komposisi)
           key(currency, AppPrefs.fxRates[currency]) {
             AppRoot(
@@ -394,10 +398,10 @@ fun AppRoot(
                             vm = vm,
                             onBack = { goBack() }
                         )
-                        7 -> CoupleSpaceRootScreen(
+                        7 -> if (Pro.isPro) CoupleSpaceRootScreen(
                             onBack = { goBack() },
                             onLogin = { go(5) }
-                        )
+                        ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
                             vm = vm,
