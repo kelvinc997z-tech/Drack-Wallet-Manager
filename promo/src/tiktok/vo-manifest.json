@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "files": {
+    "t1": "vo-tiktok/t1.mp3",
+    "t2": "vo-tiktok/t2.mp3",
+    "t3": "vo-tiktok/t3.mp3",
+    "t4": "vo-tiktok/t4.mp3",
+    "t5": "vo-tiktok/t5.mp3",
+    "t6": "vo-tiktok/t6.mp3",
+    "t7": "vo-tiktok/t7.mp3",
+    "t8": "vo-tiktok/t8.mp3",
+    "t9": "vo-tiktok/t9.mp3"
+  },
+  "durations": {
+    "t1": 2.586,
+    "t2": 2.038,
+    "t3": 2.847,
+    "t4": 6.609,
+    "t5": 4.754,
+    "t6": 6.269,
+    "t7": 2.194,
+    "t8": 6.426,
+    "t9": 2.194
+  }
+}

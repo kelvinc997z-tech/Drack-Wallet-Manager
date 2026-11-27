@@ -1,15 +1,24 @@
 import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
 import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposisi lain
-import { Sfx } from '../components';
+import { Sfx as BaseSfx } from '../components';
 import { FONT } from '../theme';
-import { Cursor, clamp, tween, useSpring } from '../web/kit';
+import { Cursor, clamp, tween } from '../web/kit';
+import vo from './vo-manifest.json';
 
 /**
  * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
  * Ritme mengikuti referensi gaya dari pengguna (hanya pacing & jenis transisi, tanpa aset referensi).
  * Semua potongan adegan dikunci ke ketukan music/bed.mp3 (±92 BPM, ketukan pertama 0,63 dtk).
+ *
+ * Waktu animasi di dalam adegan ditulis dalam "frame lokal" lalu diperlambat SLOW kali:
+ * useF(), useSpring() dan Sfx di file ini sudah memakai skala itu. Durasi Sequence = frame asli.
+ * VO: tiktok-vo-script.json → public/vo-tiktok (python3 tools/make_vo.py tiktok).
  */
+const SLOW = 1.5;
+const useF = () => useCurrentFrame() / SLOW;
+const useSpring = (delay = 0, damping = 18, stiffness = 110) => spring({ frame: useF() - delay, fps: 60, config: { damping, stiffness, mass: 0.9 } });
+const Sfx: React.FC<{ name: string; at: number; volume?: number }> = ({ at, ...p }) => <BaseSfx {...p} at={Math.round(at * SLOW)} />;
 const BEAT0 = 37.6; // frame ketukan pertama (60 fps)
 const BEAT = 39.0; // frame per ketukan
 const b = (n: number) => (n === 0 ? 0 : Math.round(BEAT0 + n * BEAT));
@@ -22,7 +31,7 @@ const center: React.CSSProperties = { position: 'absolute', left: 0, right: 0, d
 
 /** Kata-kata muncul bertahap (blur + naik), gaya kinetic typography. */
 const Words: React.FC<{ text: string; at: number; step?: number; style?: React.CSSProperties }> = ({ text, at, step = 4, style }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   return (
     <span style={style}>
       {text.split(' ').map((w, i) => {
@@ -36,7 +45,7 @@ const Words: React.FC<{ text: string; at: number; step?: number; style?: React.C
 /** Teks diketik huruf demi huruf, dengan caret berkedip. */
 const typed = (f: number, text: string, at: number, per: number) => text.slice(0, Math.max(0, Math.min(text.length, Math.floor((f - at) / per) + 1)));
 const Caret: React.FC<{ color?: string; h?: number }> = ({ color = '#111', h = 54 }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   return <span style={{ display: 'inline-block', width: 4, height: h, marginLeft: 6, background: color, opacity: Math.floor(f / 16) % 2 ? 0 : 1, verticalAlign: 'middle' }} />;
 };
 const KeySfx: React.FC<{ text: string; at: number; per: number }> = ({ text, at, per }) => (
@@ -45,13 +54,13 @@ const KeySfx: React.FC<{ text: string; at: number; per: number }> = ({ text, at,
 
 /** Kilau cahaya (light leak) yang bergerak pelan, blend screen. */
 const Leak: React.FC<{ color: string; x0: number; x1: number; y: number; size?: number; o?: number; dur?: number }> = ({ color, x0, x1, y, size = 900, o = 0.55, dur = 200 }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   const x = interpolate(f, [0, dur], [x0, x1], clamp);
   return <div style={{ position: 'absolute', left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: '50%', background: `radial-gradient(circle, ${color} 0%, transparent 65%)`, opacity: o, mixBlendMode: 'screen' }} />;
 };
 
 const Logo: React.FC<{ size: number; at: number; glow?: string }> = ({ size, at, glow = 'rgba(80,120,255,0.55)' }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   const s = useSpring(at, 9, 140);
   return (
     <Img src={staticFile('logo.png')} style={{ width: size, height: size, borderRadius: size * 0.24, opacity: Math.min(1, s * 2), transform: `scale(${s}) rotate(${(1 - s) * -14}deg)`, boxShadow: `0 30px 90px -10px ${glow}, 0 0 0 ${interpolate(f - at, [0, 30], [0, 26], clamp)}px rgba(255,255,255,${interpolate(f - at, [0, 30], [0.35, 0], clamp)})` }} />
@@ -79,7 +88,7 @@ const Shot: React.FC<{ src: string; w: number; ratio: number; style?: React.CSSP
 
 /** 1 · Hook: dua titik berkedip ("mata") lalu headline dengan kata ber-pill. */
 const Hook: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const blink = (a: number) => interpolate(f, [a, a + 4, a + 8], [1, 0.1, 1], clamp);
   const eyes = Math.min(blink(8), blink(26));
   const eyesOut = tween(f, 34, 46, 0, 1);
@@ -112,7 +121,7 @@ const Hook: React.FC = () => {
 };
 
 const LightBg: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   return (
     <AbsoluteFill style={{ background: '#EEF1F8' }}>
       <div style={{ position: 'absolute', left: 140 + Math.sin(f / 50) * 60, top: 560, width: 800, height: 800, borderRadius: '50%', background: 'radial-gradient(closest-side, rgba(110,150,255,0.45), transparent)', filter: 'blur(20px)' }} />
@@ -122,12 +131,12 @@ const LightBg: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 };
 
 /** 2 · Kolom pencarian, nama produk diketik. */
-const Search: React.FC = () => {
-  const f = useCurrentFrame();
+const Search: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useF();
   const s = useSpring(0, 14, 140);
   const NAME = 'DRACK Wallet';
-  const t = typed(f, NAME, 34, 5);
-  const zoom = tween(f, 150, 175, 0, 1);
+  const t = typed(f, NAME, 20, 5);
+  const zoom = tween(f, dur - 22, dur, 0, 1);
   return (
     <LightBg>
       <AbsoluteFill style={{ transform: `scale(${1 + f * 0.0009 + zoom * 1.6})`, filter: zoom > 0 ? `blur(${zoom * 14}px)` : undefined, opacity: 1 - zoom * 0.6 }}>
@@ -135,24 +144,24 @@ const Search: React.FC = () => {
           <div style={{ width: 92, height: 92, borderRadius: 46, background: '#fff', boxShadow: '0 14px 30px -16px rgba(20,30,80,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 44, color: '#555', fontWeight: 700 }}>‹</div>
           <div style={{ width: 760, height: 120, borderRadius: 60, background: '#fff', boxShadow: '0 30px 60px -30px rgba(20,30,80,0.45)', display: 'flex', alignItems: 'center', padding: '0 40px', gap: 24, fontSize: 52, fontWeight: 600, color: '#111' }}>
             <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#888" strokeWidth="2.6" strokeLinecap="round"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 L21 21" /></svg>
-            {f < 34 ? <span style={{ color: '#9a9ca5', fontWeight: 500 }}>Cari aplikasi…</span> : <span>{t}</span>}
+            {f < 20 ? <span style={{ color: '#9a9ca5', fontWeight: 500 }}>Cari aplikasi…</span> : <span>{t}</span>}
             <Caret />
           </div>
           <div style={{ width: 92, height: 92, borderRadius: 46, background: '#fff', boxShadow: '0 14px 30px -16px rgba(20,30,80,0.35)' }} />
         </div>
-        {f > 100 && <Cursor x={tween(f, 100, 130, 860, 700)} y={tween(f, 100, 130, 1200, 985)} press={f > 134 && f < 158 ? (f - 134) / 24 : 0} />}
+        {f > 76 && <Cursor x={tween(f, 76, 96, 860, 700)} y={tween(f, 76, 96, 1200, 985)} press={f > 100 && f < 124 ? (f - 100) / 24 : 0} />}
       </AbsoluteFill>
-      <KeySfx text={NAME} at={34} per={5} />
+      <KeySfx text={NAME} at={20} per={5} />
       <Sfx name="whoosh" at={2} volume={0.2} />
-      <Sfx name="tap" at={134} volume={0.4} />
+      <Sfx name="tap" at={100} volume={0.4} />
     </LightBg>
   );
 };
 
 /** 3 · Logo pop + nama + chip. */
-const Brand: React.FC = () => {
-  const f = useCurrentFrame();
-  const up = tween(f, 90, 117, 0, 1);
+const Brand: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useF();
+  const up = tween(f, dur - 20, dur, 0, 1);
   return (
     <LightBg>
       <div style={{ ...center, top: 640, flexDirection: 'column', transform: `translateY(${-up * 120}px) scale(${1.15 - 0.15 * tween(f, 0, 60, 0, 1)})` }}>
@@ -173,7 +182,7 @@ const Brand: React.FC = () => {
 
 /** 4 · "Di balik layar": kartu tangkapan layar asli dalam kipas, kursor hover. */
 const Behind: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const hover = tween(f, 58, 74, 0, 1);
   const cards = [
     { src: 'shots-inst/a-beranda.webp', label: 'Ringkasan', rot: -9, x: -270 },
@@ -208,13 +217,13 @@ const Behind: React.FC = () => {
 
 /** 5 · Biru gelap: total aset + harga live, kartu terbang masuk, keluar dengan iris wipe. */
 const Assets: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   const iris = tween(f, dur - 18, dur, 0, 1);
   const fly = (at: number) => useSpring(at, 16, 90);
   const a = fly(16), w = fly(24), m = fly(32);
   const drift = f * 0.08;
   return (
-    <AbsoluteFill style={{ background: '#fff' }}>
+    <AbsoluteFill>
       <AbsoluteFill style={{ background: NAVY, clipPath: iris > 0 ? `circle(${(1 - iris) * 1150}px at 50% 50%)` : undefined, transform: `scale(${1 + iris * 0.08})` }}>
         <Leak color="rgba(90,110,255,0.9)" x0={100} x1={900} y={420} size={1100} o={0.4} dur={dur} />
         <div style={{ position: 'absolute', top: 210, left: 0, right: 0, textAlign: 'center', color: '#fff' }}>
@@ -245,14 +254,14 @@ const Assets: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 /** 6 · Wipe kolom ungu dengan teks bertumpuk. */
-const Columns: React.FC = () => {
-  const f = useCurrentFrame();
+const Columns: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useF();
   const cols = [
     { x: 0, w: 300, c: '#8B5CF6', at: 0 },
     { x: 300, w: 480, c: '#7C3AED', at: 3 },
     { x: 780, w: 300, c: '#6D28D9', at: 6 },
   ];
-  const out = tween(f, 46, 59, 0, 1);
+  const out = tween(f, dur - 13, dur, 0, 1);
   return (
     <AbsoluteFill style={{ background: '#fff' }}>
       {cols.map((c, i) => (
@@ -271,14 +280,14 @@ const Columns: React.FC = () => {
 
 /** 7 · Pill oranye bercahaya yang berganti peran, dengan kursor "Kamu". */
 const Roles: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const roles = [
     { r: 'Mahasiswa', d: 'Batas belanja bulanan', x: -120, y: -40 },
     { r: 'Freelancer', d: 'Pemasukan & pengeluaran tercatat', x: 110, y: 60 },
     { r: 'Investor', d: 'Kripto, saham, emas: harga live', x: -60, y: 150 },
     { r: 'Pasangan', d: 'Ruang Pasangan untuk kas bersama', x: 80, y: -10 },
   ];
-  const STEP = 39;
+  const STEP = 65; // ±1,6 dtk per peran agar teksnya terbaca
   const i = Math.min(roles.length - 1, Math.floor(f / STEP));
   const local = f - i * STEP;
   const prev = roles[Math.max(0, i - 1)], cur = roles[i];
@@ -309,7 +318,7 @@ const Roles: React.FC = () => {
 
 /** 8 · Terowongan kotak 3D berputar dengan lens flare. */
 const Tunnel: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   const N = 14;
   const flareX = tween(f, 0, dur, 250, 900);
   const flash = interpolate(f, [dur - 10, dur], [0, 1], clamp);
@@ -348,7 +357,7 @@ const ICONS: Record<string, React.ReactNode> = {
 
 /** 9 · Grid fitur menyala satu per satu. */
 const Features: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const names = Object.keys(ICONS);
   return (
     <AbsoluteFill style={{ background: 'radial-gradient(120% 80% at 30% 20%, #262833 0%, #121318 60%, #08080b 100%)' }}>
@@ -359,7 +368,7 @@ const Features: React.FC = () => {
       </div>
       <div style={{ position: 'absolute', left: 90, top: 560, width: 900, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 26 }}>
         {names.map((n, i) => {
-          const at = 14 + i * 9;
+          const at = 14 + i * 16;
           const s = useSpring(i * 2, 14, 150);
           const lit = tween(f, at, at + 6, 0, 1);
           const hot = interpolate(f, [at, at + 6, at + 16], [0, 1, 0.35], clamp);
@@ -374,31 +383,31 @@ const Features: React.FC = () => {
         })}
       </div>
       <div style={{ ...center, top: 1560, gap: 18 }}>
-        <Chip label="Android" color="#22c55e" at={92} dark />
-        <Chip label="drack.site" color="#3d6bff" at={98} dark />
+        <Chip label="Android" color="#22c55e" at={140} dark />
+        <Chip label="drack.site" color="#3d6bff" at={146} dark />
       </div>
-      {names.map((_, i) => <Sfx key={i} name="pop" at={14 + i * 9} volume={0.12} />)}
+      {names.map((_, i) => <Sfx key={i} name="pop" at={14 + i * 16} volume={0.12} />)}
     </AbsoluteFill>
   );
 };
 
 /** 10 · Alur "Catat": tombol → nominal diketik → kategori → Simpan. */
 const Catat: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const word = interpolate(f, [0, 8, 26, 34], [0, 1, 1, 0], clamp);
   const btn = useSpring(30, 12, 160);
   const panel = useSpring(58, 15, 130);
   const AMT = '25.000';
   const amt = typed(f, AMT, 76, 4);
-  const cat = f >= 118;
-  const saved = f >= 150;
-  const curPts: [number, number, number][] = [[30, 860, 1500], [48, 620, 980], [100, 620, 980], [114, 300, 1260], [130, 300, 1260], [146, 560, 1500]];
+  const cat = f >= 112;
+  const saved = f >= 140;
+  const curPts: [number, number, number][] = [[30, 860, 1500], [48, 620, 980], [96, 620, 980], [108, 300, 1260], [122, 300, 1260], [136, 560, 1500]];
   let cx = curPts[0][1], cy = curPts[0][2];
   for (let k = 0; k < curPts.length - 1; k++) {
     const [fa, xa, ya] = curPts[k], [fb, xb, yb] = curPts[k + 1];
     if (f >= fa) { cx = tween(f, fa, fb, xa, xb); cy = tween(f, fa, fb, ya, yb); }
   }
-  const press = [50, 118, 150].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
+  const press = [50, 112, 140].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
   return (
     <AbsoluteFill style={{ background: NAVY }}>
       <Leak color="rgba(70,110,255,0.8)" x0={800} x1={300} y={1500} size={1200} o={0.35} dur={180} />
@@ -415,17 +424,17 @@ const Catat: React.FC = () => {
             {['Keluar', 'Masuk', 'Transfer'].map((t, k) => <div key={t} style={{ flex: 1, textAlign: 'center', padding: '16px 0', borderRadius: 999, fontSize: 32, fontWeight: 700, background: k === 0 ? '#fff' : 'transparent', color: k === 0 ? '#111' : 'rgba(255,255,255,0.6)' }}>{t}</div>)}
           </div>
           <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Nominal</div>
-          <div style={{ marginTop: 10, padding: '22px 30px', borderRadius: 26, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${f >= 70 && f < 112 ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 84, fontWeight: 900, letterSpacing: -2 }}>
-            <span style={{ color: 'rgba(255,255,255,0.5)' }}>Rp </span>{f >= 76 ? amt : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0</span>}{f >= 70 && f < 112 && <Caret color="#fff" h={70} />}
+          <div style={{ marginTop: 10, padding: '22px 30px', borderRadius: 26, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${f >= 70 && f < 106 ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 84, fontWeight: 900, letterSpacing: -2 }}>
+            <span style={{ color: 'rgba(255,255,255,0.5)' }}>Rp </span>{f >= 76 ? amt : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0</span>}{f >= 70 && f < 106 && <Caret color="#fff" h={70} />}
           </div>
           <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Kategori</div>
           <div style={{ marginTop: 14, display: 'flex', gap: 16 }}>
             {['Makan', 'Transport', 'Belanja'].map((c, k) => {
               const on = cat && k === 0;
-              return <div key={c} style={{ padding: '16px 30px', borderRadius: 999, fontSize: 32, fontWeight: 700, background: on ? '#22c55e' : 'rgba(255,255,255,0.08)', color: on ? '#04140a' : '#fff', transform: `scale(${on ? 1 + 0.12 * interpolate(f, [118, 124, 134], [0, 1, 0], clamp) : 1})` }}>{c}</div>;
+              return <div key={c} style={{ padding: '16px 30px', borderRadius: 999, fontSize: 32, fontWeight: 700, background: on ? '#22c55e' : 'rgba(255,255,255,0.08)', color: on ? '#04140a' : '#fff', transform: `scale(${on ? 1 + 0.12 * interpolate(f, [112, 118, 128], [0, 1, 0], clamp) : 1})` }}>{c}</div>;
             })}
           </div>
-          <div style={{ marginTop: 44, padding: '28px 0', borderRadius: 999, textAlign: 'center', fontSize: 40, fontWeight: 800, background: saved ? '#22c55e' : '#3d6bff', transform: `scale(${f > 150 && f < 158 ? 0.95 : 1})` }}>Simpan</div>
+          <div style={{ marginTop: 44, padding: '28px 0', borderRadius: 999, textAlign: 'center', fontSize: 40, fontWeight: 800, background: saved ? '#22c55e' : '#3d6bff', transform: `scale(${f > 140 && f < 148 ? 0.95 : 1})` }}>Simpan</div>
         </div>
       )}
       {f >= 30 && <Cursor x={cx} y={cy} press={press} dark />}
@@ -433,15 +442,15 @@ const Catat: React.FC = () => {
       <Sfx name="tap" at={50} volume={0.45} />
       <Sfx name="whoosh" at={58} volume={0.16} />
       <KeySfx text={AMT} at={76} per={4} />
-      <Sfx name="toggle" at={118} volume={0.35} />
-      <Sfx name="tap" at={150} volume={0.45} />
+      <Sfx name="toggle" at={112} volume={0.35} />
+      <Sfx name="tap" at={140} volume={0.45} />
     </AbsoluteFill>
   );
 };
 
 /** 11 · Layar hijau penuh dengan centang besar. */
 const Done: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const s = useSpring(0, 9, 170);
   const draw = tween(f, 6, 22, 0, 1);
   return (
@@ -468,7 +477,7 @@ const Cloud: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => (
 
 /** 12 · Wipe lingkaran putih ke langit biru dengan promo harga. */
 const Promo99: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const circle = tween(f, 0, 20, 0, 1);
   const sky = tween(f, 14, 34, 0, 1);
   const n = Math.round(tween(f, 40, 80, 129000, 99000));
@@ -508,7 +517,7 @@ const Promo99: React.FC = () => {
 
 /** 13 · Kolom ketik "drack.site" berubah jadi gelembung chat CTA. */
 const Cta: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   const URL = 'drack.site';
   const s = useSpring(0, 14, 150);
   const morph = tween(f, 54, 66, 0, 1);
@@ -537,7 +546,7 @@ const Cta: React.FC = () => {
 
 /** 14 · Kartu penutup: logo, nama, tagline. */
 const EndCard: React.FC = () => {
-  const f = useCurrentFrame();
+  const f = useF();
   return (
     <AbsoluteFill style={{ background: NAVY }}>
       <Leak color="rgba(90,120,255,0.8)" x0={200} x1={880} y={900} size={1300} o={0.35} dur={120} />
@@ -555,34 +564,42 @@ const EndCard: React.FC = () => {
 // ───────────────────────── Rangkaian ─────────────────────────
 
 /** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
-const CUT = { hook: 0, search: 3, brand: 7.5, behind: 10.5, assets: 13.5, columns: 17.5, roles: 19, tunnel: 23, features: 25, catat: 28.5, done: 33, promo: 34.5, cta: 40, end: 42.5 };
-export const TIKTOK_AE_FRAMES = 1800;
-const IRIS = 18;
+const CUT = { hook: 0, search: 4, brand: 9, behind: 12, assets: 16, columns: 26, roles: 28, tunnel: 38, features: 40, catat: 48, done: 54, promo: 56, cta: 66, end: 70 };
+export const TIKTOK_AE_FRAMES = b(73);
+const IRIS = 18; // frame lokal
 
-type S = { id: string; from: number; dur: number; el: React.ReactNode; punch?: boolean };
+type S = { id: string; from: number; dur: number; el: (d: number) => React.ReactNode; punch?: boolean; over?: number };
 const span = (a: keyof typeof CUT, z: keyof typeof CUT | null) => ({ from: b(CUT[a]), dur: (z ? b(CUT[z]) : TIKTOK_AE_FRAMES) - b(CUT[a]) });
 const SHOTS: S[] = [
-  { id: 'hook', ...span('hook', 'search'), el: <Hook /> },
-  { id: 'search', ...span('search', 'brand'), el: <Search /> },
-  { id: 'brand', ...span('brand', 'behind'), el: <Brand />, punch: true },
-  { id: 'behind', ...span('behind', 'assets'), el: <Behind />, punch: true },
-  { id: 'columns', ...span('columns', 'roles'), el: <Columns /> },
-  (() => { const s = span('assets', 'columns'); return { id: 'assets', from: s.from, dur: s.dur + IRIS, el: <Assets dur={s.dur + IRIS} />, punch: true }; })(),
-  { id: 'roles', ...span('roles', 'tunnel'), el: <Roles />, punch: true },
-  (() => { const s = span('tunnel', 'features'); return { id: 'tunnel', ...s, el: <Tunnel dur={s.dur} /> }; })(),
-  { id: 'features', ...span('features', 'catat'), el: <Features /> },
-  { id: 'catat', ...span('catat', 'done'), el: <Catat />, punch: true },
-  { id: 'done', ...span('done', 'promo'), el: <Done />, punch: true },
-  { id: 'promo', ...span('promo', 'cta'), el: <Promo99 /> },
-  { id: 'cta', ...span('cta', 'end'), el: <Cta />, punch: true },
-  { id: 'end', ...span('end', null), el: <EndCard />, punch: true },
+  { id: 'hook', ...span('hook', 'search'), el: () => <Hook /> },
+  { id: 'search', ...span('search', 'brand'), el: (d) => <Search dur={d} /> },
+  { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, punch: true },
+  { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, punch: true },
+  { id: 'columns', ...span('columns', 'roles'), el: (d) => <Columns dur={d} /> },
+  { id: 'assets', ...span('assets', 'columns'), over: IRIS, el: (d) => <Assets dur={d} />, punch: true },
+  { id: 'roles', ...span('roles', 'tunnel'), el: () => <Roles />, punch: true },
+  { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
+  { id: 'features', ...span('features', 'catat'), el: () => <Features /> },
+  { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, punch: true },
+  { id: 'done', ...span('done', 'promo'), el: () => <Done />, punch: true },
+  { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
+  { id: 'cta', ...span('cta', 'end'), el: () => <Cta />, punch: true },
+  { id: 'end', ...span('end', null), el: () => <EndCard />, punch: true },
 ];
+
+/** Mulai tiap baris VO (frame asli). t4 boleh melewati Columns (tanpa VO), t8 mulai di akhir layar "Tersimpan". */
+const VO_AT: Record<string, number> = {
+  t1: 8, t2: b(CUT.search) + 30, t3: b(CUT.brand) + 60, t4: b(CUT.assets) + 12, t5: b(CUT.roles) + 12,
+  t6: b(CUT.tunnel) + 6, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 22, t9: b(CUT.cta) + 12,
+};
+const VO = vo as { enabled: boolean; files: Record<string, string>; durations: Record<string, number> };
+const SPANS: [string, number, number][] = VO.enabled ? Object.entries(VO_AT).filter(([id]) => VO.files[id]).map(([id, at]) => [id, at, at + Math.round((VO.durations[id] ?? 0) * 60)]) : [];
 
 /** Potongan "punch-in": adegan masuk sedikit membesar + zoom blur lalu mengendap, seperti whip-cut AE. */
 const Punch: React.FC<{ on?: boolean; children: React.ReactNode }> = ({ on, children }) => {
-  const f = useCurrentFrame();
+  const f = useF();
   if (!on) return <AbsoluteFill>{children}</AbsoluteFill>;
-  const p = tween(f, 0, 10, 1, 0);
+  const p = tween(f, 0, 10, 1, 0); // f = frame lokal (diperlambat)
   return <AbsoluteFill style={{ transform: `scale(${1 + 0.1 * p})`, filter: p > 0.02 ? `blur(${p * 10}px)` : undefined }}>{children}</AbsoluteFill>;
 };
 
@@ -600,16 +617,22 @@ const Grain: React.FC = () => {
   );
 };
 
-const music = (f: number) => 0.55 * interpolate(f, [0, 10, TIKTOK_AE_FRAMES - 60, TIKTOK_AE_FRAMES], [0, 1, 1, 0], clamp);
+const music = (f: number) => {
+  let duck = 0;
+  for (const [, a, z] of SPANS) duck = Math.max(duck, interpolate(f, [a - 12, a, z, z + 18], [0, 1, 1, 0], clamp));
+  // VO ±8 LU di atas musik saat duck (diukur dengan ebur128)
+  return (0.6 - 0.18 * duck) * interpolate(f, [0, 10, TIKTOK_AE_FRAMES - 90, TIKTOK_AE_FRAMES], [0, 1, 1, 0], clamp);
+};
 
 export const TikTokAE: React.FC = () => (
   <AbsoluteFill style={{ background: '#000', fontFamily: FONT }}>
     <Audio src={staticFile('music/bed.mp3')} volume={music} />
     {SHOTS.map((s) => (
-      <Sequence key={s.id} from={s.from} durationInFrames={s.dur} name={s.id}>
-        <Punch on={s.punch}>{s.el}</Punch>
+      <Sequence key={s.id} from={s.from} durationInFrames={s.dur + Math.round((s.over ?? 0) * SLOW)} name={s.id}>
+        <Punch on={s.punch}>{s.el(s.dur / SLOW + (s.over ?? 0))}</Punch>
       </Sequence>
     ))}
+    {SPANS.map(([id, at]) => <Sequence key={id} from={at} layout="none" name={`vo-${id}`}><Audio src={staticFile(VO.files[id])} volume={0.7} /></Sequence>)}
     <Grain />
   </AbsoluteFill>
 );

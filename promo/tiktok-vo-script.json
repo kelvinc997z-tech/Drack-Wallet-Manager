@@ -1,0 +1,59 @@
+{
+  "_catatan": "Naskah VO DrackTikTokAE. Buat: python3 tools/make_vo.py tiktok — lalu render: npm run render:tiktok. max = batas detik sebelum potongan adegan berikutnya (lihat VO_AT di src/tiktok/TikTokAE.tsx).",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs) — narator perempuan",
+  "settings": {
+    "stability": 0.5,
+    "similarity_boost": 0.82,
+    "style": 0.25,
+    "use_speaker_boost": true,
+    "speed": 1.0
+  },
+  "lines": [
+    {
+      "id": "t1",
+      "max": 3.0,
+      "text": "Gaji baru masuk, kok udah habis aja?"
+    },
+    {
+      "id": "t2",
+      "max": 2.6,
+      "text": "Kenalin, DRACK Wallet."
+    },
+    {
+      "id": "t3",
+      "max": 3.4,
+      "text": "Semua uangmu, rapi di satu aplikasi."
+    },
+    {
+      "id": "t4",
+      "max": 7.4,
+      "text": "Rekening, kantong, sampai kripto, saham, dan emas digital, kepantau dengan harga live."
+    },
+    {
+      "id": "t5",
+      "max": 6.2,
+      "text": "Mau mahasiswa, freelancer, investor, atau pasangan, semuanya bisa."
+    },
+    {
+      "id": "t6",
+      "max": 6.3,
+      "text": "Ada Klepon AI, Planner, pengingat tagihan, widget, dan ekspor laporan."
+    },
+    {
+      "id": "t7",
+      "max": 3.5,
+      "text": "Catat transaksi cuma beberapa detik."
+    },
+    {
+      "id": "t8",
+      "max": 6.6,
+      "text": "Sekarang DRACK Pro cuma sembilan puluh sembilan ribu, sekali bayar, sampai dua puluh tujuh Desember."
+    },
+    {
+      "id": "t9",
+      "max": 2.4,
+      "text": "Coba sekarang di drack dot site."
+    }
+  ]
+}
