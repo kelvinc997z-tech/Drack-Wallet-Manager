@@ -53,4 +53,25 @@ class ProShotsTest {
         val dir = File(System.getenv("PRO_SHOTS_DIR") ?: "build/pro-shots").apply { mkdirs() }
         File(dir, "pro-hp.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    /** Layar fitur Pro untuk akun Gratis: tombol Upgrade membuka dialog (Pro.upgrade). */
+    @Test fun lockedScreenOpensUpgrade() {
+        I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
+        rule.setContent {
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = darkColorScheme(primary = BankBlue, background = BankBg, surface = BankSurface)) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(BankBg)) { ProLockedScreen("Ruang Pasangan") }
+                }
+            }
+        }
+        rule.onNode(androidx.compose.ui.test.hasText("Upgrade ke Pro")).performClick()
+        assertEquals("Ruang Pasangan", Pro.upgrade)
+        Pro.upgrade = null
+        rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        v.draw(android.graphics.Canvas(bmp))
+        val dir = File(System.getenv("PRO_SHOTS_DIR") ?: "build/pro-shots").apply { mkdirs() }
+        File(dir, "pro-locked-hp.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
 }

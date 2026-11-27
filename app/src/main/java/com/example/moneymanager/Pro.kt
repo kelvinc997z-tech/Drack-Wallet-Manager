@@ -124,8 +124,8 @@ fun ProLockedScreen(feature: String) {
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("⭐", fontSize = 40.sp)
-            Text(tr("{f} khusus DRACK Pro").replace("{f}", tr(feature)), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center)
-            Text(tr("Buka semua fitur dengan sekali bayar {p}.").replace("{p}", "Rp 129.000"), textAlign = TextAlign.Center)
+            Text(tr("{f} khusus DRACK Pro").replace("{f}", tr(feature)), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center, color = appTextPrimary())
+            Text(tr("Buka semua fitur dengan sekali bayar {p}.").replace("{p}", "Rp 129.000"), textAlign = TextAlign.Center, color = appTextDim())
             Button(onClick = { Pro.upgrade = feature }) { Text(tr("Upgrade ke Pro")) }
         }
     }
