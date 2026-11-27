@@ -5,8 +5,11 @@
     "t2": "vo-tiktok/t2.mp3",
     "t3": "vo-tiktok/t3.mp3",
     "t4": "vo-tiktok/t4.mp3",
+    "tk": "vo-tiktok/tk.mp3",
     "t5": "vo-tiktok/t5.mp3",
+    "tp": "vo-tiktok/tp.mp3",
     "t6": "vo-tiktok/t6.mp3",
+    "tt": "vo-tiktok/tt.mp3",
     "t7": "vo-tiktok/t7.mp3",
     "t8": "vo-tiktok/t8.mp3",
     "t9": "vo-tiktok/t9.mp3"
@@ -15,11 +18,14 @@
     "t1": 3.474,
     "t2": 4.441,
     "t3": 5.146,
-    "t4": 7.706,
+    "t4": 5.721,
+    "tk": 10.527,
     "t5": 5.878,
+    "tp": 8.438,
     "t6": 6.269,
+    "tt": 6.426,
     "t7": 2.691,
-    "t8": 8.751,
+    "t8": 8.986,
     "t9": 4.127
   }
 }

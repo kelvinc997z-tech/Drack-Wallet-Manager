@@ -24,7 +24,7 @@ FORCE = os.environ.get("FORCE") == "1"
 BPM = 104
 BAR = 4 * 60 / BPM  # detik per bar
 LOOP_BARS = 8
-BED_SECONDS = 68.0  # samakan dengan TIKTOK_AE_FRAMES / 60 (dibulatkan ke atas)
+BED_SECONDS = 97.0  # samakan dengan TIKTOK_AE_FRAMES / 60 (dibulatkan ke atas)
 FADE = 2.5  # fade-out di kartu penutup
 
 SFX = {
@@ -70,14 +70,14 @@ def ff(*args: str) -> None:
 
 
 def build_bed() -> None:
-    """Susunan A B A B (tiap loop 8 bar ≈ 18,5 dtk) dipotong BED_SECONDS; ujung di-fade di kartu penutup."""
+    """Susunan A B A B A B (tiap loop 8 bar ≈ 18,5 dtk) dipotong BED_SECONDS; ujung di-fade di kartu penutup."""
     loop_len = LOOP_BARS * BAR
     parts = {}
     for k in LOOPS:
         # potong tepat 8 bar agar ketukan tetap pada grid saat diulang
         parts[k] = LOOP_DIR / f"{k}-cut.wav"
         ff("-i", str(LOOP_DIR / f"{k}.mp3"), "-t", f"{loop_len:.4f}", "-ar", "44100", "-ac", "2", str(parts[k]))
-    order = "abab"
+    order = "ababab"
     lst = LOOP_DIR / "concat.txt"
     lst.write_text("".join(f"file '{parts[c].name}'\n" for c in order))
     ff("-f", "concat", "-safe", "0", "-i", str(lst), "-t", str(BED_SECONDS), "-af", f"afade=t=in:d=0.05,afade=t=out:st={BED_SECONDS - FADE}:d={FADE},loudnorm=I=-16:TP=-1.5", "-ar", "44100", "-b:a", "192k", str(BED))

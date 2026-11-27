@@ -343,6 +343,123 @@ const Assets: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
+/** 5b · Catat kripto & investasi: tiru modal "Tambah Aset" di web (Holdings.tsx), lalu daftar aset + total. */
+const COINS: [string, string][] = [['BTC', 'Bitcoin'], ['ETH', 'Ethereum'], ['SOL', 'Solana'], ['HYPE', 'Hyperliquid']];
+// Harga contoh (mode demo); di aplikasi berasal dari harga live
+const BTC_PRICE = 1_560_000_000, BTC_AVG = 1_400_000_000, QTY = '0,0025';
+const rpFmt = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const Field: React.FC<{ label: string; children: React.ReactNode; focus?: boolean; style?: React.CSSProperties }> = ({ label, children, focus, style }) => (
+  <div style={{ marginTop: 26, ...style }}>
+    <div style={{ fontSize: 26, fontWeight: 600, color: 'rgba(255,255,255,0.55)' }}>{label}</div>
+    <div style={{ marginTop: 10, padding: '18px 26px', borderRadius: 22, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${focus ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 44, fontWeight: 800 }}>{children}</div>
+  </div>
+);
+const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useF();
+  const modal = useSpring(4, 16, 120);
+  const out = tween(f, 272, 296, 0, 1);
+  const picked = f >= 44;
+  const qty = typed(f, QTY, 70, 5);
+  const value = f >= 104 ? tween(f, 104, 140, 0, 2.5 * BTC_PRICE / 1000) : 0; // 0,0025 × harga
+  const avg = typed(f, BTC_AVG.toLocaleString('id-ID'), 150, 2);
+  const pnl = useSpring(212, 11, 150);
+  const rows = [
+    { sym: 'BTC', img: 'crypto/btc.svg', kind: 'Kripto', color: '#B45309', sub: '0,0025 BTC', v: 3_900_000, chg: '+11,4%' },
+    { sym: 'BBCA.JK', kind: 'Saham', color: '#047857', sub: 'Bank Central Asia', v: 2_150_000, chg: '+3,2%' },
+    { sym: 'VOO', kind: 'ETF', color: '#1D4ED8', sub: 'Vanguard S&P 500', v: 4_600_000, chg: '+6,8%' },
+    { sym: 'XAU', kind: 'Emas', color: '#C9A227', sub: 'Emas · 5 gram', v: 9_750_000, chg: '+4,1%' },
+  ];
+  const total = tween(f, 352, 392, 23_578_000, 27_478_000);
+  const cur: [number, number, number][] = [[20, 900, 1500], [36, 250, 800], [56, 250, 800], [66, 600, 1080], [200, 600, 1080]];
+  let cx = cur[0][1], cy = cur[0][2];
+  for (let k = 0; k < cur.length - 1; k++) { const [fa, xa, ya] = cur[k], [fb, xb, yb] = cur[k + 1]; if (f >= fa) { cx = tween(f, fa, fb, xa, xb); cy = tween(f, fa, fb, ya, yb); } }
+  const press = [40, 66].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
+  return (
+    <AbsoluteFill style={{ background: NAVY }}>
+      <Bokeh seed="crypto" color="rgba(255,190,90,0.85)" n={18} />
+      <Leak color="rgba(255,150,40,0.6)" x0={900} x1={200} y={500} size={1100} o={0.3} dur={dur} />
+      <div style={{ position: 'absolute', top: 170, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 80, fontWeight: 900, letterSpacing: -2.5, lineHeight: 1.05 }}>
+        <Letters text="Catat kripto" at={0} /><br />
+        <span style={{ color: ORANGE }}><Letters text="& investasi" at={8} /></span>
+      </div>
+      {out < 1 && (
+        <div style={{ position: 'absolute', left: 70, top: 500, width: 940, borderRadius: 44, padding: '40px 46px', background: 'rgba(16,20,40,0.94)', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 60px 120px -30px rgba(0,0,0,0.8)', color: '#fff', opacity: modal * (1 - out), transform: `translateY(${(1 - modal) * 300 - out * 260}px) scale(${(0.9 + 0.1 * modal - out * 0.08) * 1.06})`, transformOrigin: '50% 0' }}>
+          <div style={{ fontSize: 46, fontWeight: 800 }}>Tambah Aset</div>
+          <div style={{ marginTop: 6, fontSize: 26, color: 'rgba(255,255,255,0.55)' }}>Kripto, ETF, atau saham. Harga diperbarui otomatis.</div>
+          <div style={{ marginTop: 24, display: 'flex', gap: 8, padding: 7, borderRadius: 999, background: 'rgba(255,255,255,0.06)' }}>
+            {['Kripto', 'ETF', 'Saham', 'Emas'].map((t, k) => <div key={t} style={{ flex: 1, textAlign: 'center', padding: '13px 0', borderRadius: 999, fontSize: 28, fontWeight: 700, background: k === 0 ? '#fff' : 'transparent', color: k === 0 ? '#111' : 'rgba(255,255,255,0.6)' }}>{t}</div>)}
+          </div>
+          <div style={{ marginTop: 24, display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+            {COINS.map(([s], k) => {
+              const on = picked && k === 0;
+              const sp = useSpring(10 + k * 5, 12, 160);
+              return (
+                <div key={s} style={{ padding: '18px 0', borderRadius: 24, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10, background: on ? 'rgba(255,138,31,0.16)' : 'rgba(255,255,255,0.05)', border: `2.5px solid ${on ? ORANGE : 'transparent'}`, boxShadow: on ? '0 0 30px rgba(255,138,31,0.45)' : 'none', ...pop(sp) }}>
+                  <Img src={staticFile(`crypto/${s.toLowerCase()}.svg`)} style={{ width: 64, height: 64, borderRadius: 32 }} />
+                  <span style={{ fontSize: 28, fontWeight: 800 }}>{s}</span>
+                </div>
+              );
+            })}
+          </div>
+          <div style={{ marginTop: 18, height: 36, fontSize: 28, color: 'rgba(255,255,255,0.7)', opacity: tween(f, 48, 58, 0, 1) }}>
+            <span style={{ display: 'inline-block', width: 14, height: 14, borderRadius: 7, background: '#22c55e', marginRight: 10, boxShadow: `0 0 ${8 + 6 * Math.sin(f / 5)}px #22c55e` }} />
+            Harga live: <b style={{ color: '#fff' }}>{rpFmt(BTC_PRICE)}</b> <span style={{ color: '#22c55e', fontWeight: 700 }}>+2,1%</span>
+          </div>
+          <Field label="Jumlah unit" focus={f >= 62 && f < 104}>
+            {f >= 70 ? qty : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0,0025</span>}{f >= 62 && f < 104 && <Caret color="#fff" h={46} />}
+          </Field>
+          <div style={{ marginTop: 12, fontSize: 30, color: 'rgba(255,255,255,0.7)', opacity: tween(f, 104, 112, 0, 1) }}>Nilai sekarang: <b style={{ color: '#fff', fontVariantNumeric: 'tabular-nums' }}>{rpFmt(value)}</b></div>
+          <Field label="Harga beli rata-rata per unit (opsional)" focus={f >= 146 && f < 186}>
+            <span style={{ color: f >= 150 ? '#fff' : 'rgba(255,255,255,0.25)' }}>Rp {f >= 150 ? avg : '0'}</span>
+          </Field>
+          <div style={{ marginTop: 26, display: 'flex', alignItems: 'center', gap: 18, ...pop(pnl) }}>
+            <div style={{ padding: '16px 30px', borderRadius: 999, background: 'rgba(34,197,94,0.16)', border: '2.5px solid #22c55e', color: '#4ade80', fontSize: 36, fontWeight: 800 }}>▲ {rpFmt(2.5 * (BTC_PRICE - BTC_AVG) / 1000)} (+11,4%)</div>
+            <div style={{ fontSize: 28, color: 'rgba(255,255,255,0.6)' }}>untung vs harga beli</div>
+          </div>
+        </div>
+      )}
+      {f >= 280 && (
+        <div style={{ position: 'absolute', left: 70, top: 560, width: 940 }}>
+          {rows.map((r, k) => {
+            const s = useSpring(282 + k * 14, 15, 130);
+            return (
+              <div key={r.sym} style={{ marginBottom: 20, padding: '26px 30px', borderRadius: 32, background: 'rgba(16,20,40,0.9)', border: '2px solid rgba(255,255,255,0.08)', display: 'flex', alignItems: 'center', gap: 24, color: '#fff', opacity: s, transform: `translateX(${(1 - s) * 500}px)` }}>
+                {r.img ? <Img src={staticFile(r.img)} style={{ width: 76, height: 76, borderRadius: 38 }} /> : <div style={{ width: 76, height: 76, borderRadius: 38, background: r.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: r.sym.length > 3 ? 20 : 26, fontWeight: 900 }}>{r.sym.replace('.JK', '')}</div>}
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 36, fontWeight: 800 }}>{r.sym} <span style={{ marginLeft: 10, padding: '4px 14px', borderRadius: 999, fontSize: 22, background: r.color + '33', color: '#fff', border: `1.5px solid ${r.color}` }}>{r.kind}</span></div>
+                  <div style={{ marginTop: 4, fontSize: 26, color: 'rgba(255,255,255,0.55)' }}>{r.sub}</div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 36, fontWeight: 800 }}>{rpFmt(r.v)}</div>
+                  <div style={{ fontSize: 26, fontWeight: 700, color: '#4ade80' }}>{r.chg}</div>
+                </div>
+              </div>
+            );
+          })}
+          <div style={{ marginTop: 26, padding: '30px 34px', borderRadius: 34, background: 'linear-gradient(135deg, rgba(255,138,31,0.22), rgba(61,107,255,0.22))', border: '2px solid rgba(255,255,255,0.15)', color: '#fff', ...rise(tween(f, 344, 358, 0, 1)) }}>
+            <div style={{ fontSize: 28, color: 'rgba(255,255,255,0.7)', fontWeight: 600 }}>Total Nilai Aset</div>
+            <div style={{ fontSize: 76, fontWeight: 900, letterSpacing: -2, fontVariantNumeric: 'tabular-nums' }}>{rpFmt(total)}</div>
+            <div style={{ fontSize: 28, color: '#4ade80', fontWeight: 700, opacity: tween(f, 392, 400, 0, 1) }}>+ Rp 3.900.000 dari BTC</div>
+          </div>
+        </div>
+      )}
+      {f >= 20 && f < 210 && <Cursor x={cx} y={cy} press={press} dark />}
+      <Sfx name="whoosh" at={4} volume={0.2} />
+      <Sfx name="tap" at={40} volume={0.45} />
+      <Sfx name="pop" at={48} volume={0.2} />
+      <Sfx name="tap" at={66} volume={0.35} />
+      <KeySfx text={QTY} at={70} per={5} />
+      <Sfx name="coin" at={106} volume={0.3} />
+      <KeySfx text="1.400" at={150} per={4} />
+      <Sfx name="chime" at={212} volume={0.3} />
+      <Sfx name="whoosh" at={272} volume={0.2} />
+      {rows.map((_, k) => <Sfx key={k} name="pop" at={282 + k * 14} volume={0.14} />)}
+      <Sfx name="coin" at={352} volume={0.35} />
+    </AbsoluteFill>
+  );
+};
+
+
 /** 6 · Wipe kolom ungu dengan teks bertumpuk. */
 const Columns: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useF();
@@ -406,6 +523,122 @@ const Roles: React.FC = () => {
     </AbsoluteFill>
   );
 };
+
+/** 7b · Ruang Pasangan: undang dengan kode, lalu kas bersama, impian, daftar belanja (tangkapan layar asli). */
+const INVITE = 'DW-7KQ2M9XA'; // format kode asli: DW- + 8 karakter (tanpa I, O, 0, 1)
+const Couple: React.FC<{ dur: number }> = ({ dur }) => {
+  const f = useF();
+  const code = typed(f, INVITE, 14, 3);
+  const link = tween(f, 62, 82, 0, 1);
+  const phase1Out = tween(f, 104, 122, 0, 1);
+  const idx = f < 170 ? 0 : f < 216 ? 1 : 2;
+  const cards = [
+    { src: 'shots-inst/p-1-kas-bersama.webp', label: 'Kas bersama' },
+    { src: 'shots-inst/p-4-impian.webp', label: 'Target impian' },
+    { src: 'shots-inst/p-5-belanja.webp', label: 'Daftar belanja' },
+  ];
+  const slide = tween(f, 170, 186, 0, 1) + tween(f, 216, 232, 0, 1); // 0..2
+  const enter = useSpring(118, 16, 110);
+  const sync = useSpring(292, 12, 140);
+  return (
+    <AbsoluteFill style={{ background: 'radial-gradient(110% 80% at 50% 40%, #4a1238 0%, #1d0716 55%, #080206 100%)' }}>
+      <Bokeh seed="couple" color="rgba(255,120,170,0.85)" n={20} />
+      <div style={{ position: 'absolute', top: 170, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 86, fontWeight: 900, letterSpacing: -3 }}>
+        <Letters text="Ruang Pasangan" at={0} />
+      </div>
+      {phase1Out < 1 && (
+        <div style={{ ...center, top: 520, flexDirection: 'column', color: '#fff', opacity: 1 - phase1Out, transform: `scale(${1 - phase1Out * 0.15})` }}>
+          <div style={{ fontSize: 40, fontWeight: 700, color: 'rgba(255,255,255,0.75)', ...rise(tween(f, 6, 18, 0, 1)) }}>Undang pasangan dengan kode</div>
+          <div style={{ marginTop: 26, padding: '28px 46px', borderRadius: 32, background: 'rgba(255,255,255,0.08)', border: '2.5px solid rgba(255,120,170,0.6)', boxShadow: '0 0 50px rgba(255,90,150,0.35)', fontSize: 80, fontWeight: 900, letterSpacing: 6, fontVariantNumeric: 'tabular-nums', minWidth: 640, textAlign: 'center' }}>
+            {code}{f < 50 && <Caret color="#fff" h={70} />}
+          </div>
+          <div style={{ marginTop: 70, display: 'flex', alignItems: 'center', gap: 0 }}>
+            {[['K', 'Kelvin', '#6f8fff'], ['N', 'Nadia', '#ff6fa8']].map(([ini, name, c], k) => (
+              <React.Fragment key={name}>
+                {k === 1 && (
+                  <div style={{ position: 'relative', width: 260, height: 8, margin: '0 10px', borderRadius: 4, background: 'rgba(255,255,255,0.12)', overflow: 'visible' }}>
+                    <div style={{ width: `${link * 100}%`, height: '100%', borderRadius: 4, background: 'linear-gradient(90deg,#6f8fff,#ff6fa8)' }} />
+                    <svg width="70" height="70" viewBox="0 0 24 24" style={{ position: 'absolute', left: 95, top: -31, transform: `scale(${interpolate(f, [78, 86, 96], [0, 1.3, 1], clamp)})` }}><path d="M12 21s-7.5-4.6-9.5-9.2C1.2 8.6 3.3 5 6.8 5c2 0 3.4 1.1 5.2 3 1.8-1.9 3.2-3 5.2-3 3.5 0 5.6 3.6 4.3 6.8C19.5 16.4 12 21 12 21z" fill="#ff4d8d" /></svg>
+                  </div>
+                )}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, ...pop(useSpring(40 + k * 18, 11, 150)) }}>
+                  <div style={{ width: 130, height: 130, borderRadius: 65, background: c, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 60, fontWeight: 900 }}>{ini}</div>
+                  <div style={{ fontSize: 34, fontWeight: 700 }}>{name}</div>
+                </div>
+              </React.Fragment>
+            ))}
+          </div>
+          <div style={{ marginTop: 40, padding: '12px 30px', borderRadius: 999, background: 'rgba(34,197,94,0.18)', border: '2px solid #22c55e', color: '#4ade80', fontSize: 32, fontWeight: 800, ...pop(useSpring(86, 10, 160)) }}>Terhubung</div>
+        </div>
+      )}
+      {f >= 112 && (
+        <div style={{ position: 'absolute', inset: 0, perspective: 1600 }}>
+          {cards.map((c, k) => {
+            const rel = k - slide; // 0 = di tengah
+            const s = enter;
+            return (
+              <div key={c.src} style={{ position: 'absolute', left: 540 - 220 + rel * 470, top: 420, width: 440, opacity: s * (1 - Math.min(1, Math.abs(rel)) * 0.45), transform: `translateY(${(1 - s) * 700}px) scale(${1 - Math.min(1, Math.abs(rel)) * 0.2}) rotateY(${-rel * 22}deg)`, zIndex: 10 - Math.round(Math.abs(rel) * 3) }}>
+                <div style={{ borderRadius: 44, overflow: 'hidden', border: '8px solid #0c0d10', boxShadow: '0 50px 100px -30px rgba(0,0,0,0.75)' }}>
+                  <Img src={staticFile(c.src)} style={{ width: 424, height: 860, objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
+                </div>
+              </div>
+            );
+          })}
+          <div style={{ ...center, top: 1350, flexDirection: 'column', color: '#fff' }}>
+            {idx === 0 && (
+              <div key="kas" style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '22px 36px', borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)', fontSize: 36, fontWeight: 700, ...rise(tween(f, 124, 138, 0, 1)) }}>
+                <span style={{ width: 56, height: 56, borderRadius: 28, background: '#6f8fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>K</span>
+                <span style={{ marginLeft: -36, width: 56, height: 56, borderRadius: 28, background: '#ff6fa8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, border: '3px solid #1d0716' }}>N</span>
+                Kas bersama · <span style={{ fontVariantNumeric: 'tabular-nums' }}>{rpFmt(tween(f, 128, 160, 0, 4_100_000))}</span>
+              </div>
+            )}
+            {idx === 1 && (
+              <div key="impian" style={{ width: 760, padding: '24px 36px', borderRadius: 32, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)', ...rise(tween(f, 172, 186, 0, 1)) }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 36, fontWeight: 800 }}><span>Liburan Bali</span><span>{Math.round(tween(f, 178, 206, 0, 43))}%</span></div>
+                <div style={{ marginTop: 16, height: 18, borderRadius: 9, background: 'rgba(255,255,255,0.12)' }}><div style={{ width: `${tween(f, 178, 206, 0, 43)}%`, height: '100%', borderRadius: 9, background: 'linear-gradient(90deg,#a78bfa,#ff6fa8)' }} /></div>
+                <div style={{ marginTop: 12, fontSize: 28, color: 'rgba(255,255,255,0.65)' }}>Rp 6.500.000 dari Rp 15.000.000</div>
+              </div>
+            )}
+            {idx === 2 && (
+              <div key="belanja" style={{ width: 760, ...rise(tween(f, 218, 232, 0, 1)) }}>
+                {['Beras 5 kg', 'Sabun cuci', 'Telur 1 kg'].map((it, k) => {
+                  const done = f >= 240 + k * 16;
+                  return (
+                    <div key={it} style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '16px 30px', marginBottom: 12, borderRadius: 24, background: 'rgba(255,255,255,0.08)', fontSize: 36, fontWeight: 700 }}>
+                      <span style={{ width: 44, height: 44, borderRadius: 10, border: '3px solid #ff6fa8', background: done ? '#ff6fa8' : 'transparent', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', transform: `scale(${done ? 1 + 0.2 * interpolate(f, [240 + k * 16, 246 + k * 16, 254 + k * 16], [0, 1, 0], clamp) : 1})` }}>
+                        {done && <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                      </span>
+                      <span style={{ textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.6 : 1 }}>{it}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+      {f >= 286 && (
+        <div style={{ ...center, top: 1740, ...pop(sync) }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '18px 36px', borderRadius: 999, background: 'rgba(255,255,255,0.95)', color: '#1d0716', fontSize: 34, fontWeight: 800 }}>
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#e11d74" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" style={{ transform: `rotate(${f * 4}deg)` }}><path d="M20 11a8 8 0 0 0-14.3-4.9M4 13a8 8 0 0 0 14.3 4.9" /><path d="M4 4v4h4M20 20v-4h-4" /></svg>
+            Sinkron di HP kalian berdua
+          </div>
+        </div>
+      )}
+      {INVITE.split('').map((ch, k) => (ch === '-' ? null : <Sfx key={k} name="key" at={14 + k * 3} volume={0.3} />))}
+      <Sfx name="pop" at={40} volume={0.2} />
+      <Sfx name="pop" at={58} volume={0.2} />
+      <Sfx name="chime" at={84} volume={0.3} />
+      <Sfx name="whoosh" at={112} volume={0.25} />
+      <Sfx name="whip" at={170} volume={0.25} />
+      <Sfx name="whip" at={216} volume={0.25} />
+      {[0, 1, 2].map((k) => <Sfx key={'t' + k} name="tap" at={240 + k * 16} volume={0.35} />)}
+      <Sfx name="pop" at={292} volume={0.3} />
+      <Leak color="rgba(255,90,160,0.6)" x0={100} x1={950} y={1300} size={1200} o={0.25} dur={dur} />
+    </AbsoluteFill>
+  );
+};
+
 
 /** 8 · Terowongan kotak 3D berputar dengan lens flare. */
 const Tunnel: React.FC<{ dur: number }> = ({ dur }) => {
@@ -478,6 +711,84 @@ const Features: React.FC = () => {
         <Chip label="drack.site" color="#3d6bff" at={181} dark />
       </div>
       {names.map((_, i) => <Sfx key={i} name="pop" at={14 + i * 20} volume={0.12} />)}
+    </AbsoluteFill>
+  );
+};
+
+/** 9b · Tema: Terang → Dua nada → Gelap dengan circular reveal dari tombol yang diketuk (seperti themeTransition.ts). */
+type Theme = 'light' | 'twotone' | 'dark';
+const THEMES: Record<Theme, { page: string; bg: string; card: string; ink: string; mute: string; hero: string; heroInk: string; title: string }> = {
+  light: { page: '#E9E8E4', bg: '#F4F4F2', card: '#FFFFFF', ink: '#111111', mute: '#6B6B68', hero: 'linear-gradient(135deg,#e2d9ff,#b9a5ff)', heroInk: '#111111', title: '#111111' },
+  twotone: { page: '#E9E8E4', bg: '#EEEEEC', card: '#FFFFFF', ink: '#111111', mute: '#6B6B68', hero: '#111111', heroInk: '#FFFFFF', title: '#111111' },
+  dark: { page: '#060607', bg: '#0A0A0B', card: '#161618', ink: '#FFFFFF', mute: '#9A9AA2', hero: 'linear-gradient(135deg,#3b2a6b,#1f1636)', heroInk: '#FFFFFF', title: '#FFFFFF' },
+};
+const SEG_Y = 400;
+const SEG_X: Record<Theme, number> = { light: 300, twotone: 540, dark: 780 };
+const ThemeView: React.FC<{ t: Theme }> = ({ t }) => {
+  const c = THEMES[t];
+  const card = (children: React.ReactNode, style?: React.CSSProperties) => <div style={{ borderRadius: 30, background: c.card, padding: '22px 24px', color: c.ink, boxShadow: t === 'dark' ? 'none' : '0 10px 30px -18px rgba(0,0,0,0.25)', ...style }}>{children}</div>;
+  return (
+    <AbsoluteFill style={{ background: c.page }}>
+      <div style={{ position: 'absolute', top: 150, left: 0, right: 0, textAlign: 'center', color: c.title, fontSize: 76, fontWeight: 900, letterSpacing: -2.5 }}>Terang, dua nada, gelap</div>
+      <div style={{ position: 'absolute', left: 150, top: SEG_Y - 46, width: 780, height: 92, borderRadius: 46, background: t === 'dark' ? '#161618' : '#fff', display: 'flex', padding: 8, boxShadow: '0 14px 30px -18px rgba(0,0,0,0.35)' }}>
+        {(['light', 'twotone', 'dark'] as Theme[]).map((m) => (
+          <div key={m} style={{ flex: 1, borderRadius: 38, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 32, fontWeight: 800, background: m === t ? (t === 'dark' ? '#fff' : '#111') : 'transparent', color: m === t ? (t === 'dark' ? '#111' : '#fff') : c.mute }}>{{ light: 'Terang', twotone: 'Dua nada', dark: 'Gelap' }[m]}</div>
+        ))}
+      </div>
+      <div style={{ position: 'absolute', left: 230, top: 520, width: 620, height: 1300, borderRadius: 80, background: '#0c0d10', padding: 14, boxShadow: '0 60px 120px -40px rgba(0,0,0,0.55)' }}>
+        <div style={{ width: '100%', height: '100%', borderRadius: 68, background: c.bg, overflow: 'hidden', padding: '60px 30px 0', fontFamily: FONT }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <Img src={staticFile('logo.png')} style={{ width: 54, height: 54, borderRadius: 14 }} />
+            <span style={{ fontSize: 30, fontWeight: 900, color: c.ink }}>DRACK</span>
+            <span style={{ flex: 1 }} />
+            <span style={{ width: 54, height: 54, borderRadius: 27, background: c.card, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke={c.ink} strokeWidth="2.2" strokeLinecap="round">{t === 'dark' ? <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /> : <><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>}</svg>
+            </span>
+          </div>
+          <div style={{ marginTop: 28, borderRadius: 36, background: c.hero, padding: '30px 30px', color: c.heroInk }}>
+            <div style={{ fontSize: 40, fontWeight: 800 }}>Selamat pagi, Demo</div>
+            <div style={{ marginTop: 6, fontSize: 22, opacity: 0.7 }}>Ringkasan keuangan November 2026</div>
+            <div style={{ marginTop: 22, fontSize: 24, opacity: 0.75 }}>Total Nilai Aset</div>
+            <div style={{ fontSize: 60, fontWeight: 900, letterSpacing: -1.5 }}>Rp 23.578.000</div>
+            <div style={{ marginTop: 10, display: 'inline-block', padding: '6px 16px', borderRadius: 999, fontSize: 22, fontWeight: 700, background: t === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.12)' }}>+ Rp 5.861.000 bulan ini</div>
+            <div style={{ marginTop: 22, display: 'flex', gap: 14 }}>
+              <div style={{ flex: 1, textAlign: 'center', padding: '16px 0', borderRadius: 999, background: t === 'light' ? '#111' : '#fff', color: t === 'light' ? '#fff' : '#111', fontSize: 24, fontWeight: 800 }}>+ Catat Transaksi</div>
+              <div style={{ flex: 1, textAlign: 'center', padding: '16px 0', borderRadius: 999, background: t === 'light' ? 'rgba(255,255,255,0.6)' : 'rgba(255,255,255,0.12)', fontSize: 24, fontWeight: 800 }}>Transfer</div>
+            </div>
+          </div>
+          <div style={{ marginTop: 20, display: 'flex', gap: 16 }}>
+            {card(<><div style={{ fontSize: 22, color: c.mute }}>Pemasukan</div><div style={{ fontSize: 34, fontWeight: 900, color: '#16a34a' }}>Rp 9.750.000</div></>, { flex: 1 })}
+            {card(<><div style={{ fontSize: 22, color: c.mute }}>Pengeluaran</div><div style={{ fontSize: 34, fontWeight: 900, color: '#dc2626' }}>Rp 3.889.000</div></>, { flex: 1 })}
+          </div>
+          {card(<><div style={{ fontSize: 22, color: c.mute }}>Selisih bulan ini</div><div style={{ fontSize: 44, fontWeight: 900 }}>Rp 5.861.000</div><div style={{ marginTop: 14, height: 14, borderRadius: 7, background: t === 'dark' ? '#2a2a2e' : '#ececea' }}><div style={{ width: '60%', height: '100%', borderRadius: 7, background: '#16a34a' }} /></div></>, { marginTop: 18 })}
+          {card(<><div style={{ fontSize: 22, color: c.mute }}>Transaksi terbaru</div>{[['Kopi', '- Rp 28.000'], ['Makan siang', '- Rp 33.000'], ['Gaji', '+ Rp 8.500.000']].map(([n, v]) => <div key={n} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 28, fontWeight: 700 }}><span>{n}</span><span style={{ color: v[0] === '+' ? '#16a34a' : '#dc2626' }}>{v}</span></div>)}</>, { marginTop: 18 })}
+        </div>
+      </div>
+    </AbsoluteFill>
+  );
+};
+const ThemeScene: React.FC<{ dur: number }> = () => {
+  const f = useF();
+  const taps: [number, Theme][] = [[110, 'twotone'], [200, 'dark']];
+  let base: Theme = 'light', next: Theme | null = null, p = 0;
+  for (const [t, th] of taps) {
+    if (f >= t + 26) base = th;
+    else if (f >= t) { next = th; p = tween(f, t, t + 26, 0, 1); }
+  }
+  const tx = next ? SEG_X[next] : 0;
+  const curPts: [number, number, number][] = [[40, 820, 1500], [96, SEG_X.twotone, SEG_Y + 10], [150, SEG_X.twotone, SEG_Y + 10], [188, SEG_X.dark, SEG_Y + 10], [400, SEG_X.dark, SEG_Y + 10]];
+  let cx = curPts[0][1], cy = curPts[0][2];
+  for (let k = 0; k < curPts.length - 1; k++) { const [fa, xa, ya] = curPts[k], [fb, xb, yb] = curPts[k + 1]; if (f >= fa) { cx = tween(f, fa, fb, xa, xb); cy = tween(f, fa, fb, ya, yb); } }
+  const press = taps.reduce((m, [c]) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
+  const intro = useSpring(0, 16, 120);
+  return (
+    <AbsoluteFill>
+      <AbsoluteFill style={{ opacity: intro, transform: `scale(${0.96 + 0.04 * intro})` }}>
+        <ThemeView t={base} />
+        {next && <AbsoluteFill style={{ clipPath: `circle(${p * 2300}px at ${tx}px ${SEG_Y}px)` }}><ThemeView t={next} /></AbsoluteFill>}
+      </AbsoluteFill>
+      {f >= 40 && <Cursor x={cx} y={cy} press={press} dark={base === 'dark' || (next === 'dark' && p > 0.3)} />}
+      {taps.map(([t]) => <React.Fragment key={t}><Sfx name="toggle" at={t} volume={0.5} /><Sfx name="swoosh" at={t + 2} volume={0.25} /></React.Fragment>)}
     </AbsoluteFill>
   );
 };
@@ -665,8 +976,8 @@ const EndCard: React.FC = () => {
 
 /** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
 // Tiap adegan ≥ 2,5 dtk dan ≥ panjang VO-nya + ±0,6 dtk (lihat VO_AT).
-const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, columns: 43, roles: 48, tunnel: 60, features: 65, catat: 77, done: 85, promo: 90, cta: 105, end: 110 };
-export const TIKTOK_AE_FRAMES = b(117);
+const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, crypto: 42, columns: 62, roles: 67, couple: 79, tunnel: 96, features: 101, theme: 113, catat: 126, done: 134, promo: 139, cta: 155, end: 160 };
+export const TIKTOK_AE_FRAMES = b(167);
 const IRIS = 18; // frame lokal
 
 /** Transisi masuk: punch = zoom-blur, whip = geser cepat + motion blur arah + speed lines, glitch = irisan RGB. */
@@ -678,11 +989,14 @@ const SHOTS: S[] = [
   { id: 'search', ...span('search', 'brand'), el: (d) => <Search dur={d} /> },
   { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, fx: 'punch' },
   { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, fx: 'whip' },
+  { id: 'crypto', ...span('crypto', 'columns'), el: (d) => <Crypto dur={d} />, fx: 'punch' },
   { id: 'columns', ...span('columns', 'roles'), el: (d) => <Columns dur={d} /> },
-  { id: 'assets', ...span('assets', 'columns'), over: IRIS, el: (d) => <Assets dur={d} />, fx: 'glitch' },
-  { id: 'roles', ...span('roles', 'tunnel'), el: () => <Roles />, fx: 'whip' },
+  { id: 'assets', ...span('assets', 'crypto'), over: IRIS, el: (d) => <Assets dur={d} />, fx: 'glitch' },
+  { id: 'roles', ...span('roles', 'couple'), el: () => <Roles />, fx: 'whip' },
+  { id: 'couple', ...span('couple', 'tunnel'), el: (d) => <Couple dur={d} />, fx: 'whip' },
   { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
-  { id: 'features', ...span('features', 'catat'), el: () => <Features /> },
+  { id: 'features', ...span('features', 'theme'), el: () => <Features /> },
+  { id: 'theme', ...span('theme', 'catat'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
   { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, fx: 'glitch' },
   { id: 'done', ...span('done', 'promo'), el: () => <Done />, fx: 'punch' },
   { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
@@ -690,10 +1004,10 @@ const SHOTS: S[] = [
   { id: 'end', ...span('end', null), el: () => <EndCard />, fx: 'whip' },
 ];
 
-/** Mulai tiap baris VO (frame asli). t2 menyambung ke Brand, t4 boleh melewati Columns, t8 mulai di akhir "Tersimpan", t9 menyambung ke kartu penutup. */
+/** Mulai tiap baris VO (frame asli). t2 menyambung ke Brand, t8 mulai di akhir "Tersimpan", t9 menyambung ke kartu penutup. */
 const VO_AT: Record<string, number> = {
-  t1: 8, t2: b(CUT.search) + 115, t3: b(CUT.behind) + 4, t4: b(CUT.assets) + 8, t5: b(CUT.roles) + 12,
-  t6: b(CUT.features), t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
+  t1: 8, t2: b(CUT.search) + 115, t3: b(CUT.behind) + 4, t4: b(CUT.assets) + 8, tk: b(CUT.crypto) + 12, t5: b(CUT.roles) + 12, tp: b(CUT.couple) + 12,
+  t6: b(CUT.features), tt: b(CUT.theme) + 12, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
 };
 const VO = vo as { enabled: boolean; files: Record<string, string>; durations: Record<string, number> };
 const SPANS: [string, number, number][] = VO.enabled ? Object.entries(VO_AT).filter(([id]) => VO.files[id]).map(([id, at]) => [id, at, at + Math.round((VO.durations[id] ?? 0) * 60)]) : [];

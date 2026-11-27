@@ -12,12 +12,12 @@
   "lines": [
     {
       "id": "t1",
-      "max": 5.7,
+      "max": 5.8,
       "text": "[excited] Gaji numpang lewat terus? Udah saatnya berubah!"
     },
     {
       "id": "t2",
-      "max": 5.3,
+      "max": 5.4,
       "text": "Kenalin, DRACK Wallet. Aplikasi keuangan all-in-one buat kamu."
     },
     {
@@ -27,18 +27,33 @@
     },
     {
       "id": "t4",
-      "max": 10.1,
-      "text": "Pantau total asetmu, dari tabungan sampai kripto, saham, dan emas digital, lengkap dengan harga live."
+      "max": 6.7,
+      "text": "Pantau total asetmu, dari tabungan sampai investasi, semuanya dalam satu layar."
+    },
+    {
+      "id": "tk",
+      "max": 14.1,
+      "text": "Punya kripto? Masukkan jumlah koinnya, nilainya langsung dihitung dari harga live, lengkap dengan untung ruginya. Saham, ETF, sampai emas digital juga bisa."
     },
     {
       "id": "t5",
-      "max": 9.3,
+      "max": 6.6,
       "text": "Cocok buat mahasiswa, freelancer, investor, sampai kamu yang atur keuangan bareng pasangan."
+    },
+    {
+      "id": "tp",
+      "max": 12.2,
+      "text": "Atur keuangan bareng pasangan di Ruang Pasangan. Ada kas bersama, target impian, sampai daftar belanja berdua, semuanya sinkron."
     },
     {
       "id": "t6",
       "max": 6.8,
       "text": "Ditambah Klepon AI yang kasih saran hemat, Planner, pengingat tagihan, dan widget di HP."
+    },
+    {
+      "id": "tt",
+      "max": 7.2,
+      "text": "Suka tampilan terang atau gelap? Tinggal sekali ketuk, ada mode terang, dua nada, dan gelap."
     },
     {
       "id": "t7",
@@ -47,8 +62,8 @@
     },
     {
       "id": "t8",
-      "max": 9.2,
-      "text": "[excited] Dan sekarang ada promo spesial! DRACK Pro cuma sembilan puluh sembilan ribu, sekali bayar, untuk selamanya. Hanya sampai dua puluh tujuh Desember!"
+      "max": 9.8,
+      "text": "[excited] Dan sekarang ada promo spesial! Paket Pro cuma sembilan puluh sembilan ribu, sekali bayar, untuk selamanya. Hanya sampai dua puluh tujuh Desember!"
     },
     {
       "id": "t9",
