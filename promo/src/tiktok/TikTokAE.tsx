@@ -1,7 +1,6 @@
-import React from 'react';
-import { AbsoluteFill, Audio, Img, Sequence, interpolate, spring, staticFile, useCurrentFrame } from 'remotion';
+import React, { createContext, useContext } from 'react';
+import { AbsoluteFill, Audio, Img, Sequence, interpolate, random, spring, staticFile, useCurrentFrame } from 'remotion';
 import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposisi lain
-import { Sfx as BaseSfx } from '../components';
 import { FONT } from '../theme';
 import { Cursor, clamp, tween } from '../web/kit';
 import vo from './vo-manifest.json';
@@ -9,7 +8,8 @@ import vo from './vo-manifest.json';
 /**
  * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
  * Ritme mengikuti referensi gaya dari pengguna (hanya pacing & jenis transisi, tanpa aset referensi).
- * Semua potongan adegan dikunci ke ketukan music/bed.mp3 (±92 BPM, ketukan pertama 0,63 dtk).
+ * Semua potongan adegan dikunci ke ketukan music/tiktok-bed.mp3 (104 BPM, ketukan pertama 0,23 dtk).
+ * Musik & SFX khusus komposisi ini dibuat dengan tools/make_tiktok_audio.py (ElevenLabs Sound Effects).
  *
  * Waktu animasi di dalam adegan ditulis dalam "frame lokal" lalu diperlambat SLOW kali:
  * useF(), useSpring() dan Sfx di file ini sudah memakai skala itu. Durasi Sequence = frame asli.
@@ -18,9 +18,23 @@ import vo from './vo-manifest.json';
 const SLOW = 1.5;
 const useF = () => useCurrentFrame() / SLOW;
 const useSpring = (delay = 0, damping = 18, stiffness = 110) => spring({ frame: useF() - delay, fps: 60, config: { damping, stiffness, mass: 0.9 } });
-const Sfx: React.FC<{ name: string; at: number; volume?: number }> = ({ at, ...p }) => <BaseSfx {...p} at={Math.round(at * SLOW)} />;
-const BEAT0 = 37.6; // frame ketukan pertama (60 fps)
-const BEAT = 39.0; // frame per ketukan
+/** Salinan adegan untuk efek glitch harus bisu agar SFX tidak terdengar berlipat. */
+const Mute = createContext(false);
+const SFX_ALIAS: Record<string, string> = { ding: 'chime', notif: 'pop', toggle: 'tap' };
+// impact & whoosh hasil generate jauh lebih keras dari klik/pop; disamakan kira-kira
+const SFX_GAIN: Record<string, number> = { impact: 0.35, whoosh: 0.6, whip: 0.6, swoosh: 0.6, riser: 0.6 };
+/** at = frame lokal (dikali SLOW), kecuali raw = frame asli. */
+const Sfx: React.FC<{ name: string; at: number; volume?: number; raw?: boolean }> = ({ name, at, volume = 0.6, raw }) => {
+  const n = SFX_ALIAS[name] ?? name;
+  if (useContext(Mute)) return null;
+  return (
+    <Sequence from={raw ? at : Math.round(at * SLOW)} durationInFrames={150} layout="none">
+      <Audio src={staticFile(`sfx-tiktok/${n}.mp3`)} volume={volume * (SFX_GAIN[n] ?? 1)} />
+    </Sequence>
+  );
+};
+const BEAT0 = 14; // frame ketukan pertama (60 fps)
+const BEAT = 34.615; // frame per ketukan (104 BPM)
 const b = (n: number) => (n === 0 ? 0 : Math.round(BEAT0 + n * BEAT));
 
 const NAVY = 'radial-gradient(120% 80% at 50% 45%, #13286b 0%, #0a1438 45%, #04060f 100%)';
@@ -49,8 +63,76 @@ const Caret: React.FC<{ color?: string; h?: number }> = ({ color = '#111', h = 5
   return <span style={{ display: 'inline-block', width: 4, height: h, marginLeft: 6, background: color, opacity: Math.floor(f / 16) % 2 ? 0 : 1, verticalAlign: 'middle' }} />;
 };
 const KeySfx: React.FC<{ text: string; at: number; per: number }> = ({ text, at, per }) => (
-  <>{text.split('').map((ch, i) => (ch === ' ' ? null : <Sfx key={i} name="key" at={at + i * per} volume={0.22} />))}</>
+  <>{text.split('').map((ch, i) => (ch === ' ' ? null : <Sfx key={i} name="key" at={at + i * per} volume={0.45} />))}</>
 );
+
+/** Text animator per huruf: tiap huruf naik + blur + membesar, bergiliran. */
+const Letters: React.FC<{ text: string; at: number; step?: number; style?: React.CSSProperties }> = ({ text, at, step = 1.2, style }) => {
+  const f = useF();
+  return (
+    <span style={{ display: 'inline-block', whiteSpace: 'pre', ...style }}>
+      {[...text].map((ch, i) => {
+        const s = tween(f, at + i * step, at + i * step + 12, 0, 1);
+        return <span key={i} style={{ display: 'inline-block', opacity: Math.min(1, s * 1.5), transform: `translateY(${(1 - s) * 0.55}em) scale(${0.8 + 0.2 * s})`, filter: s < 0.98 ? `blur(${(1 - s) * 9}px)` : undefined }}>{ch}</span>;
+      })}
+    </span>
+  );
+};
+
+/** Partikel bokeh melayang naik (posisi deterministik dari random(seed)). */
+const Bokeh: React.FC<{ seed: string; color?: string; n?: number }> = ({ seed, color = 'rgba(150,175,255,0.9)', n = 22 }) => {
+  const f = useF();
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      {Array.from({ length: n }).map((_, i) => {
+        const r = (k: string) => random(`${seed}-${i}-${k}`);
+        const size = 10 + r('s') * 50;
+        const y = (((r('y') * 2240 - f * (0.6 + r('v') * 1.6)) % 2240) + 2240) % 2240 - 160;
+        const x = r('x') * 1080 + Math.sin(f / 40 + i) * 22;
+        return <div key={i} style={{ position: 'absolute', left: x, top: y, width: size, height: size, borderRadius: '50%', background: `radial-gradient(circle, ${color} 0%, transparent 70%)`, opacity: 0.15 + r('o') * 0.4, filter: size > 38 ? 'blur(3px)' : undefined }} />;
+      })}
+    </AbsoluteFill>
+  );
+};
+
+/** Sapuan lens flare horizontal (blend screen) untuk momen reveal. */
+const Flare: React.FC<{ at: number; y: number; dur?: number; rgb?: string }> = ({ at, y, dur = 34, rgb = '255,236,200' }) => {
+  const f = useF();
+  const p = (f - at) / dur;
+  if (p < 0 || p > 1) return null;
+  const x = -300 + p * 1680;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen', opacity: Math.sin(Math.PI * p) }}>
+      <div style={{ position: 'absolute', left: x - 500, top: y - 500, width: 1000, height: 1000, borderRadius: '50%', background: `radial-gradient(circle, rgba(${rgb},0.95) 0%, rgba(${rgb},0.3) 16%, transparent 55%)` }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: y - 6, height: 12, background: `linear-gradient(90deg, transparent, rgba(${rgb},0.9) ${p * 100}%, transparent)`, filter: 'blur(3px)' }} />
+      <div style={{ position: 'absolute', left: x - 160, top: -240, width: 320, height: 2400, background: `linear-gradient(90deg, transparent, rgba(${rgb},0.3), transparent)`, transform: 'rotate(18deg)' }} />
+      {[0.4, 0.7, 1.25].map((k, i) => (
+        <div key={i} style={{ position: 'absolute', left: 540 + (540 - x) * k - 40, top: y + (960 - y) * k * 0.6 - 40, width: 80 - i * 20, height: 80 - i * 20, borderRadius: '50%', border: `2px solid rgba(${rgb},0.45)`, background: `rgba(${rgb},0.12)` }} />
+      ))}
+    </AbsoluteFill>
+  );
+};
+
+/** Kilau bintang 4 sudut yang muncul acak di sekitar (cx, cy). */
+const Sparkles: React.FC<{ at: number; cx: number; cy: number; n?: number; spread?: number; seed?: string }> = ({ at, cx, cy, n = 14, spread = 420, seed = 'sp' }) => {
+  const f = useF();
+  return (
+    <>
+      {Array.from({ length: n }).map((_, i) => {
+        const r = (k: string) => random(`${seed}-${i}-${k}`);
+        const p = (f - (at + r('t') * 30)) / 22;
+        if (p < 0 || p > 1) return null;
+        const k = Math.sin(Math.PI * p);
+        const size = 40 + r('s') * 56;
+        return (
+          <svg key={i} width={size} height={size} viewBox="0 0 24 24" style={{ position: 'absolute', left: cx + (r('x') - 0.5) * spread * 2 - size / 2, top: cy + (r('y') - 0.5) * spread * 0.7 - size / 2, transform: `scale(${k}) rotate(${p * 90}deg)`, opacity: k, filter: 'drop-shadow(0 0 6px rgba(255,255,255,1)) drop-shadow(0 0 18px rgba(255,214,120,0.9))' }}>
+            <path d="M12 0c.8 6.4 4.8 10.8 12 12-7.2 1.2-11.2 5.6-12 12-.8-6.4-4.8-10.8-12-12 7.2-1.2 11.2-5.6 12-12z" fill="#FFF8DC" />
+          </svg>
+        );
+      })}
+    </>
+  );
+};
 
 /** Kilau cahaya (light leak) yang bergerak pelan, blend screen. */
 const Leak: React.FC<{ color: string; x0: number; x1: number; y: number; size?: number; o?: number; dur?: number }> = ({ color, x0, x1, y, size = 900, o = 0.55, dur = 200 }) => {
@@ -62,8 +144,12 @@ const Leak: React.FC<{ color: string; x0: number; x1: number; y: number; size?: 
 const Logo: React.FC<{ size: number; at: number; glow?: string }> = ({ size, at, glow = 'rgba(80,120,255,0.55)' }) => {
   const f = useF();
   const s = useSpring(at, 9, 140);
+  const shine = tween(f, at + 14, at + 34, -1, 1); // kilau diagonal melintas logo
   return (
-    <Img src={staticFile('logo.png')} style={{ width: size, height: size, borderRadius: size * 0.24, opacity: Math.min(1, s * 2), transform: `scale(${s}) rotate(${(1 - s) * -14}deg)`, boxShadow: `0 30px 90px -10px ${glow}, 0 0 0 ${interpolate(f - at, [0, 30], [0, 26], clamp)}px rgba(255,255,255,${interpolate(f - at, [0, 30], [0.35, 0], clamp)})` }} />
+    <div style={{ position: 'relative', width: size, height: size, borderRadius: size * 0.24, overflow: 'hidden', opacity: Math.min(1, s * 2), transform: `scale(${s}) rotate(${(1 - s) * -14}deg)`, boxShadow: `0 30px 90px -10px ${glow}, 0 0 0 ${interpolate(f - at, [0, 30], [0, 26], clamp)}px rgba(255,255,255,${interpolate(f - at, [0, 30], [0.35, 0], clamp)})` }}>
+      <Img src={staticFile('logo.png')} style={{ width: size, height: size, display: 'block' }} />
+      <div style={{ position: 'absolute', top: -size, left: shine * size * 1.4 - size * 0.3, width: size * 0.45, height: size * 3, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent)', transform: 'rotate(25deg)' }} />
+    </div>
   );
 };
 
@@ -97,6 +183,7 @@ const Hook: React.FC = () => {
   const strike = tween(f, 108, 124, 0, 1);
   return (
     <AbsoluteFill style={{ background: '#000', transform: `scale(${1 + f * 0.0006})` }}>
+      <Bokeh seed="hook" color="rgba(90,120,255,0.9)" n={16} />
       <div style={{ position: 'absolute', left: -200, right: -200, bottom: -500, height: 1100, background: 'radial-gradient(closest-side, rgba(40,60,255,0.55), transparent)', opacity: tween(f, 20, 80, 0.2, 1) }} />
       {[-1, 1].map((d) => (
         <div key={d} style={{ position: 'absolute', left: 540 + d * 46 - 13, top: 860 - eyesOut * 80, width: 26, height: 26, borderRadius: 13, background: d === 1 && eyesOut > 0 ? '#3d6bff' : '#fff', transform: `scaleY(${eyes}) scale(${1 - eyesOut * 0.5})`, opacity: 1 - tween(f, 48, 58, 0, 1) }} />
@@ -166,7 +253,7 @@ const Brand: React.FC<{ dur: number }> = ({ dur }) => {
     <LightBg>
       <div style={{ ...center, top: 640, flexDirection: 'column', transform: `translateY(${-up * 120}px) scale(${1.15 - 0.15 * tween(f, 0, 60, 0, 1)})` }}>
         <Logo size={260} at={0} />
-        <div style={{ marginTop: 52, fontSize: 112, fontWeight: 900, letterSpacing: -4, color: '#111', ...rise(tween(f, 10, 26, 0, 1)) }}>DRACK Wallet</div>
+        <div style={{ marginTop: 52, fontSize: 112, fontWeight: 900, letterSpacing: -4, color: '#111' }}><Letters text="DRACK Wallet" at={8} /></div>
         <div style={{ marginTop: 10, fontSize: 40, fontWeight: 500, color: '#5d6170', ...rise(tween(f, 18, 34, 0, 1)) }}>Keuangan pribadi, rapi tiap hari</div>
         <div style={{ marginTop: 50, display: 'flex', gap: 20 }}>
           <Chip label="Catat" color="#3d6bff" at={30} />
@@ -191,13 +278,14 @@ const Behind: React.FC = () => {
   ];
   return (
     <LightBg>
-      <div style={{ ...center, top: 300, fontSize: 92, fontWeight: 900, letterSpacing: -3, color: '#111' }}><Words text="Di balik layar" at={2} /></div>
+      <div style={{ ...center, top: 300, fontSize: 92, fontWeight: 900, letterSpacing: -3, color: '#111' }}><Letters text="Di balik layar" at={2} /></div>
+      <AbsoluteFill style={{ perspective: 1500 }}>
       {cards.map((c, i) => {
         const s = useSpring(4 + i * 6, 15, 120);
         const mid = i === 1;
         const spread = 1 + hover * 0.08;
         return (
-          <div key={i} style={{ position: 'absolute', left: 540 - 170 + c.x * spread * s, top: 640, width: 340, zIndex: mid ? 3 : 1, opacity: Math.min(1, s * 1.5), transform: `translateY(${(1 - s) * 900 + (mid ? -hover * 50 : 30)}px) rotate(${c.rot * s * spread}deg) scale(${mid ? 1 + hover * 0.08 : 0.92})`, transformOrigin: '50% 100%' }}>
+          <div key={i} style={{ position: 'absolute', left: 540 - 170 + c.x * spread * s, top: 640, width: 340, zIndex: mid ? 3 : 1, opacity: Math.min(1, s * 1.5), transform: `translateY(${(1 - s) * 900 + (mid ? -hover * 50 : 30)}px) rotate(${c.rot * s * spread}deg) rotateY(${-c.rot * 1.6 + Math.sin(f / 26 + i * 1.7) * 5}deg) rotateX(${8 - hover * 6 + Math.cos(f / 31 + i) * 3}deg) scale(${mid ? 1 + hover * 0.08 : 0.92})`, transformOrigin: '50% 100%', filter: `drop-shadow(${-c.rot * 2}px 40px 30px rgba(20,30,80,${mid ? 0.3 : 0.22}))` }}>
             <div style={{ borderRadius: 40, overflow: 'hidden', background: '#fff', boxShadow: mid && hover > 0 ? '0 50px 90px -30px rgba(40,60,200,0.55)' : '0 40px 80px -30px rgba(0,0,0,0.45)' }}>
               <Img src={staticFile(c.src)} style={{ width: 340, height: 600, objectFit: 'cover', objectPosition: 'top', display: 'block' }} />
               <div style={{ padding: '22px 26px', fontSize: 30, fontWeight: 800, color: '#111', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -208,6 +296,7 @@ const Behind: React.FC = () => {
           </div>
         );
       })}
+      </AbsoluteFill>
       {f > 30 && <Cursor x={tween(f, 30, 66, 900, 600)} y={tween(f, 30, 66, 1650, 1200)} press={f > 70 && f < 94 ? (f - 70) / 24 : 0} />}
       <Sfx name="whoosh" at={4} volume={0.2} />
       <Sfx name="tap" at={70} volume={0.4} />
@@ -226,6 +315,7 @@ const Assets: React.FC<{ dur: number }> = ({ dur }) => {
     <AbsoluteFill>
       <AbsoluteFill style={{ background: NAVY, clipPath: iris > 0 ? `circle(${(1 - iris) * 1150}px at 50% 50%)` : undefined, transform: `scale(${1 + iris * 0.08})` }}>
         <Leak color="rgba(90,110,255,0.9)" x0={100} x1={900} y={420} size={1100} o={0.4} dur={dur} />
+        <Bokeh seed="assets" n={18} />
         <div style={{ position: 'absolute', top: 210, left: 0, right: 0, textAlign: 'center', color: '#fff' }}>
           <Words text="Total aset, harga" at={0} style={{ fontSize: 88, fontWeight: 900, letterSpacing: -3 }} />
           <span style={{ fontSize: 88, fontWeight: 900, letterSpacing: -3, background: 'linear-gradient(90deg,#5eead4,#818cf8,#e879f9)', WebkitBackgroundClip: 'text', color: 'transparent', display: 'inline-block', ...rise(tween(f, 12, 28, 0, 1)) }}>live</span>
@@ -248,7 +338,7 @@ const Assets: React.FC<{ dur: number }> = ({ dur }) => {
       <Sfx name="impact" at={0} volume={0.3} />
       <Sfx name="whoosh" at={18} volume={0.18} />
       <Sfx name="whoosh" at={30} volume={0.14} />
-      <Sfx name="whoosh" at={dur - 18} volume={0.22} />
+      <Sfx name="swoosh" at={dur - 18} volume={0.4} />
     </AbsoluteFill>
   );
 };
@@ -299,6 +389,7 @@ const Roles: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: 'radial-gradient(100% 70% at 50% 50%, #3a1d07 0%, #160b03 55%, #060302 100%)' }}>
       <Leak color="rgba(255,140,40,0.7)" x0={300} x1={760} y={960} size={1200} o={0.35} dur={160} />
+      <Bokeh seed="roles" color="rgba(255,160,70,0.9)" n={22} />
       <div style={{ ...center, top: 620, color: 'rgba(255,255,255,0.8)', fontSize: 52, fontWeight: 700, ...rise(tween(f, 0, 14, 0, 1)) }}>Buat kamu yang</div>
       <div style={{ position: 'absolute', left: 540 + x, top: 900 + y, transform: `translate(-50%, -50%) scale(${s})` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '26px 54px', borderRadius: 999, border: `4px solid ${ORANGE}`, background: 'rgba(255,138,31,0.14)', boxShadow: `0 0 ${60 * glow}px rgba(255,138,31,0.75), inset 0 0 30px rgba(255,138,31,0.3)`, color: '#fff', fontSize: 72, fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden' }}>
@@ -363,7 +454,7 @@ const Features: React.FC = () => {
     <AbsoluteFill style={{ background: 'radial-gradient(120% 80% at 30% 20%, #262833 0%, #121318 60%, #08080b 100%)' }}>
       <div style={{ position: 'absolute', left: -300, top: -200, width: 700, height: 2600, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)', transform: `rotate(-25deg) translateX(${f * 3}px)` }} />
       <div style={{ position: 'absolute', top: 250, left: 0, right: 0, textAlign: 'center', color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -3, lineHeight: 1.08 }}>
-        <Words text="Kuasai seluruh" at={0} />
+        <Letters text="Kuasai seluruh" at={0} step={1} />
         <div style={{ color: ORANGE, ...rise(tween(f, 8, 22, 0, 1)) }}>keuanganmu.</div>
       </div>
       <div style={{ position: 'absolute', left: 90, top: 560, width: 900, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 26 }}>
@@ -411,7 +502,8 @@ const Catat: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: NAVY }}>
       <Leak color="rgba(70,110,255,0.8)" x0={800} x1={300} y={1500} size={1200} o={0.35} dur={180} />
-      <div style={{ ...center, top: 820, color: '#fff', fontSize: 190, fontWeight: 900, letterSpacing: -7, opacity: word, transform: `scale(${1.3 - 0.3 * word})`, filter: `blur(${(1 - word) * 12}px)` }}>Catat</div>
+      <Bokeh seed="catat" n={16} />
+      <div style={{ ...center, top: 820, color: '#fff', fontSize: 190, fontWeight: 900, letterSpacing: -7, opacity: interpolate(f, [26, 34], [1, 0], clamp), transform: `scale(${1.15 - 0.15 * word})` }}><Letters text="Catat" at={0} step={2} /></div>
       {f >= 30 && f < 64 && (
         <div style={{ ...center, top: 930 }}>
           <div style={{ padding: '30px 60px', borderRadius: 999, background: 'rgba(61,107,255,0.25)', border: '3px solid #6f8fff', boxShadow: '0 0 50px rgba(61,107,255,0.7)', color: '#fff', fontSize: 52, fontWeight: 800, ...pop(btn), transform: `scale(${(0.6 + 0.4 * btn) * (f > 50 && f < 58 ? 0.93 : 1)})` }}>+ Catat Transaksi</div>
@@ -459,7 +551,7 @@ const Done: React.FC = () => {
         <div style={{ width: 300, height: 300, borderRadius: 150, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 30px rgba(255,255,255,0.15), 0 40px 80px -20px rgba(0,0,0,0.4)', transform: `scale(${s})` }}>
           <svg width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="#109140" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} /></svg>
         </div>
-        <div style={{ marginTop: 50, color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -2, ...rise(tween(f, 10, 24, 0, 1)) }}>Tersimpan</div>
+        <div style={{ marginTop: 50, color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -2 }}><Letters text="Tersimpan" at={8} /></div>
       </div>
       <Sfx name="ding" at={4} volume={0.5} />
     </AbsoluteFill>
@@ -506,6 +598,11 @@ const Promo99: React.FC = () => {
           <div style={{ marginTop: 28, fontSize: 44, fontWeight: 700, ...rise(tween(f, 116, 130, 0, 1)) }}>Promo s.d. 27 Des 2026</div>
         </div>
       </AbsoluteFill>
+      <Flare at={40} y={620} dur={36} />
+      <AbsoluteFill style={{ pointerEvents: 'none' }}>
+        <Sparkles at={44} cx={540} cy={620} seed="price" />
+        <Sparkles at={100} cx={540} cy={860} n={8} spread={300} seed="hemat" />
+      </AbsoluteFill>
       <Sfx name="whoosh" at={0} volume={0.25} />
       <Sfx name="coin" at={40} volume={0.35} />
       <Sfx name="coin" at={78} volume={0.35} />
@@ -550,9 +647,11 @@ const EndCard: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: NAVY }}>
       <Leak color="rgba(90,120,255,0.8)" x0={200} x1={880} y={900} size={1300} o={0.35} dur={120} />
+      <Bokeh seed="end" n={20} />
+      <Flare at={6} y={800} dur={40} rgb="190,210,255" />
       <div style={{ ...center, top: 660, flexDirection: 'column', color: '#fff', textAlign: 'center' }}>
         <Logo size={220} at={2} />
-        <div style={{ marginTop: 50, fontSize: 108, fontWeight: 900, letterSpacing: -4, ...rise(tween(f, 12, 28, 0, 1)) }}>DRACK Wallet</div>
+        <div style={{ marginTop: 50, fontSize: 108, fontWeight: 900, letterSpacing: -4 }}><Letters text="DRACK Wallet" at={10} /></div>
         <div style={{ marginTop: 14, fontSize: 40, fontWeight: 500, color: 'rgba(255,255,255,0.7)', ...rise(tween(f, 20, 36, 0, 1)) }}>Android · Web drack.site</div>
         <div style={{ marginTop: 60, padding: '18px 38px', borderRadius: 999, border: '2px solid rgba(255,255,255,0.25)', fontSize: 36, fontWeight: 700, ...rise(tween(f, 30, 46, 0, 1)) }}>Pro Rp 99.000 · s.d. 27 Des 2026</div>
       </div>
@@ -564,27 +663,29 @@ const EndCard: React.FC = () => {
 // ───────────────────────── Rangkaian ─────────────────────────
 
 /** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
-const CUT = { hook: 0, search: 4, brand: 9, behind: 12, assets: 16, columns: 26, roles: 28, tunnel: 38, features: 40, catat: 48, done: 54, promo: 56, cta: 66, end: 70 };
-export const TIKTOK_AE_FRAMES = b(73);
+const CUT = { hook: 0, search: 5, brand: 11, behind: 14, assets: 19, columns: 30, roles: 32, tunnel: 44, features: 46, catat: 55, done: 62, promo: 64, cta: 75, end: 80 };
+export const TIKTOK_AE_FRAMES = b(83);
 const IRIS = 18; // frame lokal
 
-type S = { id: string; from: number; dur: number; el: (d: number) => React.ReactNode; punch?: boolean; over?: number };
+/** Transisi masuk: punch = zoom-blur, whip = geser cepat + motion blur arah + speed lines, glitch = irisan RGB. */
+type Fx = 'punch' | 'whip' | 'glitch';
+type S = { id: string; from: number; dur: number; el: (d: number) => React.ReactNode; fx?: Fx; over?: number };
 const span = (a: keyof typeof CUT, z: keyof typeof CUT | null) => ({ from: b(CUT[a]), dur: (z ? b(CUT[z]) : TIKTOK_AE_FRAMES) - b(CUT[a]) });
 const SHOTS: S[] = [
   { id: 'hook', ...span('hook', 'search'), el: () => <Hook /> },
   { id: 'search', ...span('search', 'brand'), el: (d) => <Search dur={d} /> },
-  { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, punch: true },
-  { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, punch: true },
+  { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, fx: 'punch' },
+  { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, fx: 'whip' },
   { id: 'columns', ...span('columns', 'roles'), el: (d) => <Columns dur={d} /> },
-  { id: 'assets', ...span('assets', 'columns'), over: IRIS, el: (d) => <Assets dur={d} />, punch: true },
-  { id: 'roles', ...span('roles', 'tunnel'), el: () => <Roles />, punch: true },
+  { id: 'assets', ...span('assets', 'columns'), over: IRIS, el: (d) => <Assets dur={d} />, fx: 'glitch' },
+  { id: 'roles', ...span('roles', 'tunnel'), el: () => <Roles />, fx: 'whip' },
   { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
   { id: 'features', ...span('features', 'catat'), el: () => <Features /> },
-  { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, punch: true },
-  { id: 'done', ...span('done', 'promo'), el: () => <Done />, punch: true },
+  { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, fx: 'glitch' },
+  { id: 'done', ...span('done', 'promo'), el: () => <Done />, fx: 'punch' },
   { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
-  { id: 'cta', ...span('cta', 'end'), el: () => <Cta />, punch: true },
-  { id: 'end', ...span('end', null), el: () => <EndCard />, punch: true },
+  { id: 'cta', ...span('cta', 'end'), el: () => <Cta />, fx: 'glitch' },
+  { id: 'end', ...span('end', null), el: () => <EndCard />, fx: 'whip' },
 ];
 
 /** Mulai tiap baris VO (frame asli). t4 boleh melewati Columns (tanpa VO), t8 mulai di akhir layar "Tersimpan". */
@@ -595,13 +696,76 @@ const VO_AT: Record<string, number> = {
 const VO = vo as { enabled: boolean; files: Record<string, string>; durations: Record<string, number> };
 const SPANS: [string, number, number][] = VO.enabled ? Object.entries(VO_AT).filter(([id]) => VO.files[id]).map(([id, at]) => [id, at, at + Math.round((VO.durations[id] ?? 0) * 60)]) : [];
 
-/** Potongan "punch-in": adegan masuk sedikit membesar + zoom blur lalu mengendap, seperti whip-cut AE. */
-const Punch: React.FC<{ on?: boolean; children: React.ReactNode }> = ({ on, children }) => {
+/** Transisi masuk adegan (frame lokal, jadi ikut diperlambat). */
+const Enter: React.FC<{ id: string; fx?: Fx; children: React.ReactNode }> = ({ id, fx, children }) => {
   const f = useF();
-  if (!on) return <AbsoluteFill>{children}</AbsoluteFill>;
-  const p = tween(f, 0, 10, 1, 0); // f = frame lokal (diperlambat)
-  return <AbsoluteFill style={{ transform: `scale(${1 + 0.1 * p})`, filter: p > 0.02 ? `blur(${p * 10}px)` : undefined }}>{children}</AbsoluteFill>;
+  if (fx === 'punch') {
+    const p = tween(f, 0, 10, 1, 0);
+    return <AbsoluteFill style={{ transform: `scale(${1 + 0.1 * p})`, filter: p > 0.02 ? `blur(${p * 10}px)` : undefined }}>{children}</AbsoluteFill>;
+  }
+  if (fx === 'whip') {
+    const p = tween(f, 0, 12, 1, 0);
+    return (
+      <AbsoluteFill>
+        <svg width="0" height="0" style={{ position: 'absolute' }}><filter id={`mb-${id}`} x="-20%" y="0" width="140%" height="100%"><feGaussianBlur stdDeviation={`${p * 60} 0`} /></filter></svg>
+        <AbsoluteFill style={{ transform: `translateX(${p * 520}px)`, filter: p > 0.02 ? `url(#mb-${id})` : undefined }}>{children}</AbsoluteFill>
+        {p > 0.02 && Array.from({ length: 16 }).map((_, i) => {
+          const r = (k: string) => random(`${id}-line-${i}-${k}`);
+          return <div key={i} style={{ position: 'absolute', top: r('y') * 1920, left: -400 + (1 - p) * 1600 * (0.6 + r('v')), width: 300 + r('w') * 700, height: 2 + r('h') * 5, borderRadius: 4, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.85))', opacity: p * (0.4 + r('o') * 0.6) }} />;
+        })}
+      </AbsoluteFill>
+    );
+  }
+  if (fx === 'glitch' && f < 10) {
+    // salinan adegan dalam irisan horizontal yang bergeser; salinan dibisukan (Mute) agar SFX tidak berlipat
+    const k = 1 - f / 10;
+    const bands = 8;
+    return (
+      <AbsoluteFill>
+        {children}
+        <Mute.Provider value>
+          {Array.from({ length: bands }).map((_, i) => {
+            const r = (q: string) => random(`${id}-g-${i}-${q}-${Math.floor(f / 2)}`);
+            const top = (i / bands) * 100, bottom = 100 - ((i + 1) / bands) * 100;
+            return (
+              <AbsoluteFill key={i} style={{ clipPath: `inset(${top}% 0 ${bottom}% 0)`, transform: `translateX(${(r('x') - 0.5) * 260 * k}px)` }}>{children}</AbsoluteFill>
+            );
+          })}
+        </Mute.Provider>
+        {[0, 1, 2].map((i) => {
+          const r = (q: string) => random(`${id}-bar-${i}-${q}-${Math.floor(f / 2)}`);
+          return <div key={i} style={{ position: 'absolute', left: 0, right: 0, top: r('y') * 1920, height: 10 + r('h') * 60, background: i === 1 ? 'rgba(255,0,140,0.4)' : 'rgba(0,240,255,0.4)', mixBlendMode: 'screen', opacity: k }} />;
+        })}
+      </AbsoluteFill>
+    );
+  }
+  return <AbsoluteFill>{children}</AbsoluteFill>;
 };
+
+/** Pulsa RGB split di tiap potongan keras + kata hook (frame asli). */
+const RGB_AT = [...Object.values(CUT).filter((n) => n > 0).map(b), 108, 162];
+const rgbAmount = (f: number) => RGB_AT.reduce((m, c) => Math.max(m, interpolate(f - c, [0, 3, 16], [0, 1, 0], clamp)), 0) * 16;
+/** Guncangan kamera saat impact (frame asli). */
+const SHAKE_AT = [b(CUT.assets), b(CUT.features), b(CUT.catat), b(CUT.end) + 3];
+const shake = (f: number) => {
+  const a = SHAKE_AT.reduce((m, c) => Math.max(m, interpolate(f - c, [0, 2, 20], [0, 1, 0], clamp)), 0) * 16;
+  return a > 0.2 ? `translate(${Math.sin(f * 2.1) * a}px, ${Math.cos(f * 2.7) * a}px) rotate(${Math.sin(f * 1.3) * a * 0.04}deg)` : undefined;
+};
+
+/** SVG filter pemisah kanal R/B (chromatic aberration), offset per frame. */
+const RgbFilter: React.FC<{ d: number }> = ({ d }) => (
+  <svg width="0" height="0" style={{ position: 'absolute' }}>
+    <filter id="rgb" x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+      <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r" />
+      <feOffset in="r" dx={d} dy={d * 0.15} result="ro" />
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="g" />
+      <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="bl" />
+      <feOffset in="bl" dx={-d} dy={-d * 0.15} result="bo" />
+      <feBlend in="ro" in2="g" mode="screen" result="rg" />
+      <feBlend in="rg" in2="bo" mode="screen" />
+    </filter>
+  </svg>
+);
 
 /** Grain film halus + vinyet, digambar setengah resolusi lalu diperbesar. */
 const Grain: React.FC = () => {
@@ -624,15 +788,25 @@ const music = (f: number) => {
   return (0.6 - 0.18 * duck) * interpolate(f, [0, 10, TIKTOK_AE_FRAMES - 90, TIKTOK_AE_FRAMES], [0, 1, 1, 0], clamp);
 };
 
-export const TikTokAE: React.FC = () => (
+export const TikTokAE: React.FC = () => {
+  const f = useCurrentFrame();
+  const d = rgbAmount(f);
+  return (
   <AbsoluteFill style={{ background: '#000', fontFamily: FONT }}>
-    <Audio src={staticFile('music/bed.mp3')} volume={music} />
+    <Audio src={staticFile('music/tiktok-bed.mp3')} volume={music} />
+    <RgbFilter d={d} />
+    <AbsoluteFill style={{ transform: shake(f), filter: d > 0.5 ? 'url(#rgb)' : undefined }}>
     {SHOTS.map((s) => (
       <Sequence key={s.id} from={s.from} durationInFrames={s.dur + Math.round((s.over ?? 0) * SLOW)} name={s.id}>
-        <Punch on={s.punch}>{s.el(s.dur / SLOW + (s.over ?? 0))}</Punch>
+        <Enter id={s.id} fx={s.fx}>{s.el(s.dur / SLOW + (s.over ?? 0))}</Enter>
       </Sequence>
     ))}
+    </AbsoluteFill>
+    {SHOTS.filter((s) => s.fx === 'glitch').map((s) => <Sfx key={'g' + s.id} name="glitch" at={s.from} volume={0.5} raw />)}
+    {SHOTS.filter((s) => s.fx === 'whip').map((s) => <Sfx key={'w' + s.id} name="whip" at={s.from} volume={0.45} raw />)}
+    <Sfx name="impact" at={b(CUT.features)} volume={0.3} raw />
     {SPANS.map(([id, at]) => <Sequence key={id} from={at} layout="none" name={`vo-${id}`}><Audio src={staticFile(VO.files[id])} volume={0.7} /></Sequence>)}
     <Grain />
   </AbsoluteFill>
-);
+  );
+};
