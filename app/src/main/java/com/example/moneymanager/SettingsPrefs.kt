@@ -111,14 +111,19 @@ fun ProSection() {
             Triple(o["pro"]?.jsonPrimitive?.booleanOrNull == true, o["source"]?.jsonPrimitive?.contentOrNull, o["code"]?.jsonPrimitive?.contentOrNull.orEmpty())
         }.onSuccess { state = it }.onFailure { failed = true }
     }
+    ProRows(state, failed, onRetry = { tick++ }, onCopy = { clip.setText(androidx.compose.ui.text.AnnotatedString(it)) })
+}
+
+/** Isi kartu Pro tanpa jaringan: state = (pro, sumber, kode akun) atau null saat memuat. */
+@Composable
+fun ProRows(st: Triple<Boolean, String?, String>?, failed: Boolean, onRetry: () -> Unit, onCopy: (String) -> Unit) {
     SettingsSection(tr("DRACK Pro"), Modifier.testTag("pro_section")) {
-        val st = state
         when {
-            failed -> PrefRow("⭐", Color(0xFFFFB547), tr("Status Pro belum bisa dimuat"), null, "pro_retry", onClick = { tick++ }, trailing = { Text(tr("Cek status"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold) })
+            failed -> PrefRow("⭐", Color(0xFFFFB547), tr("Status Pro belum bisa dimuat"), null, "pro_retry", onClick = onRetry, trailing = { Text(tr("Cek status"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold) })
             st == null -> PrefRow("⭐", Color(0xFFFFB547), tr("DRACK Pro"), "…", "pro_loading")
             st.first -> PrefRow("⭐", Color(0xFF5BE6A8), if (st.second == "early") tr("Pro aktif · early adopter") else tr("Pro aktif"), tr("Sekali bayar, semua fitur selamanya"), "pro_active")
             else -> PrefRow("⭐", Color(0xFFFFB547), tr("Belum Pro"), tr("Kode akun") + ": " + st.third, "pro_code",
-                onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(st.third)) },
+                onClick = { onCopy(st.third) },
                 trailing = { Text(tr("Salin"), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold) })
         }
     }
