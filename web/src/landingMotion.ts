@@ -40,6 +40,17 @@ export function initLandingMotion(root: HTMLElement): () => void {
     animate('.mm-facets.fx-soft [data-facet="1"]', { y: [40, -40], ease: 'linear', autoplay: onScroll({ target: $('.mm-defi')!, enter: 'bottom top', leave: 'top bottom', sync: 0.3 }) })
     animate('.mm-facets.fx-soft [data-facet="2"]', { y: [-30, 50], ease: 'linear', autoplay: onScroll({ target: $('.mm-defi')!, enter: 'bottom top', leave: 'top bottom', sync: 0.3 }) })
 
+    // ---------- galeri layar: geser ke samping mengikuti scroll halaman ----------
+    const gal = $('.mm-gallery')
+    if (gal) {
+      const o = { p: 0 }
+      animate(o, {
+        p: [0, 1], ease: 'linear',
+        autoplay: onScroll({ target: gal, enter: 'bottom top', leave: 'top bottom', sync: 0.25 }),
+        onUpdate: () => { gal.scrollLeft = o.p * (gal.scrollWidth - gal.clientWidth) },
+      })
+    }
+
     // ---------- obrolan AI: gelembung muncul bergantian ----------
     const chat = $('.mm-chat')
     if (chat) {

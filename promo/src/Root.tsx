@@ -4,6 +4,7 @@ import { Reel, REEL_FRAMES } from './reel/Reel';
 import { Institusional, INST_FRAMES } from './institusional/Institusional';
 import { WebReel, WEB_REEL_FRAMES } from './web/WebReel';
 import { Story, STORY_FRAMES } from './story/Story';
+import { TikTokAE, TIKTOK_AE_FRAMES } from './tiktok/TikTokAE';
 
 /** Video promosi TikTok DRACK Wallet: 1080×1920 (9:16), 60 fps, 90 detik. */
 export const Root: React.FC = () => (
@@ -17,5 +18,7 @@ export const Root: React.FC = () => (
     <Composition id="DrackWebReel" component={WebReel} durationInFrames={WEB_REEL_FRAMES} fps={60} width={1080} height={1920} />
     {/* Promo 60 dtk motion graphic dengan karakter Dita, VO: story-vo-script.json */}
     <Composition id="DrackStory" component={Story} durationInFrames={STORY_FRAMES} fps={60} width={1080} height={1920} />
+    {/* Promo TikTok 30 dtk gaya motion graphic After Effects, tanpa VO (musik + SFX) */}
+    <Composition id="DrackTikTokAE" component={TikTokAE} durationInFrames={TIKTOK_AE_FRAMES} fps={60} width={1080} height={1920} />
   </>
 );

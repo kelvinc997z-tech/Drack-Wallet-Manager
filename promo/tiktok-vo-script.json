@@ -1,0 +1,74 @@
+{
+  "_catatan": "Naskah VO DrackTikTokAE. Buat: FORCE=1 python3 tools/make_vo.py tiktok — lalu render: npm run render:tiktok. max = slot detik sampai baris VO berikutnya (lihat VO_AT di src/tiktok/TikTokAE.tsx). Tag [excited] = audio tag eleven_v3.",
+  "voice": "EXAVITQu4vr4xnSDxMaL",
+  "voice_name": "Sarah (ElevenLabs) — narator perempuan",
+  "settings": {
+    "stability": 0.4,
+    "similarity_boost": 0.82,
+    "style": 0.45,
+    "use_speaker_boost": true,
+    "speed": 1.0
+  },
+  "lines": [
+    {
+      "id": "t1",
+      "max": 5.8,
+      "text": "[excited] Gaji numpang lewat terus? Udah saatnya berubah!"
+    },
+    {
+      "id": "t2",
+      "max": 5.4,
+      "text": "Kenalin, DRACK Wallet. Aplikasi keuangan all-in-one buat kamu."
+    },
+    {
+      "id": "t3",
+      "max": 5.5,
+      "text": "Catat pemasukan, pengeluaran, dan semua rekeningmu, rapi dalam satu aplikasi."
+    },
+    {
+      "id": "t4",
+      "max": 6.7,
+      "text": "Pantau total asetmu, dari tabungan sampai investasi, semuanya dalam satu layar."
+    },
+    {
+      "id": "tk",
+      "max": 14.1,
+      "text": "Punya kripto? Masukkan jumlah koinnya, nilainya langsung dihitung dari harga live, lengkap dengan untung ruginya. Saham, ETF, sampai emas digital juga bisa."
+    },
+    {
+      "id": "t5",
+      "max": 6.6,
+      "text": "Cocok buat mahasiswa, freelancer, investor, sampai kamu yang atur keuangan bareng pasangan."
+    },
+    {
+      "id": "tp",
+      "max": 12.2,
+      "text": "Atur keuangan bareng pasangan di Ruang Pasangan. Ada kas bersama, target impian, sampai daftar belanja berdua, semuanya sinkron."
+    },
+    {
+      "id": "t6",
+      "max": 6.8,
+      "text": "Ditambah Klepon AI yang kasih saran hemat, Planner, pengingat tagihan, dan widget di HP."
+    },
+    {
+      "id": "tt",
+      "max": 7.2,
+      "text": "Suka tampilan terang atau gelap? Tinggal sekali ketuk, ada mode terang, dua nada, dan gelap."
+    },
+    {
+      "id": "t7",
+      "max": 6.3,
+      "text": "Nyatat transaksi? Cuma hitungan detik!"
+    },
+    {
+      "id": "t8",
+      "max": 9.8,
+      "text": "[excited] Dan sekarang ada promo spesial! Paket Pro cuma sembilan puluh sembilan ribu, sekali bayar, untuk selamanya. Hanya sampai dua puluh tujuh Desember!"
+    },
+    {
+      "id": "t9",
+      "max": 6.4,
+      "text": "Jangan sampai ketinggalan. Coba DRACK Wallet sekarang di drack dot site!"
+    }
+  ]
+}
