@@ -558,7 +558,7 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
             {code}{f < 50 && <Caret color="#fff" h={70} />}
           </div>
           <div style={{ marginTop: 70, display: 'flex', alignItems: 'center', gap: 0 }}>
-            {[['K', 'Kelvin', '#6f8fff'], ['N', 'Nadia', '#ff6fa8']].map(([ini, name, c], k) => (
+            {[['K', 'Kelvin', '#6f8fff'], ['A', 'Anisa', '#ff6fa8']].map(([ini, name, c], k) => (
               <React.Fragment key={name}>
                 {k === 1 && (
                   <div style={{ position: 'relative', width: 260, height: 8, margin: '0 10px', borderRadius: 4, background: 'rgba(255,255,255,0.12)', overflow: 'visible' }}>
@@ -593,7 +593,7 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
             {idx === 0 && (
               <div key="kas" style={{ display: 'flex', alignItems: 'center', gap: 22, padding: '22px 36px', borderRadius: 999, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.15)', fontSize: 36, fontWeight: 700, ...rise(tween(f, 124, 138, 0, 1)) }}>
                 <span style={{ width: 56, height: 56, borderRadius: 28, background: '#6f8fff', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900 }}>K</span>
-                <span style={{ marginLeft: -36, width: 56, height: 56, borderRadius: 28, background: '#ff6fa8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, border: '3px solid #1d0716' }}>N</span>
+                <span style={{ marginLeft: -36, width: 56, height: 56, borderRadius: 28, background: '#ff6fa8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, border: '3px solid #1d0716' }}>A</span>
                 Kas bersama · <span style={{ fontVariantNumeric: 'tabular-nums' }}>{rpFmt(tween(f, 128, 160, 0, 4_100_000))}</span>
               </div>
             )}
