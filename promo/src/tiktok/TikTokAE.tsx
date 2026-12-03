@@ -4,7 +4,7 @@ import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposis
 import { FONT } from '../theme';
 import { Cursor, clamp, tween } from '../web/kit';
 import vo from './vo-manifest.json';
-import { MASCOTS, RAINBOW, THEMES as CTHEMES } from '../../../web/src/data/themes.gen';
+import { FLOWERS, MASCOTS, RAINBOW, THEMES as CTHEMES } from '../../../web/src/data/themes.gen';
 
 /**
  * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
@@ -808,24 +808,36 @@ const MascotSvg: React.FC<{ id: string; size: number }> = ({ id, size }) => (
   </svg>
 );
 const FLOWER = Array.from({ length: 18 }, (_, i) => <path key={i} d="M0 0C26 -58 92 -62 112 -18C96 22 40 34 0 0Z" fill="url(#lgp)" opacity={0.6} transform={`rotate(${i * 20})`} />);
+/** Ubin bunga Thumbelina (sama dengan web/Android) sebagai SVG; tile = lebar ubin dalam px. */
+const FlowerTile: React.FC<{ tile: number; w: number; h: number; style?: React.CSSProperties }> = ({ tile, w, h, style }) => {
+  const out: React.ReactNode[] = [];
+  for (let oy = 0; oy < h + tile; oy += tile) for (let ox = 0; ox < w + tile; ox += tile) FLOWERS.forEach(([x, y, r, pc, cc], k) => {
+    const cx = ox + x * tile, cy = oy + y * tile, R = r * tile;
+    for (let j = 0; j < 5; j++) { const a = ((j * 72 + x * 360) * Math.PI) / 180; out.push(<circle key={`${ox}-${oy}-${k}-${j}`} cx={cx + Math.cos(a) * R * 0.55} cy={cy + Math.sin(a) * R * 0.55} r={R * 0.5} fill={pc} />); }
+    out.push(<circle key={`${ox}-${oy}-${k}-c`} cx={cx} cy={cy} r={R * 0.32} fill={cc} />);
+  });
+  return <svg width={w} height={h} style={{ position: 'absolute', ...style }} opacity={0.8}>{out}</svg>;
+};
 const CustomPhone: React.FC<{ id: string }> = ({ id }) => {
   const t = CTHEMES.find((x) => x.id === id)!;
   const liquid = t.fx === 'liquid';
-  const glass: React.CSSProperties = liquid ? { background: 'rgba(22,24,29,0.55)', border: '1.5px solid rgba(255,255,255,0.18)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.35), inset -1px -1px 0 rgba(255,255,255,0.12)', backdropFilter: 'blur(14px)' } : { background: t.card };
-  const hero = t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,0.14), rgba(12,13,16,0.5))' : t.hero;
+  const flowers = t.fx === 'flowers';
+  const glass: React.CSSProperties = flowers ? { background: 'rgba(255,255,255,0.58)', border: '1.5px solid rgba(255,255,255,0.85)', boxShadow: 'inset 2px 2px 0 #fff, inset -1px -1px 0 rgba(255,255,255,0.5)', backdropFilter: 'blur(12px) saturate(1.6)' } : liquid ? { background: 'rgba(22,24,29,0.55)', border: '1.5px solid rgba(255,255,255,0.18)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.35), inset -1px -1px 0 rgba(255,255,255,0.12)', backdropFilter: 'blur(14px)' } : { background: t.card };
+  const hero = flowers ? 'linear-gradient(160deg, rgba(184,72,122,0.74), rgba(143,47,92,0.84))' : t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,0.14), rgba(12,13,16,0.5))' : t.hero;
   return (
     <div style={{ width: '100%', height: '100%', borderRadius: 68, background: t.bg, overflow: 'hidden', position: 'relative', fontFamily: FONT }}>
+      {t.fx === 'flowers' && <FlowerTile tile={340} w={600} h={1160} style={{ left: 0, top: 0 }} />}
       {liquid && <svg style={{ position: 'absolute', right: -260, top: 60 }} width="720" height="720" viewBox="-120 -120 240 240"><defs><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EDE6FF" /><stop offset=".55" stopColor="#9F84F0" /><stop offset="1" stopColor="#5B3FC4" /></linearGradient></defs>{FLOWER}</svg>}
       <div style={{ position: 'relative', padding: '60px 30px 0' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <Img src={staticFile('logo.png')} style={{ width: 54, height: 54, borderRadius: 14 }} />
           <span style={{ fontSize: 30, fontWeight: 900, color: t.ink }}>DRACK</span>
         </div>
-        <div style={{ marginTop: 28, borderRadius: 36, background: hero, padding: 30, color: '#fff', position: 'relative', overflow: 'hidden', ...(liquid ? { border: '1.5px solid rgba(255,255,255,0.2)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)' } : {}) }}>
+        <div style={{ marginTop: 28, borderRadius: 36, background: hero, padding: 30, color: '#fff', position: 'relative', overflow: 'hidden', ...(liquid || flowers ? { border: '1.5px solid rgba(255,255,255,0.2)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)' } : {}) }}>
           {t.mascot && <div style={{ position: 'absolute', right: 8, bottom: 4 }}><MascotSvg id={t.mascot} size={124} /></div>}
           <div style={{ fontSize: 24, opacity: 0.8 }}>Total Nilai Aset</div>
           <div style={{ fontSize: 52, fontWeight: 900, letterSpacing: -1.5, whiteSpace: 'nowrap' }}>Rp 23.578.000</div>
-          <div style={{ marginTop: 22, display: 'inline-block', padding: '14px 30px', borderRadius: 999, background: '#fff', color: t.fx === 'rainbow' || liquid ? '#111' : t.hero, fontSize: 24, fontWeight: 800 }}>+ Catat Transaksi</div>
+          <div style={{ marginTop: 22, display: 'inline-block', padding: '14px 30px', borderRadius: 999, background: '#fff', color: t.fx === 'rainbow' || liquid ? '#111' : flowers ? '#8F2F5C' : t.hero, fontSize: 24, fontWeight: 800 }}>+ Catat Transaksi</div>
         </div>
         <div style={{ marginTop: 20, display: 'flex', gap: 16 }}>
           {[['Pemasukan', 'Rp 9.750.000'], ['Pengeluaran', 'Rp 3.889.000']].map(([k, v]) => (

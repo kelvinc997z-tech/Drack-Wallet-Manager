@@ -17,7 +17,7 @@ THEMES = [
     ('kucing', 'Si Oren', 'Karakter', False, True, 'kucing', '#FFF4E8 #FFFFFF #3A2414 #85654D #B0560F #E0731C #B0560F #FFFFFF'),
     ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
     ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
-    ('thumbelina', 'Thumbelina', 'Karakter', False, False, 'thumbelina', '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #B8487A #8F2F5C #FFFFFF'),
+    ('thumbelina', 'Thumbelina', 'Karakter', False, False, None, '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #B8487A #8F2F5C #FFFFFF'),
     ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
     ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
     ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
@@ -30,9 +30,23 @@ THEMES = [
     ('liquid', 'Liquid Glass', 'Profesional', True, False, None, '#0C0D10 #16181D #F2F3F5 #A0A4AD #C4B5FD #2A2C33 #F2F3F5 #0C0D10'),
 ]
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid'}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers'}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
+# Thumbelina: Liquid Glass terang di atas taman bunga warna-warni. Satu ubin (x, y dalam 0..1, jari-jari relatif lebar ubin, warna kelopak, warna putik).
+def _flowers(n=16, seed=7):
+    import random
+    rnd = random.Random(seed); out = []
+    petals = ['#FF8FB8', '#FFC94D', '#B79CFF', '#7FD4FF', '#FF9E6B', '#FFFFFF']
+    while len(out) < n:
+        x, y, r = rnd.random(), rnd.random(), rnd.uniform(0.035, 0.07)
+        if all((x - a) ** 2 + (y - b) ** 2 > (r + c + 0.05) ** 2 for a, b, c, _, _ in out):
+            pc = petals[len(out) % len(petals)]
+            out.append((round(x, 3), round(y, 3), round(r, 3), pc, '#FF8A3D' if pc == '#FFC94D' else '#FFD54A'))
+    return out
+
+
+FLOWERS = _flowers()
 KEYS = ['bg', 'card', 'ink', 'dim', 'accent', 'hero', 'cta', 'ctaInk']
 
 
@@ -95,22 +109,6 @@ MASCOTS = {
         *eyes(y=70, dx=16), *cheeks(y=80, dx=26, c='#FF9CC8'),
         {'d': 'M56 78 L64 78 L60 82 Z', 'fill': '#F07AA8'}, SMILE | {'d': 'M52 84 Q56 89 60 84 Q64 89 68 84'},
     ],
-    # Thumbelina (dongeng H.C. Andersen): gadis mungil yang lahir dari kuntum tulip, desain sendiri
-    'thumbelina': [
-        {'d': 'M60 114 Q30 108 18 86 Q44 86 60 108 Z', 'fill': '#6BAF5C'},
-        {'d': 'M60 114 Q90 108 100 90 Q76 90 60 108 Z', 'fill': '#5A9A4C'},
-        {'d': ellipse(60, 54, 30, 32), 'fill': '#E8B04B'},
-        {'d': ellipse(60, 60, 21, 23), 'fill': '#FFE1CF'},
-        {'d': 'M38 54 Q42 30 60 31 Q78 30 82 54 Q74 42 62 43 Q50 41 38 54 Z', 'fill': '#E8B04B'},
-        *[{'d': circle(60 + 7 * math.cos(math.radians(a)), 30 + 7 * math.sin(math.radians(a)), 5), 'fill': '#FFFFFF'} for a in range(0, 360, 72)],
-        {'d': circle(60, 30, 4), 'fill': '#F5C542'},
-        *eyes(y=61, dx=8.5, r=4),
-        *[{'d': ellipse(60 + s_ * 13, 68, 4.5, 3), 'fill': '#FF8FA8', 'alpha': 0.6} for s_ in (-1, 1)],
-        {'d': 'M56 71 Q60 74.5 64 71', 'stroke': '#2B1B14', 'w': 2},
-        {'d': 'M26 76 Q22 104 44 110 Q36 92 40 80 Z', 'fill': '#D9558C'},
-        {'d': 'M94 76 Q98 104 76 110 Q84 92 80 80 Z', 'fill': '#D9558C'},
-        {'d': 'M32 80 Q32 112 60 112 Q88 112 88 80 Q80 92 72 82 Q66 96 60 84 Q54 96 48 82 Q40 92 32 80 Z', 'fill': '#F27BA8'},
-    ],
 }
 
 
@@ -121,11 +119,13 @@ def hex8(c, alpha=1.0):
 def main():
     themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
-          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | null;',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
           f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
           f'export const RAINBOW = {json.dumps(RAINBOW)}',
+          '/** Bunga tema Thumbelina: [x, y, jari-jari, kelopak, putik], relatif terhadap lebar ubin. */',
+          f'export const FLOWERS: [number, number, number, string, string][] = {json.dumps(FLOWERS)}',
           f'export const MASCOTS: Record<string, MascotShape[]> = {json.dumps(MASCOTS)}', '']
     (ROOT / 'web/src/data/themes.gen.ts').write_text('\n'.join(ts))
 
@@ -139,7 +139,10 @@ def main():
         m = f'R.drawable.mascot_{t["mascot"]}' if t['mascot'] else 'null'
         fx = f'"{t["fx"]}"' if t['fx'] else 'null'
         kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, {fx}, ' + ', '.join(col(t[k]) for k in KEYS) + '),')
-    kt += [')', '', 'val RAINBOW = listOf(' + ', '.join(col(c) for c in RAINBOW) + ')', '']
+    kt += [')', '', 'val RAINBOW = listOf(' + ', '.join(col(c) for c in RAINBOW) + ')', '',
+           '/** Bunga tema Thumbelina: x, y, jari-jari (relatif lebar ubin), kelopak, putik. */',
+           'data class Flower(val x: Float, val y: Float, val r: Float, val petal: Color, val center: Color)',
+           'val FLOWERS = listOf(' + ', '.join(f'Flower({x}f, {y}f, {r}f, {col(p)}, {col(c)})' for x, y, r, p, c in FLOWERS) + ')', '']
     (ROOT / 'app/src/main/java/com/example/moneymanager/ThemesGen.kt').write_text('\n'.join(kt))
 
     for name, shapes in MASCOTS.items():
@@ -153,6 +156,21 @@ def main():
                 x.append(f'    <path android:strokeColor="{s["stroke"]}" android:strokeWidth="{s["w"]}" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{s["d"]}"/>')
         x.append('</vector>')
         (ROOT / f'app/src/main/res/drawable/mascot_{name}.xml').write_text('\n'.join(x) + '\n')
+
+    def flower_svg(alpha):
+        g = []
+        for x, y, r, pc, cc in FLOWERS:
+            for dx in (-1, 0, 1):  # ubin bersambung di tepi kiri/kanan dan atas/bawah
+                for dy in (-1, 0, 1):
+                    cx, cy, R = (x + dx) * 400, (y + dy) * 400, r * 400
+                    if -R < cx < 400 + R and -R < cy < 400 + R:
+                        for k in range(5):
+                            a = math.radians(k * 72 + x * 360)
+                            g.append(f'<circle cx="{f(cx + math.cos(a) * R * .55)}" cy="{f(cy + math.sin(a) * R * .55)}" r="{f(R * .5)}" fill="{pc}"/>')
+                        g.append(f'<circle cx="{f(cx)}" cy="{f(cy)}" r="{f(R * .32)}" fill="{cc}"/>')
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><!-- Dihasilkan oleh tools/gen_themes.py --><g opacity="{alpha}">' + ''.join(g) + '</g></svg>\n'
+    (ROOT / 'web/public/theme').mkdir(exist_ok=True)
+    (ROOT / 'web/public/theme/flowers.svg').write_text(flower_svg(0.75))
 
     assert len({t['id'] for t in themes}) == len(themes)
     assert all(t['mascot'] in MASCOTS for t in themes if t['mascot'])
