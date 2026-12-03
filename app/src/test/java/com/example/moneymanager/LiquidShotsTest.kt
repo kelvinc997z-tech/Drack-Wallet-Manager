@@ -46,10 +46,16 @@ class LiquidShotsTest {
                     MaterialTheme(colorScheme = darkColorScheme()) {
                         GlassBackground {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                TiltParallaxCard(Modifier.fillMaxWidth().height(170.dp), background = if (dark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))) else Brush.linearGradient(listOf(ThemeState.theme!!.hero.copy(alpha = 0.78f), ThemeState.theme!!.cta.copy(alpha = 0.86f))), glowColor = Color(0xFF8B6CF6)) {
+                                TiltParallaxCard(Modifier.fillMaxWidth().height(220.dp), background = if (dark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))) else Brush.linearGradient(listOf(ThemeState.theme!!.hero.copy(alpha = 0.72f), ThemeState.theme!!.hero.copy(alpha = 0.88f))), glowColor = Color(0xFF8B6CF6)) {
                                     Column(Modifier.padding(18.dp)) {
-                                        Text("Total Nilai Aset", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-                                        Text("Rp 53.103.000", color = Color.White, fontSize = 28.sp)
+                                        Text("Total Nilai Aset", color = (if (dark) Color.White else Ink).copy(alpha = 0.85f), fontSize = 12.sp)
+                                        Text("Rp 53.103.000", color = if (dark) Color.White else Ink, fontSize = 28.sp)
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            val ink = if (dark) Color.White else Ink
+                                            TxActionTile(TxKind.EXPENSE, "Pengeluaran", highlighted = true, onClick = {}, tileSize = 46.dp, labelColor = ink)
+                                            TxActionTile(TxKind.INCOME, "Pemasukan", highlighted = false, onClick = {}, tileSize = 46.dp, labelColor = ink)
+                                        }
                                     }
                                 }
                                 repeat(4) { i ->

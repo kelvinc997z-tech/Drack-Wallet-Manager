@@ -1,4 +1,5 @@
 import { RAINBOW, THEMES, type ThemeDef } from './themes.gen.ts'
+import { contrast } from './brands.ts'
 
 export { THEMES, MASCOTS, RAINBOW, type ThemeDef, type MascotShape } from './themes.gen.ts'
 export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional'] as const
@@ -7,6 +8,8 @@ export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional'] as const
 export const activeTheme = (id: string, pro: boolean): ThemeDef | null => THEMES.find((t) => t.id === id && (t.free || pro)) ?? null
 
 const mix = (c: string, pct: number, base = 'transparent') => `color-mix(in srgb, ${c} ${pct}%, ${base})`
+/** Warna teks di kartu saldo: putih, kecuali hero terlalu terang untuk teks putih (mis. Thumbelina) — pakai ink. */
+export const heroInk = (t: ThemeDef) => (contrast('#FFFFFF', t.hero) >= 3 ? '#FFFFFF' : t.ink)
 
 /** Token CSS dasbor dari 8 warna tema (menimpa token studio/terang/gelap di styles.css). */
 export function themeVars(t: ThemeDef): Record<string, string> {
@@ -17,14 +20,14 @@ export function themeVars(t: ThemeDef): Record<string, string> {
   const flowers = t.fx === 'flowers'
   // Thumbelina: Liquid Glass terang, kartu kaca putih di atas taman bunga
   const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : flowers ? mix(t.card, 58) : t.card
-  const hero = flowers ? `linear-gradient(160deg, ${mix(t.hero, 74)}, ${mix(t.cta, 84)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
+  const hero = flowers ? `linear-gradient(160deg, ${mix(t.hero, 70)}, ${mix(t.hero, 88)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
   return {
     '--bg': t.bg, '--side': card, '--card': card, '--hero-bg': hero, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
     '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
     '--cta': t.cta, '--cta-ink': t.ctaInk, '--seg-on': t.cta, '--focus': t.accent, '--ring': `0 0 0 3px ${mix(t.accent, 28)}`,
     '--accent': t.accent, '--accent-soft': mix(t.accent, 16), '--sky': t.accent, '--blue': t.accent, '--blue-soft': mix(t.accent, 16), '--blue-line': mix(t.accent, 50),
     '--rail-on': t.cta, '--rail-on-ink': t.ctaInk, '--sky-soft': mix(t.accent, 14),
-    '--accent-card': t.hero, '--accent-ink': '#FFFFFF', '--accent-dim': 'rgba(255,255,255,.72)',
+    '--accent-card': t.hero, '--accent-ink': heroInk(t), '--accent-dim': mix(heroInk(t), 72),
     'color-scheme': t.dark ? 'dark' : 'light',
   }
 }

@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MASCOTS, RAINBOW, THEMES, THEME_GROUPS, activeTheme, themeVars } from './themes.ts'
+import { MASCOTS, RAINBOW, THEMES, THEME_GROUPS, activeTheme, heroInk, themeVars } from './themes.ts'
 import { contrast } from './brands.ts'
 
 test('Tema: teks terbaca (AA) di latar, kartu, hero, dan tombol utama', () => {
@@ -9,7 +9,7 @@ test('Tema: teks terbaca (AA) di latar, kartu, hero, dan tombol utama', () => {
     assert.ok(contrast(t.ink, t.bg) >= 7, `${t.id} ink/bg`)
     assert.ok(contrast(t.ink, t.card) >= 7, `${t.id} ink/card`)
     assert.ok(contrast(t.dim, t.card) >= 4.5, `${t.id} dim/card ${contrast(t.dim, t.card).toFixed(2)}`)
-    assert.ok(contrast('#FFFFFF', t.hero) >= 3, `${t.id} teks putih di hero ${contrast('#FFFFFF', t.hero).toFixed(2)}`)
+    assert.ok(contrast(heroInk(t), t.hero) >= 3, `${t.id} teks di hero ${contrast(heroInk(t), t.hero).toFixed(2)}`)
     assert.ok(contrast(t.ctaInk, t.cta) >= 4.5, `${t.id} cta ${contrast(t.ctaInk, t.cta).toFixed(2)}`)
     assert.ok(contrast(t.accent, t.card) >= 3, `${t.id} aksen/kartu ${contrast(t.accent, t.card).toFixed(2)}`)
     assert.ok((THEME_GROUPS as readonly string[]).includes(t.group), t.group)

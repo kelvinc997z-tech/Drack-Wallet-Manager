@@ -8,7 +8,7 @@ import json, math, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # id, nama, grup, gelap?, gratis?, maskot, warna: bg card ink dim accent hero cta ctaInk
-# hero selalu cukup tegas untuk teks putih di atasnya.
+# hero cukup tegas untuk teks putih, kecuali hero terang (Thumbelina): teksnya memakai ink (lihat heroInk).
 THEMES = [
     ('stroberi', 'Stroberi Susu', 'Lucu', False, True, None, '#FFF0F4 #FFFFFF #3A1D2B #86606F #C2386C #D94B80 #C2386C #FFFFFF'),
     ('matcha', 'Mochi Matcha', 'Lucu', False, False, None, '#F1F6EC #FFFFFF #1F2A1A #5F6C57 #5E8C40 #557A3B #557A3B #FFFFFF'),
@@ -17,7 +17,7 @@ THEMES = [
     ('kucing', 'Si Oren', 'Karakter', False, True, 'kucing', '#FFF4E8 #FFFFFF #3A2414 #85654D #B0560F #E0731C #B0560F #FFFFFF'),
     ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
     ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
-    ('thumbelina', 'Thumbelina', 'Karakter', False, False, None, '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #B8487A #8F2F5C #FFFFFF'),
+    ('thumbelina', 'Thumbelina', 'Karakter', False, False, None, '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #F5C7C9 #F5C7C9 #3A1F2A'),
     ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
     ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
     ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
