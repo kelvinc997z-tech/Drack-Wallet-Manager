@@ -88,38 +88,44 @@ fun AvatarContent(initial: String, size: Dp, preset: String = AvatarStore.choice
     }
 }
 
-/** Dialog pilih foto profil: avatar bawaan atau unggah dari galeri. */
+/** Pemilih foto profil: avatar bawaan, unggah dari galeri, hapus foto. Dipakai di dialog Ubah profil dan dialog avatar. */
+@Composable
+fun AvatarChooser(initial: String, onUploaded: () -> Unit = {}) {
+    val ctx = LocalContext.current
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { AvatarStore.savePhoto(ctx, uri); onUploaded() } }
+    val ids = listOf("") + PRESETS.map { "a:" + it.id }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        ids.chunked(5).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { id ->
+                    val on = AvatarStore.choice == id
+                    Box(
+                        Modifier.size(48.dp).clip(CircleShape).border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, CircleShape)
+                            .pressScale(onClick = { AvatarStore.set(ctx, id) }),
+                        Alignment.Center
+                    ) { AvatarContent(initial, 42.dp, preset = id) }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { pick.launch("image/*") }) { Text(tr("Unggah foto"), color = Mint, fontWeight = FontWeight.Bold) }
+            if (AvatarStore.choice == "photo") TextButton(onClick = { AvatarStore.set(ctx, "") }) { Text(tr("Hapus foto"), color = Dim) }
+        }
+    }
+}
+
+/** Dialog pilih foto profil (ketuk lingkaran avatar). */
 @Composable
 fun AvatarPickerDialog(initial: String, onDismiss: () -> Unit) {
-    val ctx = LocalContext.current
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) { AvatarStore.savePhoto(ctx, uri); onDismiss() } }
-    val ids = listOf("") + PRESETS.map { "a:" + it.id }
     AlertDialog(
         onDismissRequest = onDismiss, containerColor = DialogSurface,
         title = { Text(tr("Foto profil"), color = Ink, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr("Pilih avatar atau unggah foto. Foto disimpan di perangkat ini."), color = Dim, fontSize = 12.sp)
-                ids.chunked(5).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        row.forEach { id ->
-                            val on = AvatarStore.choice == id
-                            Box(
-                                Modifier.size(48.dp).clip(CircleShape).border(if (on) 2.dp else 0.dp, if (on) Mint else Color.Transparent, CircleShape)
-                                    .pressScale(onClick = { AvatarStore.set(ctx, id) }),
-                                Alignment.Center
-                            ) { AvatarContent(initial, 42.dp, preset = id) }
-                        }
-                    }
-                }
+                AvatarChooser(initial, onUploaded = onDismiss)
             }
         },
-        confirmButton = { TextButton(onClick = { pick.launch("image/*") }) { Text(tr("Unggah foto"), color = Mint, fontWeight = FontWeight.Bold) } },
-        dismissButton = {
-            Row {
-                if (AvatarStore.choice == "photo") TextButton(onClick = { AvatarStore.set(ctx, ""); onDismiss() }) { Text(tr("Hapus foto"), color = Dim) }
-                TextButton(onClick = onDismiss) { Text(tr("Tutup"), color = Dim) }
-            }
-        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(tr("Tutup"), color = Dim) } },
     )
 }

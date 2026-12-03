@@ -67,7 +67,7 @@ object WalletProfile {
 
 /** Dialog untuk mengganti nama dompet. */
 @Composable
-fun EditWalletNameDialog(onDismiss: () -> Unit) {
+fun EditWalletNameDialog(onDismiss: () -> Unit, withAvatar: Boolean = false) {
     val context = LocalContext.current
     var text by remember { mutableStateOf(WalletProfile.name) }
     val clean = WalletProfile.sanitize(text)
@@ -89,9 +89,13 @@ fun EditWalletNameDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
         shape = RoundedCornerShape(24.dp),
-        title = { Text(tr("Ubah Nama Dompet"), color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle) },
+        title = { Text(tr(if (withAvatar) "Ubah profil" else "Ubah Nama Dompet"), color = Ink, fontWeight = FontWeight.Bold, fontSize = AppType.dialogTitle) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (withAvatar) {
+                    LaunchedEffect(Unit) { AvatarStore.load(context) }
+                    AvatarChooser((clean.firstOrNull { it.isLetterOrDigit() } ?: 'D').uppercaseChar().toString())
+                }
                 Text(tr("Nama ini tampil di Beranda dan hanya tersimpan di perangkat ini."), color = Dim, fontSize = 12.sp)
                 OutlinedTextField(
                     value = text,
