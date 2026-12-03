@@ -1,6 +1,6 @@
-import { THEMES, type ThemeDef } from './themes.gen.ts'
+import { RAINBOW, THEMES, type ThemeDef } from './themes.gen.ts'
 
-export { THEMES, MASCOTS, type ThemeDef, type MascotShape } from './themes.gen.ts'
+export { THEMES, MASCOTS, RAINBOW, type ThemeDef, type MascotShape } from './themes.gen.ts'
 export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional'] as const
 
 /** Tema kustom yang berlaku: hanya tema gratis, atau semua tema untuk akun Pro. */
@@ -10,8 +10,12 @@ const mix = (c: string, pct: number, base = 'transparent') => `color-mix(in srgb
 
 /** Token CSS dasbor dari 8 warna tema (menimpa token studio/terang/gelap di styles.css). */
 export function themeVars(t: ThemeDef): Record<string, string> {
+  const glass = t.fx === 'glass'
+  // Clear Glass: kartu tembus pandang (blur di styles.css); Rainbow: kartu utama pelangi dengan lapisan gelap tipis
+  const card = glass ? mix(t.card, 55) : t.card
+  const hero = t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
   return {
-    '--bg': t.bg, '--side': t.card, '--card': t.card, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
+    '--bg': t.bg, '--side': card, '--card': card, '--hero-bg': hero, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
     '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
     '--cta': t.cta, '--cta-ink': t.ctaInk, '--seg-on': t.cta, '--focus': t.accent, '--ring': `0 0 0 3px ${mix(t.accent, 28)}`,
     '--accent': t.accent, '--accent-soft': mix(t.accent, 16), '--sky': t.accent, '--blue': t.accent, '--blue-soft': mix(t.accent, 16), '--blue-line': mix(t.accent, 50),

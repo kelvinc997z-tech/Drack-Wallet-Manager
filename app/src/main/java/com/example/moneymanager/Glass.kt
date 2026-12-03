@@ -144,6 +144,16 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
+                val fx = ThemeState.theme?.fx
+                if (fx == "rainbow" || fx == "glass") {
+                    // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
+                    val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) } else listOf(Color(0xFF9EC5FF), Color(0xFFFFC2E2), Color(0xFFA8F0D8), Color(0xFFD9C8FF)).map { it.copy(alpha = 0.85f) }
+                    cs.forEachIndexed { i, c ->
+                        val o = Offset(size.width * (if (i % 2 == 0) 0.15f else 0.88f), size.height * (0.08f + i * 0.84f / (cs.size - 1)))
+                        drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), o, size.width * 0.8f), size.width * 0.8f, o)
+                    }
+                    return@drawBehind
+                }
                 if (isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
@@ -174,7 +184,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.card?.copy(alpha = 0.94f) ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = if (it.fx == "glass") 0.55f else 0.94f) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )

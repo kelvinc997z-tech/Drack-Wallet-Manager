@@ -1091,3 +1091,15 @@ body.anim-fast .tick-track { animation-duration:40s !important; }
 .ctheme:focus-visible .ctheme-prev { outline:2px solid var(--focus); outline-offset:2px; }
 .bhero-masc { position:absolute; right:18px; bottom:14px; pointer-events:none; filter:drop-shadow(0 10px 18px rgba(0,0,0,.25)); }
 @media (max-width:820px) { .bhero-masc { width:92px; height:92px; right:8px; bottom:auto; top:10px; } }
+/* Tema dengan efek: Rainbow (latar & kartu utama pelangi) dan Clear Glass (kartu kaca di atas latar berwarna) */
+body[data-theme="rainbow"]:has(.app) { background:linear-gradient(160deg,#FFE4EC,#FFF0DC 22%,#FFFAD9 42%,#E2F7EA 62%,#DFEBFF 80%,#EEE4FF) fixed; }
+body[data-theme="kaca"]:has(.app) { background:radial-gradient(45% 40% at 12% 8%, #9EC5FF 0%, transparent 70%), radial-gradient(40% 35% at 88% 22%, #FFC2E2 0%, transparent 70%),
+  radial-gradient(45% 40% at 70% 92%, #A8F0D8 0%, transparent 70%), radial-gradient(35% 30% at 20% 80%, #D9C8FF 0%, transparent 70%), #EAF1FF fixed; }
+body[data-theme="rainbow"]:has(.app) .bhero, body[data-theme="rainbow"]:has(.app) .card.accent,
+body[data-theme="kaca"]:has(.app) .bhero, body[data-theme="kaca"]:has(.app) .card.accent { background:var(--hero-bg) !important; }
+body[data-theme="kaca"]:has(.app) :is(.card, .tnav, .bcard, .glass-card, header.topbar) { -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5);
+  border-color:rgba(255,255,255,.65) !important; box-shadow:0 10px 30px -18px rgba(16,32,58,.35), inset 0 1px 0 rgba(255,255,255,.7); }
+body[data-theme="kaca"]:has(.app) .bhero { -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px); }
+.ctheme-prev.fx-rainbow .ctheme-hero { background:linear-gradient(90deg,#E5446D,#EE6A2C,#A87800,#1F9D57,#2A78E4,#7A3FE0) !important; }
+.ctheme-prev.fx-glass { background:radial-gradient(60% 70% at 15% 20%, #9EC5FF, transparent 70%), radial-gradient(60% 70% at 90% 80%, #FFC2E2, transparent 70%), #EAF1FF !important; }
+.ctheme-prev.fx-glass .ctheme-card, .ctheme-prev.fx-glass .ctheme-hero { background:rgba(255,255,255,.55) !important; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.8); }

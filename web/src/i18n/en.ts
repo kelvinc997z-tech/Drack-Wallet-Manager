@@ -801,6 +801,8 @@ const d: Record<string, string> = {
   "Grafit": "Graphite",
   "Emas Hitam": "Black Gold",
   "Biru Bank": "Bank Blue",
+  "Rainbow": "Rainbow",
+  "Clear Glass": "Clear Glass",
   "· Kantong:": "· Pocket:",
   "· bukan nasihat keuangan profesional": "· not professional financial advice",
   "· masuk": "· in",

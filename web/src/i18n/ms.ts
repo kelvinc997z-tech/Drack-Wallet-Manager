@@ -712,6 +712,8 @@ const d: Record<string, string> = {
   "Grafit": "Grafit",
   "Emas Hitam": "Emas Hitam",
   "Biru Bank": "Biru Bank",
+  "Rainbow": "Pelangi",
+  "Clear Glass": "Kaca Jernih",
   "· Kantong:": "· Poket:",
   "· bukan nasihat keuangan profesional": "· bukan nasihat kewangan profesional",
   "” akan dihapus dari": "” akan dipadam daripada",

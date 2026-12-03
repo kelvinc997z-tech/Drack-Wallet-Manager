@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MASCOTS, THEMES, THEME_GROUPS, activeTheme, themeVars } from './themes.ts'
+import { MASCOTS, RAINBOW, THEMES, THEME_GROUPS, activeTheme, themeVars } from './themes.ts'
 import { contrast } from './brands.ts'
 
 test('Tema: teks terbaca (AA) di latar, kartu, hero, dan tombol utama', () => {
@@ -15,6 +15,10 @@ test('Tema: teks terbaca (AA) di latar, kartu, hero, dan tombol utama', () => {
     assert.ok((THEME_GROUPS as readonly string[]).includes(t.group), t.group)
     if (t.mascot) assert.ok(MASCOTS[t.mascot]?.length, t.mascot)
   }
+})
+
+test('Tema Rainbow: teks putih terbaca di setiap warna pelangi', () => {
+  for (const c of RAINBOW) assert.ok(contrast('#FFFFFF', c) >= 3, `${c} ${contrast('#FFFFFF', c).toFixed(2)}`)
 })
 
 test('Tema: tiap grup punya satu tema gratis; tema Pro terkunci untuk akun Gratis', () => {

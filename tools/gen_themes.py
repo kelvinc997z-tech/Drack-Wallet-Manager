@@ -24,7 +24,13 @@ THEMES = [
     ('grafit', 'Grafit', 'Profesional', True, False, None, '#111214 #1B1C1F #EDEDED #9A9CA1 #C9CCD1 #2A2C30 #EDEDED #111214'),
     ('emas', 'Emas Hitam', 'Profesional', True, False, None, '#0A0A0A #161512 #F3EEDF #A39D8A #D4AF37 #1F1B10 #D4AF37 #1A1406'),
     ('bank', 'Biru Bank', 'Profesional', False, False, None, '#F4F7FB #FFFFFF #0B1F3A #56677E #0B5BBF #0B63CE #0B5BBF #FFFFFF'),
+    ('rainbow', 'Rainbow', 'Lucu', False, False, None, '#FFF8FB #FFFFFF #2A1F3D #6A5E7C #6F35D9 #6F35D9 #6F35D9 #FFFFFF'),
+    ('kaca', 'Clear Glass', 'Profesional', False, False, None, '#EAF1FF #FFFFFF #10203A #4B5C76 #2459C9 #1C3D78 #1C3D78 #FFFFFF'),
 ]
+# Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
+FX = {'rainbow': 'rainbow', 'kaca': 'glass'}
+# Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
+RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 KEYS = ['bg', 'card', 'ink', 'dim', 'accent', 'hero', 'cta', 'ctaInk']
 
 
@@ -95,26 +101,27 @@ def hex8(c, alpha=1.0):
 
 
 def main():
-    themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
+    themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
-          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null;',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
           f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
+          f'export const RAINBOW = {json.dumps(RAINBOW)}',
           f'export const MASCOTS: Record<string, MascotShape[]> = {json.dumps(MASCOTS)}', '']
     (ROOT / 'web/src/data/themes.gen.ts').write_text('\n'.join(ts))
 
     def col(c): return f'Color(0xFF{c[1:]})'
     kt = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.', 'package com.example.moneymanager', '',
           'import androidx.compose.ui.graphics.Color', 'import com.example.R', '',
-          'data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?,',
+          'data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?, val fx: String?,',
           '    val bg: Color, val card: Color, val ink: Color, val dim: Color, val accent: Color, val hero: Color, val cta: Color, val ctaInk: Color)', '',
           'val THEMES = listOf(']
     for t in themes:
         m = f'R.drawable.mascot_{t["mascot"]}' if t['mascot'] else 'null'
-        kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, '
-                  + ', '.join(col(t[k]) for k in KEYS) + '),')
-    kt += [')', '']
+        fx = f'"{t["fx"]}"' if t['fx'] else 'null'
+        kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, {fx}, ' + ', '.join(col(t[k]) for k in KEYS) + '),')
+    kt += [')', '', 'val RAINBOW = listOf(' + ', '.join(col(c) for c in RAINBOW) + ')', '']
     (ROOT / 'app/src/main/java/com/example/moneymanager/ThemesGen.kt').write_text('\n'.join(kt))
 
     for name, shapes in MASCOTS.items():
