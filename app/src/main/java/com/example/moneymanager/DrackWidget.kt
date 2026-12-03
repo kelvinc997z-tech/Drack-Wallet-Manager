@@ -12,6 +12,7 @@ import android.widget.RemoteViews
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
 import com.example.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -167,6 +168,8 @@ object DrackWidget {
 
     /** Warna teks dari resource: Android 12+ mengikuti tema siang/malam saat widget digambar. */
     private fun RemoteViews.textColorRes(context: Context, id: Int, res: Int) {
+        // shortcut: palet tema disimpan di field (bukan parameter); dua build bersamaan jarang terjadi dan hasilnya hanya warna sesaat salah
+        pal?.color(res)?.let { setTextColor(id, it); return }
         if (Build.VERSION.SDK_INT >= 31) setColorStateList(id, "setTextColor", res) else setTextColor(id, context.getColor(res))
     }
 
@@ -187,6 +190,9 @@ object DrackWidget {
     }
 
     private val idLocale: Locale get() = I18n.locale
+
+    /** Palet widget dari tema kustom yang berlaku (null = tampilan bawaan: gradasi ungu + terang/gelap sistem). */
+    @Volatile private var pal: WidgetTheme? = null
 
     internal suspend fun render(context: Context, manager: AppWidgetManager, targets: Map<Kind, IntArray>) {
         val views = build(context, targets.keys)
@@ -214,13 +220,15 @@ object DrackWidget {
         }
 
         val pro = Pro.cachedPro(context)
+        val wt = WidgetTheme.current(context, pro)
+        pal = wt
         return kinds.associateWith { kind ->
             // Paket Gratis: hanya Saldo & Catat Cepat; widget lain menampilkan ajakan DRACK Pro
             if (!pro && kind !in FREE_KINDS) return@associateWith RemoteViews(context.packageName, R.layout.widget_locked).apply {
                 setTextViewText(R.id.widget_lock_sub, tr("Widget ini khusus DRACK Pro"))
                 setOnClickPendingIntent(R.id.widget_lock_root, launch(context, ACTION_OPEN, 40))
             }
-            when (kind) {
+            val rv = when (kind) {
                 Kind.BALANCE -> {
                     val accounts = dao.accountsOnce().sumOf { Ledger.accountBalance(it.initialBalance, it.id, txs) }
                     val pockets = dao.pocketsOnce().sumOf { Ledger.pocketBalance(it.id, txs) }
@@ -397,6 +405,8 @@ object DrackWidget {
                     }
                 }
             }
+            wt?.apply(rv, kind)
+            rv
         }
     }
 
@@ -414,6 +424,92 @@ object DrackWidget {
             1L -> tr("Besok, {0}", time)
             in 2L..6L -> dt.format(DateTimeFormatter.ofPattern("EEEE", idLocale)) + ", $time"
             else -> dt.format(DateTimeFormatter.ofPattern("d MMM yyyy", idLocale)) + ", $time"
+        }
+    }
+}
+
+/**
+ * Widget mengikuti tema kustom (gratis, atau semua tema untuk akun Pro). Latar memakai drawable wt_* hasil tools/gen_themes.py;
+ * warna teks diset langsung. Kartu hero (Saldo, Catat Cepat, Total Aset) memakai teks putih atau ink sesuai heroInk di web.
+ */
+internal class WidgetTheme private constructor(private val ctx: Context, private val t: ThemeDef) {
+    private fun rgb(c: androidx.compose.ui.graphics.Color) = c.toArgb()
+    private fun long(c: androidx.compose.ui.graphics.Color) = c.toArgb().toLong() and 0xFFFFFFFFL
+    private val heroLight = BrandLogos.contrast(0xFFFFFFFF, long(t.hero)) < 3
+    private val heroInk = if (heroLight) rgb(t.ink) else 0xFFFFFFFF.toInt()
+    private val cardDark = BrandLogos.contrast(0xFFFFFFFF, long(t.card)) >= 3
+    private val ink = rgb(t.ink)
+    private val dim = rgb(t.dim)
+
+    private fun withAlpha(c: Int, a: Int) = (c and 0x00FFFFFF) or (a shl 24)
+    private fun res(prefix: String) = ctx.resources.getIdentifier("wt_${prefix}_${t.id}", "drawable", ctx.packageName)
+
+    /** Warna semantik di kartu daftar: terang di kartu gelap, gelap di kartu terang. */
+    fun color(res: Int): Int? = when (res) {
+        R.color.widget_text -> ink
+        R.color.widget_text2, R.color.widget_text3 -> dim
+        R.color.widget_pos -> if (cardDark) 0xFF5BE6A8.toInt() else 0xFF12805C.toInt()
+        R.color.widget_neg -> if (cardDark) 0xFFFF9B9B.toInt() else 0xFFD92D20.toInt()
+        R.color.widget_warn -> if (cardDark) 0xFFFBBF24.toInt() else 0xFFB45309.toInt()
+        R.color.widget_accent -> rgb(t.accent)
+        else -> null
+    }
+
+    private fun RemoteViews.bg(id: Int, prefix: String) = setInt(id, "setBackgroundResource", res(prefix))
+    private fun RemoteViews.text(vararg ids: Int, color: Int) = ids.forEach { setTextColor(it, color) }
+    private fun RemoteViews.tint(id: Int, color: Int) = setInt(id, "setColorFilter", color)
+
+    fun apply(v: RemoteViews, kind: DrackWidget.Kind) = with(v) {
+        val pos = if (heroLight) 0xFF12805C.toInt() else 0xFF5BE6A8.toInt()
+        val neg = if (heroLight) 0xFFD92D20.toInt() else 0xFFFF9B9B.toInt()
+        val ctaInk = rgb(t.ctaInk)
+        when (kind) {
+            DrackWidget.Kind.BALANCE -> {
+                bg(R.id.widget_root, "hero"); bg(R.id.widget_month, "pill"); bg(R.id.widget_btn_income, "pill"); bg(R.id.widget_btn_expense, "cta")
+                text(R.id.widget_title, color = withAlpha(heroInk, 0xD9))
+                text(R.id.widget_month, R.id.widget_balance, R.id.widget_btn_income, color = heroInk)
+                text(R.id.widget_income, color = pos); text(R.id.widget_expense, color = neg); text(R.id.widget_btn_expense, color = ctaInk)
+            }
+            DrackWidget.Kind.QUICK -> {
+                bg(R.id.widget_q_root, "hero")
+                bg(R.id.widget_q_expense_icon, "cta"); tint(R.id.widget_q_expense_icon, ctaInk)
+                for (i in intArrayOf(R.id.widget_q_income_icon, R.id.widget_q_transfer_icon)) { bg(i, "tile"); tint(i, heroInk) }
+                text(R.id.widget_q_expense_label, R.id.widget_q_income_label, R.id.widget_q_transfer_label, color = heroInk)
+            }
+            DrackWidget.Kind.TOTAL -> {
+                bg(R.id.widget_t_root, "hero"); bg(R.id.widget_t_updated, "pill")
+                for (i in intArrayOf(R.id.widget_t_tile1, R.id.widget_t_tile2, R.id.widget_t_tile3)) bg(i, "tile")
+                text(R.id.widget_t_title, R.id.widget_t_acc_label, R.id.widget_t_pocket_label, R.id.widget_t_invest_label, color = withAlpha(heroInk, 0xB3))
+                text(R.id.widget_t_updated, R.id.widget_t_total, R.id.widget_t_acc, R.id.widget_t_pocket, R.id.widget_t_invest, color = heroInk)
+            }
+            DrackWidget.Kind.BUDGET -> {
+                bg(R.id.widget_b_root, "card")
+                text(R.id.widget_b_spent, color = ink); text(R.id.widget_b_title, R.id.widget_b_limit, color = dim)
+            }
+            DrackWidget.Kind.RECENT -> {
+                bg(R.id.widget_r_root, "card"); bg(R.id.widget_r_add, "cta"); tint(R.id.widget_r_add, ctaInk)
+                text(R.id.widget_r_title, R.id.widget_r1_title, R.id.widget_r2_title, R.id.widget_r3_title, color = ink)
+                text(R.id.widget_r_empty, R.id.widget_r1_sub, R.id.widget_r2_sub, R.id.widget_r3_sub, color = dim)
+            }
+            DrackWidget.Kind.REMINDER -> {
+                bg(R.id.widget_p_root, "card")
+                text(R.id.widget_p_title, R.id.widget_p_amount, color = ink); text(R.id.widget_p_label, color = dim)
+            }
+            DrackWidget.Kind.MARKET -> {
+                bg(R.id.widget_m_root, "card"); bg(R.id.widget_m_updated, "chip")
+                text(R.id.widget_m_title, R.id.widget_m1_name, R.id.widget_m2_name, R.id.widget_m3_name, R.id.widget_m4_name,
+                    R.id.widget_m1_price, R.id.widget_m2_price, R.id.widget_m3_price, R.id.widget_m4_price, color = ink)
+                text(R.id.widget_m_updated, R.id.widget_m1_sub, R.id.widget_m2_sub, R.id.widget_m3_sub, R.id.widget_m4_sub, color = dim)
+            }
+        }
+    }
+
+    companion object {
+        /** Tema kustom yang berlaku untuk widget (null bila memakai mode terang/gelap biasa). Sama dengan ThemeState.theme, tanpa memuat UI. */
+        fun current(ctx: Context, pro: Boolean): WidgetTheme? {
+            val id = ThemePreference(ctx).custom
+            val t = THEMES.firstOrNull { it.id == id && (it.free || pro) } ?: return null
+            return WidgetTheme(ctx, t)
         }
     }
 }

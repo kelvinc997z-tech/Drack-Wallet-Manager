@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dihasilkan oleh tools/gen_themes.py -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="315" android:startColor="#FFA18CD1" android:centerColor="#FFFBC2EB" android:endColor="#FFFF9A9E" />
+    <stroke android:width="1dp" android:color="#1F000000" />
+    <corners android:radius="@dimen/widget_radius" />
+</shape>

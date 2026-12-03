@@ -84,12 +84,14 @@ object ThemeState {
         val p = ThemePreference(context)
         isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
         p.isDark = isDark; p.twoTone = twoTone; p.custom = ""
+        DrackWidget.updateAll(context)
     }
 
     /** Pasang tema kustom; mode gelap/terang mengikuti tema. */
     fun setCustom(context: Context, t: ThemeDef) {
         customId = t.id; isDark = t.dark; twoTone = false
         ThemePreference(context).apply { custom = t.id; isDark = t.dark; twoTone = false }
+        DrackWidget.updateAll(context) // widget ikut warna tema
     }
 
     fun toggle(context: Context, newMode: Boolean? = null) {
@@ -97,6 +99,7 @@ object ThemeState {
         isDark = target
         twoTone = false; customId = ""
         ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }
+        DrackWidget.updateAll(context)
     }
 }
 

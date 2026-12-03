@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import com.example.R
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -151,6 +152,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "flowers") { drawFlowers(size.width * 0.9f, 0.75f); return@drawBehind }
+                if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -179,6 +181,10 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 )
             }
     ) {
+        if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(if (isDark) R.drawable.frost_dark else R.drawable.frost_light),
+            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+        )
         if (ThemeState.theme?.fx == "liquid") Box(
             // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
             // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
@@ -232,7 +238,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -244,6 +250,9 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     val borderBrush = if (ThemeState.theme?.fx == "flowers") {
         // Thumbelina: kaca terang, tepi putih berkilau di kiri atas
         Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)))
+    } else if (ThemeState.theme?.fx == "frost") {
+        // Kaca beku: tepi putih tipis, lebih terang di kiri atas
+        Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.28f else 0.9f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (isDark) 0.14f else 0.6f)))
     } else if (ThemeState.theme?.fx == "liquid") {
         // Liquid Glass: tepi berkilau terang di kiri atas, redup di kanan bawah
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.22f)))
@@ -284,3 +293,4 @@ fun GlassIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit)
         contentAlignment = Alignment.Center
     ) { androidx.compose.material3.Text(label, color = fg) }
 }
+

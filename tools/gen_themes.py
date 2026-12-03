@@ -3,6 +3,7 @@
   web/src/data/themes.gen.ts, app/.../moneymanager/ThemesGen.kt, app/src/main/res/drawable/mascot_*.xml
 Jalankan ulang setelah mengubah tema:  python3 tools/gen_themes.py
 """
+import random
 import json, math, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -28,6 +29,9 @@ THEMES = [
     ('rainbow', 'Rainbow', 'Lucu', False, False, None, '#FFF8FB #FFFFFF #2A1F3D #6A5E7C #6F35D9 #6F35D9 #6F35D9 #FFFFFF'),
     ('kaca', 'Clear Glass', 'Profesional', False, False, None, '#EAF1FF #FFFFFF #10203A #4B5C76 #2459C9 #1C3D78 #1C3D78 #FFFFFF'),
     ('liquid', 'Liquid Glass', 'Profesional', True, False, None, '#0C0D10 #16181D #F2F3F5 #A0A4AD #C4B5FD #2A2C33 #F2F3F5 #0C0D10'),
+    # Kaca: liquid glass (fx 'frost') di atas foto kota & air (web/public/theme/frost-*.webp, app/res/drawable-nodpi/frost_*.webp); satu terang gratis, satu gelap Pro.
+    ('salju', 'Kaca Senja', 'Kaca', True, True, None, '#1B1F28 #232936 #FFFFFF #D3D9E4 #A6C8F5 #3A4558 #FFFFFF #1B1F28'),
+    ('obsidian', 'Kaca Malam', 'Kaca', True, False, None, '#0A1322 #111C2F #E9F0FA #93A5BF #8DB4E6 #2E4A6E #E9F0FA #0A1322'),
     # Gradasi: kartu hero berupa gradasi 3 warna (GRAD); 8 warna lain diturunkan dari palet yang sama.
     ('horizon', 'Horizon', 'Gradasi', True, True, None, '#0A0D14 #121A2A #E8EEF8 #8FA0BA #2F8FD8 #0C3A78 #2F8FD8 #04101F'),
     ('ember', 'Ember', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
@@ -46,7 +50,7 @@ GRAD = {
     'rose': ['#0B0B1E', '#3A2A8C', '#E0577E'], 'candy': ['#A18CD1', '#FBC2EB', '#FF9A9E'], 'tangerine': ['#FE4801', '#FB6001', '#FDAE01'],
 }
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', **{i: 'gradient' for i in GRAD}}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', 'salju': 'frost', 'obsidian': 'frost', **{i: 'gradient' for i in GRAD}}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 # Thumbelina: Liquid Glass terang di atas taman bunga warna-warni. Satu ubin (x, y dalam 0..1, jari-jari relatif lebar ubin, warna kelopak, warna putik).
@@ -132,10 +136,12 @@ def hex8(c, alpha=1.0):
     return '#' + format(round(alpha * 255), '02X') + c[1:]
 
 
+
+
 def main():
     themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), grad=GRAD.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
-          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | "gradient" | null; grad: string[] | null;',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | "frost" | "gradient" | null; grad: string[] | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
           f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
@@ -173,6 +179,33 @@ def main():
                 x.append(f'    <path android:strokeColor="{s["stroke"]}" android:strokeWidth="{s["w"]}" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{s["d"]}"/>')
         x.append('</vector>')
         (ROOT / f'app/src/main/res/drawable/mascot_{name}.xml').write_text('\n'.join(x) + '\n')
+
+    # Widget layar utama mengikuti tema: tiap tema punya latar hero/kartu/chip/tombol (wt_*), dipilih lewat nama di DrackWidget.kt.
+    def lum(c):
+        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    def argb(c, a): return '#' + format(round(a * 255), '02X') + c[1:]
+    wd = ROOT / 'app/src/main/res/drawable'
+    for old in wd.glob('wt_*.xml'): old.unlink()
+    NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+    def shape(name, body, radius):
+        (wd / f'{name}.xml').write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<!-- Dihasilkan oleh tools/gen_themes.py -->\n<shape {NS} android:shape="rectangle">\n{body}    <corners android:radius="{radius}" />\n</shape>\n')
+    for t in themes:
+        i, hero_light = t['id'], 1.05 / (lum(t['hero']) + .05) < 3  # sama dengan heroInk di web
+        if t['grad']: g3 = t['grad']
+        elif t['fx'] == 'rainbow': g3 = [RAINBOW[0], RAINBOW[2], RAINBOW[4]]
+        else: g3 = [t['hero']] * 3
+        edge = argb('#000000', .12) if hero_light else argb('#FFFFFF', .16)
+        over = argb(t['ink'], .12) if hero_light else argb('#FFFFFF', .14)
+        shape(f'wt_hero_{i}', f'    <gradient android:angle="315" android:startColor="{argb(g3[0], 1)}" android:centerColor="{argb(g3[1], 1)}" android:endColor="{argb(g3[2], 1)}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '@dimen/widget_radius')
+        shape(f'wt_card_{i}', f'    <solid android:color="{argb(t["card"], 1)}" />\n    <stroke android:width="1dp" android:color="{argb(t["ink"], .14)}" />\n', '@dimen/widget_radius')
+        shape(f'wt_chip_{i}', f'    <solid android:color="{argb(t["ink"], .10)}" />\n', '999dp')
+        shape(f'wt_cta_{i}', f'    <solid android:color="{argb(t["cta"], 1)}" />\n', '14dp')
+        shape(f'wt_pill_{i}', f'    <solid android:color="{over}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '999dp')
+        shape(f'wt_tile_{i}', f'    <solid android:color="{over}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '14dp')
+    (ROOT / 'app/src/main/res/raw').mkdir(exist_ok=True)
+    (ROOT / 'app/src/main/res/raw/keep_widget.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/wt_*" />\n')
 
     def flower_svg(alpha):
         g = []
