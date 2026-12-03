@@ -20,8 +20,8 @@ export function themeVars(t: ThemeDef): Record<string, string> {
   const flowers = t.fx === 'flowers'
   const frost = t.fx === 'frost' // Kaca Salju/Obsidian: kaca beku monokrom di atas cahaya lembut
   // Thumbelina: Liquid Glass terang, kartu kaca putih di atas taman bunga
-  const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : flowers ? mix(t.card, 58) : frost ? mix(t.card, 42) : t.card
-  const hero = frost ? `linear-gradient(160deg, ${mix(t.hero, 94)}, ${mix(t.hero, 82)})` : t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : flowers ? `linear-gradient(160deg, ${mix(t.hero, 70)}, ${mix(t.hero, 88)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
+  const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : flowers ? mix(t.card, 58) : frost ? mix(t.card, 20) : t.card
+  const hero = frost ? `linear-gradient(160deg, ${mix(t.hero, 74)}, ${mix(t.hero, 56)})` : t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : flowers ? `linear-gradient(160deg, ${mix(t.hero, 70)}, ${mix(t.hero, 88)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
   return {
     '--bg': t.bg, '--side': card, '--card': card, '--hero-bg': hero, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
     '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
