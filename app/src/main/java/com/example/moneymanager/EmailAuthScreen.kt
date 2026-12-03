@@ -704,7 +704,7 @@ fun EmailAuthScreen(
     }
 
     if (showRenameWallet) {
-        EditWalletNameDialog(onDismiss = { showRenameWallet = false })
+        EditWalletNameDialog(onDismiss = { showRenameWallet = false }, withAvatar = true)
     }
 
     pinDialog?.let { mode ->

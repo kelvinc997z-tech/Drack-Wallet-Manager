@@ -7,7 +7,7 @@
 
 .mm { --blue:#6D4AE8; --blue2:#8B6CF6; --ink:#0B0F1A; --body:#3B4252; --dim:#6B7385; --line:#E6EAF2; --soft:#F7F4FF;
   background:#fff; color:var(--ink); min-height:100vh; overflow-x:clip;
-  font-family:"InterL",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
+  font-family:"Nunito",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility; }
 .mm *, .mm *::before, .mm *::after { box-sizing:border-box; }
 .mm a { text-decoration:none; color:inherit; font-weight:inherit; }
 .mm h1, .mm h2, .mm h3 { margin:0; color:var(--ink); }

@@ -453,8 +453,9 @@ fun HomeScreen(
         }
         item {
                 // Transaksi terbaru (Liquid Delete); daftar lengkap ada di tab Mutasi
+                GlassCard(Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     if (s.recent.isEmpty()) {
@@ -478,6 +479,7 @@ fun HomeScreen(
                     ) {
                         Text(tr("Lihat semua di Mutasi ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
+                }
                 }
         }
         item {
