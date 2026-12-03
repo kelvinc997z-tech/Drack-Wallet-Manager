@@ -116,25 +116,25 @@ val Warn: Color get() = if (ThemeState.isDark) Amber else Color(0xFFD97706)
 val OnBright = Color(0xFF04213B)
 
 /** Isian halus untuk chip tak terpilih, kotak info, baris bertumpuk. */
-fun appSubtleFill(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
+fun appSubtleFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.06f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFF1F5F9)
 
 /** Isian kontrol bulat (tombol ikon, avatar, pil). */
-fun appControlFill(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+fun appControlFill(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
 
 /** Garis tepi kartu/baris. */
-fun appCardBorder(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
+fun appCardBorder(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0)
 
 /** Garis tepi kontrol (kolom isian, tombol garis, chip tak terpilih). */
-fun appOutline(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFFCBD5E1)
+fun appOutline(): Color = ThemeState.theme?.ink?.copy(alpha = 0.2f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.20f) else Color(0xFFCBD5E1)
 
 /** Lintasan progress bar / slider. */
-fun appTrackColor(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
+fun appTrackColor(): Color = ThemeState.theme?.ink?.copy(alpha = 0.1f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.10f) else Color(0xFFE2E8F0)
 
 /** Pemisah tipis. */
-fun appDivider(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0)
+fun appDivider(): Color = ThemeState.theme?.ink?.copy(alpha = 0.08f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE2E8F0)
 
 /** Teks petunjuk/nonaktif. */
-fun appTextMuted(): Color = if (ThemeState.isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF94A3B8)
+fun appTextMuted(): Color = ThemeState.theme?.ink?.copy(alpha = 0.45f) ?: if (ThemeState.isDark) Color.White.copy(alpha = 0.40f) else Color(0xFF94A3B8)
 
 /** Warna kolom isian baku. [accent] = warna garis saat fokus. */
 @Composable

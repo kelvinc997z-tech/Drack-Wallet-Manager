@@ -1,0 +1,25 @@
+// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.
+package com.example.moneymanager
+
+import androidx.compose.ui.graphics.Color
+import com.example.R
+
+data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?,
+    val bg: Color, val card: Color, val ink: Color, val dim: Color, val accent: Color, val hero: Color, val cta: Color, val ctaInk: Color)
+
+val THEMES = listOf(
+    ThemeDef("stroberi", "Stroberi Susu", "Lucu", false, true, null, Color(0xFFFFF0F4), Color(0xFFFFFFFF), Color(0xFF3A1D2B), Color(0xFF86606F), Color(0xFFC2386C), Color(0xFFD94B80), Color(0xFFC2386C), Color(0xFFFFFFFF)),
+    ThemeDef("matcha", "Mochi Matcha", "Lucu", false, false, null, Color(0xFFF1F6EC), Color(0xFFFFFFFF), Color(0xFF1F2A1A), Color(0xFF5F6C57), Color(0xFF5E8C40), Color(0xFF557A3B), Color(0xFF557A3B), Color(0xFFFFFFFF)),
+    ThemeDef("boba", "Bubble Tea", "Lucu", false, false, null, Color(0xFFF7EFE4), Color(0xFFFFFBF5), Color(0xFF3B2618), Color(0xFF7E6252), Color(0xFFA0673F), Color(0xFF6B4228), Color(0xFF6B4228), Color(0xFFFFFFFF)),
+    ThemeDef("kapas", "Langit Kapas", "Lucu", false, false, null, Color(0xFFEEF1FF), Color(0xFFFFFFFF), Color(0xFF1E2347), Color(0xFF62678F), Color(0xFF5A61CC), Color(0xFF6970D8), Color(0xFF5A61CC), Color(0xFFFFFFFF)),
+    ThemeDef("kucing", "Si Oren", "Karakter", false, true, R.drawable.mascot_kucing, Color(0xFFFFF4E8), Color(0xFFFFFFFF), Color(0xFF3A2414), Color(0xFF85654D), Color(0xFFB0560F), Color(0xFFE0731C), Color(0xFFB0560F), Color(0xFFFFFFFF)),
+    ThemeDef("panda", "Panpan", "Karakter", false, false, R.drawable.mascot_panda, Color(0xFFF3F4F1), Color(0xFFFFFFFF), Color(0xFF1A1A1A), Color(0xFF666666), Color(0xFF2F7A4B), Color(0xFF1E1E1E), Color(0xFF1E1E1E), Color(0xFFFFFFFF)),
+    ThemeDef("kelinci", "Momo", "Karakter", false, false, R.drawable.mascot_kelinci, Color(0xFFFBF1FA), Color(0xFFFFFFFF), Color(0xFF35203A), Color(0xFF7D6385), Color(0xFF9A55BC), Color(0xFFA15FC2), Color(0xFF9A55BC), Color(0xFFFFFFFF)),
+    ThemeDef("hutan", "Hutan", "Alam", true, true, null, Color(0xFF0B1410), Color(0xFF13211A), Color(0xFFE8F2EA), Color(0xFF93A89A), Color(0xFF6FCF97), Color(0xFF1F4D36), Color(0xFF6FCF97), Color(0xFF08130D)),
+    ThemeDef("pasir", "Pasir Pantai", "Alam", false, false, null, Color(0xFFF5EEE3), Color(0xFFFFFDF8), Color(0xFF2E2418), Color(0xFF76685A), Color(0xFF9C6A2E), Color(0xFF8A5A2B), Color(0xFF2E2418), Color(0xFFFFFFFF)),
+    ThemeDef("laut", "Laut Malam", "Alam", true, false, null, Color(0xFF07101F), Color(0xFF0E1B30), Color(0xFFE6EEFA), Color(0xFF8FA0BA), Color(0xFF5AB0F0), Color(0xFF134A7C), Color(0xFF5AB0F0), Color(0xFF04101F)),
+    ThemeDef("navy", "Navy Eksekutif", "Profesional", false, true, null, Color(0xFFEEF1F6), Color(0xFFFFFFFF), Color(0xFF0F1B33), Color(0xFF56617A), Color(0xFF1F3A6B), Color(0xFF13264A), Color(0xFF13264A), Color(0xFFFFFFFF)),
+    ThemeDef("grafit", "Grafit", "Profesional", true, false, null, Color(0xFF111214), Color(0xFF1B1C1F), Color(0xFFEDEDED), Color(0xFF9A9CA1), Color(0xFFC9CCD1), Color(0xFF2A2C30), Color(0xFFEDEDED), Color(0xFF111214)),
+    ThemeDef("emas", "Emas Hitam", "Profesional", true, false, null, Color(0xFF0A0A0A), Color(0xFF161512), Color(0xFFF3EEDF), Color(0xFFA39D8A), Color(0xFFD4AF37), Color(0xFF1F1B10), Color(0xFFD4AF37), Color(0xFF1A1406)),
+    ThemeDef("bank", "Biru Bank", "Profesional", false, false, null, Color(0xFFF4F7FB), Color(0xFFFFFFFF), Color(0xFF0B1F3A), Color(0xFF56677E), Color(0xFF0B5BBF), Color(0xFF0B63CE), Color(0xFF0B5BBF), Color(0xFFFFFFFF)),
+)

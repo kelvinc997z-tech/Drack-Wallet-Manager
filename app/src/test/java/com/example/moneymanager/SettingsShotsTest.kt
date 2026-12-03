@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
@@ -68,15 +69,27 @@ class SettingsShotsTest {
             rule.onNodeWithTag("theme_twotone").performClick()
             assertEquals("twotone", ThemeState.mode)
             assertEquals(true, ThemePreference(app).twoTone)
-            rule.onNodeWithTag("anim_fast").performClick()
+            // Tema kustom: tema karakter tersimpan dan mode mengikuti tema; mode bawaan melepasnya lagi
+            rule.onNodeWithTag("theme_kucing").performScrollTo().performClick()
+            assertEquals("custom", ThemeState.mode)
+            assertEquals("kucing", ThemePreference(app).custom)
+            assertEquals(false, ThemeState.isDark)
+            save("pengaturan-tema-kucing")
+            rule.onNodeWithTag("theme_emas").performScrollTo().performClick()
+            assertEquals(true, ThemeState.isDark)
+            save("pengaturan-tema-emas")
+            rule.onNodeWithTag("theme_twotone").performScrollTo().performClick()
+            assertEquals("twotone", ThemeState.mode)
+            assertEquals("", ThemePreference(app).custom)
+            rule.onNodeWithTag("anim_fast").performScrollTo().performClick()
             assertEquals("fast", AppPrefs.animation); assertEquals(0.5f, AppPrefs.animScale)
-            rule.onNodeWithTag("voice_en").performClick()
+            rule.onNodeWithTag("voice_en").performScrollTo().performClick()
             assertEquals("en", AppPrefs.voiceLang)
-            rule.onNodeWithTag("ticker_motion_still").performClick()
+            rule.onNodeWithTag("ticker_motion_still").performScrollTo().performClick()
             assertEquals(false, AppPrefs.tickerMove)
-            rule.onNodeWithTag("nav_style_default").performClick()
+            rule.onNodeWithTag("nav_style_default").performScrollTo().performClick()
             assertEquals(false, AppPrefs.navGlass)
-            rule.onNodeWithTag("pref_ticker_switch").performClick()
+            rule.onNodeWithTag("pref_ticker_switch").performScrollTo().performClick()
             assertEquals(true, AppPrefs.tickerOn)
             rule.onNodeWithTag("theme_light").performClick()
             save("pengaturan-terang")

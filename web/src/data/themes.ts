@@ -1,0 +1,34 @@
+import { THEMES, type ThemeDef } from './themes.gen.ts'
+
+export { THEMES, MASCOTS, type ThemeDef, type MascotShape } from './themes.gen.ts'
+export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional'] as const
+
+/** Tema kustom yang berlaku: hanya tema gratis, atau semua tema untuk akun Pro. */
+export const activeTheme = (id: string, pro: boolean): ThemeDef | null => THEMES.find((t) => t.id === id && (t.free || pro)) ?? null
+
+const mix = (c: string, pct: number, base = 'transparent') => `color-mix(in srgb, ${c} ${pct}%, ${base})`
+
+/** Token CSS dasbor dari 8 warna tema (menimpa token studio/terang/gelap di styles.css). */
+export function themeVars(t: ThemeDef): Record<string, string> {
+  return {
+    '--bg': t.bg, '--side': t.card, '--card': t.card, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
+    '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
+    '--cta': t.cta, '--cta-ink': t.ctaInk, '--seg-on': t.cta, '--focus': t.accent, '--ring': `0 0 0 3px ${mix(t.accent, 28)}`,
+    '--accent': t.accent, '--accent-soft': mix(t.accent, 16), '--sky': t.accent, '--blue': t.accent, '--blue-soft': mix(t.accent, 16), '--blue-line': mix(t.accent, 50),
+    '--rail-on': t.cta, '--rail-on-ink': t.ctaInk, '--sky-soft': mix(t.accent, 14),
+    '--accent-card': t.hero, '--accent-ink': '#FFFFFF', '--accent-dim': 'rgba(255,255,255,.72)',
+    'color-scheme': t.dark ? 'dark' : 'light',
+  }
+}
+
+let applied: string[] = []
+/** Pasang/lepas token tema di <body>. null = kembali ke Terang/Dua nada/Gelap bawaan. */
+export function applyTheme(t: ThemeDef | null) {
+  const s = document.body.style
+  applied.forEach((k) => s.removeProperty(k))
+  applied = []
+  document.body.dataset.theme = t?.id ?? ''
+  if (!t) return
+  for (const [k, v] of Object.entries(themeVars(t))) { s.setProperty(k, v); applied.push(k) }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg)
+}

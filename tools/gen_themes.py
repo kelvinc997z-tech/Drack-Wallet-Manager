@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Satu sumber tema kustom + maskot DRACK. Menghasilkan:
+  web/src/data/themes.gen.ts, app/.../moneymanager/ThemesGen.kt, app/src/main/res/drawable/mascot_*.xml
+Jalankan ulang setelah mengubah tema:  python3 tools/gen_themes.py
+"""
+import json, math, pathlib
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+# id, nama, grup, gelap?, gratis?, maskot, warna: bg card ink dim accent hero cta ctaInk
+# hero selalu cukup tegas untuk teks putih di atasnya.
+THEMES = [
+    ('stroberi', 'Stroberi Susu', 'Lucu', False, True, None, '#FFF0F4 #FFFFFF #3A1D2B #86606F #C2386C #D94B80 #C2386C #FFFFFF'),
+    ('matcha', 'Mochi Matcha', 'Lucu', False, False, None, '#F1F6EC #FFFFFF #1F2A1A #5F6C57 #5E8C40 #557A3B #557A3B #FFFFFF'),
+    ('boba', 'Bubble Tea', 'Lucu', False, False, None, '#F7EFE4 #FFFBF5 #3B2618 #7E6252 #A0673F #6B4228 #6B4228 #FFFFFF'),
+    ('kapas', 'Langit Kapas', 'Lucu', False, False, None, '#EEF1FF #FFFFFF #1E2347 #62678F #5A61CC #6970D8 #5A61CC #FFFFFF'),
+    ('kucing', 'Si Oren', 'Karakter', False, True, 'kucing', '#FFF4E8 #FFFFFF #3A2414 #85654D #B0560F #E0731C #B0560F #FFFFFF'),
+    ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
+    ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
+    ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
+    ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
+    ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
+    ('navy', 'Navy Eksekutif', 'Profesional', False, True, None, '#EEF1F6 #FFFFFF #0F1B33 #56617A #1F3A6B #13264A #13264A #FFFFFF'),
+    ('grafit', 'Grafit', 'Profesional', True, False, None, '#111214 #1B1C1F #EDEDED #9A9CA1 #C9CCD1 #2A2C30 #EDEDED #111214'),
+    ('emas', 'Emas Hitam', 'Profesional', True, False, None, '#0A0A0A #161512 #F3EEDF #A39D8A #D4AF37 #1F1B10 #D4AF37 #1A1406'),
+    ('bank', 'Biru Bank', 'Profesional', False, False, None, '#F4F7FB #FFFFFF #0B1F3A #56677E #0B5BBF #0B63CE #0B5BBF #FFFFFF'),
+]
+KEYS = ['bg', 'card', 'ink', 'dim', 'accent', 'hero', 'cta', 'ctaInk']
+
+
+# ---------- bentuk maskot (viewBox 0 0 120 120), hanya path agar bisa jadi VectorDrawable ----------
+def f(x): return f'{x:.1f}'.rstrip('0').rstrip('.')
+
+
+def ellipse(cx, cy, rx, ry, rot=0.0, n=48):
+    a = math.radians(rot); pts = []
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        x, y = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)))
+    return 'M' + ' L'.join(f'{f(x)} {f(y)}' for x, y in pts) + ' Z'
+
+
+def circle(cx, cy, r): return ellipse(cx, cy, r, r)
+
+
+def eyes(y=66, dx=17, cx=60, r=6.5):
+    out = []
+    for s in (-1, 1):
+        out.append({'d': ellipse(cx + s * dx, y, r * 0.86, r), 'fill': '#2B1B14'})
+        out.append({'d': circle(cx + s * dx + 2, y - 2.4, r * 0.34), 'fill': '#FFFFFF'})
+    return out
+
+
+def cheeks(y=76, dx=27, c='#FF8FA8'):
+    return [{'d': ellipse(60 + s * dx, y, 7, 4.5), 'fill': c, 'alpha': 0.55} for s in (-1, 1)]
+
+
+SMILE = {'d': 'M52 79 Q56 84 60 79 Q64 84 68 79', 'stroke': '#2B1B14', 'w': 2.6}
+
+MASCOTS = {
+    'kucing': [
+        {'d': 'M22 52 L30 14 L54 36 Z', 'fill': '#F29A3E'}, {'d': 'M98 52 L90 14 L66 36 Z', 'fill': '#F29A3E'},
+        {'d': 'M29 44 L33 24 L46 37 Z', 'fill': '#FFC2CF'}, {'d': 'M91 44 L87 24 L74 37 Z', 'fill': '#FFC2CF'},
+        {'d': ellipse(60, 66, 44, 38), 'fill': '#F5A54D'},
+        {'d': 'M60 28 L54 44 L60 42 L66 44 Z', 'fill': '#D97A22'},
+        {'d': ellipse(60, 82, 22, 15), 'fill': '#FFF3E4'},
+        *eyes(), *cheeks(),
+        {'d': 'M56 74 L64 74 L60 78.5 Z', 'fill': '#F07A92'}, SMILE,
+        {'d': 'M18 70 L36 72 M18 78 L36 77 M102 70 L84 72 M102 78 L84 77', 'stroke': '#B8651C', 'w': 2},
+    ],
+    'panda': [
+        {'d': circle(28, 34, 14), 'fill': '#1E1E1E'}, {'d': circle(92, 34, 14), 'fill': '#1E1E1E'},
+        {'d': ellipse(60, 66, 44, 39), 'fill': '#FFFFFF'},
+        {'d': ellipse(60, 66, 44, 39), 'stroke': '#1E1E1E', 'w': 2.4},
+        {'d': ellipse(42, 64, 11, 14, 35), 'fill': '#1E1E1E'}, {'d': ellipse(78, 64, 11, 14, -35), 'fill': '#1E1E1E'},
+        {'d': circle(43, 63, 4.6), 'fill': '#FFFFFF'}, {'d': circle(77, 63, 4.6), 'fill': '#FFFFFF'},
+        {'d': circle(43.8, 63.4, 2.6), 'fill': '#1E1E1E'}, {'d': circle(76.2, 63.4, 2.6), 'fill': '#1E1E1E'},
+        *cheeks(y=80, dx=30),
+        {'d': ellipse(60, 76, 6, 4), 'fill': '#1E1E1E'}, SMILE | {'d': 'M52 82 Q56 87 60 82 Q64 87 68 82'},
+    ],
+    'kelinci': [
+        {'d': ellipse(42, 26, 11, 27, -10), 'fill': '#FFFFFF'}, {'d': ellipse(78, 26, 11, 27, 10), 'fill': '#FFFFFF'},
+        {'d': ellipse(42, 28, 5.5, 19, -10), 'fill': '#FFC2DD'}, {'d': ellipse(78, 28, 5.5, 19, 10), 'fill': '#FFC2DD'},
+        {'d': ellipse(60, 72, 42, 36), 'fill': '#FFFFFF'},
+        {'d': ellipse(60, 72, 42, 36), 'stroke': '#E7C9EF', 'w': 2.4},
+        *eyes(y=70, dx=16), *cheeks(y=80, dx=26, c='#FF9CC8'),
+        {'d': 'M56 78 L64 78 L60 82 Z', 'fill': '#F07AA8'}, SMILE | {'d': 'M52 84 Q56 89 60 84 Q64 89 68 84'},
+    ],
+}
+
+
+def hex8(c, alpha=1.0):
+    return '#' + format(round(alpha * 255), '02X') + c[1:]
+
+
+def main():
+    themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
+    ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null;',
+          '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
+          'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
+          f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
+          f'export const MASCOTS: Record<string, MascotShape[]> = {json.dumps(MASCOTS)}', '']
+    (ROOT / 'web/src/data/themes.gen.ts').write_text('\n'.join(ts))
+
+    def col(c): return f'Color(0xFF{c[1:]})'
+    kt = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.', 'package com.example.moneymanager', '',
+          'import androidx.compose.ui.graphics.Color', 'import com.example.R', '',
+          'data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?,',
+          '    val bg: Color, val card: Color, val ink: Color, val dim: Color, val accent: Color, val hero: Color, val cta: Color, val ctaInk: Color)', '',
+          'val THEMES = listOf(']
+    for t in themes:
+        m = f'R.drawable.mascot_{t["mascot"]}' if t['mascot'] else 'null'
+        kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, '
+                  + ', '.join(col(t[k]) for k in KEYS) + '),')
+    kt += [')', '']
+    (ROOT / 'app/src/main/java/com/example/moneymanager/ThemesGen.kt').write_text('\n'.join(kt))
+
+    for name, shapes in MASCOTS.items():
+        x = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Dihasilkan oleh tools/gen_themes.py -->',
+             '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp"',
+             '    android:viewportWidth="120" android:viewportHeight="120">']
+        for s in shapes:
+            if 'fill' in s:
+                x.append(f'    <path android:fillColor="{hex8(s["fill"], s.get("alpha", 1))}" android:pathData="{s["d"]}"/>')
+            else:
+                x.append(f'    <path android:strokeColor="{s["stroke"]}" android:strokeWidth="{s["w"]}" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{s["d"]}"/>')
+        x.append('</vector>')
+        (ROOT / f'app/src/main/res/drawable/mascot_{name}.xml').write_text('\n'.join(x) + '\n')
+
+    assert len({t['id'] for t in themes}) == len(themes)
+    assert all(t['mascot'] in MASCOTS for t in themes if t['mascot'])
+    print(len(themes), 'tema,', len(MASCOTS), 'maskot')
+
+
+if __name__ == '__main__':
+    main()

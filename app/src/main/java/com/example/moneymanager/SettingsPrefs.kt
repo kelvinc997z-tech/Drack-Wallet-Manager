@@ -92,6 +92,30 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
     }
 }
 
+/** Pratinjau tema kustom: latar, kartu utama, baris kartu, maskot (tema karakter), label Pro bila terkunci. */
+@Composable
+private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_${t.id}")) {
+        Box(
+            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(t.bg)
+                .border(if (selected) 2.5.dp else 1.dp, if (selected) Ink else Hairline.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
+                .clickable(onClick = onClick)
+        ) {
+            Box(Modifier.padding(6.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.hero))
+            Row(Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.card).padding(horizontal = 5.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(t.accent))
+                Box(Modifier.weight(2f).height(4.dp).clip(CircleShape).background(t.dim.copy(alpha = 0.5f)))
+            }
+            t.mascot?.let { androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(it), null, Modifier.align(Alignment.BottomEnd).size(34.dp)) }
+            if (locked) Text("Pro", color = Color(0xFF1A0E00), fontSize = 9.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(Color(0xFFFFB547)).padding(horizontal = 5.dp, vertical = 1.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(tr(t.name), color = if (selected) Ink else Dim, fontSize = 11.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal, maxLines = 2, lineHeight = 13.sp)
+    }
+}
+
 private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("d MMM HH:mm", I18n.locale))
 
 /**
@@ -133,12 +157,27 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
     val scope = rememberCoroutineScope()
     SettingsSection(tr("Tampilan & preferensi"), Modifier.testTag("prefs_section")) {
         val mode = ThemeState.mode
-        PrefRow("🎨", Sky, tr("Tema"), when (mode) { "light" -> tr("Terang, bersih untuk siang hari"); "twotone" -> tr("Latar terang dengan kartu utama gelap"); else -> tr("Serba gelap, nyaman di malam hari") }, "pref_theme", below = {
+        val custom = ThemeState.theme
+        PrefRow("🎨", Sky, tr("Tema"), when (mode) { "custom" -> tr("Tema {n}").replace("{n}", tr(custom?.name.orEmpty())); "light" -> tr("Terang, bersih untuk siang hari"); "twotone" -> tr("Latar terang dengan kartu utama gelap"); else -> tr("Serba gelap, nyaman di malam hari") }, "pref_theme", below = {
+          Column {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf("light" to tr("Terang"), "twotone" to tr("Dua nada"), "dark" to tr("Gelap")).forEach { (m, l) ->
                     ThemeCard(m, l, mode == m, Modifier.weight(1f)) { ThemeState.setMode(ctx, m) }
                 }
             }
+            // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
+            listOf("Lucu", "Karakter", "Alam", "Profesional").forEach { g ->
+                Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                THEMES.filter { it.group == g }.chunked(4).forEach { row ->
+                    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { t ->
+                            CustomThemeCard(t, custom?.id == t.id, !t.free && !Pro.isPro, Modifier.weight(1f)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
+                        }
+                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+          }
         })
         SettingsDivider()
         PrefRow("🌐", Sky, tr("Bahasa"), I18n.lang.label, "btn_settings_language", onClick = onPickLanguage, trailing = { Text("›", color = Dim, fontSize = 22.sp) })

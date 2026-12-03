@@ -322,12 +322,18 @@ fun HomeScreen(
                     .testTag("okx_balance_hero"),
                 // Tema dua nada: hero monokrom gelap di atas latar terang
                 background = Brush.linearGradient(
+                    ThemeState.theme?.let { listOf(it.hero, androidx.compose.ui.graphics.lerp(it.hero, Color.Black, 0.22f)) } ?:
                     if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))
                     else listOf(Color(0xFF1E1650), Color(0xFF3B2A8C), Color(0xFF5B3DD6), Color(0xFF6D4AE8))
                 ),
                 glowColor = Color(0xFF8B6CF6)
             ) {
-                TiltCoinDecoration()
+                // Tema karakter: maskot menggantikan hiasan koin
+                val mascot = ThemeState.theme?.mascot
+                if (mascot != null) androidx.compose.foundation.Image(
+                    androidx.compose.ui.res.painterResource(mascot), null,
+                    Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(84.dp)
+                ) else TiltCoinDecoration()
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)

@@ -50,6 +50,10 @@ class ThemePreference(context: Context) {
     var twoTone: Boolean
         get() = prefs.getBoolean("two_tone", false)
         set(value) = prefs.edit().putBoolean("two_tone", value).apply()
+    /** Tema kustom (ThemesGen.kt); "" = Terang/Dua nada/Gelap bawaan. */
+    var custom: String
+        get() = prefs.getString("custom_theme", "").orEmpty()
+        set(value) = prefs.edit().putString("custom_theme", value).apply()
 }
 
 /**
@@ -60,28 +64,39 @@ class ThemePreference(context: Context) {
 object ThemeState {
     var isDark by mutableStateOf(true)
     var twoTone by mutableStateOf(false)
+    var customId by mutableStateOf("")
+
+    /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
+    val theme: ThemeDef? get() = THEMES.firstOrNull { it.id == customId && (it.free || Pro.isPro) }
 
     fun init(context: Context) {
         val p = ThemePreference(context)
         isDark = p.isDark
         twoTone = p.twoTone && !p.isDark
+        customId = p.custom
         AppPrefs.init(context)
     }
 
     /** "light" | "twotone" | "dark" */
-    val mode: String get() = if (isDark) "dark" else if (twoTone) "twotone" else "light"
+    val mode: String get() = if (theme != null) "custom" else if (isDark) "dark" else if (twoTone) "twotone" else "light"
 
     fun setMode(context: Context, mode: String) {
         val p = ThemePreference(context)
-        isDark = mode == "dark"; twoTone = mode == "twotone"
-        p.isDark = isDark; p.twoTone = twoTone
+        isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
+        p.isDark = isDark; p.twoTone = twoTone; p.custom = ""
+    }
+
+    /** Pasang tema kustom; mode gelap/terang mengikuti tema. */
+    fun setCustom(context: Context, t: ThemeDef) {
+        customId = t.id; isDark = t.dark; twoTone = false
+        ThemePreference(context).apply { custom = t.id; isDark = t.dark; twoTone = false }
     }
 
     fun toggle(context: Context, newMode: Boolean? = null) {
         val target = newMode ?: !isDark
         isDark = target
-        twoTone = false
-        ThemePreference(context).apply { isDark = target; twoTone = false }
+        twoTone = false; customId = ""
+        ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }
     }
 }
 

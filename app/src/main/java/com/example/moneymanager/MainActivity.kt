@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -85,7 +86,16 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         }
     }
 
-    val colorScheme = if (isDark) {
+    val custom = ThemeState.theme
+    val colorScheme = if (custom != null) {
+        val c = custom
+        val base = if (c.dark) darkColorScheme() else lightColorScheme()
+        base.copy(
+            primary = c.cta, onPrimary = c.ctaInk, secondary = c.accent, secondaryContainer = c.accent.copy(alpha = 0.16f).compositeOver(c.card), onSecondaryContainer = c.ink,
+            background = c.bg, onBackground = c.ink, surface = c.card, onSurface = c.ink,
+            surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
+        )
+    } else if (isDark) {
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
             secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
