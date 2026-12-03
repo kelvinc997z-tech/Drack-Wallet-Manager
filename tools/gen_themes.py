@@ -17,6 +17,7 @@ THEMES = [
     ('kucing', 'Si Oren', 'Karakter', False, True, 'kucing', '#FFF4E8 #FFFFFF #3A2414 #85654D #B0560F #E0731C #B0560F #FFFFFF'),
     ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
     ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
+    ('thumbelina', 'Thumbelina', 'Karakter', False, False, 'thumbelina', '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #B8487A #8F2F5C #FFFFFF'),
     ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
     ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
     ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
@@ -93,6 +94,22 @@ MASCOTS = {
         {'d': ellipse(60, 72, 42, 36), 'stroke': '#E7C9EF', 'w': 2.4},
         *eyes(y=70, dx=16), *cheeks(y=80, dx=26, c='#FF9CC8'),
         {'d': 'M56 78 L64 78 L60 82 Z', 'fill': '#F07AA8'}, SMILE | {'d': 'M52 84 Q56 89 60 84 Q64 89 68 84'},
+    ],
+    # Thumbelina (dongeng H.C. Andersen): gadis mungil yang lahir dari kuntum tulip, desain sendiri
+    'thumbelina': [
+        {'d': 'M60 114 Q30 108 18 86 Q44 86 60 108 Z', 'fill': '#6BAF5C'},
+        {'d': 'M60 114 Q90 108 100 90 Q76 90 60 108 Z', 'fill': '#5A9A4C'},
+        {'d': ellipse(60, 54, 30, 32), 'fill': '#E8B04B'},
+        {'d': ellipse(60, 60, 21, 23), 'fill': '#FFE1CF'},
+        {'d': 'M38 54 Q42 30 60 31 Q78 30 82 54 Q74 42 62 43 Q50 41 38 54 Z', 'fill': '#E8B04B'},
+        *[{'d': circle(60 + 7 * math.cos(math.radians(a)), 30 + 7 * math.sin(math.radians(a)), 5), 'fill': '#FFFFFF'} for a in range(0, 360, 72)],
+        {'d': circle(60, 30, 4), 'fill': '#F5C542'},
+        *eyes(y=61, dx=8.5, r=4),
+        *[{'d': ellipse(60 + s_ * 13, 68, 4.5, 3), 'fill': '#FF8FA8', 'alpha': 0.6} for s_ in (-1, 1)],
+        {'d': 'M56 71 Q60 74.5 64 71', 'stroke': '#2B1B14', 'w': 2},
+        {'d': 'M26 76 Q22 104 44 110 Q36 92 40 80 Z', 'fill': '#D9558C'},
+        {'d': 'M94 76 Q98 104 76 110 Q84 92 80 80 Z', 'fill': '#D9558C'},
+        {'d': 'M32 80 Q32 112 60 112 Q88 112 88 80 Q80 92 72 82 Q66 96 60 84 Q54 96 48 82 Q40 92 32 80 Z', 'fill': '#F27BA8'},
     ],
 }
 
