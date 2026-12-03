@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -316,6 +317,8 @@ fun HomeScreen(
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.
             val isSurplus = s.income >= s.expense
             val cashflowDiff = s.income - s.expense
+            // Teks kartu saldo: putih, kecuali hero terang (Thumbelina) memakai ink tema
+            val heroInk = ThemeState.theme?.let { if (it.hero.luminance() > 0.5f) it.ink else null } ?: Color.White
             TiltParallaxCard(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -327,7 +330,10 @@ fun HomeScreen(
                         "rainbow" -> RAINBOW.map { androidx.compose.ui.graphics.lerp(it, Color.Black, 0.12f) }
                         "glass" -> listOf(t.hero.copy(alpha = 0.8f), t.hero.copy(alpha = 0.66f))
                         // Tanpa blur latar: sisi bawah sedikit digelapkan agar teks putih tetap terbaca di atas bunga
+                        // Thumbelina: kaca mawar tembus pandang di atas taman bunga
+                        "flowers" -> listOf(t.hero.copy(alpha = 0.72f), t.hero.copy(alpha = 0.88f))
                         "liquid" -> listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))
+                        "gradient" -> t.grad!!
                         else -> listOf(t.hero, androidx.compose.ui.graphics.lerp(t.hero, Color.Black, 0.22f))
                     } } ?:
                     if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))
@@ -352,10 +358,10 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(tr("Total Nilai Aset"), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(tr("Total Nilai Aset"), color = heroInk.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 AppIcon(
                                     emoji = if (hide) "🙈" else "👁",
-                                    tint = Color.White.copy(alpha = 0.85f),
+                                    tint = heroInk.copy(alpha = 0.85f),
                                     size = 16.dp,
                                     contentDescription = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
                                     modifier = Modifier.clip(CircleShape).clickable { hide = !hide }
@@ -364,15 +370,15 @@ fun HomeScreen(
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Color.White.copy(alpha = 0.18f))
+                                    .background(heroInk.copy(alpha = 0.18f))
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                AppIcon(if (isSurplus) "📈" else "📉", tint = Color.White, size = 12.dp)
+                                AppIcon(if (isSurplus) "📈" else "📉", tint = heroInk, size = 12.dp)
                                 Spacer(Modifier.width(4.dp))
                                 Text(
                                     text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
-                                    color = Color.White,
+                                    color = heroInk,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold
                                 )
@@ -380,7 +386,7 @@ fun HomeScreen(
                         }
                         Text(
                             text = h(s.wealth + market),
-                            color = Color.White,
+                            color = heroInk,
                             fontSize = 32.sp,
                             fontWeight = FontWeight.Black,
                             letterSpacing = (-0.5).sp
@@ -388,7 +394,7 @@ fun HomeScreen(
                         Text(
                             text = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
                                    else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
-                            color = Color.White.copy(alpha = 0.78f),
+                            color = heroInk.copy(alpha = 0.78f),
                             fontSize = 11.sp
                         )
                     }
@@ -401,10 +407,10 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceAround,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        TxActionTile(TxKind.EXPENSE, tr("Pengeluaran"), highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp)
-                        TxActionTile(TxKind.INCOME, tr("Pemasukan"), highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp)
-                        TxActionTile(TxKind.TRANSFER, tr("Transfer"), highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp)
-                        GlassActionButton(icon = "📊", label = tr("Analisis"), onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics")
+                        TxActionTile(TxKind.EXPENSE, tr("Pengeluaran"), highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp, labelColor = heroInk)
+                        TxActionTile(TxKind.INCOME, tr("Pemasukan"), highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp, labelColor = heroInk)
+                        TxActionTile(TxKind.TRANSFER, tr("Transfer"), highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp, labelColor = heroInk)
+                        GlassActionButton(icon = "📊", label = tr("Analisis"), onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics", ink = heroInk)
                     }
                 }
             }

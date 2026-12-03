@@ -322,3 +322,22 @@
 .mm-hold-note { display:block; padding:10px 6px 0; font-size:11px; color:var(--dim); }
 .mm.dark .mm-hold { background:#0F1524; }
 .mm-motion .mm-gallery { scroll-snap-type:none; } /* posisi geser dikendalikan scroll halaman */
+
+/* ---------- Etalase tema ---------- */
+.mm-tema-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-top:28px; }
+.mm-tema-tabs button { padding:9px 16px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--body); font:600 14px/1 inherit; cursor:pointer; }
+.mm-tema-tabs button.on { background:var(--ink); color:var(--bg, #fff); border-color:var(--ink); }
+.mm-tema-chips { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+.mm-tema-chips button { display:inline-flex; align-items:center; gap:10px; padding:8px 14px 8px 8px; border-radius:14px; border:1.5px solid var(--line); background:transparent; color:var(--ink); font:600 14px/1 inherit; cursor:pointer; }
+.mm-tema-chips button.on { border-color:var(--blue); box-shadow:0 0 0 3px color-mix(in srgb, var(--blue) 20%, transparent); }
+.mm-tema-chips i { width:30px; height:22px; border-radius:8px; display:block; box-shadow:inset 0 0 0 1px rgba(0,0,0,.08); }
+.mm-tema-chips em { font:700 10px/1 inherit; font-style:normal; padding:3px 6px; border-radius:6px; background:color-mix(in srgb, var(--blue) 14%, transparent); color:var(--blue); }
+.mm-tema-prev { width:min(360px, 100%); margin:0 auto; padding:18px; border-radius:36px; box-shadow:0 40px 80px -30px rgba(10,15,40,.45), 0 0 0 1px rgba(0,0,0,.06); transition:background .35s, color .35s; }
+.mm-tema-hero { position:relative; border-radius:24px; padding:22px 20px; display:flex; flex-direction:column; gap:6px; min-height:170px; overflow:hidden; transition:background .35s; }
+.mm-tema-hero b { font-size:30px; letter-spacing:-.02em; }
+.mm-tema-hero span { margin-top:10px; align-self:flex-start; padding:10px 16px; border-radius:999px; font:700 13px/1 inherit; box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.6); }
+.mm-tema-masc { position:absolute; right:12px; bottom:10px; }
+.mm-tema-card { margin-top:14px; padding:6px 18px 14px; border-radius:24px; transition:background .35s; }
+.mm-tema-card div { display:flex; justify-content:space-between; padding:13px 0; border-bottom:1px solid; font-size:14px; }
+.mm-tema-card p { margin:12px 0 0; font-size:12px; font-weight:600; }
+@media (max-width:900px) { .mm-tema-prev { margin-top:8px; } }

@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -85,11 +86,15 @@ fun TxActionTile(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier.pressScale(targetScale = 0.92f) { onClick() }.testTag(testTag)
     ) {
+        // Thumbelina: tombol utama warna tema (#F5C7C9) bertepi putih, lainnya kaca putih; ikon memakai ink tema
+        val th = ThemeState.theme?.takeIf { it.fx == "flowers" }
+        val shape = RoundedCornerShape(tileSize * 0.32f)
         Box(
-            Modifier.size(tileSize).clip(RoundedCornerShape(tileSize * 0.32f))
-                .background(if (highlighted) TxTileBlue else TxTileDark),
+            Modifier.size(tileSize).clip(shape)
+                .background(th?.let { if (highlighted) it.cta else Color.White.copy(alpha = 0.55f) } ?: if (highlighted) TxTileBlue else TxTileDark)
+                .then(if (th != null) Modifier.border(1.dp, Color.White, shape) else Modifier),
             contentAlignment = Alignment.Center
-        ) { TxGlyph(kind, Color.White, size = tileSize * 0.46f) }
+        ) { TxGlyph(kind, th?.let { if (highlighted) it.ctaInk else it.ink } ?: Color.White, size = tileSize * 0.46f) }
         Text(label, color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

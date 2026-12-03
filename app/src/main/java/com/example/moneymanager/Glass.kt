@@ -150,6 +150,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .drawBehind {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
+                if (fx == "flowers") { drawFlowers(size.width * 0.9f, 0.75f); return@drawBehind }
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -201,6 +202,27 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
 }
 
+/** Thumbelina: ubin bunga warna-warni (FLOWERS dari tools/gen_themes.py, sama dengan web) diulang menutup area gambar. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, alpha: Float, fromX: Float = 0f) {
+    if (tile < 1f) return
+    var oy = 0f
+    while (oy < size.height + tile) {
+        var ox = fromX
+        while (ox < size.width + tile) {
+            for (fl in FLOWERS) {
+                val c = Offset(ox + fl.x * tile, oy + fl.y * tile); val r = fl.r * tile
+                for (k in 0 until 5) {
+                    val a = Math.toRadians(k * 72.0 + fl.x * 360.0)
+                    drawCircle(fl.petal, r * 0.5f, Offset(c.x + kotlin.math.cos(a).toFloat() * r * 0.55f, c.y + kotlin.math.sin(a).toFloat() * r * 0.55f), alpha)
+                }
+                drawCircle(fl.center, r * 0.32f, c, alpha)
+            }
+            ox += tile
+        }
+        oy += tile
+    }
+}
+
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
@@ -210,7 +232,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -219,7 +241,10 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     } else {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f)))
     }
-    val borderBrush = if (ThemeState.theme?.fx == "liquid") {
+    val borderBrush = if (ThemeState.theme?.fx == "flowers") {
+        // Thumbelina: kaca terang, tepi putih berkilau di kiri atas
+        Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)))
+    } else if (ThemeState.theme?.fx == "liquid") {
         // Liquid Glass: tepi berkilau terang di kiri atas, redup di kanan bawah
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.22f)))
     } else if (isDark) {

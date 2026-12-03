@@ -4,6 +4,7 @@ import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposis
 import { FONT } from '../theme';
 import { Cursor, clamp, tween } from '../web/kit';
 import vo from './vo-manifest.json';
+import { FLOWERS, MASCOTS, RAINBOW, THEMES as CTHEMES } from '../../../web/src/data/themes.gen';
 
 /**
  * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
@@ -172,37 +173,53 @@ const Shot: React.FC<{ src: string; w: number; ratio: number; style?: React.CSSP
 
 // ───────────────────────── Adegan ─────────────────────────
 
-/** 1 · Hook: dua titik berkedip ("mata") lalu headline dengan kata ber-pill. */
+/** Struk belanja yang berjatuhan di belakang headline Hook: gambaran "catatan" yang berantakan. */
+const RECEIPTS = [
+  { x: 40, rot: -14, at: 0, amt: '25.000', label: 'Kopi', stop: 1420 },
+  { x: 810, rot: 11, at: 6, amt: '150.000', label: 'Belanja', stop: 1300 },
+  { x: 420, rot: -6, at: 10, amt: '48.500', label: 'Ojek', stop: 330 },
+  { x: 830, rot: -18, at: 22, amt: '89.000', label: 'Makan', stop: 260 },
+  { x: 20, rot: 16, at: 30, amt: '320.000', label: 'Listrik', stop: 300 },
+];
+const Receipt: React.FC<{ x: number; rot: number; at: number; amt: string; label: string; stop: number; f: number }> = ({ x, rot, at, amt, label, stop, f }) => {
+  const t = Math.max(0, f - at);
+  const y = Math.min(stop, -300 + t * 24); // jatuh cepat, berhenti di luar area headline
+  return (
+    <div style={{ position: 'absolute', left: x, top: y, width: 230, padding: '26px 24px 34px', background: '#f4f1ea', borderRadius: 6, color: '#2a2a2a', fontFamily: 'monospace', fontSize: 22, opacity: 0.5 * Math.min(1, t / 6), transform: `rotate(${rot + Math.sin((f + at) / 18) * 4}deg)`, boxShadow: '0 30px 50px -20px rgba(0,0,0,0.8)', clipPath: 'polygon(0 0,100% 0,100% 94%,90% 100%,80% 94%,70% 100%,60% 94%,50% 100%,40% 94%,30% 100%,20% 94%,10% 100%,0 94%)' }}>
+      <div style={{ fontWeight: 700, textAlign: 'center' }}>STRUK</div>
+      <div style={{ margin: '12px 0', borderTop: '2px dashed #999' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>{label}</span><span>{amt}</span></div>
+      <div style={{ margin: '12px 0', borderTop: '2px dashed #999' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}><span>TOTAL</span><span>{amt}</span></div>
+    </div>
+  );
+};
+
+/** 1 · Hook: struk berjatuhan, headline dengan kata ber-pill dicoret. */
 const Hook: React.FC = () => {
   const f = useF();
-  const blink = (a: number) => interpolate(f, [a, a + 4, a + 8], [1, 0.1, 1], clamp);
-  const eyes = Math.min(blink(8), blink(26));
-  const eyesOut = tween(f, 34, 46, 0, 1);
-  const pill = tween(f, 62, 82, 0, 1);
-  const word = tween(f, 72, 88, 0, 1);
-  const strike = tween(f, 108, 124, 0, 1);
+  const pill = tween(f, 34, 54, 0, 1);
+  const word = tween(f, 44, 60, 0, 1);
+  const strike = tween(f, 80, 96, 0, 1);
   return (
     <AbsoluteFill style={{ background: '#000', transform: `scale(${1 + f * 0.0006})` }}>
       <Bokeh seed="hook" color="rgba(90,120,255,0.9)" n={16} />
-      <div style={{ position: 'absolute', left: -200, right: -200, bottom: -500, height: 1100, background: 'radial-gradient(closest-side, rgba(40,60,255,0.55), transparent)', opacity: tween(f, 20, 80, 0.2, 1) }} />
-      {[-1, 1].map((d) => (
-        <div key={d} style={{ position: 'absolute', left: 540 + d * 46 - 13, top: 860 - eyesOut * 80, width: 26, height: 26, borderRadius: 13, background: d === 1 && eyesOut > 0 ? '#3d6bff' : '#fff', transform: `scaleY(${eyes}) scale(${1 - eyesOut * 0.5})`, opacity: 1 - tween(f, 48, 58, 0, 1) }} />
-      ))}
+      <div style={{ position: 'absolute', left: -200, right: -200, bottom: -500, height: 1100, background: 'radial-gradient(closest-side, rgba(40,60,255,0.55), transparent)', opacity: tween(f, 0, 50, 0.4, 1) }} />
+      {RECEIPTS.map((r, k) => <Receipt key={k} {...r} f={f} />)}
       <div style={{ ...center, top: 760, flexDirection: 'column', color: '#fff', textAlign: 'center' }}>
-        <Words text="Masih nyatat keuangan" at={36} style={{ fontSize: 76, fontWeight: 700, letterSpacing: -1.5 }} />
+        <Words text="Masih nyatat keuangan" at={8} style={{ fontSize: 76, fontWeight: 700, letterSpacing: -1.5 }} />
         <div style={{ marginTop: 18, display: 'flex', alignItems: 'center', gap: 26, fontSize: 128, fontWeight: 900, letterSpacing: -4 }}>
-          <span style={rise(tween(f, 52, 66, 0, 1))}>di</span>
+          <span style={rise(tween(f, 24, 38, 0, 1))}>di</span>
           <span style={{ position: 'relative', display: 'inline-block', padding: '6px 44px 18px', borderRadius: 90, border: '6px solid #fff', clipPath: `inset(0 ${(1 - pill) * 100}% 0 0 round 90px)`, background: 'rgba(61,107,255,0.25)', boxShadow: '0 0 60px rgba(61,107,255,0.6)' }}>
             <span style={{ display: 'inline-block', opacity: word, transform: `translateY(${(1 - word) * 40}px)` }}>catatan?</span>
             <span style={{ position: 'absolute', left: 30, right: 30, top: '55%', height: 10, borderRadius: 5, background: '#ff4d5e', transform: `scaleX(${strike})`, transformOrigin: 'left' }} />
           </span>
         </div>
-        <div style={{ marginTop: 44, fontSize: 46, fontWeight: 600, color: 'rgba(255,255,255,0.75)', ...rise(tween(f, 112, 128, 0, 1)) }}>Gaji habis tanpa jejak.</div>
+        <div style={{ marginTop: 44, fontSize: 46, fontWeight: 600, color: 'rgba(255,255,255,0.75)', ...rise(tween(f, 84, 100, 0, 1)) }}>Gaji habis tanpa jejak.</div>
       </div>
-      <Sfx name="pop" at={8} volume={0.18} />
-      <Sfx name="pop" at={26} volume={0.18} />
-      <Sfx name="whoosh" at={60} volume={0.22} />
-      <Sfx name="tap" at={110} volume={0.4} />
+      <Sfx name="whoosh" at={0} volume={0.2} />
+      <Sfx name="whoosh" at={32} volume={0.22} />
+      <Sfx name="tap" at={82} volume={0.4} />
     </AbsoluteFill>
   );
 };
@@ -309,7 +326,7 @@ const Assets: React.FC<{ dur: number }> = ({ dur }) => {
   const f = useF();
   const iris = tween(f, dur - 18, dur, 0, 1);
   const fly = (at: number) => useSpring(at, 16, 90);
-  const a = fly(16), w = fly(24), m = fly(32);
+  const a = fly(8), w = fly(4), m = fly(12);
   const drift = f * 0.08;
   return (
     <AbsoluteFill>
@@ -462,31 +479,6 @@ const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-
-/** 6 · Wipe kolom ungu dengan teks bertumpuk. */
-const Columns: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useF();
-  const cols = [
-    { x: 0, w: 300, c: '#8B5CF6', at: 0 },
-    { x: 300, w: 480, c: '#7C3AED', at: 4 },
-    { x: 780, w: 300, c: '#6D28D9', at: 8 },
-  ];
-  const out = tween(f, dur - 13, dur, 0, 1);
-  return (
-    <AbsoluteFill style={{ background: '#fff' }}>
-      {cols.map((c, i) => (
-        <div key={i} style={{ position: 'absolute', left: c.x, width: c.w, top: 0, bottom: 0, background: c.c, transform: `translateY(${(1 - tween(f, c.at, c.at + 18, 0, 1)) * 1920 - out * 1920 * (i === 1 ? 1 : 0.7)}px)` }} />
-      ))}
-      <div style={{ ...center, top: 760, flexDirection: 'column', color: '#fff', textAlign: 'center', transform: `translateY(${-out * 1500}px)` }}>
-        <div style={{ padding: '12px 28px', borderRadius: 18, background: '#111', fontSize: 50, fontWeight: 900, ...pop(useSpring(14, 10, 160)) }}>DRACK</div>
-        <div style={{ marginTop: 18, fontSize: 48, fontWeight: 600, ...rise(tween(f, 20, 34, 0, 1)) }}>cocok buat</div>
-        <div style={{ fontSize: 92, fontWeight: 900, letterSpacing: -3, lineHeight: 1, ...rise(tween(f, 26, 40, 0, 1)) }}>SIAPA<br />AJA</div>
-      </div>
-      <Sfx name="whoosh" at={0} volume={0.25} />
-      <Sfx name="pop" at={14} volume={0.25} />
-    </AbsoluteFill>
-  );
-};
 
 /** 7 · Pill oranye bercahaya yang berganti peran, dengan kursor "Kamu". */
 const Roles: React.FC = () => {
@@ -645,34 +637,6 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 
-/** 8 · Terowongan kotak 3D berputar dengan lens flare. */
-const Tunnel: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useF();
-  const N = 14;
-  const flareX = tween(f, 0, dur, 250, 900);
-  const flash = interpolate(f, [dur - 10, dur], [0, 1], clamp);
-  return (
-    <AbsoluteFill style={{ background: '#d9cbb0', overflow: 'hidden' }}>
-      {Array.from({ length: N }).map((_, k) => {
-        const z = (k + f / 10) % N; // kotak bergerak mendekat terus-menerus
-        const sc = Math.pow(1.32, z) * 0.12;
-        const shade = 230 - k * 3 - z * 4;
-        return (
-          <div key={k} style={{ position: 'absolute', left: 540 - 500, top: 960 - 500, width: 1000, height: 1000, transform: `scale(${sc}) rotate(${z * 7 + f * 0.9}deg)`, border: '22px solid rgba(255,255,255,0.55)', background: `rgb(${shade},${shade - 14},${shade - 40})`, boxShadow: '0 0 80px rgba(0,0,0,0.35)', zIndex: Math.round(-z * 10) + 200 }} />
-        );
-      }).reverse()}
-      <div style={{ position: 'absolute', left: 540 - 130, top: 960 - 130, width: 260, height: 260, background: '#2b2620', transform: `rotate(${f * 2}deg) scale(${1 + f / dur})`, zIndex: 500, boxShadow: '0 0 60px rgba(0,0,0,0.6)' }} />
-      <div style={{ position: 'absolute', left: flareX - 450, top: 760 - 450, width: 900, height: 900, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,240,1) 0%, rgba(255,220,120,0.75) 12%, rgba(255,200,90,0.2) 35%, transparent 65%)', mixBlendMode: 'screen', zIndex: 600 }} />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 754, height: 12, background: 'linear-gradient(90deg, transparent, rgba(255,240,200,0.9), transparent)', filter: 'blur(4px)', zIndex: 600 }} />
-      {[0.35, 0.6, 1.3].map((k, i) => (
-        <div key={i} style={{ position: 'absolute', left: 540 + (540 - flareX) * k - 60, top: 960 + (960 - 760) * k - 60, width: 120 - i * 30, height: 120 - i * 30, borderRadius: '50%', background: 'rgba(255,230,170,0.25)', zIndex: 600 }} />
-      ))}
-      <AbsoluteFill style={{ background: '#fff', opacity: flash, zIndex: 700 }} />
-      <Sfx name="riser" at={0} volume={0.35} />
-    </AbsoluteFill>
-  );
-};
-
 const ICONS: Record<string, React.ReactNode> = {
   Transaksi: <path d="M12 5v14M5 12h14" />,
   Rekening: <><rect x="3" y="6" width="18" height="13" rx="2.5" /><path d="M3 10.5h18" /></>,
@@ -798,6 +762,96 @@ const ThemeScene: React.FC<{ dur: number }> = () => {
   );
 };
 
+/** 9c · Tema kustom: HP berganti tema tiap ketukan (data dari web/src/data/themes.gen.ts, sama dengan aplikasi). */
+const SHOWCASE = ['stroberi', 'rainbow', 'kucing', 'thumbelina', 'kelinci', 'hutan', 'laut', 'emas', 'liquid'];
+const LOCAL_BEAT = BEAT / SLOW;
+const MascotSvg: React.FC<{ id: string; size: number }> = ({ id, size }) => (
+  <svg width={size} height={size} viewBox="0 0 120 120">
+    {MASCOTS[id].map((m, i) => m.fill ? <path key={i} d={m.d} fill={m.fill} fillOpacity={m.alpha} /> : <path key={i} d={m.d} fill="none" stroke={m.stroke} strokeWidth={m.w} strokeLinecap="round" strokeLinejoin="round" />)}
+  </svg>
+);
+const FLOWER = Array.from({ length: 18 }, (_, i) => <path key={i} d="M0 0C26 -58 92 -62 112 -18C96 22 40 34 0 0Z" fill="url(#lgp)" opacity={0.6} transform={`rotate(${i * 20})`} />);
+/** Ubin bunga Thumbelina (sama dengan web/Android) sebagai SVG; tile = lebar ubin dalam px. */
+const FlowerTile: React.FC<{ tile: number; w: number; h: number; style?: React.CSSProperties }> = ({ tile, w, h, style }) => {
+  const out: React.ReactNode[] = [];
+  for (let oy = 0; oy < h + tile; oy += tile) for (let ox = 0; ox < w + tile; ox += tile) FLOWERS.forEach(([x, y, r, pc, cc], k) => {
+    const cx = ox + x * tile, cy = oy + y * tile, R = r * tile;
+    for (let j = 0; j < 5; j++) { const a = ((j * 72 + x * 360) * Math.PI) / 180; out.push(<circle key={`${ox}-${oy}-${k}-${j}`} cx={cx + Math.cos(a) * R * 0.55} cy={cy + Math.sin(a) * R * 0.55} r={R * 0.5} fill={pc} />); }
+    out.push(<circle key={`${ox}-${oy}-${k}-c`} cx={cx} cy={cy} r={R * 0.32} fill={cc} />);
+  });
+  return <svg width={w} height={h} style={{ position: 'absolute', ...style }} opacity={0.8}>{out}</svg>;
+};
+const CustomPhone: React.FC<{ id: string }> = ({ id }) => {
+  const t = CTHEMES.find((x) => x.id === id)!;
+  const liquid = t.fx === 'liquid';
+  const flowers = t.fx === 'flowers';
+  const glass: React.CSSProperties = flowers ? { background: 'rgba(255,255,255,0.58)', border: '1.5px solid rgba(255,255,255,0.85)', boxShadow: 'inset 2px 2px 0 #fff, inset -1px -1px 0 rgba(255,255,255,0.5)', backdropFilter: 'blur(12px) saturate(1.6)' } : liquid ? { background: 'rgba(22,24,29,0.55)', border: '1.5px solid rgba(255,255,255,0.18)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.35), inset -1px -1px 0 rgba(255,255,255,0.12)', backdropFilter: 'blur(14px)' } : { background: t.card };
+  const hero = flowers ? 'linear-gradient(160deg, rgba(245,199,201,0.72), rgba(245,199,201,0.9))' : t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,0.14), rgba(12,13,16,0.5))' : t.hero;
+  return (
+    <div style={{ width: '100%', height: '100%', borderRadius: 68, background: t.bg, overflow: 'hidden', position: 'relative', fontFamily: FONT }}>
+      {t.fx === 'flowers' && <FlowerTile tile={340} w={600} h={1160} style={{ left: 0, top: 0 }} />}
+      {liquid && <svg style={{ position: 'absolute', right: -260, top: 60 }} width="720" height="720" viewBox="-120 -120 240 240"><defs><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EDE6FF" /><stop offset=".55" stopColor="#9F84F0" /><stop offset="1" stopColor="#5B3FC4" /></linearGradient></defs>{FLOWER}</svg>}
+      <div style={{ position: 'relative', padding: '60px 30px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Img src={staticFile('logo.png')} style={{ width: 54, height: 54, borderRadius: 14 }} />
+          <span style={{ fontSize: 30, fontWeight: 900, color: t.ink }}>DRACK</span>
+        </div>
+        <div style={{ marginTop: 28, borderRadius: 36, background: hero, padding: 30, color: flowers ? t.ink : '#fff', position: 'relative', overflow: 'hidden', ...(liquid || flowers ? { border: `1.5px solid rgba(255,255,255,${flowers ? 0.8 : 0.2})`, boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)' } : {}) }}>
+          {t.mascot && <div style={{ position: 'absolute', right: 8, bottom: 4 }}><MascotSvg id={t.mascot} size={124} /></div>}
+          <div style={{ fontSize: 24, opacity: 0.8 }}>Total Nilai Aset</div>
+          <div style={{ fontSize: 52, fontWeight: 900, letterSpacing: -1.5, whiteSpace: 'nowrap' }}>Rp 23.578.000</div>
+          <div style={{ marginTop: 22, display: 'inline-block', padding: '14px 30px', borderRadius: 999, background: flowers ? t.cta : '#fff', border: flowers ? '2px solid #fff' : undefined, color: flowers ? t.ctaInk : t.fx === 'rainbow' || liquid ? '#111' : t.hero, fontSize: 24, fontWeight: 800 }}>+ Catat Transaksi</div>
+        </div>
+        <div style={{ marginTop: 20, display: 'flex', gap: 16 }}>
+          {[['Pemasukan', 'Rp 9.750.000'], ['Pengeluaran', 'Rp 3.889.000']].map(([k, v]) => (
+            <div key={k} style={{ flex: 1, borderRadius: 30, padding: '22px 24px', ...glass }}><div style={{ fontSize: 22, color: t.dim }}>{k}</div><div style={{ fontSize: 27, fontWeight: 900, color: t.ink, whiteSpace: 'nowrap' }}>{v}</div></div>
+          ))}
+        </div>
+        <div style={{ marginTop: 18, borderRadius: 30, padding: '22px 24px', ...glass }}>
+          <div style={{ fontSize: 22, color: t.dim }}>Transaksi terbaru</div>
+          {[['Kopi', '- Rp 28.000'], ['Makan siang', '- Rp 33.000'], ['Gaji', '+ Rp 8.500.000']].map(([n, v]) => <div key={n} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 28, fontWeight: 700, color: t.ink }}><span>{n}</span><span style={{ color: t.accent }}>{v}</span></div>)}
+        </div>
+        <div style={{ marginTop: 18, borderRadius: 30, padding: '22px 24px', ...glass }}>
+          <div style={{ fontSize: 22, color: t.dim }}>Pengeluaran 7 hari</div>
+          <div style={{ marginTop: 16, height: 170, display: 'flex', alignItems: 'flex-end', gap: 14 }}>
+            {[0.35, 0.5, 0.9, 0.62, 0.78, 0.45, 1].map((h, k) => <div key={k} style={{ flex: 1, height: `${h * 100}%`, borderRadius: 12, background: t.accent, opacity: k === 6 ? 1 : 0.45 }} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+const CustomThemes: React.FC = () => {
+  const f = useF();
+  const i = Math.min(SHOWCASE.length - 1, Math.floor(f / LOCAL_BEAT));
+  const p = i === 0 ? 1 : tween(f - i * LOCAL_BEAT, 0, 8, 0, 1);
+  const cur = CTHEMES.find((x) => x.id === SHOWCASE[i])!;
+  const prev = SHOWCASE[Math.max(0, i - 1)];
+  const intro = useSpring(0, 16, 120);
+  const groups = ['Lucu', 'Karakter', 'Alam', 'Profesional'];
+  const page = cur.dark ? '#08090B' : '#F2F0EC';
+  const ink = cur.dark ? '#fff' : '#111';
+  return (
+    <AbsoluteFill style={{ background: page, fontFamily: FONT }}>
+      <div style={{ position: 'absolute', top: 140, left: 0, right: 0, textAlign: 'center', color: ink, fontSize: 80, fontWeight: 900, letterSpacing: -2.5 }}><Words text="18 tema, pilih sesukamu" at={0} /></div>
+      <div style={{ position: 'absolute', top: 290, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 14 }}>
+        {groups.map((g) => {
+          const on = g === cur.group;
+          return <div key={g} style={{ padding: '14px 28px', borderRadius: 999, fontSize: 30, fontWeight: 800, background: on ? cur.cta : 'transparent', color: on ? cur.ctaInk : cur.dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)', border: `2px solid ${on ? cur.cta : cur.dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'}` }}>{g}</div>;
+        })}
+      </div>
+      <div style={{ position: 'absolute', left: 230, top: 420, width: 620, height: 1180, borderRadius: 80, background: '#0c0d10', padding: 14, boxShadow: '0 60px 120px -40px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.12)', opacity: intro, transform: `scale(${0.94 + 0.06 * intro}) rotate(${(1 - intro) * -4}deg)` }}>
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+          <AbsoluteFill><CustomPhone id={prev} /></AbsoluteFill>
+          <AbsoluteFill style={{ clipPath: `circle(${p * 1300}px at 50% 30%)` }}><CustomPhone id={cur.id} /></AbsoluteFill>
+        </div>
+      </div>
+      <div style={{ position: 'absolute', top: 1660, left: 0, right: 0, textAlign: 'center', color: ink, fontSize: 64, fontWeight: 900, letterSpacing: -1.5, ...pop(tween(f - i * LOCAL_BEAT, 0, 8, 0.4, 1)) }}>{cur.name}</div>
+      {SHOWCASE.map((_, k) => k > 0 && <Sfx key={k} name="tap" at={k * LOCAL_BEAT} volume={0.35} />)}
+    </AbsoluteFill>
+  );
+};
+
 /** 10 · Alur "Catat": tombol → nominal diketik → kategori → Simpan. */
 const Catat: React.FC = () => {
   const f = useF();
@@ -805,16 +859,19 @@ const Catat: React.FC = () => {
   const btn = useSpring(30, 12, 160);
   const panel = useSpring(58, 15, 130);
   const AMT = '25.000';
-  const amt = typed(f, AMT, 76, 5);
-  const cat = f >= 124;
-  const saved = f >= 156;
-  const curPts: [number, number, number][] = [[30, 860, 1500], [48, 620, 980], [104, 620, 980], [118, 300, 1260], [134, 300, 1260], [150, 560, 1500]];
+  const amt = typed(f, AMT, 70, 4);
+  const cat = f >= 100;
+  const saved = f >= 118;
+  const done = useSpring(124, 11, 170);
+  const draw = tween(f, 128, 142, 0, 1);
+  const bal = Math.round(tween(f, 132, 152, 4_850_000, 4_825_000));
+  const curPts: [number, number, number][] = [[30, 860, 1500], [48, 620, 980], [88, 620, 980], [98, 300, 1260], [104, 300, 1260], [114, 560, 1500]];
   let cx = curPts[0][1], cy = curPts[0][2];
   for (let k = 0; k < curPts.length - 1; k++) {
     const [fa, xa, ya] = curPts[k], [fb, xb, yb] = curPts[k + 1];
     if (f >= fa) { cx = tween(f, fa, fb, xa, xb); cy = tween(f, fa, fb, ya, yb); }
   }
-  const press = [50, 124, 156].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
+  const press = [50, 100, 118].reduce((m, c) => (f >= c && f < c + 24 ? (f - c) / 24 : m), 0);
   return (
     <AbsoluteFill style={{ background: NAVY }}>
       <Leak color="rgba(70,110,255,0.8)" x0={800} x1={300} y={1500} size={1200} o={0.35} dur={180} />
@@ -825,51 +882,47 @@ const Catat: React.FC = () => {
           <div style={{ padding: '30px 60px', borderRadius: 999, background: 'rgba(61,107,255,0.25)', border: '3px solid #6f8fff', boxShadow: '0 0 50px rgba(61,107,255,0.7)', color: '#fff', fontSize: 52, fontWeight: 800, ...pop(btn), transform: `scale(${(0.6 + 0.4 * btn) * (f > 50 && f < 58 ? 0.93 : 1)})` }}>+ Catat Transaksi</div>
         </div>
       )}
-      {f >= 58 && (
-        <div style={{ position: 'absolute', left: 90, top: 560, width: 900, borderRadius: 48, padding: 50, background: 'rgba(16,20,40,0.92)', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 60px 120px -30px rgba(0,0,0,0.8), 0 0 80px rgba(61,107,255,0.25)', color: '#fff', opacity: panel, transform: `scale(${0.5 + 0.5 * panel})` }}>
+      {f >= 58 && f < 136 && (
+        <div style={{ position: 'absolute', left: 90, top: 560, width: 900, borderRadius: 48, padding: 50, background: 'rgba(16,20,40,0.92)', border: '2px solid rgba(255,255,255,0.1)', boxShadow: '0 60px 120px -30px rgba(0,0,0,0.8), 0 0 80px rgba(61,107,255,0.25)', color: '#fff', opacity: panel * (1 - tween(f, 124, 134, 0, 1)), transform: `scale(${(0.5 + 0.5 * panel) * (1 - 0.15 * tween(f, 124, 134, 0, 1))})` }}>
           <div style={{ fontSize: 44, fontWeight: 800 }}>Transaksi baru</div>
           <div style={{ marginTop: 30, display: 'flex', gap: 10, padding: 8, borderRadius: 999, background: 'rgba(255,255,255,0.06)' }}>
             {['Keluar', 'Masuk', 'Transfer'].map((t, k) => <div key={t} style={{ flex: 1, textAlign: 'center', padding: '16px 0', borderRadius: 999, fontSize: 32, fontWeight: 700, background: k === 0 ? '#fff' : 'transparent', color: k === 0 ? '#111' : 'rgba(255,255,255,0.6)' }}>{t}</div>)}
           </div>
           <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Nominal</div>
-          <div style={{ marginTop: 10, padding: '22px 30px', borderRadius: 26, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${f >= 70 && f < 112 ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 84, fontWeight: 900, letterSpacing: -2 }}>
-            <span style={{ color: 'rgba(255,255,255,0.5)' }}>Rp </span>{f >= 76 ? amt : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0</span>}{f >= 70 && f < 112 && <Caret color="#fff" h={70} />}
+          <div style={{ marginTop: 10, padding: '22px 30px', borderRadius: 26, background: 'rgba(255,255,255,0.06)', border: `2.5px solid ${f >= 66 && f < 96 ? '#6f8fff' : 'rgba(255,255,255,0.1)'}`, fontSize: 84, fontWeight: 900, letterSpacing: -2 }}>
+            <span style={{ color: 'rgba(255,255,255,0.5)' }}>Rp </span>{f >= 70 ? amt : <span style={{ color: 'rgba(255,255,255,0.25)' }}>0</span>}{f >= 66 && f < 96 && <Caret color="#fff" h={70} />}
           </div>
           <div style={{ marginTop: 36, fontSize: 30, color: 'rgba(255,255,255,0.55)', fontWeight: 600 }}>Kategori</div>
           <div style={{ marginTop: 14, display: 'flex', gap: 16 }}>
             {['Makan', 'Transport', 'Belanja'].map((c, k) => {
               const on = cat && k === 0;
-              return <div key={c} style={{ padding: '16px 30px', borderRadius: 999, fontSize: 32, fontWeight: 700, background: on ? '#22c55e' : 'rgba(255,255,255,0.08)', color: on ? '#04140a' : '#fff', transform: `scale(${on ? 1 + 0.12 * interpolate(f, [124, 130, 140], [0, 1, 0], clamp) : 1})` }}>{c}</div>;
+              return <div key={c} style={{ padding: '16px 30px', borderRadius: 999, fontSize: 32, fontWeight: 700, background: on ? '#22c55e' : 'rgba(255,255,255,0.08)', color: on ? '#04140a' : '#fff', transform: `scale(${on ? 1 + 0.12 * interpolate(f, [100, 106, 116], [0, 1, 0], clamp) : 1})` }}>{c}</div>;
             })}
           </div>
-          <div style={{ marginTop: 44, padding: '28px 0', borderRadius: 999, textAlign: 'center', fontSize: 40, fontWeight: 800, background: saved ? '#22c55e' : '#3d6bff', transform: `scale(${f > 156 && f < 164 ? 0.95 : 1})` }}>Simpan</div>
+          <div style={{ marginTop: 44, padding: '28px 0', borderRadius: 999, textAlign: 'center', fontSize: 40, fontWeight: 800, background: saved ? '#22c55e' : '#3d6bff', transform: `scale(${f > 118 && f < 126 ? 0.95 : 1})` }}>Simpan</div>
         </div>
       )}
-      {f >= 30 && <Cursor x={cx} y={cy} press={press} dark />}
+      {f >= 124 && (
+        <div style={{ ...center, top: 620, flexDirection: 'column', color: '#fff', textAlign: 'center' }}>
+          <div style={{ width: 280, height: 280, borderRadius: 140, background: '#22c55e', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 28px rgba(34,197,94,0.18), 0 0 90px rgba(34,197,94,0.55)', transform: `scale(${done})` }}>
+            <svg width="160" height="160" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} /></svg>
+          </div>
+          <div style={{ marginTop: 50, fontSize: 92, fontWeight: 900, letterSpacing: -2 }}><Letters text="Tersimpan" at={128} step={1.5} /></div>
+          <div style={{ marginTop: 40, padding: '22px 40px', borderRadius: 28, background: 'rgba(255,255,255,0.08)', border: '2px solid rgba(255,255,255,0.12)', ...rise(tween(f, 132, 142, 0, 1)) }}>
+            <div style={{ fontSize: 30, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>Saldo BCA</div>
+            <div style={{ marginTop: 6, fontSize: 64, fontWeight: 900, fontVariantNumeric: 'tabular-nums' }}>Rp {bal.toLocaleString('id-ID')}</div>
+            <div style={{ marginTop: 4, fontSize: 32, fontWeight: 700, color: '#ff7a85' }}>− Rp 25.000 · Makan</div>
+          </div>
+        </div>
+      )}
+      {f >= 30 && f < 124 && <Cursor x={cx} y={cy} press={press} dark />}
       <Sfx name="impact" at={0} volume={0.25} />
       <Sfx name="tap" at={50} volume={0.45} />
       <Sfx name="whoosh" at={58} volume={0.16} />
-      <KeySfx text={AMT} at={76} per={5} />
-      <Sfx name="toggle" at={124} volume={0.35} />
-      <Sfx name="tap" at={156} volume={0.45} />
-    </AbsoluteFill>
-  );
-};
-
-/** 11 · Layar hijau penuh dengan centang besar. */
-const Done: React.FC = () => {
-  const f = useF();
-  const s = useSpring(0, 9, 170);
-  const draw = tween(f, 6, 22, 0, 1);
-  return (
-    <AbsoluteFill style={{ background: 'radial-gradient(70% 50% at 50% 48%, #2fdc6c 0%, #109140 55%, #04361a 100%)' }}>
-      <div style={{ ...center, top: 700, flexDirection: 'column' }}>
-        <div style={{ width: 300, height: 300, borderRadius: 150, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 30px rgba(255,255,255,0.15), 0 40px 80px -20px rgba(0,0,0,0.4)', transform: `scale(${s})` }}>
-          <svg width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="#109140" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} /></svg>
-        </div>
-        <div style={{ marginTop: 50, color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -2 }}><Letters text="Tersimpan" at={8} /></div>
-      </div>
-      <Sfx name="ding" at={4} volume={0.5} />
+      <KeySfx text={AMT} at={70} per={4} />
+      <Sfx name="toggle" at={100} volume={0.35} />
+      <Sfx name="tap" at={118} volume={0.45} />
+      <Sfx name="ding" at={126} volume={0.5} />
     </AbsoluteFill>
   );
 };
@@ -888,8 +941,12 @@ const Promo99: React.FC = () => {
   const f = useF();
   const circle = tween(f, 0, 20, 0, 1);
   const sky = tween(f, 14, 34, 0, 1);
-  const n = Math.round(tween(f, 40, 80, 129000, 99000));
-  const strike = tween(f, 86, 100, 0, 1);
+  const n = Math.round(tween(f, 60, 104, 129000, 99000));
+  const strike = tween(f, 112, 126, 0, 1);
+  const push = 1 + tween(f, 30, 369, 0, 0.08);
+  const forever = useSpring(190, 11, 160);
+  const date = useSpring(268, 10, 170);
+  const pulse = f > 290 ? 1 + 0.04 * Math.sin((f - 290) / 5) : 1;
   const clouds = (k: number) => f * (0.4 + k * 0.25);
   return (
     <AbsoluteFill style={{ background: '#109140' }}>
@@ -898,32 +955,36 @@ const Promo99: React.FC = () => {
           <Cloud x={-120 + clouds(0)} y={1300} s={1.3} />
           <Cloud x={520 - clouds(1)} y={1420} s={1.2} />
           <Cloud x={-260 + clouds(2)} y={1560} s={1.7} />
-          <Cloud x={600 - clouds(0)} y={240} s={0.6} />
+          <Cloud x={600 - clouds(0)} y={90} s={0.6} />
         </AbsoluteFill>
-        <div style={{ ...center, top: 420, flexDirection: 'column', color: '#fff', textAlign: 'center', textShadow: '0 10px 40px rgba(0,60,140,0.35)' }}>
-          <div style={{ padding: '14px 34px', borderRadius: 999, background: 'rgba(255,255,255,0.22)', border: '2px solid rgba(255,255,255,0.6)', fontSize: 38, fontWeight: 800, ...pop(useSpring(24, 12, 150)) }}>DRACK Pro · sekali bayar</div>
-          <div style={{ marginTop: 40, fontSize: 168, fontWeight: 900, letterSpacing: -6, lineHeight: 1, fontVariantNumeric: 'tabular-nums', ...rise(tween(f, 36, 50, 0, 1)) }}>Rp {n.toLocaleString('id-ID')}</div>
-          <div style={{ position: 'relative', marginTop: 24, fontSize: 60, fontWeight: 700, color: 'rgba(255,255,255,0.85)', ...rise(tween(f, 80, 92, 0, 1)) }}>
+        <div style={{ ...center, top: 360, flexDirection: 'column', color: '#fff', textAlign: 'center', textShadow: '0 10px 40px rgba(0,60,140,0.35)', transform: `scale(${push})` }}>
+          <div style={{ padding: '14px 34px', borderRadius: 999, background: 'rgba(255,255,255,0.22)', border: '2px solid rgba(255,255,255,0.6)', fontSize: 38, fontWeight: 800, ...pop(useSpring(24, 12, 150)) }}>Promo spesial · DRACK Pro</div>
+          <div style={{ marginTop: 40, fontSize: 168, fontWeight: 900, letterSpacing: -6, lineHeight: 1, fontVariantNumeric: 'tabular-nums', ...rise(tween(f, 52, 66, 0, 1)) }}>Rp {n.toLocaleString('id-ID')}</div>
+          <div style={{ position: 'relative', marginTop: 24, fontSize: 60, fontWeight: 700, color: 'rgba(255,255,255,0.85)', ...rise(tween(f, 104, 116, 0, 1)) }}>
             normal{' '}
             <span style={{ position: 'relative' }}>
               Rp 129.000
               <span style={{ position: 'absolute', left: -6, right: -6, top: '52%', height: 7, borderRadius: 4, background: '#ff4d5e', transform: `scaleX(${strike})`, transformOrigin: 'left' }} />
             </span>
           </div>
-          <div style={{ marginTop: 40, padding: '18px 40px', borderRadius: 999, background: '#fff', color: '#0b6fd6', fontSize: 46, fontWeight: 900, textShadow: 'none', ...pop(useSpring(104, 10, 160)) }}>Hemat Rp 30.000</div>
-          <div style={{ marginTop: 28, fontSize: 44, fontWeight: 700, ...rise(tween(f, 116, 130, 0, 1)) }}>Promo s.d. 27 Des 2026</div>
+          <div style={{ marginTop: 40, padding: '18px 40px', borderRadius: 999, background: '#fff', color: '#0b6fd6', fontSize: 46, fontWeight: 900, textShadow: 'none', ...pop(useSpring(130, 10, 160)) }}>Hemat Rp 30.000</div>
+          <div style={{ marginTop: 34, fontSize: 52, fontWeight: 800, ...pop(forever) }}>Sekali bayar, untuk selamanya</div>
+          <div style={{ marginTop: 40, padding: '20px 44px', borderRadius: 28, background: '#ff4d5e', color: '#fff', fontSize: 50, fontWeight: 900, textShadow: 'none', boxShadow: '0 20px 50px -15px rgba(160,20,40,0.6)', opacity: Math.min(1, date * 1.4), transform: `scale(${(0.6 + 0.4 * date) * pulse})` }}>Hanya s.d. 27 Des 2026</div>
         </div>
       </AbsoluteFill>
-      <Flare at={40} y={620} dur={36} />
+      <Flare at={60} y={560} dur={36} />
       <AbsoluteFill style={{ pointerEvents: 'none' }}>
-        <Sparkles at={44} cx={540} cy={620} seed="price" />
-        <Sparkles at={100} cx={540} cy={860} n={8} spread={300} seed="hemat" />
+        <Sparkles at={64} cx={540} cy={560} seed="price" />
+        <Sparkles at={130} cx={540} cy={800} n={8} spread={300} seed="hemat" />
+        <Sparkles at={268} cx={540} cy={1130} n={10} spread={360} seed="date" />
       </AbsoluteFill>
       <Sfx name="whoosh" at={0} volume={0.25} />
-      <Sfx name="coin" at={40} volume={0.35} />
-      <Sfx name="coin" at={78} volume={0.35} />
-      <Sfx name="tap" at={88} volume={0.35} />
-      <Sfx name="ding" at={104} volume={0.4} />
+      <Sfx name="coin" at={60} volume={0.35} />
+      <Sfx name="coin" at={102} volume={0.35} />
+      <Sfx name="tap" at={112} volume={0.35} />
+      <Sfx name="ding" at={130} volume={0.4} />
+      <Sfx name="pop" at={190} volume={0.3} />
+      <Sfx name="ding" at={268} volume={0.4} />
     </AbsoluteFill>
   );
 };
@@ -979,10 +1040,10 @@ const EndCard: React.FC = () => {
 
 // ───────────────────────── Rangkaian ─────────────────────────
 
-/** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
+/** Awal adegan dalam ketukan (lihat b()). */
 // Tiap adegan ≥ 2,5 dtk dan ≥ panjang VO-nya + ±0,6 dtk (lihat VO_AT).
-const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, crypto: 42, columns: 62, roles: 67, couple: 79, tunnel: 96, features: 101, theme: 113, catat: 126, done: 134, promo: 139, cta: 155, end: 160 };
-export const TIKTOK_AE_FRAMES = b(167);
+const CUT = { hook: 0, search: 7, brand: 14, behind: 19, assets: 29, crypto: 40, roles: 60, couple: 71, features: 87, theme: 99, themes: 112, catat: 123, promo: 130, cta: 146, end: 151 };
+export const TIKTOK_AE_FRAMES = 90 * 60; // tepat 1:30
 const IRIS = 18; // frame lokal
 
 /** Transisi masuk: punch = zoom-blur, whip = geser cepat + motion blur arah + speed lines, glitch = irisan RGB. */
@@ -994,16 +1055,14 @@ const SHOTS: S[] = [
   { id: 'search', ...span('search', 'brand'), el: (d) => <Search dur={d} /> },
   { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, fx: 'punch' },
   { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, fx: 'whip' },
-  { id: 'crypto', ...span('crypto', 'columns'), el: (d) => <Crypto dur={d} />, fx: 'punch' },
-  { id: 'columns', ...span('columns', 'roles'), el: (d) => <Columns dur={d} /> },
+  { id: 'crypto', ...span('crypto', 'roles'), el: (d) => <Crypto dur={d} />, fx: 'punch' },
   { id: 'assets', ...span('assets', 'crypto'), over: IRIS, el: (d) => <Assets dur={d} />, fx: 'glitch' },
   { id: 'roles', ...span('roles', 'couple'), el: () => <Roles />, fx: 'whip' },
-  { id: 'couple', ...span('couple', 'tunnel'), el: (d) => <Couple dur={d} />, fx: 'whip' },
-  { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
+  { id: 'couple', ...span('couple', 'features'), el: (d) => <Couple dur={d} />, fx: 'whip' },
   { id: 'features', ...span('features', 'theme'), el: () => <Features /> },
-  { id: 'theme', ...span('theme', 'catat'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
-  { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, fx: 'glitch' },
-  { id: 'done', ...span('done', 'promo'), el: () => <Done />, fx: 'punch' },
+  { id: 'theme', ...span('theme', 'themes'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
+  { id: 'themes', ...span('themes', 'catat'), el: () => <CustomThemes />, fx: 'whip' },
+  { id: 'catat', ...span('catat', 'promo'), el: () => <Catat />, fx: 'glitch' },
   { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
   { id: 'cta', ...span('cta', 'end'), el: () => <Cta />, fx: 'glitch' },
   { id: 'end', ...span('end', null), el: () => <EndCard />, fx: 'whip' },
@@ -1012,7 +1071,7 @@ const SHOTS: S[] = [
 /** Mulai tiap baris VO (frame asli). t2 menyambung ke Brand, t8 mulai di akhir "Tersimpan", t9 menyambung ke kartu penutup. */
 const VO_AT: Record<string, number> = {
   t1: 8, t2: b(CUT.search) + 115, t3: b(CUT.behind) + 4, t4: b(CUT.assets) + 8, tk: b(CUT.crypto) + 12, t5: b(CUT.roles) + 12, tp: b(CUT.couple) + 12,
-  t6: b(CUT.features), tt: b(CUT.theme) + 12, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
+  t6: b(CUT.features), tt: b(CUT.theme) + 12, tq: b(CUT.themes) + 12, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
 };
 const VO = vo as { enabled: boolean; files: Record<string, string>; durations: Record<string, number> };
 const SPANS: [string, number, number][] = VO.enabled ? Object.entries(VO_AT).filter(([id]) => VO.files[id]).map(([id, at]) => [id, at, at + Math.round((VO.durations[id] ?? 0) * 60)]) : [];

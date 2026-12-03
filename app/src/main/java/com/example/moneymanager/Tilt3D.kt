@@ -173,8 +173,8 @@ fun TiltParallaxCard(
                 .shadow(18.dp, shape, ambientColor = glowColor.copy(alpha = 0.35f), spotColor = glowColor.copy(alpha = 0.55f))
                 .clip(shape)
                 .background(background)
-                // Liquid Glass: tepi berkilau, terang di kiri atas dan redup di kanan bawah
-                .then(if (ThemeState.theme?.fx == "liquid") Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f))), shape) else Modifier)
+                // Liquid Glass & Thumbelina: tepi berkilau, terang di kiri atas dan redup di kanan bawah
+                .then(if (ThemeState.theme?.fx == "liquid" || ThemeState.theme?.fx == "flowers") Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f))), shape) else Modifier)
                 .pointerInput(reduceMotion) {
                     if (reduceMotion) return@pointerInput
                     awaitPointerEventScope {
@@ -269,7 +269,8 @@ fun GlassActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    testTag: String = ""
+    testTag: String = "",
+    ink: Color = Color.White
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -282,13 +283,13 @@ fun GlassActionButton(
             Modifier
                 .size(50.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.18f))
-                .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
+                .background(ink.copy(alpha = 0.18f))
+                .border(1.dp, ink.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
-            AppIcon(icon, tint = Color.White, size = 22.dp)
+            AppIcon(icon, tint = ink, size = 22.dp)
         }
-        Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

@@ -24,7 +24,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
-/** Tema Liquid Glass di Beranda: latar bunga, kartu saldo dan kartu kaca (tangkapan layar untuk dicek mata). */
+/** Tema Liquid Glass & Thumbelina di Beranda: latar bunga, kartu saldo dan kartu kaca (tangkapan layar untuk dicek mata). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
@@ -32,20 +32,30 @@ class LiquidShotsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
-    @Test fun liquidHome() {
+    @Test fun liquidHome() = shot("liquid", "liquid", true, "beranda-liquid")
+
+    @Test fun thumbelinaHome() = shot("thumbelina", "flowers", false, "beranda-thumbelina")
+
+    private fun shot(id: String, fx: String, dark: Boolean, file: String) {
         ThemeState.init(app)
-        ThemeState.setCustom(app, THEMES.first { it.id == "liquid" })
+        ThemeState.setCustom(app, THEMES.first { it.id == id })
         try {
-            assertEquals("liquid", ThemeState.theme?.fx)
+            assertEquals(fx, ThemeState.theme?.fx)
             rule.setContent {
-                CompositionLocalProvider(LocalIsDark provides true) {
+                CompositionLocalProvider(LocalIsDark provides dark) {
                     MaterialTheme(colorScheme = darkColorScheme()) {
                         GlassBackground {
                             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                TiltParallaxCard(Modifier.fillMaxWidth().height(170.dp), background = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))), glowColor = Color(0xFF8B6CF6)) {
+                                TiltParallaxCard(Modifier.fillMaxWidth().height(220.dp), background = if (dark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))) else Brush.linearGradient(listOf(ThemeState.theme!!.hero.copy(alpha = 0.72f), ThemeState.theme!!.hero.copy(alpha = 0.88f))), glowColor = Color(0xFF8B6CF6)) {
                                     Column(Modifier.padding(18.dp)) {
-                                        Text("Total Nilai Aset", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
-                                        Text("Rp 53.103.000", color = Color.White, fontSize = 28.sp)
+                                        Text("Total Nilai Aset", color = (if (dark) Color.White else Ink).copy(alpha = 0.85f), fontSize = 12.sp)
+                                        Text("Rp 53.103.000", color = if (dark) Color.White else Ink, fontSize = 28.sp)
+                                        Spacer(Modifier.height(10.dp))
+                                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            val ink = if (dark) Color.White else Ink
+                                            TxActionTile(TxKind.EXPENSE, "Pengeluaran", highlighted = true, onClick = {}, tileSize = 46.dp, labelColor = ink)
+                                            TxActionTile(TxKind.INCOME, "Pemasukan", highlighted = false, onClick = {}, tileSize = 46.dp, labelColor = ink)
+                                        }
                                     }
                                 }
                                 repeat(4) { i ->
@@ -64,7 +74,7 @@ class LiquidShotsTest {
             val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
             v.draw(android.graphics.Canvas(bmp))
             val dir = File("build/settings-shots").apply { mkdirs() }
-            File(dir, "beranda-liquid.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally {
             ThemeState.setMode(app, "dark")
         }
