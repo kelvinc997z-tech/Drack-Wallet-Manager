@@ -333,6 +333,7 @@ fun HomeScreen(
                         // Thumbelina: kaca mawar tembus pandang di atas taman bunga
                         "flowers" -> listOf(t.hero.copy(alpha = 0.72f), t.hero.copy(alpha = 0.88f))
                         "liquid" -> listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))
+                        "gradient" -> t.grad!!
                         else -> listOf(t.hero, androidx.compose.ui.graphics.lerp(t.hero, Color.Black, 0.22f))
                     } } ?:
                     if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))

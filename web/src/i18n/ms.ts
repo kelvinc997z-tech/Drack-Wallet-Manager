@@ -696,6 +696,7 @@ const d: Record<string, string> = {
   "Karakter": "Watak",
   "Alam": "Alam",
   "Profesional": "Profesional",
+  "Gradasi": "Gradien",
   "Tema {n}": "Tema {n}",
   "Tema kustom": "Tema tersuai",
   "Stroberi Susu": "Susu Strawberi",

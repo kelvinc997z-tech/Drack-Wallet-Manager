@@ -28,9 +28,25 @@ THEMES = [
     ('rainbow', 'Rainbow', 'Lucu', False, False, None, '#FFF8FB #FFFFFF #2A1F3D #6A5E7C #6F35D9 #6F35D9 #6F35D9 #FFFFFF'),
     ('kaca', 'Clear Glass', 'Profesional', False, False, None, '#EAF1FF #FFFFFF #10203A #4B5C76 #2459C9 #1C3D78 #1C3D78 #FFFFFF'),
     ('liquid', 'Liquid Glass', 'Profesional', True, False, None, '#0C0D10 #16181D #F2F3F5 #A0A4AD #C4B5FD #2A2C33 #F2F3F5 #0C0D10'),
+    # Gradasi: kartu hero berupa gradasi 3 warna (GRAD); 8 warna lain diturunkan dari palet yang sama.
+    ('horizon', 'Horizon', 'Gradasi', True, True, None, '#0A0D14 #121A2A #E8EEF8 #8FA0BA #2F8FD8 #0C3A78 #2F8FD8 #04101F'),
+    ('ember', 'Ember', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
+    ('peach', 'Peach', 'Gradasi', False, False, None, '#FFF3EE #FFFFFF #3A2229 #8A6A72 #B84A62 #FFCAD4 #B84A62 #FFFFFF'),
+    ('reef', 'Reef', 'Gradasi', False, False, None, '#F1FAFD #FFFFFF #06324A #4F7585 #01708F #015C88 #01708F #FFFFFF'),
+    ('lime', 'Lime', 'Gradasi', True, False, None, '#0B0B0B #151A0A #F1F6DC #9AA37E #C9F31D #1C2A06 #C9F31D #0B0B0B'),
+    ('lagoon', 'Lagoon', 'Gradasi', False, False, None, '#EFFBFE #FFFFFF #03045E #4C6D8A #0077B6 #0077B6 #0077B6 #FFFFFF'),
+    ('rose', 'Rose', 'Gradasi', True, False, None, '#0B0B1E #15152E #F6EEF3 #A59BB8 #E0577E #3A2A8C #E0577E #0B0B1E'),
+    ('candy', 'Candy', 'Gradasi', False, False, None, '#FFF3F1 #FFFFFF #3A2A4A #7E6A8F #8E5FC4 #FBC2EB #8E5FC4 #FFFFFF'),
+    ('tangerine', 'Tangerine', 'Gradasi', False, False, None, '#FFF6E3 #FFFFFF #2B1200 #8A6A45 #C23A00 #FEC83A #FE4801 #2B1200'),
 ]
+# Gradasi hero (atas ke bawah di kartu): tiga warna per tema. Teks hero ikut heroInk (putih, atau ink bila hero terang).
+GRAD = {
+    'horizon': ['#0A2A5C', '#0C3A78', '#2F8FD8'], 'ember': ['#5A0104', '#B00102', '#FE0102'], 'peach': ['#9D8189', '#F4ACB7', '#FFCAD4'],
+    'reef': ['#015C88', '#01808F', '#02A08F'], 'lime': ['#0B0B0B', '#1C2A06', '#53700D'], 'lagoon': ['#03045E', '#0077B6', '#0096C7'],
+    'rose': ['#0B0B1E', '#3A2A8C', '#E0577E'], 'candy': ['#A18CD1', '#FBC2EB', '#FF9A9E'], 'tangerine': ['#FE4801', '#FB6001', '#FDAE01'],
+}
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers'}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', **{i: 'gradient' for i in GRAD}}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 # Thumbelina: Liquid Glass terang di atas taman bunga warna-warni. Satu ubin (x, y dalam 0..1, jari-jari relatif lebar ubin, warna kelopak, warna putik).
@@ -117,9 +133,9 @@ def hex8(c, alpha=1.0):
 
 
 def main():
-    themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
+    themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), grad=GRAD.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
-          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | null;',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | "gradient" | null; grad: string[] | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
           f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
@@ -132,13 +148,14 @@ def main():
     def col(c): return f'Color(0xFF{c[1:]})'
     kt = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.', 'package com.example.moneymanager', '',
           'import androidx.compose.ui.graphics.Color', 'import com.example.R', '',
-          'data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?, val fx: String?,',
+          'data class ThemeDef(val id: String, val name: String, val group: String, val dark: Boolean, val free: Boolean, val mascot: Int?, val fx: String?, val grad: List<Color>?,',
           '    val bg: Color, val card: Color, val ink: Color, val dim: Color, val accent: Color, val hero: Color, val cta: Color, val ctaInk: Color)', '',
           'val THEMES = listOf(']
     for t in themes:
         m = f'R.drawable.mascot_{t["mascot"]}' if t['mascot'] else 'null'
         fx = f'"{t["fx"]}"' if t['fx'] else 'null'
-        kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, {fx}, ' + ', '.join(col(t[k]) for k in KEYS) + '),')
+        gr = 'listOf(' + ', '.join(col(c) for c in t['grad']) + ')' if t['grad'] else 'null'
+        kt.append(f'    ThemeDef("{t["id"]}", "{t["name"]}", "{t["group"]}", {str(t["dark"]).lower()}, {str(t["free"]).lower()}, {m}, {fx}, {gr}, ' + ', '.join(col(t[k]) for k in KEYS) + '),')
     kt += [')', '', 'val RAINBOW = listOf(' + ', '.join(col(c) for c in RAINBOW) + ')', '',
            '/** Bunga tema Thumbelina: x, y, jari-jari (relatif lebar ubin), kelopak, putik. */',
            'data class Flower(val x: Float, val y: Float, val r: Float, val petal: Color, val center: Color)',

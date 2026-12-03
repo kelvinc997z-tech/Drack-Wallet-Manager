@@ -65,7 +65,7 @@ export function PrefsCard() {
                   <button key={t.id} type="button" role="radio" aria-checked={custom?.id === t.id} className={'ctheme' + (custom?.id === t.id ? ' on' : '')} onClick={(e) => pickCustom(t, e)}
                     aria-label={tr(t.name) + (locked ? ' · Pro' : '')}>
                     <span className={"ctheme-prev" + (t.fx ? " fx-" + t.fx : "")} style={{ background: t.bg }} aria-hidden="true">
-                      <i className="ctheme-hero" style={{ background: t.hero }} />
+                      <i className="ctheme-hero" style={{ background: t.grad ? `linear-gradient(90deg, ${t.grad.join(', ')})` : t.hero }} />
                       <i className="ctheme-card" style={{ background: t.card }}><b style={{ background: t.accent }} /><b style={{ background: t.dim }} /></i>
                       {t.mascot && <Mascot id={t.mascot} size={40} className="ctheme-masc" />}
                       {locked && <em className="ctheme-lock">Pro</em>}

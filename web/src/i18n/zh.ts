@@ -792,6 +792,7 @@ const d: Record<string, string> = {
   "Karakter": "角色",
   "Alam": "自然",
   "Profesional": "专业",
+  "Gradasi": "渐变",
   "Tema {n}": "{n} 主题",
   "Tema kustom": "自定义主题",
   "Stroberi Susu": "草莓牛奶",

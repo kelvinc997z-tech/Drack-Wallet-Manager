@@ -10,6 +10,7 @@ test('Tema: teks terbaca (AA) di latar, kartu, hero, dan tombol utama', () => {
     assert.ok(contrast(t.ink, t.card) >= 7, `${t.id} ink/card`)
     assert.ok(contrast(t.dim, t.card) >= 4.5, `${t.id} dim/card ${contrast(t.dim, t.card).toFixed(2)}`)
     assert.ok(contrast(heroInk(t), t.hero) >= 3, `${t.id} teks di hero ${contrast(heroInk(t), t.hero).toFixed(2)}`)
+    for (const c of t.grad ?? []) assert.ok(contrast(heroInk(t), c) >= 3, `${t.id} teks di gradasi ${c} ${contrast(heroInk(t), c).toFixed(2)}`)
     assert.ok(contrast(t.ctaInk, t.cta) >= 4.5, `${t.id} cta ${contrast(t.ctaInk, t.cta).toFixed(2)}`)
     assert.ok(contrast(t.accent, t.card) >= 3, `${t.id} aksen/kartu ${contrast(t.accent, t.card).toFixed(2)}`)
     assert.ok((THEME_GROUPS as readonly string[]).includes(t.group), t.group)
