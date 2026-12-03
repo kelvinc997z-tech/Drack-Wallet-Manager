@@ -22,6 +22,10 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.Instant
@@ -37,8 +41,10 @@ val BankBg = Color(0xFF000000)          // latar dasar malam: hitam polos
 val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
 val BankBlueMid = Color(0xFF7C5CE6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
-val BankBlue = Color(0xFFA48BFA)        // warna aksi lavender (sama dengan web): tombol utama, FAB, indikator aktif
-val BankOnPrimary = Color(0xFF14111F)   // teks di atas BankBlue (kontras ≥ 7:1)
+/** Warna aksi lavender (sama dengan web): tombol utama, FAB, indikator aktif. Tema kustom → warna tombol tema. */
+val BankBlue: Color get() = ThemeState.theme?.cta ?: Color(0xFFA48BFA)
+/** Teks di atas BankBlue (kontras ≥ 7:1; tema kustom ≥ 4.5:1, diuji di web/src/data/themes.test.ts). */
+val BankOnPrimary: Color get() = ThemeState.theme?.ctaInk ?: Color(0xFF14111F)
 val BankSurface = Color(0xFF161B24)     // sheet, dialog, navigasi (arang)
 val BankGlassTint = Color(0xFF131821)   // dasar kartu malam
 val Amber = Color(0xFFFFD166)           // peringatan
@@ -59,22 +65,22 @@ private val DimDay = Color(0xFF64748B)
 private val InkDay = Color(0xFF0F172A)
 
 /** Aksen teks/tautan lavender, sama dengan website (muda di malam, tegas di siang; kontras AA). */
-val Sky: Color get() = if (ThemeState.isDark) SkyNight else SkyDay
+val Sky: Color get() = ThemeState.theme?.accent ?: if (ThemeState.isDark) SkyNight else SkyDay
 
 /** Teks sekunder. */
-val Dim: Color get() = if (ThemeState.isDark) DimNight else DimDay
+val Dim: Color get() = ThemeState.theme?.dim ?: if (ThemeState.isDark) DimNight else DimDay
 
 /** Teks utama di atas latar/permukaan aplikasi (putih di malam, navy di siang). */
-val Ink: Color get() = if (ThemeState.isDark) Color.White else InkDay
+val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Color.White else InkDay
 
 /**
  * Warna dasar garis tipis, divider, dan latar transparan (pakai dengan .copy(alpha = …)).
  * Di malam berupa putih tipis, di siang berupa navy tipis agar tetap terlihat di atas putih.
  */
-val Hairline: Color get() = if (ThemeState.isDark) Color.White else InkDay
+val Hairline: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Color.White else InkDay
 
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
-val OnSky: Color get() = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.4f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Color(0xFF14111F) else Color.White
 
 /**
  * Sumber blur (Haze) untuk efek kaca buram. Disediakan oleh AppRoot; konten layar ditandai
@@ -89,7 +95,7 @@ val LocalHazeState = androidx.compose.runtime.staticCompositionLocalOf<dev.chris
 const val ENABLE_BACKDROP_BLUR = false
 
 /** Permukaan dialog/sheet. */
-val DialogSurface: Color get() = if (ThemeState.isDark) Color(0xFF161B24) else Color.White
+val DialogSurface: Color get() = ThemeState.theme?.card ?: if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
 /** Uang untuk TAMPILAN: rupiah, atau mata uang pilihan di Pengaturan (dikonversi dengan kurs terakhir). */
 fun Long.rp(): String = Money.format(this, DisplayCurrency.code, DisplayCurrency.rate)
@@ -101,16 +107,16 @@ fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefa
     .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
 
 @Composable
-fun appBgColor(): Color = if (LocalIsDark.current) BankBg else Color(0xFFF1F5F9)
+fun appBgColor(): Color = ThemeState.theme?.bg ?: if (LocalIsDark.current) BankBg else Color(0xFFF1F5F9)
 
 @Composable
-fun appSurfaceColor(): Color = if (LocalIsDark.current) BankGlassTint else Color.White
+fun appSurfaceColor(): Color = ThemeState.theme?.card ?: if (LocalIsDark.current) BankGlassTint else Color.White
 
 @Composable
-fun appTextPrimary(): Color = if (LocalIsDark.current) Color.White else Color(0xFF0F172A)
+fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Color.White else Color(0xFF0F172A)
 
 @Composable
-fun appTextDim(): Color = if (LocalIsDark.current) Dim else Color(0xFF64748B)
+fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF64748B)
 
 @Composable
 fun appIncomeColor(): Color = if (LocalIsDark.current) Mint else Color(0xFF059669)
@@ -126,7 +132,7 @@ fun appExpenseColor(): Color = if (LocalIsDark.current) Coral else Color(0xFFDC2
 fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
-        targetValue = if (isDark) BankBg else Color(0xFFF1F5F9),
+        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFF1F5F9),
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
@@ -141,7 +147,36 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .fillMaxSize()
             .background(bgColor)
             .drawBehind {
-                if (isDark || size.width < 1f) return@drawBehind
+                val fx = ThemeState.theme?.fx
+                if (fx == "liquid") {
+                    // Liquid Glass: bunga brand DRACK (sama dengan web) di kanan atas, di balik kartu saldo kaca.
+                    // Compose tidak bisa membiaskan latar seperti backdrop-filter web; kaca ditiru dengan tembus pandang + tepi berkilau.
+                    if (size.minDimension < 1f) return@drawBehind
+                    val r = size.width * 0.62f
+                    val petal = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, 0f); cubicTo(26f, -58f, 92f, -62f, 112f, -18f); cubicTo(96f, 22f, 40f, 34f, 0f, 0f); close()
+                    }
+                    val fill = Brush.linearGradient(listOf(Color(0xFFEDE6FF), Color(0xFF9F84F0), Color(0xFF5B3FC4)), Offset.Zero, Offset(112f, 60f))
+                    for ((cx, cy, k) in listOf(Triple(0.92f, 0.12f, 1f), Triple(0.04f, 0.78f, 0.8f))) translate(size.width * cx, size.height * cy) {
+                        scale(r * k / 112f, Offset.Zero) {
+                            for (i in 0 until 18) rotate(i * 20f, Offset.Zero) {
+                                drawPath(petal, fill, alpha = 0.5f)
+                            }
+                        }
+                    }
+                    return@drawBehind
+                }
+                if (fx == "rainbow" || fx == "glass") {
+                    // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
+                    val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
+                        else listOf(Color(0xFF9EC5FF), Color(0xFFFFC2E2), Color(0xFFA8F0D8), Color(0xFFD9C8FF)).map { it.copy(alpha = 0.85f) }
+                    cs.forEachIndexed { i, c ->
+                        val o = Offset(size.width * (if (i % 2 == 0) 0.15f else 0.88f), size.height * (0.08f + i * 0.84f / (cs.size - 1)))
+                        drawCircle(Brush.radialGradient(listOf(c, Color.Transparent), o, size.width * 0.8f), size.width * 0.8f, o)
+                    }
+                    return@drawBehind
+                }
+                if (isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
                     size.width * 0.85f,
@@ -171,7 +206,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -180,7 +215,10 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     } else {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f)))
     }
-    val borderBrush = if (isDark) {
+    val borderBrush = if (ThemeState.theme?.fx == "liquid") {
+        // Liquid Glass: tepi berkilau terang di kiri atas, redup di kanan bawah
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.22f)))
+    } else if (isDark) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.12f)))
     } else {
         Brush.linearGradient(listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))

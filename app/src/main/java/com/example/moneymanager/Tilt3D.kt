@@ -173,6 +173,8 @@ fun TiltParallaxCard(
                 .shadow(18.dp, shape, ambientColor = glowColor.copy(alpha = 0.35f), spotColor = glowColor.copy(alpha = 0.55f))
                 .clip(shape)
                 .background(background)
+                // Liquid Glass: tepi berkilau, terang di kiri atas dan redup di kanan bawah
+                .then(if (ThemeState.theme?.fx == "liquid") Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f))), shape) else Modifier)
                 .pointerInput(reduceMotion) {
                     if (reduceMotion) return@pointerInput
                     awaitPointerEventScope {

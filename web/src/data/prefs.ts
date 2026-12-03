@@ -15,9 +15,11 @@ export interface Prefs {
   tickerOn: boolean
   tickerMove: boolean
   anim: 'off' | 'fast' | 'full'
+  /** Tema kustom (data/themes.ts); '' = Terang/Dua nada/Gelap bawaan. */
+  theme: string
 }
 const KEY = 'drack_prefs_v1'
-const DEF: Prefs = { tone: 'twotone', currency: 'IDR', fx: {}, fxAt: 0, tickerOn: false, tickerMove: true, anim: 'full' }
+const DEF: Prefs = { tone: 'twotone', currency: 'IDR', fx: {}, fxAt: 0, tickerOn: false, tickerMove: true, anim: 'full', theme: '' }
 /** Kurs CONTOH untuk mode demo (bukan kurs sungguhan). */
 export const DEMO_FX: Record<string, number> = { USD: 16_300, SGD: 12_150, MYR: 3_650, EUR: 17_600, JPY: 105.4, CNY: 2_250, AUD: 10_600, GBP: 20_700 }
 

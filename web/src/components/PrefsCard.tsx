@@ -5,6 +5,9 @@ import { LANGS, setLang, tr, useLang, type Lang } from '../i18n'
 import { setPrefs, usePrefs, type Prefs } from '../data/prefs'
 import { CURRENCIES, currencySymbol } from '../data/money'
 import { dateLabel, timeLabel } from '../format'
+import { THEMES, THEME_GROUPS, activeTheme, type ThemeDef } from '../data/themes'
+import { switchTheme } from '../themeTransition'
+import { Mascot } from './Mascot'
 
 type ThemeMode = 'light' | 'twotone' | 'dark'
 
@@ -24,15 +27,21 @@ function PRow({ icon, color, title, sub, right, children, id }: { icon: UiIcon; 
 
 /** Kartu "Tampilan & preferensi" (web): tema 3 pilihan, bahasa, mata uang, pita harga pasar, gerak pita, animasi. */
 export function PrefsCard() {
-  const { dark, toggleTheme } = useApp()
+  const { dark, toggleTheme, pro, requirePro } = useApp()
   const lang = useLang()
   const p = usePrefs()
-  const mode: ThemeMode = dark ? 'dark' : p.tone
+  const custom = activeTheme(p.theme, pro)
+  const mode: ThemeMode | null = custom ? null : dark ? 'dark' : p.tone
   const pick = (m: ThemeMode, e: React.MouseEvent) => {
     if (m !== 'dark') setPrefs({ tone: m })
     if ((m === 'dark') !== dark) toggleTheme(e)
+    else setPrefs({ theme: '' })
   }
-  const sub = mode === 'light' ? tr('Terang, bersih untuk siang hari') : mode === 'twotone' ? tr('Latar terang dengan kartu utama gelap') : tr('Serba gelap, nyaman di malam hari')
+  const pickCustom = (t: ThemeDef, e: React.MouseEvent) => {
+    if (!t.free && !requirePro('Tema kustom')) return
+    switchTheme(() => setPrefs({ theme: t.id }), e)
+  }
+  const sub = custom ? tr('Tema {n}', { n: tr(custom.name) }) : mode === 'light' ? tr('Terang, bersih untuk siang hari') : mode === 'twotone' ? tr('Latar terang dengan kartu utama gelap') : tr('Serba gelap, nyaman di malam hari')
   const rate = p.fx[p.currency]
   return (
     <div className="card c6" id="prefs-card">
@@ -46,6 +55,28 @@ export function PrefsCard() {
             </button>
           ))}
         </div>
+        {THEME_GROUPS.map((g) => (
+          <div key={g} className="ctheme-grp">
+            <div className="ctheme-h">{tr(g)}</div>
+            <div className="ctheme-grid" role="radiogroup" aria-label={tr('Tema') + ' ' + tr(g)}>
+              {THEMES.filter((t) => t.group === g).map((t) => {
+                const locked = !t.free && !pro
+                return (
+                  <button key={t.id} type="button" role="radio" aria-checked={custom?.id === t.id} className={'ctheme' + (custom?.id === t.id ? ' on' : '')} onClick={(e) => pickCustom(t, e)}
+                    aria-label={tr(t.name) + (locked ? ' · Pro' : '')}>
+                    <span className={"ctheme-prev" + (t.fx ? " fx-" + t.fx : "")} style={{ background: t.bg }} aria-hidden="true">
+                      <i className="ctheme-hero" style={{ background: t.hero }} />
+                      <i className="ctheme-card" style={{ background: t.card }}><b style={{ background: t.accent }} /><b style={{ background: t.dim }} /></i>
+                      {t.mascot && <Mascot id={t.mascot} size={40} className="ctheme-masc" />}
+                      {locked && <em className="ctheme-lock">Pro</em>}
+                    </span>
+                    <span className="ctheme-lbl">{tr(t.name)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        ))}
       </PRow>
       <div className="sdiv" />
       <PRow icon="list" color="#8AB4F8" title={tr('Bahasa')} sub={tr('Bahasa tampilan dasbor dan landing page')}

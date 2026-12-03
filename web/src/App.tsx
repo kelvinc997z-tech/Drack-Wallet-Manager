@@ -23,7 +23,8 @@ import { Debts } from './views/Debts'
 import { Couple } from './views/Couple'
 import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
-import { refreshFx, usePrefs } from './data/prefs'
+import { activeTheme, applyTheme } from './data/themes'
+import { refreshFx, setPrefs, usePrefs } from './data/prefs'
 import { rp } from './format'
 import { tr } from './i18n'
 import { switchTheme } from './themeTransition'
@@ -176,6 +177,11 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   const proSt = usePro(user.uid, user.demo)
   const [upgrade, setUpgrade] = useState<{ feature: string | null } | null>(null)
   const requirePro = (feature: string) => { if (proSt.pro) return true; setUpgrade({ feature }); return false }
+  // Tema kustom: token warna di <body>; mode gelap/terang mengikuti tema. Ganti mode manual = lepas tema kustom.
+  const theme = activeTheme(usePrefs().theme, proSt.pro)
+  useEffect(() => { applyTheme(theme); if (theme && theme.dark !== dark) setDark(theme.dark) }, [theme, dark, setDark])
+  useEffect(() => () => applyTheme(null), [])
+  const flipTheme = (e?: { clientX: number; clientY: number }) => switchTheme(() => { setPrefs({ theme: '' }); setDark(!dark) }, e)
   // Sambutan sekali untuk akun yang belum Pro (setelah status dimuat)
   useEffect(() => {
     if (!proSt.loaded || proSt.pro || user.demo) return
@@ -208,7 +214,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
       if (t && debtTxIds.has(t.id)) { notify(tr('Transaksi ini milik Utang & Piutang. Hapus dari menu Utang & Piutang.'), 'err'); return }
       setDel(t)
     }, openVerifyEmail: () => setVerifyOpen(true), updateDisplayName,
-    dark, toggleTheme: (e?: { clientX: number; clientY: number }) => switchTheme(() => setDark(!dark), e), signOut,
+    dark, toggleTheme: flipTheme, signOut,
     pro: proSt.pro, requirePro,
   }
   const si = syncInfo(sync)
@@ -239,7 +245,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
             <div className="hdr-right">
               <div className="search"><Icon name="search" /><input placeholder={tr('Cari…')} value={search} onChange={(e) => { setSearch(e.target.value); if (view !== 'list') setView('list') }} aria-label={tr('Cari transaksi')} /></div>
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
-              <button className="roundbtn" onClick={(e) => switchTheme(() => setDark(!dark), e)} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
+              <button className="roundbtn" onClick={flipTheme} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
               <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun') + ' · ' + si.title} title={si.title + ' · ' + si.text}>
                 <span className="avatar">{initial}<i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
               </button>

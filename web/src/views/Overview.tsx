@@ -17,6 +17,8 @@ import { dailyExpense, debtLabel, debtOwnedTxIds, debtRemaining, expense, expens
 import { tr } from '../i18n'
 import { MarketTicker, useMarketValue } from '../components/Holdings'
 import { usePrefs } from '../data/prefs'
+import { activeTheme } from '../data/themes'
+import { Mascot } from '../components/Mascot'
 
 /** Nama sapaan: nama panggilan dari profil, atau bagian depan email yang dirapikan (budi.santoso99 → Budi). */
 const displayName = (dn: string | null, email: string | null) => {
@@ -89,7 +91,8 @@ function RecentList({ txs }: { txs: Tx[] }) {
 }
 
 export function Overview() {
-  const { data, wealth, categoryOf, openTx, openExport, setView, user, dark } = useApp()
+  const { data, wealth, categoryOf, openTx, openExport, setView, user, dark, pro } = useApp()
+  const mascot = activeTheme(usePrefs().theme, pro)?.mascot
   const market = useMarketValue().total // aset investasi (harga live) ikut Total Nilai Aset
   const { tickerOn } = usePrefs()
   const now = new Date()
@@ -152,7 +155,7 @@ export function Overview() {
     <div className="bento">
       <div className="bento-main">
         <section className="bhero" aria-label={tr('Ringkasan aset')}>
-          <HeroShape />
+          {mascot ? <Mascot id={mascot} size={132} className="bhero-masc" /> : <HeroShape />}
           <div className="bhero-body">
             <h1>{greeting()}, {name}</h1>
             <p className="bhero-sub">{tr('Ringkasan keuangan')} {monthName} · {tr(data.walletName)}</p>
