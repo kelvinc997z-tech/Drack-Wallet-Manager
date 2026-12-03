@@ -156,6 +156,31 @@ function ThemeShowcase() {
           </div>
         </div>
       </div>
+      <div className="mm-wrap mm-wid">
+        <div className="mm-copy" id="widget">
+          <h3 data-anim="up">{tr('Widget ikut tema')}</h3>
+          <p className="mm-p">{tr('Widget layar utama ikut warna tema yang Anda pakai, termasuk gradasi. Tema berganti, widget ikut berganti.')}</p>
+        </div>
+        <div className="mm-wid-row" aria-hidden="true">
+          <div className="mm-wid w-hero" style={{ background: heroBg, color: ink }}>
+            <small>{tr('Saldo')}</small><b>Rp 53.103.000</b>
+          </div>
+          <div className="mm-wid w-hero w-quick" style={{ background: heroBg, color: ink }}>
+            <small>{tr('Catat cepat')}</small>
+            <div>{['−', '+', '⇄'].map((c) => <i key={c} style={{ background: ink + '26', color: ink }}>{c}</i>)}</div>
+          </div>
+          <div className="mm-wid" style={{ background: t.card, color: t.ink }}>
+            <small style={{ color: t.dim }}>{tr('Anggaran Makan')}</small><b>60%</b>
+            <u style={{ background: t.ink + '1A' }}><s style={{ background: t.accent }} /></u>
+            <small style={{ color: t.dim }}>{tr('Sisa Rp 600.000')}</small>
+          </div>
+          <div className="mm-wid" style={{ background: t.card, color: t.ink }}>
+            <small style={{ color: t.dim }}>{tr('Transaksi terakhir')}</small>
+            <p><span>Kopi</span><span>- 28.000</span></p>
+            <p><span>Gaji</span><span style={{ color: t.accent }}>+ 8.500.000</span></p>
+          </div>
+        </div>
+      </div>
     </section>
   )
 }
@@ -196,7 +221,7 @@ export default function Landing() {
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
-          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
+          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#widget">{tr('Widget')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
           <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
