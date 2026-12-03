@@ -24,6 +24,7 @@ val THEMES = listOf(
     ThemeDef("bank", "Biru Bank", "Profesional", false, false, null, null, Color(0xFFF4F7FB), Color(0xFFFFFFFF), Color(0xFF0B1F3A), Color(0xFF56677E), Color(0xFF0B5BBF), Color(0xFF0B63CE), Color(0xFF0B5BBF), Color(0xFFFFFFFF)),
     ThemeDef("rainbow", "Rainbow", "Lucu", false, false, null, "rainbow", Color(0xFFFFF8FB), Color(0xFFFFFFFF), Color(0xFF2A1F3D), Color(0xFF6A5E7C), Color(0xFF6F35D9), Color(0xFF6F35D9), Color(0xFF6F35D9), Color(0xFFFFFFFF)),
     ThemeDef("kaca", "Clear Glass", "Profesional", false, false, null, "glass", Color(0xFFEAF1FF), Color(0xFFFFFFFF), Color(0xFF10203A), Color(0xFF4B5C76), Color(0xFF2459C9), Color(0xFF1C3D78), Color(0xFF1C3D78), Color(0xFFFFFFFF)),
+    ThemeDef("liquid", "Liquid Glass", "Profesional", true, false, null, "liquid", Color(0xFF070B18), Color(0xFF1A2236), Color(0xFFF4F7FF), Color(0xFFA9B4CC), Color(0xFF7FD3FF), Color(0xFF22305A), Color(0xFFF4F7FF), Color(0xFF0A0F1E)),
 )
 
 val RAINBOW = listOf(Color(0xFFE5446D), Color(0xFFEE6A2C), Color(0xFFA87800), Color(0xFF1F9D57), Color(0xFF2A78E4), Color(0xFF7A3FE0))

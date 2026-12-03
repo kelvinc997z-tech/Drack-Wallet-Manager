@@ -26,9 +26,10 @@ THEMES = [
     ('bank', 'Biru Bank', 'Profesional', False, False, None, '#F4F7FB #FFFFFF #0B1F3A #56677E #0B5BBF #0B63CE #0B5BBF #FFFFFF'),
     ('rainbow', 'Rainbow', 'Lucu', False, False, None, '#FFF8FB #FFFFFF #2A1F3D #6A5E7C #6F35D9 #6F35D9 #6F35D9 #FFFFFF'),
     ('kaca', 'Clear Glass', 'Profesional', False, False, None, '#EAF1FF #FFFFFF #10203A #4B5C76 #2459C9 #1C3D78 #1C3D78 #FFFFFF'),
+    ('liquid', 'Liquid Glass', 'Profesional', True, False, None, '#070B18 #1A2236 #F4F7FF #A9B4CC #7FD3FF #22305A #F4F7FF #0A0F1E'),
 ]
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass'}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid'}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 KEYS = ['bg', 'card', 'ink', 'dim', 'accent', 'hero', 'cta', 'ctaInk']
@@ -103,7 +104,7 @@ def hex8(c, alpha=1.0):
 def main():
     themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
-          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | null;',
+          'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
           f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',

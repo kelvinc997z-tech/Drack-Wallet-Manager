@@ -803,6 +803,7 @@ const d: Record<string, string> = {
   "Biru Bank": "Bank Blue",
   "Rainbow": "Rainbow",
   "Clear Glass": "Clear Glass",
+  "Liquid Glass": "Liquid Glass",
   "· Kantong:": "· Pocket:",
   "· bukan nasihat keuangan profesional": "· not professional financial advice",
   "· masuk": "· in",

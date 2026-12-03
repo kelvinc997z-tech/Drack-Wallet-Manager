@@ -810,6 +810,7 @@ const d: Record<string, string> = {
   "Biru Bank": "银行蓝",
   "Rainbow": "彩虹",
   "Clear Glass": "透明玻璃",
+  "Liquid Glass": "液态玻璃",
   "· Kantong:": "· 储蓄袋：",
   "· bukan nasihat keuangan profesional": "· 并非专业理财建议",
   "· masuk": "· 收入",
