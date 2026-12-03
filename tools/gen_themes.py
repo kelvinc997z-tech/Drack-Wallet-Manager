@@ -174,6 +174,33 @@ def main():
         x.append('</vector>')
         (ROOT / f'app/src/main/res/drawable/mascot_{name}.xml').write_text('\n'.join(x) + '\n')
 
+    # Widget layar utama mengikuti tema: tiap tema punya latar hero/kartu/chip/tombol (wt_*), dipilih lewat nama di DrackWidget.kt.
+    def lum(c):
+        v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+        return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+    def argb(c, a): return '#' + format(round(a * 255), '02X') + c[1:]
+    wd = ROOT / 'app/src/main/res/drawable'
+    for old in wd.glob('wt_*.xml'): old.unlink()
+    NS = 'xmlns:android="http://schemas.android.com/apk/res/android"'
+    def shape(name, body, radius):
+        (wd / f'{name}.xml').write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<!-- Dihasilkan oleh tools/gen_themes.py -->\n<shape {NS} android:shape="rectangle">\n{body}    <corners android:radius="{radius}" />\n</shape>\n')
+    for t in themes:
+        i, hero_light = t['id'], 1.05 / (lum(t['hero']) + .05) < 3  # sama dengan heroInk di web
+        if t['grad']: g3 = t['grad']
+        elif t['fx'] == 'rainbow': g3 = [RAINBOW[0], RAINBOW[2], RAINBOW[4]]
+        else: g3 = [t['hero']] * 3
+        edge = argb('#000000', .12) if hero_light else argb('#FFFFFF', .16)
+        over = argb(t['ink'], .12) if hero_light else argb('#FFFFFF', .14)
+        shape(f'wt_hero_{i}', f'    <gradient android:angle="315" android:startColor="{argb(g3[0], 1)}" android:centerColor="{argb(g3[1], 1)}" android:endColor="{argb(g3[2], 1)}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '@dimen/widget_radius')
+        shape(f'wt_card_{i}', f'    <solid android:color="{argb(t["card"], 1)}" />\n    <stroke android:width="1dp" android:color="{argb(t["ink"], .14)}" />\n', '@dimen/widget_radius')
+        shape(f'wt_chip_{i}', f'    <solid android:color="{argb(t["ink"], .10)}" />\n', '999dp')
+        shape(f'wt_cta_{i}', f'    <solid android:color="{argb(t["cta"], 1)}" />\n', '14dp')
+        shape(f'wt_pill_{i}', f'    <solid android:color="{over}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '999dp')
+        shape(f'wt_tile_{i}', f'    <solid android:color="{over}" />\n    <stroke android:width="1dp" android:color="{edge}" />\n', '14dp')
+    (ROOT / 'app/src/main/res/raw').mkdir(exist_ok=True)
+    (ROOT / 'app/src/main/res/raw/keep_widget.xml').write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/wt_*" />\n')
+
     def flower_svg(alpha):
         g = []
         for x, y, r, pc, cc in FLOWERS:
