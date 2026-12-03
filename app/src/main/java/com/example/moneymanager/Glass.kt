@@ -145,11 +145,15 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .background(bgColor)
             .drawBehind {
                 val fx = ThemeState.theme?.fx
-                if (fx == "rainbow" || fx == "glass" || fx == "liquid") {
+                if (fx == "liquid") {
+                    // Liquid Glass: satu cahaya lavender lembut dari atas (warna brand), bukan banyak bulatan warna
+                    val o = Offset(size.width * 0.5f, -size.height * 0.04f)
+                    drawCircle(Brush.radialGradient(listOf(Color(0xFFC4B5FD).copy(alpha = 0.16f), Color.Transparent), o, size.width * 0.9f), size.width * 0.9f, o)
+                    return@drawBehind
+                }
+                if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
-                        // Liquid Glass: aurora biru/ungu/toska/merah muda di latar gelap
-                        else if (fx == "liquid") listOf(Color(0xFF486EFF).copy(alpha = 0.55f), Color(0xFFBE50FF).copy(alpha = 0.45f), Color(0xFF00C8BE).copy(alpha = 0.42f), Color(0xFFFF5A96).copy(alpha = 0.32f))
                         else listOf(Color(0xFF9EC5FF), Color(0xFFFFC2E2), Color(0xFFA8F0D8), Color(0xFFD9C8FF)).map { it.copy(alpha = 0.85f) }
                     cs.forEachIndexed { i, c ->
                         val o = Offset(size.width * (if (i % 2 == 0) 0.15f else 0.88f), size.height * (0.08f + i * 0.84f / (cs.size - 1)))
@@ -187,7 +191,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { if (it.fx == "liquid") Color.White.copy(alpha = 0.09f) else it.card.copy(alpha = if (it.fx == "glass") 0.55f else 0.94f) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = if (it.fx == "glass") 0.55f else 0.94f) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
