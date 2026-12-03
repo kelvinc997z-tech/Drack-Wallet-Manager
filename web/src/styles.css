@@ -20,6 +20,11 @@
    15. Bento       .bento · .bhero · .glass-card/.stats-card · .bcard · .cal/.week · .feed
    ===================================================================================== */
 
+@font-face { font-family:"Nunito"; src:url(/fonts/Nunito-Regular.woff2) format("woff2"); font-weight:400; font-display:swap; }
+@font-face { font-family:"Nunito"; src:url(/fonts/Nunito-Medium.woff2) format("woff2"); font-weight:500; font-display:swap; }
+@font-face { font-family:"Nunito"; src:url(/fonts/Nunito-SemiBold.woff2) format("woff2"); font-weight:600; font-display:swap; }
+@font-face { font-family:"Nunito"; src:url(/fonts/Nunito-Bold.woff2) format("woff2"); font-weight:700; font-display:swap; }
+@font-face { font-family:"Nunito"; src:url(/fonts/Nunito-ExtraBold.woff2) format("woff2"); font-weight:800; font-display:swap; }
 @font-face { font-family:"Onest"; src:url(/fonts/Onest-var.woff2) format("woff2"); font-weight:100 900; font-display:swap; }
 
 /* ---------- 1. Token ---------- */
@@ -38,7 +43,7 @@
   /* radius: kecil (chip, lencana, tombol kecil) · kontrol (tombol, input, ubin) · kartu · modal */
   --r-sm:10px; --r-ctl:14px; --r-inner:18px; --r-card:26px; --r-modal:28px; --r-pill:999px;
   /* tipografi */
-  --font:"Onest",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --fs-xs:11px; --fs-sm:12px; --fs-md:13px; --fs-base:14px; --fs-lg:15px; --fs-xl:18px; --fs-2xl:22px; --fs-h1:24px;
   /* tinggi kontrol */
   --h-ctl:40px; --h-sm:34px; --h-field:44px; --tile:36px;
@@ -55,7 +60,7 @@
 
 /* ---------- 2. Dasar ---------- */
 * { box-sizing:border-box; } html,body,#root { margin:0; min-height:100%; }
-body { font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); transition:background .3s,color .3s; -webkit-font-smoothing:antialiased; }
+body { font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); transition:background .3s,color .3s; -webkit-font-smoothing:antialiased; }
 /* Dasbor memakai Onest (sama dengan landing); halaman lain tidak terpengaruh */
 body:has(.app), body:has(.auth), body:has(.splash) { font-family:var(--font); }
 button { font-family:inherit; }

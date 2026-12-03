@@ -2,6 +2,7 @@ package com.example.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.BaselineShift
@@ -16,9 +17,16 @@ import androidx.compose.ui.unit.sp
  */
 val TabularNumFeature = "tnum"
 
+/** Font aplikasi: Nunito (OFL), bobot 400-800. */
+val NunitoFamily = FontFamily(
+    Font(com.example.R.font.nunito_regular, FontWeight.Normal), Font(com.example.R.font.nunito_medium, FontWeight.Medium),
+    Font(com.example.R.font.nunito_semibold, FontWeight.SemiBold), Font(com.example.R.font.nunito_bold, FontWeight.Bold),
+    Font(com.example.R.font.nunito_extrabold, FontWeight.ExtraBold),
+)
+
 val GlassTypography = Typography(
     displayLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 40.sp,
         lineHeight = 48.sp,
@@ -26,7 +34,7 @@ val GlassTypography = Typography(
         fontFeatureSettings = TabularNumFeature
     ),
     headlineLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 32.sp,
         lineHeight = 40.sp,
@@ -34,45 +42,45 @@ val GlassTypography = Typography(
         fontFeatureSettings = TabularNumFeature
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 32.sp,
         fontFeatureSettings = TabularNumFeature
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.Bold,
         fontSize = 20.sp,
         lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 22.sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
         fontFeatureSettings = TabularNumFeature
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.SemiBold,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
     labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
+        fontFamily = NunitoFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
         lineHeight = 16.sp,
