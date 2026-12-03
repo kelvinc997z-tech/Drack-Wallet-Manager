@@ -19,3 +19,4 @@ debug.keystore
 
 # Cache deploy Firebase CLI
 .firebase/
+/drack-tiktok-*.mp4
