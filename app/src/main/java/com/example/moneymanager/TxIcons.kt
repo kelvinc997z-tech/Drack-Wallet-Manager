@@ -91,8 +91,8 @@ fun TxActionTile(
         val shape = RoundedCornerShape(tileSize * 0.32f)
         Box(
             Modifier.size(tileSize).clip(shape)
-                .background(th?.let { if (highlighted) it.cta else Color.White.copy(alpha = 0.55f) } ?: if (highlighted) TxTileBlue else TxTileDark)
-                .then(if (th != null) Modifier.border(1.dp, Color.White, shape) else Modifier),
+                .background(th?.let { if (highlighted) it.cta else if (it.dark) it.card else Color.White.copy(alpha = 0.55f) } ?: if (highlighted) TxTileBlue else TxTileDark)
+                .then(if (th != null) Modifier.border(1.dp, if (th.dark) Color.White.copy(alpha = 0.3f) else Color.White, shape) else Modifier),
             contentAlignment = Alignment.Center
         ) { TxGlyph(kind, th?.let { if (highlighted) it.ctaInk else it.ink } ?: Color.White, size = tileSize * 0.46f) }
         Text(label, color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)

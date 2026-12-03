@@ -19,6 +19,7 @@ THEMES = [
     ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
     ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
     ('thumbelina', 'Thumbelina', 'Karakter', False, False, None, '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #F5C7C9 #F5C7C9 #3A1F2A'),
+    ('thumbelinamalam', 'Thumbelina Malam', 'Karakter', True, False, None, '#1A0F1C #2A1830 #FBEAF2 #CDAEBE #FF8FB8 #6B2A55 #FF8FB8 #2A0F1E'),
     ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
     ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
     ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
@@ -36,7 +37,7 @@ THEMES = [
     ('waktu', 'Kaca Waktu', 'Kaca', True, False, None, '#1B1F28 #232936 #FFFFFF #D3D9E4 #A6C8F5 #3A4558 #FFFFFF #1B1F28'),
     # Gradasi: kartu hero berupa gradasi 3 warna (GRAD); 8 warna lain diturunkan dari palet yang sama.
     ('horizon', 'Horizon', 'Gradasi', True, True, None, '#0A0D14 #121A2A #E8EEF8 #8FA0BA #2F8FD8 #0C3A78 #2F8FD8 #04101F'),
-    ('ember', 'Ember', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
+    ('ember', 'Amber', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
     ('peach', 'Peach', 'Gradasi', False, False, None, '#FFF3EE #FFFFFF #3A2229 #8A6A72 #B84A62 #FFCAD4 #B84A62 #FFFFFF'),
     ('reef', 'Reef', 'Gradasi', False, False, None, '#F1FAFD #FFFFFF #06324A #4F7585 #01708F #015C88 #01708F #FFFFFF'),
     ('lime', 'Lime', 'Gradasi', True, False, None, '#0B0B0B #151A0A #F1F6DC #9AA37E #C9F31D #1C2A06 #C9F31D #0B0B0B'),
@@ -52,17 +53,17 @@ GRAD = {
     'rose': ['#0B0B1E', '#3A2A8C', '#E0577E'], 'candy': ['#A18CD1', '#FBC2EB', '#FF9A9E'], 'tangerine': ['#FE4801', '#FB6001', '#FDAE01'],
 }
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', 'salju': 'frost', 'obsidian': 'frost', 'waktu': 'frost', **{i: 'gradient' for i in GRAD}}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', 'thumbelinamalam': 'flowers', 'salju': 'frost', 'obsidian': 'frost', 'waktu': 'frost', **{i: 'gradient' for i in GRAD}}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 # Thumbelina: Liquid Glass terang di atas taman bunga warna-warni. Satu ubin (x, y dalam 0..1, jari-jari relatif lebar ubin, warna kelopak, warna putik).
-def _flowers(n=16, seed=7):
+def _flowers(n=44, seed=7):
     import random
     rnd = random.Random(seed); out = []
     petals = ['#FF8FB8', '#FFC94D', '#B79CFF', '#7FD4FF', '#FF9E6B', '#FFFFFF']
     while len(out) < n:
-        x, y, r = rnd.random(), rnd.random(), rnd.uniform(0.035, 0.07)
-        if all((x - a) ** 2 + (y - b) ** 2 > (r + c + 0.05) ** 2 for a, b, c, _, _ in out):
+        x, y, r = rnd.random(), rnd.random(), rnd.uniform(0.028, 0.052)
+        if all((x - a) ** 2 + (y - b) ** 2 > (r + c + 0.018) ** 2 for a, b, c, _, _ in out):
             pc = petals[len(out) % len(petals)]
             out.append((round(x, 3), round(y, 3), round(r, 3), pc, '#FF8A3D' if pc == '#FFC94D' else '#FFD54A'))
     return out
@@ -223,6 +224,7 @@ def main():
         return f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><!-- Dihasilkan oleh tools/gen_themes.py --><g opacity="{alpha}">' + ''.join(g) + '</g></svg>\n'
     (ROOT / 'web/public/theme').mkdir(exist_ok=True)
     (ROOT / 'web/public/theme/flowers.svg').write_text(flower_svg(0.75))
+    (ROOT / 'web/public/theme/flowers-dark.svg').write_text(flower_svg(0.5))
 
     assert len({t['id'] for t in themes}) == len(themes)
     assert all(t['mascot'] in MASCOTS for t in themes if t['mascot'])
