@@ -97,12 +97,12 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
 private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_${t.id}")) {
         Box(
-            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(t.bg)
+            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(if (t.fx == "flowers") Color(0xFFF6DCE1) else t.bg)
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) Ink else Hairline.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
         ) {
             Box(Modifier.padding(6.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).then(
-                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); else -> Modifier.background(t.hero) }))
+                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "flowers" -> Modifier.background(androidx.compose.ui.graphics.lerp(t.hero, t.ink, 0.18f)); else -> Modifier.background(t.hero) }))
             Row(Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.card).padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(t.accent))
