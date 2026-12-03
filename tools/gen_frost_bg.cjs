@@ -3,8 +3,10 @@
 const { chromium } = require('playwright'); const fs = require('fs'); const path = require('path')
 const W = 1800, H = 1200
 const PAL = {
-  light: { skyT: [88, 112, 150], skyM: [196, 150, 120], skyB: [255, 196, 130], sun: [255, 214, 150], cloudLit: [255, 226, 190], cloudShade: [92, 98, 128], far: [118, 108, 124], near: [52, 50, 64], win: .28, waterT: [92, 96, 120], waterB: [34, 38, 52], haze: [236, 178, 130] },
-  dark: { skyT: [6, 12, 30], skyM: [26, 40, 78], skyB: [96, 92, 128], sun: [150, 140, 190], cloudLit: [120, 126, 170], cloudShade: [14, 20, 44], far: [24, 32, 58], near: [8, 12, 26], win: .9, waterT: [18, 26, 52], waterB: [4, 7, 16], haze: [70, 70, 112] },
+  light: { skyT: [88, 112, 150], skyM: [196, 150, 120], skyB: [255, 196, 130], sun: [255, 214, 150], cloudLit: [255, 226, 190], cloudShade: [92, 98, 128], far: [118, 108, 124], near: [52, 50, 64], win: .28, waterT: [92, 96, 120], waterB: [34, 38, 52], haze: [236, 178, 130], sx: .7, sy: 1 },
+  dark: { skyT: [6, 12, 30], skyM: [26, 40, 78], skyB: [96, 92, 128], sun: [150, 140, 190], cloudLit: [120, 126, 170], cloudShade: [14, 20, 44], far: [24, 32, 58], near: [8, 12, 26], win: .9, waterT: [18, 26, 52], waterB: [4, 7, 16], haze: [70, 70, 112], sx: .7, sy: 1 },
+  pagi: { skyT: [112, 150, 204], skyM: [186, 198, 218], skyB: [255, 214, 176], sun: [255, 232, 190], cloudLit: [255, 240, 226], cloudShade: [128, 144, 178], far: [150, 162, 186], near: [66, 78, 102], win: .12, waterT: [118, 148, 190], waterB: [40, 60, 92], haze: [255, 222, 190], sx: .22, sy: .92 },
+  siang: { skyT: [44, 116, 208], skyM: [104, 168, 228], skyB: [190, 222, 245], sun: [255, 255, 235], cloudLit: [255, 255, 255], cloudShade: [128, 156, 196], far: [112, 144, 184], near: [48, 70, 104], win: .04, waterT: [70, 128, 186], waterB: [18, 50, 92], haze: [200, 226, 245], sx: .62, sy: .1 },
 }
 const page = `<canvas id=c width=${W} height=${H}></canvas><script>
 const W=${W},H=${H},P=${JSON.stringify(PAL)};
@@ -17,7 +19,7 @@ const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t),rgb=(c,a=1)=>'rgba('+c.map(Math.ro
 function draw(mode){const c=document.getElementById('c'),x=c.getContext('2d'),q=P[mode],R=rng(mode=='dark'?9:5),HZ=H*.62;
  // langit
  const gs=x.createLinearGradient(0,0,0,HZ);gs.addColorStop(0,rgb(q.skyT));gs.addColorStop(.55,rgb(q.skyM));gs.addColorStop(1,rgb(q.skyB));x.fillStyle=gs;x.fillRect(0,0,W,HZ);
- const sg=x.createRadialGradient(W*.7,HZ,0,W*.7,HZ,W*.5);sg.addColorStop(0,rgb(q.sun,.9));sg.addColorStop(1,rgb(q.sun,0));x.fillStyle=sg;x.fillRect(0,0,W,HZ);
+ const sg=x.createRadialGradient(W*q.sx,HZ*q.sy,0,W*q.sx,HZ*q.sy,W*.5);sg.addColorStop(0,rgb(q.sun,.9));sg.addColorStop(1,rgb(q.sun,0));x.fillStyle=sg;x.fillRect(0,0,W,HZ);
  // awan: noise fraktal, sisi bawah/arah matahari terang
  const nz=mk(3),img=x.getImageData(0,0,W,HZ|0),d=img.data;
  for(let j=0;j<HZ;j++){for(let i=0;i<W;i++){const u=i/W*3.2,v=j/H*5.5;let m=nz(u+nz(u*.7,v*.7,3)*.9,v*1.6,6);const band=Math.max(0,1-Math.abs(j/HZ-.38)*1.9);m=Math.max(0,(m-.46)*3.1)*(.35+band);if(m<=.01)continue;m=Math.min(1,m);
@@ -46,6 +48,6 @@ window.draw=draw</script>`
 ;(async () => {
   const out = process.argv[2]; fs.mkdirSync(out, { recursive: true })
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: W, height: H } }); await p.setContent(page)
-  for (const m of ['light', 'dark']) { const url = await p.evaluate((m) => window.draw(m), m); fs.writeFileSync(path.join(out, `frost-${m}.png`), Buffer.from(url.split(',')[1], 'base64')) }
+  for (const m of ['light', 'dark', 'pagi', 'siang']) { const url = await p.evaluate((m) => window.draw(m), m); fs.writeFileSync(path.join(out, `frost-${m}.png`), Buffer.from(url.split(',')[1], 'base64')) }
   await b.close()
 })()

@@ -33,6 +33,9 @@ export function themeVars(t: ThemeDef): Record<string, string> {
   }
 }
 
+/** Waktu hari untuk tema dinamis (Kaca Waktu): pagi 05-10, siang 10-15, sore 15-18, malam selebihnya. */
+export const timeOfDay = (h = new Date().getHours()) => (h >= 5 && h < 10 ? 'pagi' : h >= 10 && h < 15 ? 'siang' : h >= 15 && h < 18 ? 'sore' : 'malam')
+let todTimer = 0
 let applied: string[] = []
 /** Pasang/lepas token tema di <body>. null = kembali ke Terang/Dua nada/Gelap bawaan. */
 export function applyTheme(t: ThemeDef | null) {
@@ -40,6 +43,11 @@ export function applyTheme(t: ThemeDef | null) {
   applied.forEach((k) => s.removeProperty(k))
   applied = []
   document.body.dataset.theme = t?.id ?? ''
+  clearInterval(todTimer)
+  if (t?.id === 'waktu') {
+    const tick = () => { document.body.dataset.tod = timeOfDay() }
+    tick(); todTimer = window.setInterval(tick, 60_000)
+  } else delete document.body.dataset.tod
   document.body.toggleAttribute('data-grad', !!t?.grad)
   // backdrop-filter:url(#lg-lens) hanya dirender Chromium; Safari/Firefox memakai blur biasa
   document.body.toggleAttribute('data-lens', (t?.fx === 'liquid' || t?.fx === 'flowers' || t?.fx === 'frost') && /Chrom/.test(navigator.userAgent))
