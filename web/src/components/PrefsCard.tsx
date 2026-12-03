@@ -8,6 +8,8 @@ import { dateLabel, timeLabel } from '../format'
 import { THEMES, THEME_GROUPS, activeTheme, type ThemeDef } from '../data/themes'
 import { switchTheme } from '../themeTransition'
 import { Mascot } from './Mascot'
+import { Avatar } from './Avatar'
+import { AVATARS, fileToAvatar, setAvatar, useAvatar } from '../data/avatar'
 
 type ThemeMode = 'light' | 'twotone' | 'dark'
 
@@ -43,6 +45,10 @@ export function PrefsCard() {
   }
   const sub = custom ? tr('Tema {n}', { n: tr(custom.name) }) : mode === 'light' ? tr('Terang, bersih untuk siang hari') : mode === 'twotone' ? tr('Latar terang dengan kartu utama gelap') : tr('Serba gelap, nyaman di malam hari')
   const rate = p.fx[p.currency]
+  const av = useAvatar()
+  const { user } = useApp()
+  const initial = ((user?.displayName || user?.email || 'D').match(/[\p{L}\p{N}]/u)?.[0] ?? 'D').toUpperCase()
+  const upload = async (f?: File) => { if (!f) return; try { setAvatar(await fileToAvatar(f)) } catch { /* bukan gambar: abaikan */ } }
   return (
     <div className="card c6" id="prefs-card">
       <CardHead icon={<Icon name="settings" />} title={tr('Tampilan & preferensi')} sub={tr('Disimpan di peramban ini')} />
@@ -79,6 +85,18 @@ export function PrefsCard() {
         ))}
       </PRow>
       <div className="sdiv" />
+      <PRow icon="heart" color="#F0A8D8" title={tr('Foto profil')} sub={tr('Pilih avatar atau unggah foto. Disimpan di peramban ini.')} id="lbl-avatar">
+        <div className="avgrid" role="radiogroup" aria-labelledby="lbl-avatar">
+          <button type="button" role="radio" aria-checked={!av} className={'avopt' + (!av ? ' on' : '')} onClick={() => setAvatar('')} aria-label={tr('Inisial')}><span className="avatar"><Avatar initial={initial} size={44} /></span></button>
+          {AVATARS.map((a) => (
+            <button key={a.id} type="button" role="radio" aria-checked={av === 'a:' + a.id} className={'avopt' + (av === 'a:' + a.id ? ' on' : '')} onClick={() => setAvatar('a:' + a.id)} aria-label={tr(a.name)}>
+              <span className="avatar" style={{ background: 'transparent' }}>{a.mascot ? <span className="av-in" style={{ width: 44, height: 44, background: '#fff' }}><Mascot id={a.mascot} size={40} /></span> : <span className="av-in" style={{ width: 44, height: 44, background: `linear-gradient(135deg, ${a.grad![0]}, ${a.grad![1]})`, color: '#fff', fontSize: 19 }}>{initial}</span>}</span>
+            </button>
+          ))}
+          <label className="avopt avup" title={tr('Unggah foto')}><input type="file" accept="image/*" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = '' }} /><Icon name="add" size={20} /><span>{tr('Unggah foto')}</span></label>
+          {av.startsWith('data:') && <button type="button" className="avopt avup" onClick={() => setAvatar('')}><span>{tr('Hapus foto')}</span></button>}
+        </div>
+      </PRow>
       <PRow icon="list" color="#8AB4F8" title={tr('Bahasa')} sub={tr('Bahasa tampilan dasbor dan landing page')}
         right={<select id="lang-select" aria-label={tr('Bahasa')} className="input lang-select" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>{LANGS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}</select>} />
       <div className="sdiv" />
