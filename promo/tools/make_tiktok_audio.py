@@ -24,7 +24,7 @@ FORCE = os.environ.get("FORCE") == "1"
 BPM = 104
 BAR = 4 * 60 / BPM  # detik per bar
 LOOP_BARS = 8
-BED_SECONDS = 103.0  # samakan dengan TIKTOK_AE_FRAMES / 60 (dibulatkan ke atas)
+BED_SECONDS = 90.0  # samakan dengan TIKTOK_AE_FRAMES / 60 (dibulatkan ke atas)
 FADE = 2.5  # fade-out di kartu penutup
 
 SFX = {

@@ -464,31 +464,6 @@ const Crypto: React.FC<{ dur: number }> = ({ dur }) => {
 };
 
 
-/** 6 · Wipe kolom ungu dengan teks bertumpuk. */
-const Columns: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useF();
-  const cols = [
-    { x: 0, w: 300, c: '#8B5CF6', at: 0 },
-    { x: 300, w: 480, c: '#7C3AED', at: 4 },
-    { x: 780, w: 300, c: '#6D28D9', at: 8 },
-  ];
-  const out = tween(f, dur - 13, dur, 0, 1);
-  return (
-    <AbsoluteFill style={{ background: '#fff' }}>
-      {cols.map((c, i) => (
-        <div key={i} style={{ position: 'absolute', left: c.x, width: c.w, top: 0, bottom: 0, background: c.c, transform: `translateY(${(1 - tween(f, c.at, c.at + 18, 0, 1)) * 1920 - out * 1920 * (i === 1 ? 1 : 0.7)}px)` }} />
-      ))}
-      <div style={{ ...center, top: 760, flexDirection: 'column', color: '#fff', textAlign: 'center', transform: `translateY(${-out * 1500}px)` }}>
-        <div style={{ padding: '12px 28px', borderRadius: 18, background: '#111', fontSize: 50, fontWeight: 900, ...pop(useSpring(14, 10, 160)) }}>DRACK</div>
-        <div style={{ marginTop: 18, fontSize: 48, fontWeight: 600, ...rise(tween(f, 20, 34, 0, 1)) }}>cocok buat</div>
-        <div style={{ fontSize: 92, fontWeight: 900, letterSpacing: -3, lineHeight: 1, ...rise(tween(f, 26, 40, 0, 1)) }}>SIAPA<br />AJA</div>
-      </div>
-      <Sfx name="whoosh" at={0} volume={0.25} />
-      <Sfx name="pop" at={14} volume={0.25} />
-    </AbsoluteFill>
-  );
-};
-
 /** 7 · Pill oranye bercahaya yang berganti peran, dengan kursor "Kamu". */
 const Roles: React.FC = () => {
   const f = useF();
@@ -645,34 +620,6 @@ const Couple: React.FC<{ dur: number }> = ({ dur }) => {
   );
 };
 
-
-/** 8 · Terowongan kotak 3D berputar dengan lens flare. */
-const Tunnel: React.FC<{ dur: number }> = ({ dur }) => {
-  const f = useF();
-  const N = 14;
-  const flareX = tween(f, 0, dur, 250, 900);
-  const flash = interpolate(f, [dur - 10, dur], [0, 1], clamp);
-  return (
-    <AbsoluteFill style={{ background: '#d9cbb0', overflow: 'hidden' }}>
-      {Array.from({ length: N }).map((_, k) => {
-        const z = (k + f / 10) % N; // kotak bergerak mendekat terus-menerus
-        const sc = Math.pow(1.32, z) * 0.12;
-        const shade = 230 - k * 3 - z * 4;
-        return (
-          <div key={k} style={{ position: 'absolute', left: 540 - 500, top: 960 - 500, width: 1000, height: 1000, transform: `scale(${sc}) rotate(${z * 7 + f * 0.9}deg)`, border: '22px solid rgba(255,255,255,0.55)', background: `rgb(${shade},${shade - 14},${shade - 40})`, boxShadow: '0 0 80px rgba(0,0,0,0.35)', zIndex: Math.round(-z * 10) + 200 }} />
-        );
-      }).reverse()}
-      <div style={{ position: 'absolute', left: 540 - 130, top: 960 - 130, width: 260, height: 260, background: '#2b2620', transform: `rotate(${f * 2}deg) scale(${1 + f / dur})`, zIndex: 500, boxShadow: '0 0 60px rgba(0,0,0,0.6)' }} />
-      <div style={{ position: 'absolute', left: flareX - 450, top: 760 - 450, width: 900, height: 900, borderRadius: '50%', background: 'radial-gradient(circle, rgba(255,255,240,1) 0%, rgba(255,220,120,0.75) 12%, rgba(255,200,90,0.2) 35%, transparent 65%)', mixBlendMode: 'screen', zIndex: 600 }} />
-      <div style={{ position: 'absolute', left: 0, right: 0, top: 754, height: 12, background: 'linear-gradient(90deg, transparent, rgba(255,240,200,0.9), transparent)', filter: 'blur(4px)', zIndex: 600 }} />
-      {[0.35, 0.6, 1.3].map((k, i) => (
-        <div key={i} style={{ position: 'absolute', left: 540 + (540 - flareX) * k - 60, top: 960 + (960 - 760) * k - 60, width: 120 - i * 30, height: 120 - i * 30, borderRadius: '50%', background: 'rgba(255,230,170,0.25)', zIndex: 600 }} />
-      ))}
-      <AbsoluteFill style={{ background: '#fff', opacity: flash, zIndex: 700 }} />
-      <Sfx name="riser" at={0} volume={0.35} />
-    </AbsoluteFill>
-  );
-};
 
 const ICONS: Record<string, React.ReactNode> = {
   Transaksi: <path d="M12 5v14M5 12h14" />,
@@ -947,24 +894,6 @@ const Catat: React.FC = () => {
   );
 };
 
-/** 11 · Layar hijau penuh dengan centang besar. */
-const Done: React.FC = () => {
-  const f = useF();
-  const s = useSpring(0, 9, 170);
-  const draw = tween(f, 6, 22, 0, 1);
-  return (
-    <AbsoluteFill style={{ background: 'radial-gradient(70% 50% at 50% 48%, #2fdc6c 0%, #109140 55%, #04361a 100%)' }}>
-      <div style={{ ...center, top: 700, flexDirection: 'column' }}>
-        <div style={{ width: 300, height: 300, borderRadius: 150, background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 0 30px rgba(255,255,255,0.15), 0 40px 80px -20px rgba(0,0,0,0.4)', transform: `scale(${s})` }}>
-          <svg width="170" height="170" viewBox="0 0 24 24" fill="none" stroke="#109140" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} /></svg>
-        </div>
-        <div style={{ marginTop: 50, color: '#fff', fontSize: 84, fontWeight: 900, letterSpacing: -2 }}><Letters text="Tersimpan" at={8} /></div>
-      </div>
-      <Sfx name="ding" at={4} volume={0.5} />
-    </AbsoluteFill>
-  );
-};
-
 const Cloud: React.FC<{ x: number; y: number; s: number }> = ({ x, y, s }) => (
   <div style={{ position: 'absolute', left: x, top: y, transform: `scale(${s})`, transformOrigin: '0 0', filter: 'drop-shadow(0 20px 30px rgba(40,110,180,0.25))' }}>
     {[[0, 80, 200], [120, 20, 260], [300, 60, 220], [440, 110, 170]].map(([cx, cy, d], k) => (
@@ -1070,10 +999,10 @@ const EndCard: React.FC = () => {
 
 // ───────────────────────── Rangkaian ─────────────────────────
 
-/** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
+/** Awal adegan dalam ketukan (lihat b()). */
 // Tiap adegan ≥ 2,5 dtk dan ≥ panjang VO-nya + ±0,6 dtk (lihat VO_AT).
-const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, crypto: 42, columns: 62, roles: 67, couple: 79, tunnel: 96, features: 101, theme: 113, themes: 126, catat: 137, done: 145, promo: 150, cta: 166, end: 171 };
-export const TIKTOK_AE_FRAMES = b(178);
+const CUT = { hook: 0, search: 7, brand: 14, behind: 19, assets: 29, crypto: 40, roles: 60, couple: 71, features: 87, theme: 99, themes: 112, catat: 123, promo: 130, cta: 146, end: 151 };
+export const TIKTOK_AE_FRAMES = 90 * 60; // tepat 1:30
 const IRIS = 18; // frame lokal
 
 /** Transisi masuk: punch = zoom-blur, whip = geser cepat + motion blur arah + speed lines, glitch = irisan RGB. */
@@ -1085,17 +1014,14 @@ const SHOTS: S[] = [
   { id: 'search', ...span('search', 'brand'), el: (d) => <Search dur={d} /> },
   { id: 'brand', ...span('brand', 'behind'), el: (d) => <Brand dur={d} />, fx: 'punch' },
   { id: 'behind', ...span('behind', 'assets'), el: () => <Behind />, fx: 'whip' },
-  { id: 'crypto', ...span('crypto', 'columns'), el: (d) => <Crypto dur={d} />, fx: 'punch' },
-  { id: 'columns', ...span('columns', 'roles'), el: (d) => <Columns dur={d} /> },
+  { id: 'crypto', ...span('crypto', 'roles'), el: (d) => <Crypto dur={d} />, fx: 'punch' },
   { id: 'assets', ...span('assets', 'crypto'), over: IRIS, el: (d) => <Assets dur={d} />, fx: 'glitch' },
   { id: 'roles', ...span('roles', 'couple'), el: () => <Roles />, fx: 'whip' },
-  { id: 'couple', ...span('couple', 'tunnel'), el: (d) => <Couple dur={d} />, fx: 'whip' },
-  { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
+  { id: 'couple', ...span('couple', 'features'), el: (d) => <Couple dur={d} />, fx: 'whip' },
   { id: 'features', ...span('features', 'theme'), el: () => <Features /> },
   { id: 'theme', ...span('theme', 'themes'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
   { id: 'themes', ...span('themes', 'catat'), el: () => <CustomThemes />, fx: 'whip' },
-  { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, fx: 'glitch' },
-  { id: 'done', ...span('done', 'promo'), el: () => <Done />, fx: 'punch' },
+  { id: 'catat', ...span('catat', 'promo'), el: () => <Catat />, fx: 'glitch' },
   { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
   { id: 'cta', ...span('cta', 'end'), el: () => <Cta />, fx: 'glitch' },
   { id: 'end', ...span('end', null), el: () => <EndCard />, fx: 'whip' },
