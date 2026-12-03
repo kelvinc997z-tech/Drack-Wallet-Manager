@@ -7,6 +7,7 @@ import { useWallet } from './data/useWallet'
 import { allCategories, debtOwnedTxIds, deletionGroup, makeCategoryOf, wealth as calcWealth } from './ledger'
 import type { Tx, TxType } from './types'
 import { Icon, Logo, type UiIcon } from './icons'
+import { Avatar } from './components/Avatar'
 import { Confirm, Island, Modal, syncInfo } from './components/ui'
 import { TxModal } from './components/TxModal'
 import { ExportModal } from './components/ExportModal'
@@ -247,7 +248,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
               <button className="iconbtn hide-lg" onClick={() => setView('list')} aria-label={tr('Cari')}><Icon name="search" /></button>
               <button className="roundbtn" onClick={flipTheme} aria-label={dark ? tr('Ganti ke mode siang') : tr('Ganti ke mode malam')} title={dark ? tr('Mode siang') : tr('Mode malam')} id="rail-theme"><Icon name={dark ? 'sun' : 'moon'} size={18} /></button>
               <button className="user" onClick={() => setView('settings')} aria-label={tr('Buka pengaturan akun') + ' · ' + si.title} title={si.title + ' · ' + si.text}>
-                <span className="avatar">{initial}<i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
+                <span className="avatar"><Avatar initial={initial} size={42} /><i className={'sync-dot' + (si.pulse ? ' pulse' : '')} style={{ background: si.color }} /></span>
               </button>
               {proSt.loaded && !proSt.pro && <button className="btn tb-pro" onClick={() => setUpgrade({ feature: null })} id="btn-upgrade-pro" aria-label={tr('Upgrade ke Pro')}><span aria-hidden="true">⭐</span><span>{tr('Upgrade Pro')}</span></button>}
               <button className="btn primary tb-new" onClick={() => ctx.openTx()} id="btn-new-tx"><Icon name="add" size={18} /><span>{tr('Baru')}</span></button>

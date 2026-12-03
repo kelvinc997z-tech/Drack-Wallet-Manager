@@ -46,11 +46,17 @@ fun ProfileHeaderCard(
     onVerifyEmail: (() -> Unit)? = null,
 ) {
     val initial = (displayName.firstOrNull { it.isLetterOrDigit() } ?: 'D').uppercaseChar().toString()
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LaunchedEffect(Unit) { AvatarStore.load(ctx) }
+    var picker by remember { mutableStateOf(false) }
+    if (picker) AvatarPickerDialog(initial) { picker = false }
     GlassCard(modifier.fillMaxWidth().testTag("profile_header_card")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier
                     .size(64.dp)
+                    .pressScale(onClick = { picker = true })
+                    .testTag("btn_profile_avatar")
                     .clip(CircleShape)
                     .background(Brush.linearGradient(listOf(Color(0xFF3B2A8C), Color(0xFF6D4AE8), Color(0xFF8B6CF6))))
                     .padding(2.5.dp)
@@ -58,7 +64,7 @@ fun ProfileHeaderCard(
                     .background(DialogSurface),
                 contentAlignment = Alignment.Center
             ) {
-                Text(initial, color = Ink, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
+                AvatarContent(initial, 59.dp)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
