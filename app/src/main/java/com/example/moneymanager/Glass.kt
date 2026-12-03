@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import com.example.R
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -151,7 +152,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "flowers") { drawFlowers(size.width * 0.9f, 0.75f); return@drawBehind }
-                if (fx == "frost") { drawFrostScene(isDark); return@drawBehind }
+                if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -180,6 +181,10 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 )
             }
     ) {
+        if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(if (isDark) R.drawable.frost_dark else R.drawable.frost_light),
+            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+        )
         if (ThemeState.theme?.fx == "liquid") Box(
             // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
             // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
@@ -233,7 +238,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.08f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -289,17 +294,3 @@ fun GlassIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit)
     ) { androidx.compose.material3.Text(label, color = fg) }
 }
 
-/** Pemandangan kota & air biru-abu di balik kartu kaca (data dari tools/gen_themes.py, sama dengan web frost-*.svg). */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFrostScene(dark: Boolean) {
-    if (size.minDimension < 1f) return
-    val c = (if (dark) FrostScene.DARK else FrostScene.LIGHT).map { Color(it) }
-    val w = size.width; val h = size.height; val hz = h * FrostScene.HORIZON
-    drawRect(Brush.verticalGradient(listOf(c[0], c[1]), 0f, hz), size = androidx.compose.ui.geometry.Size(w, hz))
-    for ((cx, cy, r, a) in FrostScene.CLOUDS) {
-        val o = Offset(w * cx, h * cy)
-        drawCircle(Brush.radialGradient(listOf(c[2].copy(alpha = a), Color.Transparent), o, w * r), w * r, o)
-    }
-    for ((col, bl) in listOf(c[3] to FrostScene.FAR, c[4] to FrostScene.NEAR)) for ((x, bw, bh) in bl)
-        drawRect(col, Offset(w * x, hz - h * bh), androidx.compose.ui.geometry.Size(w * bw, h * bh + 1f))
-    drawRect(Brush.verticalGradient(listOf(c[5], c[6]), hz, h), Offset(0f, hz), androidx.compose.ui.geometry.Size(w, h - hz))
-}

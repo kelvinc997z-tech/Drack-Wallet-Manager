@@ -29,9 +29,9 @@ THEMES = [
     ('rainbow', 'Rainbow', 'Lucu', False, False, None, '#FFF8FB #FFFFFF #2A1F3D #6A5E7C #6F35D9 #6F35D9 #6F35D9 #FFFFFF'),
     ('kaca', 'Clear Glass', 'Profesional', False, False, None, '#EAF1FF #FFFFFF #10203A #4B5C76 #2459C9 #1C3D78 #1C3D78 #FFFFFF'),
     ('liquid', 'Liquid Glass', 'Profesional', True, False, None, '#0C0D10 #16181D #F2F3F5 #A0A4AD #C4B5FD #2A2C33 #F2F3F5 #0C0D10'),
-    # Kaca: liquid glass biru-abu (fx 'frost') di atas pemandangan kota & air (SCENE); satu terang gratis, satu gelap Pro.
-    ('salju', 'Kaca Salju', 'Kaca', False, True, None, '#DCE6F0 #FFFFFF #0F1B2D #4A5A70 #2F5C99 #24415F #1D3552 #FFFFFF'),
-    ('obsidian', 'Kaca Obsidian', 'Kaca', True, False, None, '#0A1322 #111C2F #E9F0FA #93A5BF #8DB4E6 #2E4A6E #E9F0FA #0A1322'),
+    # Kaca: liquid glass (fx 'frost') di atas foto kota & air (web/public/theme/frost-*.webp, app/res/drawable-nodpi/frost_*.webp); satu terang gratis, satu gelap Pro.
+    ('salju', 'Kaca Senja', 'Kaca', True, True, None, '#1B1F28 #232936 #FFFFFF #D3D9E4 #A6C8F5 #3A4558 #FFFFFF #1B1F28'),
+    ('obsidian', 'Kaca Malam', 'Kaca', True, False, None, '#0A1322 #111C2F #E9F0FA #93A5BF #8DB4E6 #2E4A6E #E9F0FA #0A1322'),
     # Gradasi: kartu hero berupa gradasi 3 warna (GRAD); 8 warna lain diturunkan dari palet yang sama.
     ('horizon', 'Horizon', 'Gradasi', True, True, None, '#0A0D14 #121A2A #E8EEF8 #8FA0BA #2F8FD8 #0C3A78 #2F8FD8 #04101F'),
     ('ember', 'Ember', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
@@ -137,47 +137,6 @@ def hex8(c, alpha=1.0):
 
 
 
-# Pemandangan di balik kaca (satuan 0..1 dari lebar/tinggi). Sumber tunggal untuk web (SVG) dan Android (FrostScene.kt).
-def _scene():
-    r = random.Random(11)
-    def sky(n, lo, hi, base):
-        out, x = [], -0.02
-        while x < 1.0:
-            w = r.uniform(.035, .09); out.append((round(x, 3), round(w, 3), round(r.uniform(lo, hi), 3))); x += w + r.uniform(0, .008)
-        return out
-    far, near = sky(0, .06, .2, 0), sky(0, .03, .12, 0)
-    clouds = [(.2, .12, .34, .6), (.78, .08, .3, .5), (.5, .26, .4, .45), (.1, .38, .28, .4), (.88, .34, .3, .4)]
-    return dict(far=far, near=near, clouds=clouds, horizon=.64)
-SCENE = _scene()
-SC = {  # sky_top sky_bot cloud far near water_top water_bot
-    'light': ['#9DB7D5', '#DCE7F2', '#FFFFFF', '#9FB4CC', '#7B91AB', '#6A83A1', '#3E566F'],
-    'dark': ['#0B1730', '#2B4366', '#8FA8C8', '#1B2D49', '#0F1B31', '#0C1829', '#040911'],
-}
-def scene_svg(mode):
-    st, sb, cl, fa, ne, wt, wb = SC[mode]; h = SCENE['horizon']; W, H = 400, 800
-    o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" preserveAspectRatio="xMidYMid slice">',
-         f'<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{st}"/><stop offset="1" stop-color="{sb}"/></linearGradient>',
-         f'<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{wt}"/><stop offset="1" stop-color="{wb}"/></linearGradient>',
-         f'<radialGradient id="c"><stop offset="0" stop-color="{cl}" stop-opacity="1"/><stop offset="1" stop-color="{cl}" stop-opacity="0"/></radialGradient></defs>',
-         f'<rect width="{W}" height="{int(H*h)}" fill="url(#s)"/>']
-    # awan bertekstur: noise fraktal dipotong jadi gumpalan, lalu diwarnai (hanya web; Android pakai gradasi bulat)
-    o.insert(1, f'<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".008 .016" numOctaves="6" seed="4"/><feColorMatrix values="0 0 0 0 {int(cl[1:3],16)/255:.2f}  0 0 0 0 {int(cl[3:5],16)/255:.2f}  0 0 0 0 {int(cl[5:7],16)/255:.2f}  0 0 0 2.6 -1.05"/></filter>')
-    o.append(f'<rect width="{W}" height="{int(H*h)}" filter="url(#n)" opacity=".9"/>')
-    o.append(f'<rect width="{W}" height="{int(H*h)}" filter="url(#n)" opacity=".5" transform="translate(-60 40) scale(1.2)"/>')
-    for col, bl, op in ((fa, SCENE['far'], .85), (ne, SCENE['near'], 1)):
-        for x, w, hh in bl:
-            o.append(f'<rect x="{x*W:.1f}" y="{(h-hh)*H:.1f}" width="{w*W:.1f}" height="{hh*H+1:.1f}" fill="{col}" opacity="{op}"/>')
-    o.append(f'<rect y="{int(H*h)}" width="{W}" height="{H-int(H*h)}" fill="url(#w)"/>')
-    for i in range(9):
-        o.append(f'<rect x="{r_(i,0)*W:.0f}" y="{(h+.03+i*.035)*H:.0f}" width="{r_(i,1)*W*.4+30:.0f}" height="2" rx="1" fill="{cl}" opacity=".18"/>')
-    return '\n'.join(o) + '</svg>'
-def r_(i, k): return ((i * 37 + k * 53) % 100) / 100
-def scene_kt():
-    f = lambda L: 'listOf(' + ', '.join('floatArrayOf(%s)' % ', '.join(f'{v}f' for v in t) for t in L) + ')'
-    c = lambda m: ', '.join('0xFF' + x[1:] for x in SC[m])
-    return ('package com.example.moneymanager\n\n// Dihasilkan oleh tools/gen_themes.py (SCENE)\ninternal object FrostScene {\n'
-            f'    const val HORIZON = {SCENE["horizon"]}f\n    val FAR = {f(SCENE["far"])}\n    val NEAR = {f(SCENE["near"])}\n    val CLOUDS = {f(SCENE["clouds"])}\n'
-            f'    val LIGHT = longArrayOf({c("light")})\n    val DARK = longArrayOf({c("dark")})\n}}\n')
 
 def main():
     themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), grad=GRAD.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
@@ -262,8 +221,6 @@ def main():
         return f'<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400"><!-- Dihasilkan oleh tools/gen_themes.py --><g opacity="{alpha}">' + ''.join(g) + '</g></svg>\n'
     (ROOT / 'web/public/theme').mkdir(exist_ok=True)
     (ROOT / 'web/public/theme/flowers.svg').write_text(flower_svg(0.75))
-    for m in SC: (ROOT / f'web/public/theme/frost-{m}.svg').write_text(scene_svg(m))
-    (ROOT / 'app/src/main/java/com/example/moneymanager/FrostScene.kt').write_text(scene_kt())
 
     assert len({t['id'] for t in themes}) == len(themes)
     assert all(t['mascot'] in MASCOTS for t in themes if t['mascot'])
