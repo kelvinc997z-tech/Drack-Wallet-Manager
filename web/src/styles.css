@@ -1117,6 +1117,16 @@ body[data-theme="liquid"]:has(.app) header.topbar { background:rgba(12,13,16,.42
 .ctheme-prev.fx-liquid { background:url(/theme/liquid-bg.svg) right -30% top -40% / 90% no-repeat, #0C0D10 !important; }
 .ctheme-prev.fx-liquid .ctheme-hero { background:rgba(255,255,255,.06) !important; -webkit-backdrop-filter:blur(4px) saturate(1.6); backdrop-filter:blur(4px) saturate(1.6); box-shadow:inset 1px 1px 0 rgba(255,255,255,.55), inset -1px -1px 0 rgba(255,255,255,.18); }
 .ctheme-prev.fx-liquid .ctheme-card { background:rgba(22,24,29,.5) !important; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:inset 1px 1px 0 rgba(255,255,255,.4), inset -1px -1px 0 rgba(255,255,255,.12); }
+/* Kaca Salju / Obsidian: liquid glass biru-abu. Latar pemandangan kota & air (frost-*.svg, dibuat tools/gen_themes.py) dibiaskan lewat kartu kaca. */
+body[data-theme="salju"]:has(.app) { background:url(/theme/frost-light.svg) center / cover no-repeat fixed, #9DB7D5; }
+body[data-theme="obsidian"]:has(.app) { background:url(/theme/frost-dark.svg) center / cover no-repeat fixed, #0B1730; }
+body:is([data-theme="salju"],[data-theme="obsidian"]):has(.app) :is(.card, .tnav, .bhero, .bcard, .glass-card, header.topbar) { -webkit-backdrop-filter:blur(30px) saturate(1.4) brightness(1.04); backdrop-filter:blur(30px) saturate(1.4) brightness(1.04); }
+body:is([data-theme="salju"],[data-theme="obsidian"])[data-lens]:has(.app) :is(.tnav, .bhero, .card, .bcard, .glass-card) { -webkit-backdrop-filter:url(#lg-lens) blur(14px) saturate(1.5); backdrop-filter:url(#lg-lens) blur(14px) saturate(1.5); }
+body[data-theme="salju"]:has(.app) :is(.card, .tnav, .bcard, .glass-card, header.topbar) { border:1px solid rgba(255,255,255,.55) !important; box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.85), inset -1px -1px 0 rgba(255,255,255,.3), inset 0 0 24px rgba(255,255,255,.12), 0 14px 34px -18px rgba(15,27,45,.35) !important; }
+body[data-theme="obsidian"]:has(.app) :is(.card, .tnav, .bcard, .glass-card, header.topbar) { border:1px solid rgba(255,255,255,.14) !important; box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.14), inset 0 0 24px rgba(180,205,240,.07), 0 14px 34px -14px rgba(0,0,0,.6) !important; }
+body:is([data-theme="salju"],[data-theme="obsidian"]):has(.app) :is(.bhero, .card.accent) { background:var(--hero-bg) !important; }
+.ctheme-prev.fx-frost { background-image:linear-gradient(180deg, rgba(110,150,200,.55), rgba(255,255,255,.2) 62%, rgba(60,90,130,.5)) !important; }
+.ctheme-prev.fx-frost .ctheme-card, .ctheme-prev.fx-frost .ctheme-hero { -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); box-shadow:inset 1px 1px 0 rgba(255,255,255,.6), inset -1px -1px 0 rgba(255,255,255,.2); }
 /* Thumbelina: Liquid Glass terang di atas taman bunga warna-warni (ubin dari tools/gen_themes.py).
    Semua kartu kaca putih, kartu saldo kaca mawar; tepi berkilau dua sisi; lensa tepi di Chromium seperti Liquid Glass. */
 body[data-theme="thumbelina"]:has(.app) { background:url(/theme/flowers.svg) 0 0 / 360px fixed, #FFF3F6; }
