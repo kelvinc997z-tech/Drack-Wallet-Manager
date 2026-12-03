@@ -32,6 +32,8 @@ THEMES = [
     # Kaca: liquid glass (fx 'frost') di atas foto kota & air (web/public/theme/frost-*.webp, app/res/drawable-nodpi/frost_*.webp); satu terang gratis, satu gelap Pro.
     ('salju', 'Kaca Senja', 'Kaca', True, True, None, '#1B1F28 #232936 #FFFFFF #D3D9E4 #A6C8F5 #3A4558 #FFFFFF #1B1F28'),
     ('obsidian', 'Kaca Malam', 'Kaca', True, False, None, '#0A1322 #111C2F #E9F0FA #93A5BF #8DB4E6 #2E4A6E #E9F0FA #0A1322'),
+    # Kaca Waktu: latar berganti pagi/siang/sore/malam mengikuti jam (web: data-tod, Android: jam perangkat).
+    ('waktu', 'Kaca Waktu', 'Kaca', True, False, None, '#1B1F28 #232936 #FFFFFF #D3D9E4 #A6C8F5 #3A4558 #FFFFFF #1B1F28'),
     # Gradasi: kartu hero berupa gradasi 3 warna (GRAD); 8 warna lain diturunkan dari palet yang sama.
     ('horizon', 'Horizon', 'Gradasi', True, True, None, '#0A0D14 #121A2A #E8EEF8 #8FA0BA #2F8FD8 #0C3A78 #2F8FD8 #04101F'),
     ('ember', 'Ember', 'Gradasi', True, False, None, '#1A0506 #2A0C0E #FFEFE6 #C79A8A #FD9503 #B50102 #FD9503 #2A0C0E'),
@@ -50,7 +52,7 @@ GRAD = {
     'rose': ['#0B0B1E', '#3A2A8C', '#E0577E'], 'candy': ['#A18CD1', '#FBC2EB', '#FF9A9E'], 'tangerine': ['#FE4801', '#FB6001', '#FDAE01'],
 }
 # Efek di luar 8 warna: rainbow = hero & latar pelangi; glass = kartu tembus pandang di atas latar berwarna.
-FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', 'salju': 'frost', 'obsidian': 'frost', **{i: 'gradient' for i in GRAD}}
+FX = {'rainbow': 'rainbow', 'kaca': 'glass', 'liquid': 'liquid', 'thumbelina': 'flowers', 'salju': 'frost', 'obsidian': 'frost', 'waktu': 'frost', **{i: 'gradient' for i in GRAD}}
 # Pelangi tua agar teks putih tetap terbaca (hero juga diberi lapisan gelap tipis).
 RAINBOW = ['#E5446D', '#EE6A2C', '#A87800', '#1F9D57', '#2A78E4', '#7A3FE0']
 # Thumbelina: Liquid Glass terang di atas taman bunga warna-warni. Satu ubin (x, y dalam 0..1, jari-jari relatif lebar ubin, warna kelopak, warna putik).

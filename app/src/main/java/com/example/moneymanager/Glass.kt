@@ -182,7 +182,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             }
     ) {
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
-            painter = androidx.compose.ui.res.painterResource(if (isDark) R.drawable.frost_dark else R.drawable.frost_light),
+            painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
         )
         if (ThemeState.theme?.fx == "liquid") Box(
@@ -294,3 +294,12 @@ fun GlassIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit)
     ) { androidx.compose.material3.Text(label, color = fg) }
 }
 
+
+/** Latar tema Kaca: Kaca Waktu mengikuti jam perangkat (pagi 05-10, siang 10-15, sore 15-18, malam), tema lain tetap. */
+@Composable
+private fun frostBg(isDark: Boolean): Int {
+    if (ThemeState.theme?.id != "waktu") return if (isDark) R.drawable.frost_dark else R.drawable.frost_light
+    val hour = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(java.time.LocalTime.now().hour) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); hour.value = java.time.LocalTime.now().hour } }
+    return when (hour.value) { in 5..9 -> R.drawable.frost_pagi; in 10..14 -> R.drawable.frost_siang; in 15..17 -> R.drawable.frost_light; else -> R.drawable.frost_dark }
+}
