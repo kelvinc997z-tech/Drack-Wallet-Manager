@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -148,24 +149,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .background(bgColor)
             .drawBehind {
                 val fx = ThemeState.theme?.fx
-                if (fx == "liquid") {
-                    // Liquid Glass: bunga brand DRACK (sama dengan web) di kanan atas, di balik kartu saldo kaca.
-                    // Compose tidak bisa membiaskan latar seperti backdrop-filter web; kaca ditiru dengan tembus pandang + tepi berkilau.
-                    if (size.minDimension < 1f) return@drawBehind
-                    val r = size.width * 0.62f
-                    val petal = androidx.compose.ui.graphics.Path().apply {
-                        moveTo(0f, 0f); cubicTo(26f, -58f, 92f, -62f, 112f, -18f); cubicTo(96f, 22f, 40f, 34f, 0f, 0f); close()
-                    }
-                    val fill = Brush.linearGradient(listOf(Color(0xFFEDE6FF), Color(0xFF9F84F0), Color(0xFF5B3FC4)), Offset.Zero, Offset(112f, 60f))
-                    for ((cx, cy, k) in listOf(Triple(0.92f, 0.12f, 1f), Triple(0.04f, 0.78f, 0.8f))) translate(size.width * cx, size.height * cy) {
-                        scale(r * k / 112f, Offset.Zero) {
-                            for (i in 0 until 18) rotate(i * 20f, Offset.Zero) {
-                                drawPath(petal, fill, alpha = 0.5f)
-                            }
-                        }
-                    }
-                    return@drawBehind
-                }
+                if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -192,9 +176,29 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     size.width * 0.85f,
                     Offset(size.width * 0.30f, size.height * 0.92f)
                 )
-            },
-        content = content
-    )
+            }
+    ) {
+        if (ThemeState.theme?.fx == "liquid") Box(
+            // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
+            // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
+            Modifier.matchParentSize().blur(18.dp).drawBehind {
+                if (size.minDimension < 1f) return@drawBehind
+                val r = size.width * 0.62f
+                val petal = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(0f, 0f); cubicTo(26f, -58f, 92f, -62f, 112f, -18f); cubicTo(96f, 22f, 40f, 34f, 0f, 0f); close()
+                }
+                val fill = Brush.linearGradient(listOf(Color(0xFFEDE6FF), Color(0xFF9F84F0), Color(0xFF5B3FC4)), Offset.Zero, Offset(112f, 60f))
+                for ((cx, cy, k) in listOf(Triple(0.92f, 0.12f, 1f), Triple(0.04f, 0.78f, 0.8f))) translate(size.width * cx, size.height * cy) {
+                    scale(r * k / 112f, Offset.Zero) {
+                        for (i in 0 until 18) rotate(i * 20f, Offset.Zero) {
+                            drawPath(petal, fill, alpha = 0.5f)
+                        }
+                    }
+                }
+            }
+        )
+        content()
+    }
 }
 
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */

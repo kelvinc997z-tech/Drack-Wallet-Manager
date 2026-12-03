@@ -1,0 +1,72 @@
+package com.example.moneymanager
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Tema Liquid Glass di Beranda: latar bunga, kartu saldo dan kartu kaca (tangkapan layar untuk dicek mata). */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w360dp-h780dp-xxhdpi")
+class LiquidShotsTest {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    @Test fun liquidHome() {
+        ThemeState.init(app)
+        ThemeState.setCustom(app, THEMES.first { it.id == "liquid" })
+        try {
+            assertEquals("liquid", ThemeState.theme?.fx)
+            rule.setContent {
+                CompositionLocalProvider(LocalIsDark provides true) {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        GlassBackground {
+                            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                TiltParallaxCard(Modifier.fillMaxWidth().height(170.dp), background = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))), glowColor = Color(0xFF8B6CF6)) {
+                                    Column(Modifier.padding(18.dp)) {
+                                        Text("Total Nilai Aset", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                                        Text("Rp 53.103.000", color = Color.White, fontSize = 28.sp)
+                                    }
+                                }
+                                repeat(4) { i ->
+                                    GlassCard(Modifier.fillMaxWidth()) {
+                                        Text(listOf("Pemasukan", "Pengeluaran", "Kantong", "Piutang")[i], color = Ink, fontSize = 13.sp)
+                                        Text("Rp 8.500.000", color = Ink, fontSize = 20.sp)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            rule.waitForIdle()
+            val v = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            v.draw(android.graphics.Canvas(bmp))
+            val dir = File("build/settings-shots").apply { mkdirs() }
+            File(dir, "beranda-liquid.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally {
+            ThemeState.setMode(app, "dark")
+        }
+    }
+}
