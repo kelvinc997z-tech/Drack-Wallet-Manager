@@ -4,6 +4,7 @@ import '../Promo'; // memuat font Inter (efek samping) agar sama dengan komposis
 import { FONT } from '../theme';
 import { Cursor, clamp, tween } from '../web/kit';
 import vo from './vo-manifest.json';
+import { MASCOTS, RAINBOW, THEMES as CTHEMES } from '../../../web/src/data/themes.gen';
 
 /**
  * Promo TikTok ±30 dtk bergaya motion graphic After Effects (UI-centric, potongan cepat).
@@ -798,6 +799,84 @@ const ThemeScene: React.FC<{ dur: number }> = () => {
   );
 };
 
+/** 9c · Tema kustom: HP berganti tema tiap ketukan (data dari web/src/data/themes.gen.ts, sama dengan aplikasi). */
+const SHOWCASE = ['stroberi', 'rainbow', 'kucing', 'thumbelina', 'kelinci', 'hutan', 'laut', 'emas', 'liquid'];
+const LOCAL_BEAT = BEAT / SLOW;
+const MascotSvg: React.FC<{ id: string; size: number }> = ({ id, size }) => (
+  <svg width={size} height={size} viewBox="0 0 120 120">
+    {MASCOTS[id].map((m, i) => m.fill ? <path key={i} d={m.d} fill={m.fill} fillOpacity={m.alpha} /> : <path key={i} d={m.d} fill="none" stroke={m.stroke} strokeWidth={m.w} strokeLinecap="round" strokeLinejoin="round" />)}
+  </svg>
+);
+const FLOWER = Array.from({ length: 18 }, (_, i) => <path key={i} d="M0 0C26 -58 92 -62 112 -18C96 22 40 34 0 0Z" fill="url(#lgp)" opacity={0.6} transform={`rotate(${i * 20})`} />);
+const CustomPhone: React.FC<{ id: string }> = ({ id }) => {
+  const t = CTHEMES.find((x) => x.id === id)!;
+  const liquid = t.fx === 'liquid';
+  const glass: React.CSSProperties = liquid ? { background: 'rgba(22,24,29,0.55)', border: '1.5px solid rgba(255,255,255,0.18)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.35), inset -1px -1px 0 rgba(255,255,255,0.12)', backdropFilter: 'blur(14px)' } : { background: t.card };
+  const hero = t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,0.14), rgba(12,13,16,0.5))' : t.hero;
+  return (
+    <div style={{ width: '100%', height: '100%', borderRadius: 68, background: t.bg, overflow: 'hidden', position: 'relative', fontFamily: FONT }}>
+      {liquid && <svg style={{ position: 'absolute', right: -260, top: 60 }} width="720" height="720" viewBox="-120 -120 240 240"><defs><linearGradient id="lgp" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#EDE6FF" /><stop offset=".55" stopColor="#9F84F0" /><stop offset="1" stopColor="#5B3FC4" /></linearGradient></defs>{FLOWER}</svg>}
+      <div style={{ position: 'relative', padding: '60px 30px 0' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+          <Img src={staticFile('logo.png')} style={{ width: 54, height: 54, borderRadius: 14 }} />
+          <span style={{ fontSize: 30, fontWeight: 900, color: t.ink }}>DRACK</span>
+        </div>
+        <div style={{ marginTop: 28, borderRadius: 36, background: hero, padding: 30, color: '#fff', position: 'relative', overflow: 'hidden', ...(liquid ? { border: '1.5px solid rgba(255,255,255,0.2)', boxShadow: 'inset 2px 2px 0 rgba(255,255,255,0.45)', backdropFilter: 'blur(16px)' } : {}) }}>
+          {t.mascot && <div style={{ position: 'absolute', right: 8, bottom: 4 }}><MascotSvg id={t.mascot} size={124} /></div>}
+          <div style={{ fontSize: 24, opacity: 0.8 }}>Total Nilai Aset</div>
+          <div style={{ fontSize: 52, fontWeight: 900, letterSpacing: -1.5, whiteSpace: 'nowrap' }}>Rp 23.578.000</div>
+          <div style={{ marginTop: 22, display: 'inline-block', padding: '14px 30px', borderRadius: 999, background: '#fff', color: t.fx === 'rainbow' || liquid ? '#111' : t.hero, fontSize: 24, fontWeight: 800 }}>+ Catat Transaksi</div>
+        </div>
+        <div style={{ marginTop: 20, display: 'flex', gap: 16 }}>
+          {[['Pemasukan', 'Rp 9.750.000'], ['Pengeluaran', 'Rp 3.889.000']].map(([k, v]) => (
+            <div key={k} style={{ flex: 1, borderRadius: 30, padding: '22px 24px', ...glass }}><div style={{ fontSize: 22, color: t.dim }}>{k}</div><div style={{ fontSize: 27, fontWeight: 900, color: t.ink, whiteSpace: 'nowrap' }}>{v}</div></div>
+          ))}
+        </div>
+        <div style={{ marginTop: 18, borderRadius: 30, padding: '22px 24px', ...glass }}>
+          <div style={{ fontSize: 22, color: t.dim }}>Transaksi terbaru</div>
+          {[['Kopi', '- Rp 28.000'], ['Makan siang', '- Rp 33.000'], ['Gaji', '+ Rp 8.500.000']].map(([n, v]) => <div key={n} style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 28, fontWeight: 700, color: t.ink }}><span>{n}</span><span style={{ color: t.accent }}>{v}</span></div>)}
+        </div>
+        <div style={{ marginTop: 18, borderRadius: 30, padding: '22px 24px', ...glass }}>
+          <div style={{ fontSize: 22, color: t.dim }}>Pengeluaran 7 hari</div>
+          <div style={{ marginTop: 16, height: 170, display: 'flex', alignItems: 'flex-end', gap: 14 }}>
+            {[0.35, 0.5, 0.9, 0.62, 0.78, 0.45, 1].map((h, k) => <div key={k} style={{ flex: 1, height: `${h * 100}%`, borderRadius: 12, background: t.accent, opacity: k === 6 ? 1 : 0.45 }} />)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+const CustomThemes: React.FC = () => {
+  const f = useF();
+  const i = Math.min(SHOWCASE.length - 1, Math.floor(f / LOCAL_BEAT));
+  const p = i === 0 ? 1 : tween(f - i * LOCAL_BEAT, 0, 8, 0, 1);
+  const cur = CTHEMES.find((x) => x.id === SHOWCASE[i])!;
+  const prev = SHOWCASE[Math.max(0, i - 1)];
+  const intro = useSpring(0, 16, 120);
+  const groups = ['Lucu', 'Karakter', 'Alam', 'Profesional'];
+  const page = cur.dark ? '#08090B' : '#F2F0EC';
+  const ink = cur.dark ? '#fff' : '#111';
+  return (
+    <AbsoluteFill style={{ background: page, fontFamily: FONT }}>
+      <div style={{ position: 'absolute', top: 140, left: 0, right: 0, textAlign: 'center', color: ink, fontSize: 80, fontWeight: 900, letterSpacing: -2.5 }}><Words text="18 tema, pilih sesukamu" at={0} /></div>
+      <div style={{ position: 'absolute', top: 290, left: 0, right: 0, display: 'flex', justifyContent: 'center', gap: 14 }}>
+        {groups.map((g) => {
+          const on = g === cur.group;
+          return <div key={g} style={{ padding: '14px 28px', borderRadius: 999, fontSize: 30, fontWeight: 800, background: on ? cur.cta : 'transparent', color: on ? cur.ctaInk : cur.dark ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.45)', border: `2px solid ${on ? cur.cta : cur.dark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.12)'}` }}>{g}</div>;
+        })}
+      </div>
+      <div style={{ position: 'absolute', left: 230, top: 420, width: 620, height: 1180, borderRadius: 80, background: '#0c0d10', padding: 14, boxShadow: '0 60px 120px -40px rgba(0,0,0,0.55), inset 0 0 0 2px rgba(255,255,255,0.12)', opacity: intro, transform: `scale(${0.94 + 0.06 * intro}) rotate(${(1 - intro) * -4}deg)` }}>
+        <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+          <AbsoluteFill><CustomPhone id={prev} /></AbsoluteFill>
+          <AbsoluteFill style={{ clipPath: `circle(${p * 1300}px at 50% 30%)` }}><CustomPhone id={cur.id} /></AbsoluteFill>
+        </div>
+      </div>
+      <div style={{ position: 'absolute', top: 1660, left: 0, right: 0, textAlign: 'center', color: ink, fontSize: 64, fontWeight: 900, letterSpacing: -1.5, ...pop(tween(f - i * LOCAL_BEAT, 0, 8, 0.4, 1)) }}>{cur.name}</div>
+      {SHOWCASE.map((_, k) => k > 0 && <Sfx key={k} name="tap" at={k * LOCAL_BEAT} volume={0.35} />)}
+    </AbsoluteFill>
+  );
+};
+
 /** 10 · Alur "Catat": tombol → nominal diketik → kategori → Simpan. */
 const Catat: React.FC = () => {
   const f = useF();
@@ -981,8 +1060,8 @@ const EndCard: React.FC = () => {
 
 /** Awal adegan dalam ketukan (lihat b()). Adegan Assets digambar di atas Columns selama iris wipe. */
 // Tiap adegan ≥ 2,5 dtk dan ≥ panjang VO-nya + ±0,6 dtk (lihat VO_AT).
-const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, crypto: 42, columns: 62, roles: 67, couple: 79, tunnel: 96, features: 101, theme: 113, catat: 126, done: 134, promo: 139, cta: 155, end: 160 };
-export const TIKTOK_AE_FRAMES = b(167);
+const CUT = { hook: 0, search: 7, brand: 14, behind: 20, assets: 30, crypto: 42, columns: 62, roles: 67, couple: 79, tunnel: 96, features: 101, theme: 113, themes: 126, catat: 137, done: 145, promo: 150, cta: 166, end: 171 };
+export const TIKTOK_AE_FRAMES = b(178);
 const IRIS = 18; // frame lokal
 
 /** Transisi masuk: punch = zoom-blur, whip = geser cepat + motion blur arah + speed lines, glitch = irisan RGB. */
@@ -1001,7 +1080,8 @@ const SHOTS: S[] = [
   { id: 'couple', ...span('couple', 'tunnel'), el: (d) => <Couple dur={d} />, fx: 'whip' },
   { id: 'tunnel', ...span('tunnel', 'features'), el: (d) => <Tunnel dur={d} /> },
   { id: 'features', ...span('features', 'theme'), el: () => <Features /> },
-  { id: 'theme', ...span('theme', 'catat'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
+  { id: 'theme', ...span('theme', 'themes'), el: (d) => <ThemeScene dur={d} />, fx: 'punch' },
+  { id: 'themes', ...span('themes', 'catat'), el: () => <CustomThemes />, fx: 'whip' },
   { id: 'catat', ...span('catat', 'done'), el: () => <Catat />, fx: 'glitch' },
   { id: 'done', ...span('done', 'promo'), el: () => <Done />, fx: 'punch' },
   { id: 'promo', ...span('promo', 'cta'), el: () => <Promo99 /> },
@@ -1012,7 +1092,7 @@ const SHOTS: S[] = [
 /** Mulai tiap baris VO (frame asli). t2 menyambung ke Brand, t8 mulai di akhir "Tersimpan", t9 menyambung ke kartu penutup. */
 const VO_AT: Record<string, number> = {
   t1: 8, t2: b(CUT.search) + 115, t3: b(CUT.behind) + 4, t4: b(CUT.assets) + 8, tk: b(CUT.crypto) + 12, t5: b(CUT.roles) + 12, tp: b(CUT.couple) + 12,
-  t6: b(CUT.features), tt: b(CUT.theme) + 12, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
+  t6: b(CUT.features), tt: b(CUT.theme) + 12, tq: b(CUT.themes) + 12, t7: b(CUT.catat) + 12, t8: b(CUT.promo) - 40, t9: b(CUT.cta) + 12,
 };
 const VO = vo as { enabled: boolean; files: Record<string, string>; durations: Record<string, number> };
 const SPANS: [string, number, number][] = VO.enabled ? Object.entries(VO_AT).filter(([id]) => VO.files[id]).map(([id, at]) => [id, at, at + Math.round((VO.durations[id] ?? 0) * 60)]) : [];
