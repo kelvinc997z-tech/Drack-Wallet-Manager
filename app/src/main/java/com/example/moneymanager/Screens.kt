@@ -326,7 +326,8 @@ fun HomeScreen(
                         // Pelangi digelapkan 12% agar teks putih tetap terbaca (sama dengan web)
                         "rainbow" -> RAINBOW.map { androidx.compose.ui.graphics.lerp(it, Color.Black, 0.12f) }
                         "glass" -> listOf(t.hero.copy(alpha = 0.8f), t.hero.copy(alpha = 0.66f))
-                        "liquid" -> listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f))
+                        // Tanpa blur latar: sisi bawah sedikit digelapkan agar teks putih tetap terbaca di atas bunga
+                        "liquid" -> listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))
                         else -> listOf(t.hero, androidx.compose.ui.graphics.lerp(t.hero, Color.Black, 0.22f))
                     } } ?:
                     if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))

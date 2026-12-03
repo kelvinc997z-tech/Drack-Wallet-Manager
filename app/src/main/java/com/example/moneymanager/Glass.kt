@@ -23,6 +23,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import java.time.Instant
@@ -146,9 +149,21 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .drawBehind {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") {
-                    // Liquid Glass: satu cahaya lavender lembut dari atas (warna brand), bukan banyak bulatan warna
-                    val o = Offset(size.width * 0.5f, -size.height * 0.04f)
-                    drawCircle(Brush.radialGradient(listOf(Color(0xFFC4B5FD).copy(alpha = 0.16f), Color.Transparent), o, size.width * 0.9f), size.width * 0.9f, o)
+                    // Liquid Glass: bunga brand DRACK (sama dengan web) di kanan atas, di balik kartu saldo kaca.
+                    // Compose tidak bisa membiaskan latar seperti backdrop-filter web; kaca ditiru dengan tembus pandang + tepi berkilau.
+                    if (size.minDimension < 1f) return@drawBehind
+                    val r = size.width * 0.62f
+                    val petal = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, 0f); cubicTo(26f, -58f, 92f, -62f, 112f, -18f); cubicTo(96f, 22f, 40f, 34f, 0f, 0f); close()
+                    }
+                    val fill = Brush.linearGradient(listOf(Color(0xFFEDE6FF), Color(0xFF9F84F0), Color(0xFF5B3FC4)), Offset.Zero, Offset(112f, 60f))
+                    for ((cx, cy, k) in listOf(Triple(0.92f, 0.12f, 1f), Triple(0.04f, 0.78f, 0.8f))) translate(size.width * cx, size.height * cy) {
+                        scale(r * k / 112f, Offset.Zero) {
+                            for (i in 0 until 18) rotate(i * 20f, Offset.Zero) {
+                                drawPath(petal, fill, alpha = 0.5f)
+                            }
+                        }
+                    }
                     return@drawBehind
                 }
                 if (fx == "rainbow" || fx == "glass") {
@@ -191,7 +206,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = if (it.fx == "glass") 0.55f else 0.94f) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -200,7 +215,10 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     } else {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f)))
     }
-    val borderBrush = if (isDark) {
+    val borderBrush = if (ThemeState.theme?.fx == "liquid") {
+        // Liquid Glass: tepi berkilau terang di kiri atas, redup di kanan bawah
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.5f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.22f)))
+    } else if (isDark) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.12f)))
     } else {
         Brush.linearGradient(listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))

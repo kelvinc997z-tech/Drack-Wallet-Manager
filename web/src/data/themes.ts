@@ -13,9 +13,9 @@ export function themeVars(t: ThemeDef): Record<string, string> {
   const glass = t.fx === 'glass'
   // Clear Glass: kartu tembus pandang (blur di styles.css); Rainbow: kartu utama pelangi dengan lapisan gelap tipis
   const liquid = t.fx === 'liquid'
-  // Liquid Glass: kartu tetap solid; kaca hanya di bar navigasi & kartu saldo (styles.css)
-  const card = glass ? mix(t.card, 55) : t.card
-  const hero = liquid ? 'linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.04))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
+  // Liquid Glass: semua kartu kaca gelap tembus pandang (blur + lensa di styles.css)
+  const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : t.card
+  const hero = liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
   return {
     '--bg': t.bg, '--side': card, '--card': card, '--hero-bg': hero, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
     '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
@@ -34,6 +34,8 @@ export function applyTheme(t: ThemeDef | null) {
   applied.forEach((k) => s.removeProperty(k))
   applied = []
   document.body.dataset.theme = t?.id ?? ''
+  // backdrop-filter:url(#lg-lens) hanya dirender Chromium; Safari/Firefox memakai blur biasa
+  document.body.toggleAttribute('data-lens', t?.fx === 'liquid' && /Chrom/.test(navigator.userAgent))
   if (!t) return
   for (const [k, v] of Object.entries(themeVars(t))) { s.setProperty(k, v); applied.push(k) }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg)
