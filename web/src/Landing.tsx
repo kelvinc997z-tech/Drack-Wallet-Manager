@@ -5,6 +5,8 @@ import { initLandingMotion } from './landingMotion'
 import { FluidHero } from './FluidHero'
 import Lenis from 'lenis'
 import { tr } from './i18n'
+import { THEMES, THEME_GROUPS, RAINBOW, heroInk } from './data/themes'
+import { Mascot } from './components/Mascot'
 
 /* ---------- ikon garis (SVG, tajam di layar apa pun) ---------- */
 const Line = ({ d, size = 26 }: { d: ReactNode; size?: number }) => (
@@ -101,7 +103,7 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Data dicadangkan otomatis ke Google Drive dan cloud DRACK. Pulihkan dari sana kapan pun perlu.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
-  [I.sun, 'Mode terang & gelap', 'Pilih tampilan terang atau gelap, di aplikasi maupun dasbor web.'],
+  [I.sun, 'Tema & mode terang gelap', 'Pilih mode terang atau gelap, atau salah satu tema lucu, karakter, alam, profesional, dan gradasi, di aplikasi maupun dasbor web.'],
 ]
 
 const SECURITY: [ReactNode, string, string][] = [
@@ -110,6 +112,53 @@ const SECURITY: [ReactNode, string, string][] = [
   [I.key, 'Android Keystore', 'Frasa pemulihan dienkripsi di ponsel Anda dan tidak pernah dikirim ke server.'],
   [I.shield, 'Akses khusus pemilik', 'Dasbor web keluar sendiri setelah 30 menit tidak dipakai. Situs memakai kebijakan keamanan yang ketat.'],
 ]
+
+/** Etalase tema: pilih tema, pratinjau kartu saldo dan daftar transaksi dengan warna tema itu (data sama dengan dasbor & aplikasi). */
+function ThemeShowcase() {
+  const [group, setGroup] = useState<string>(THEME_GROUPS[0])
+  const [id, setId] = useState('stroberi')
+  const t = THEMES.find((x) => x.id === id)!
+  const list = THEMES.filter((x) => x.group === group)
+  const ink = heroInk(t)
+  const heroBg = t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : t.hero
+  const pick = (x: (typeof THEMES)[number]) => { setId(x.id); setGroup(x.group) }
+  return (
+    <section id="tema" className="mm-sec mm-tema-sec">
+      <div className="mm-wrap mm-split-in">
+        <div className="mm-copy">
+          <h2 data-anim="up">{tr('Pilih tema')} {tr('sesukamu')}</h2>
+          <p className="mm-p">{tr('{n} tema siap pakai: lucu, karakter, alam, profesional, sampai gradasi. Satu tema gratis di tiap grup, sisanya untuk DRACK Pro. Berlaku sama di aplikasi dan dasbor web.').replace('{n}', String(THEMES.length))}</p>
+          <div className="mm-tema-tabs" role="tablist">
+            {THEME_GROUPS.map((g) => <button key={g} type="button" role="tab" aria-selected={g === group} className={g === group ? 'on' : ''} onClick={() => pick(THEMES.find((x) => x.group === g)!)}>{tr(g)}</button>)}
+          </div>
+          <div className="mm-tema-chips" role="radiogroup" aria-label={tr('Tema') + ' ' + tr(group)}>
+            {list.map((x) => (
+              <button key={x.id} type="button" role="radio" aria-checked={x.id === id} className={x.id === id ? 'on' : ''} onClick={() => setId(x.id)}>
+                <i style={{ background: x.grad ? `linear-gradient(90deg, ${x.grad.join(', ')})` : x.hero }} />{tr(x.name)}{!x.free && <em>Pro</em>}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="mm-art">
+          <div className="mm-tema-prev" style={{ background: t.bg, color: t.ink }} aria-label={tr('Pratinjau tema') + ' ' + tr(t.name)}>
+            <div className="mm-tema-hero" style={{ background: heroBg, color: ink }}>
+              <small style={{ opacity: 0.8 }}>{tr('Total Nilai Aset')}</small>
+              <b>Rp 53.103.000</b>
+              <span style={{ background: t.cta, color: t.ctaInk }}>+ {tr('Catat Transaksi')}</span>
+              {t.mascot && <Mascot id={t.mascot} size={84} className="mm-tema-masc" />}
+            </div>
+            <div className="mm-tema-card" style={{ background: t.card }}>
+              {[['Kopi', '- Rp 28.000'], ['Makan siang', '- Rp 33.000'], ['Gaji', '+ Rp 8.500.000']].map(([a, b], i) => (
+                <div key={a} style={{ borderColor: t.ink + '1A' }}><span>{a}</span><b style={{ color: i === 2 ? t.accent : t.ink }}>{b}</b></div>
+              ))}
+              <p style={{ color: t.dim }}>{tr(t.name)} · {tr(t.group)}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}
 
 export default function Landing() {
   const root = useRef<HTMLDivElement>(null)
@@ -147,7 +196,7 @@ export default function Landing() {
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
-          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
+          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
           <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
@@ -204,6 +253,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <ThemeShowcase />
 
       {/* GRID FITUR */}
       <section id="fitur" className="mm-sec mm-grid-sec">
