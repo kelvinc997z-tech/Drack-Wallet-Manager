@@ -6,3 +6,4 @@ dist
 
 # wrangler (Cloudflare Pages)
 .wrangler
+*.tsbuildinfo
