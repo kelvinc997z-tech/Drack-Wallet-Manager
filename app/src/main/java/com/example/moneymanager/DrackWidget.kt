@@ -380,7 +380,7 @@ object DrackWidget {
                             val r = list.getOrNull(i)
                             if (r == null) { setViewVisibility(ids.row, View.GONE); return@forEachIndexed }
                             setViewVisibility(ids.row, View.VISIBLE)
-                            val raster = if (r.kind == "CRYPTO") CRYPTO_RASTER[r.symbol] else null
+                            val raster = rasterFor(r.kind, r.symbol)
                             val logo = if (r.kind == "ETF" || r.kind == "STOCK") RemoteLogos.cached(context, Holdings.priceKey(r.kind, r.symbol)) else null
                             if (raster != null || logo != null) {
                                 if (raster != null) setImageViewResource(ids.badge, raster) else setImageViewBitmap(ids.badge, logo)
