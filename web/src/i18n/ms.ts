@@ -799,6 +799,7 @@ const d: Record<string, string> = {
   "Belum diatur": "Belum ditetapkan",
   "Belum dibuat di aplikasi HP": "Belum dicipta dalam aplikasi telefon",
   "Belum lunas": "Belum selesai",
+  "Unduh APK Android": "Muat turun APK Android",
   "Buat akun": "Cipta akaun",
   "Buat akun DRACK": "Cipta akaun DRACK",
   "Catatan diperbarui": "Rekod dikemas kini",
