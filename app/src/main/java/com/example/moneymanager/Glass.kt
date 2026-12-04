@@ -151,7 +151,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .drawBehind {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
-                if (fx == "flowers") { drawFlowers(size.width * 0.7f, if (ThemeState.theme?.dark == true) 0.5f else 0.75f); return@drawBehind }
+                if (fx == "flowers") return@drawBehind // foto bunga digambar oleh Image di bawah
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
@@ -181,6 +181,14 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 )
             }
     ) {
+        if (ThemeState.theme?.fx == "flowers") {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(R.drawable.thumbelina_bg),
+                contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+            )
+            // Thumbelina Malam: foto yang sama digelapkan agar teks terang tetap terbaca.
+            if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.74f)))
+        }
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
