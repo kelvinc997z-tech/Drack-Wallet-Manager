@@ -44,9 +44,14 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   if (p.type !== 'donation') return { result: 'ignored' }
   const code = findCode(p.message)
   if (!code) return { result: 'no_code' }
+  // Gunakan publishable key selama rollout, sampai secret Worker terpasang.
+  const key = env.SUPABASE_SERVICE_KEY || env.SUPABASE_PUBLISHABLE_KEY
+  if (!key) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
+  const headers = { apikey: key, 'Content-Type': 'application/json' }
+  if (!key.startsWith('sb_secret_')) headers.Authorization = `Bearer ${key}`
   const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ p_token: env.PRO_WEBHOOK_TOKEN, p_code: code, p_ref: String(p.id ?? ''), p_amount: Number(p.amount_raw) }),
   })
   if (!res.ok) {

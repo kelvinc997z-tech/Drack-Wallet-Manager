@@ -225,6 +225,7 @@ export default function Landing() {
           <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
+          <a className="mm-download" href="/unduh" tabIndex={pastHero ? 0 : -1}>{tr('Unduh')}</a>
           <a className="mm-btn-pill" href="/app" tabIndex={pastHero ? 0 : -1}>{tr('Masuk')}</a>
         </div>
       </nav>
@@ -411,7 +412,7 @@ export default function Landing() {
         <div className="mm-wrap">
           <div className="mm-foot-top">
             <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
-            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/app">{tr('Masuk')}</a></div>
+            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/unduh">{tr('Unduh')}</a><a href="/app">{tr('Masuk')}</a></div>
           </div>
           <div className="mm-foot-bot"><span>© {new Date().getFullYear()} PT DRACK THINGS INDONESIA. {tr('Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
         </div>
