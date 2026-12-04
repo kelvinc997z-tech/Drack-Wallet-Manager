@@ -111,7 +111,6 @@ object Holdings {
 
     /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (warna latar, teks). */
     val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
-        "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "WLD" to (0xFF000000L to "WLD")
     )
 
     /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); sama dengan TICKER_COLOR di holdings.ts. */

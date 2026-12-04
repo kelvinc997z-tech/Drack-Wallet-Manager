@@ -91,10 +91,9 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
 }
 
 /** Kripto dengan logo SVG lokal di web/public/crypto/: paket CC0 cryptocurrency-icons + @web3icons/core (MIT), lihat third_party/. Android: CryptoIcons.kt + CRYPTO_RASTER. */
-export const CRYPTO_LOGOS = ['AAVE', 'ABEL', 'ADA', 'ALGO', 'APT', 'ARB', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'CELL', 'DOGE', 'DOT', 'ETC', 'ETH', 'FET', 'FIL', 'HBAR', 'HYPE', 'ICP', 'INJ', 'JUP', 'KAS', 'LINK', 'LTC', 'MATIC', 'MCM', 'NEAR', 'OP', 'PEPE', 'POL', 'QANX', 'QRL', 'RENDER', 'SEI', 'SHIB', 'SOL', 'STRK', 'SUI', 'TIA', 'TON', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XMR', 'XRP']
+export const CRYPTO_LOGOS = ['AAVE', 'ABEL', 'ADA', 'ALGO', 'APT', 'ARB', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BONK', 'BTC', 'CELL', 'DOGE', 'DOT', 'ENA', 'ETC', 'ETH', 'FET', 'FIL', 'HBAR', 'HYPE', 'ICP', 'INJ', 'JUP', 'KAS', 'LINK', 'LTC', 'MATIC', 'MCM', 'NEAR', 'ONDO', 'OP', 'PEPE', 'POL', 'QANX', 'QRL', 'RENDER', 'SEI', 'SHIB', 'SOL', 'STRK', 'SUI', 'TAO', 'TIA', 'TON', 'TRX', 'UNI', 'USDC', 'USDT', 'WIF', 'WLD', 'XLM', 'XMR', 'XRP']
 /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
 export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
-  TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], WLD: ['#000000', 'WLD'],
 }
 
 /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); lainnya warna jenis. Sama dengan Holdings.TICKER_COLOR. */
