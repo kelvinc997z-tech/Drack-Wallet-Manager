@@ -98,7 +98,7 @@ object Holdings {
             "ADA" to "Cardano", "TRX" to "TRON", "TON" to "Toncoin", "AVAX" to "Avalanche", "DOT" to "Polkadot", "LINK" to "Chainlink", "POL" to "Polygon", "SHIB" to "Shiba Inu",
             "LTC" to "Litecoin", "BCH" to "Bitcoin Cash", "ATOM" to "Cosmos", "NEAR" to "NEAR", "APT" to "Aptos", "ARB" to "Arbitrum", "OP" to "Optimism", "SUI" to "Sui",
             "KAS" to "Kaspa", "PEPE" to "Pepe", "UNI" to "Uniswap", "XLM" to "Stellar", "ETC" to "Ethereum Classic", "FIL" to "Filecoin",
-            "HYPE" to "Hyperliquid", "TAO" to "Bittensor", "ENA" to "Ethena", "ONDO" to "Ondo", "AAVE" to "Aave", "RENDER" to "Render", "FET" to "ASI Alliance (FET)", "INJ" to "Injective", "SEI" to "Sei", "TIA" to "Celestia", "JUP" to "Jupiter", "WIF" to "dogwifhat", "BONK" to "Bonk", "ICP" to "Internet Computer", "HBAR" to "Hedera", "XMR" to "Monero", "ALGO" to "Algorand", "WLD" to "Worldcoin"),
+            "HYPE" to "Hyperliquid", "TAO" to "Bittensor", "ENA" to "Ethena", "ONDO" to "Ondo", "STRK" to "Starknet", "AAVE" to "Aave", "RENDER" to "Render", "FET" to "ASI Alliance (FET)", "INJ" to "Injective", "SEI" to "Sei", "TIA" to "Celestia", "JUP" to "Jupiter", "WIF" to "dogwifhat", "BONK" to "Bonk", "ICP" to "Internet Computer", "HBAR" to "Hedera", "XMR" to "Monero", "ALGO" to "Algorand", "WLD" to "Worldcoin"),
         "ETF" to listOf("SPY" to "SPDR S&P 500", "VOO" to "Vanguard S&P 500", "QQQ" to "Invesco QQQ", "VTI" to "Vanguard Total Market", "IVV" to "iShares Core S&P 500",
             "GLD" to "SPDR Gold", "SCHD" to "Schwab US Dividend", "VT" to "Vanguard Total World", "ARKK" to "ARK Innovation", "XLK" to "Technology Select",
             "DIA" to "SPDR Dow Jones", "IWM" to "iShares Russell 2000", "VUG" to "Vanguard Growth", "VGT" to "Vanguard Info Tech", "SMH" to "VanEck Semiconductor", "SOXX" to "iShares Semiconductor", "TLT" to "iShares 20+ Year Treasury", "IBIT" to "iShares Bitcoin Trust", "ETHA" to "iShares Ethereum Trust", "JEPI" to "JPMorgan Equity Premium", "VNQ" to "Vanguard Real Estate", "SLV" to "iShares Silver"),
@@ -111,7 +111,7 @@ object Holdings {
 
     /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (warna latar, teks). */
     val CRYPTO_BADGE: Map<String, Pair<Long, String>> = mapOf(
-        "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "WLD" to (0xFF000000L to "WLD")
+        "TAO" to (0xFF000000L to "τ"), "ENA" to (0xFF111111L to "ENA"), "ONDO" to (0xFF1A1B23L to "ONDO"), "STRK" to (0xFF0C0C4FL to "STRK"), "WIF" to (0xFFC38E5FL to "WIF"), "BONK" to (0xFFF8A51BL to "BONK"), "WLD" to (0xFF000000L to "WLD")
     )
 
     /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); sama dengan TICKER_COLOR di holdings.ts. */
