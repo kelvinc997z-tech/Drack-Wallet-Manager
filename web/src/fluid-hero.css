@@ -144,3 +144,7 @@
 .fs-bar:focus-within { box-shadow:0 0 0 2px rgba(196,181,253,.7); }
 
 /* Fakta singkat di bawah formulir (pengganti lencana di atas judul) */
+
+/* Tombol unduh APK menggantikan formulir email di hero */
+.fs-dl { height:calc(var(--u)*3.5); padding:0 calc(var(--u)*2.25); font-size:calc(var(--u)*1.05); font-weight:600; }
+@media (min-width:640px) { .fs-dl { height:calc(var(--u)*4); padding:0 calc(var(--u)*2.75); font-size:calc(var(--u)*1.15); } }

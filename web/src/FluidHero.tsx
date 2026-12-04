@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fluidSimulation } from './fluid'
 import './fluid-hero.css'
 import { tr } from './i18n'
@@ -27,7 +27,6 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
   lightRef.current = !dark
   const [shown, setShown] = useState(false)
   const [webgl, setWebgl] = useState(true)
-  const [email, setEmail] = useState('')
 
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -39,13 +38,6 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
     const r = requestAnimationFrame(() => requestAnimationFrame(() => setShown(true)))
     return () => { cancelAnimationFrame(r); stop?.() }
   }, [])
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault()
-    const q = new URLSearchParams({ daftar: '1' })
-    if (email.trim()) q.set('email', email.trim())
-    location.href = '/app?' + q.toString()
-  }
 
   return (
     <section className={'fs' + (shown ? ' in' : '') + (webgl ? '' : ' no-gl') + (dark ? '' : ' light')} aria-label={tr('DRACK Wallet')}>
@@ -71,12 +63,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
         <h1 className="fs-h1"><Words text={tr(HEADING)} base={480} stagger={85} cls="h" /></h1>
         <p className="fs-sub"><Words text={tr(SUB)} base={1150} stagger={22} cls="s" /></p>
         <div className="fs-form-wrap fs-rv" style={{ transitionDelay: '1450ms' }}>
-          <form className="fs-form" onSubmit={submit}>
-            <div className="fs-bar">
-              <input type="email" placeholder={tr('Masukkan email Anda')} aria-label={tr('Email')} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-              <button className="fs-pill" type="submit">{tr('Buat akun')}</button>
-            </div>
-          </form>
+          <a className="fs-pill fs-dl" href="/unduh">{tr('Unduh APK Android')}</a>
         </div>
       </div>
 

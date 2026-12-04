@@ -918,6 +918,7 @@ const d: Record<string, string> = {
   "Belum diatur": "未设置",
   "Belum dibuat di aplikasi HP": "尚未在手机应用中创建",
   "Belum lunas": "未结清",
+  "Unduh APK Android": "下载 Android APK",
   "Buat akun": "创建账户",
   "Buat akun DRACK": "创建 DRACK 账户",
   "Catat Piutang": "记录应收",
