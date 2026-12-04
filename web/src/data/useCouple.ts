@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../i18n'
 import {
   DEFAULT_COUPLE_NAME, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseCards, parseGoals, parseGroceries,
-  parseInviteCode, parseSpace, parseTxs, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
+  parseInviteCode, parseSpace, parseTxs, SPLIT_OPTIONS, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
   type CoupleSpace, type DocRow, type SpaceRow, type TxInput,
 } from './couple'
 import { uuid, type CoupleStore, type InvitePreview } from './coupleStore'
@@ -22,6 +22,8 @@ export function coupleError(e: unknown): string {
   return msg
 }
 
+export type GroceryExtra = { price: number; category: string; subCategory: string }
+
 export interface CoupleActions {
   create(coupleName: string, myName: string, role: string): Promise<string | null>
   join(input: string, myName: string, role: string): Promise<string | null>
@@ -35,7 +37,8 @@ export interface CoupleActions {
   editGoal(id: string, title: string, target: number, date: number | null): Promise<boolean>
   deleteGoal(id: string): Promise<boolean>
   deposit(id: string, amount: number): Promise<boolean>
-  addGrocery(item: string): Promise<boolean>
+  addGrocery(item: string, extra?: GroceryExtra): Promise<boolean>
+  editGrocery(id: string, extra: GroceryExtra): Promise<boolean>
   toggleGrocery(id: string, done: boolean): Promise<boolean>
   deleteGrocery(id: string): Promise<boolean>
   clearBought(ids: string[]): Promise<boolean>
@@ -110,6 +113,22 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       if (!id) return false
       try { await fn(id); await reload(); return true } catch (e) { console.error(e); errRef.current(coupleError(e)); await reload().catch(() => {}); return false }
     }
+    /** Barang dicentang & berharga: buat/perbarui pengeluaran Kas Bersama dan simpan tautannya di barang. */
+    const syncGroceryTx = async (id: string, gid: string, doc: Record<string, unknown>) => {
+      const price = typeof doc.price === 'number' ? doc.price : 0
+      let txId = typeof doc.txId === 'string' ? doc.txId : ''
+      if (price > 0) {
+        const input = {
+          title: String(doc.item ?? '').slice(0, 200), amount: price, type: 'EXPENSE', category: String(doc.category || 'Makanan & Minuman'),
+          wallet: (await seedWallets(id))[0]?.name ?? 'Kantong Bersama', splitType: SPLIT_OPTIONS[0],
+          notes: [String(doc.subCategory || ''), tr('Dari daftar belanja')].filter(Boolean).join(' · '),
+        }
+        const old = txId ? await store.getDoc(id, 'transactions', txId) : null
+        if (old) await store.putDoc(id, 'transactions', txId, txPatch(old, input))
+        else { txId = uuid(); await store.putDoc(id, 'transactions', txId, txDoc(input, { uid: user.uid, name: myName() }, Date.now())) }
+      } else if (txId) { await store.deleteDocs(id, 'transactions', [txId]); txId = '' }
+      await store.putDoc(id, 'groceries', gid, { ...doc, txId })
+    }
     /** Menulis kantong bawaan ke database saat daftar pertama kali diubah. */
     const seedWallets = async (id: string) => {
       const rows = await store.docs(id, 'wallets')
@@ -169,11 +188,26 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
         if (!old) throw new Error(tr('Target tidak ditemukan'))
         await store.putDoc(id, 'goals', goalId, { ...old, currentAmount: (typeof old.currentAmount === 'number' ? old.currentAmount : 0) + amount })
       }),
-      addGrocery: (item) => run((id) => store.putDoc(id, 'groceries', uuid(), groceryDoc(item, myName(), Date.now()))),
+      addGrocery: (item, extra) => run((id) => store.putDoc(id, 'groceries', uuid(), groceryDoc(item, myName(), Date.now(), extra))),
+      editGrocery: (gid, extra) => run(async (id) => {
+        const old = await store.getDoc(id, 'groceries', gid)
+        if (!old) throw new Error(tr('Barang tidak ditemukan'))
+        const price = Math.max(0, Math.round(extra.price))
+        const doc: Record<string, unknown> = { ...old, price, category: extra.category.slice(0, 60), subCategory: extra.subCategory.slice(0, 60) }
+        // Sudah dibeli: pengeluaran terkait ikut diperbarui (atau dibuat bila harga baru diisi sekarang)
+        if (doc.isDone === true) await syncGroceryTx(id, gid, doc)
+        else await store.putDoc(id, 'groceries', gid, doc)
+      }),
       toggleGrocery: (gid, done) => run(async (id) => {
         const old = await store.getDoc(id, 'groceries', gid)
         if (!old) throw new Error(tr('Barang tidak ditemukan'))
-        await store.putDoc(id, 'groceries', gid, { ...old, isDone: done })
+        const doc: Record<string, unknown> = { ...old, isDone: done }
+        if (done) await syncGroceryTx(id, gid, doc)
+        else {
+          // Batal dicentang: pengeluaran yang dibuat dari barang ini ikut dihapus
+          if (typeof doc.txId === 'string' && doc.txId) await store.deleteDocs(id, 'transactions', [doc.txId])
+          await store.putDoc(id, 'groceries', gid, { ...doc, txId: '' })
+        }
       }),
       deleteGrocery: (gid) => run((id) => store.deleteDocs(id, 'groceries', [gid])),
       clearBought: (ids) => run((id) => store.deleteDocs(id, 'groceries', ids)),

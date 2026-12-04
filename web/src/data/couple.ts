@@ -17,7 +17,7 @@ export interface SharedTx {
   reactions: Record<string, string>; createdAt: number | null
 }
 export interface Goal { id: string; title: string; targetAmount: number; currentAmount: number; category: string; targetDateMillis: number | null; createdAt: number | null }
-export interface Grocery { id: string; item: string; isDone: boolean; addedByName: string; createdAt: number | null }
+export interface Grocery { id: string; item: string; isDone: boolean; addedByName: string; createdAt: number | null; price: number; category: string; subCategory: string; txId: string }
 export interface ConvCard { id: string; question: string; category: string; answeredBy: string[] }
 export interface Wallet { id: string; name: string; icon: string; order: number; note?: string }
 export interface Advice { text: string; p?: number }
@@ -26,6 +26,29 @@ export interface Health { score: number; status: string; savingsRatio: number; e
 export const ROLES = ['Suami', 'Istri', 'Pasangan']
 export const DEFAULT_COUPLE_NAME = 'Rumah Tangga Kita'
 export const EXPENSE_CATEGORIES = ['Makanan & Minuman', 'Kebutuhan Rumah Tangga', 'Tagihan', 'Transportasi', 'Kesehatan', 'Hiburan', 'Lainnya']
+/** Subkategori belanja per kategori pengeluaran bersama. */
+export const GROCERY_SUBS: Record<string, string[]> = {
+  'Makanan & Minuman': ['Sembako', 'Sayur & Buah', 'Daging & Ikan', 'Telur & Susu', 'Bumbu & Minyak', 'Camilan & Minuman'],
+  'Kebutuhan Rumah Tangga': ['Kebersihan', 'Perlengkapan Mandi', 'Dapur', 'Peralatan Rumah'],
+  'Kesehatan': ['Obat', 'Vitamin'],
+}
+const GUESS: [RegExp, string, string][] = [
+  [/beras|gula|tepung|mie|mi instan|sembako/i, 'Makanan & Minuman', 'Sembako'],
+  [/sayur|bayam|wortel|tomat|cabai|cabe|bawang|kentang|buah|apel|jeruk|pisang/i, 'Makanan & Minuman', 'Sayur & Buah'],
+  [/ayam|daging|sapi|ikan|udang|sosis|bakso/i, 'Makanan & Minuman', 'Daging & Ikan'],
+  [/telur|susu|keju|yogurt/i, 'Makanan & Minuman', 'Telur & Susu'],
+  [/minyak|garam|kecap|saus|bumbu|santan/i, 'Makanan & Minuman', 'Bumbu & Minyak'],
+  [/snack|camilan|kopi|teh|air mineral|minuman|biskuit/i, 'Makanan & Minuman', 'Camilan & Minuman'],
+  [/sabun|detergen|pewangi|pel|pembersih|tisu|tisue|plastik/i, 'Kebutuhan Rumah Tangga', 'Kebersihan'],
+  [/sampo|shampoo|pasta gigi|sikat gigi|odol/i, 'Kebutuhan Rumah Tangga', 'Perlengkapan Mandi'],
+  [/obat|paracetamol|plester/i, 'Kesehatan', 'Obat'],
+  [/vitamin/i, 'Kesehatan', 'Vitamin'],
+]
+/** Tebakan kategori & subkategori dari nama barang (bisa diubah pengguna). */
+export const guessGrocery = (item: string): { category: string; subCategory: string } => {
+  for (const [re, category, subCategory] of GUESS) if (re.test(item)) return { category, subCategory }
+  return { category: 'Makanan & Minuman', subCategory: '' }
+}
 export const INCOME_CATEGORIES = ['Gaji', 'Bonus', 'Usaha', 'Lainnya']
 export const REACTIONS = ['❤️', '👍', '👏']
 export const DEFAULT_WALLETS: [string, string][] = [
@@ -227,6 +250,7 @@ export const parseGoals = (rows: DocRow[]): Goal[] => rows.filter((r) => r.coll 
 
 export const parseGroceries = (rows: DocRow[]): Grocery[] => rows.filter((r) => r.coll === 'groceries').map(({ doc_id: id, data: d }) => ({
   id, item: str(d.item), isDone: d.isDone === true, addedByName: str(d.addedByName), createdAt: lng(d.createdAt),
+  price: num(d.price), category: str(d.category), subCategory: str(d.subCategory), txId: str(d.txId),
 })).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
 
 export const parseCards = (rows: DocRow[]): ConvCard[] => rows.filter((r) => r.coll === 'cards').map(({ doc_id: id, data: d }) => ({
@@ -254,4 +278,7 @@ export const txPatch = (old: Doc, i: TxInput): Doc => ({
 export const goalDoc = (title: string, target: number, date: number | null, now: number): Doc => ({
   title: title.slice(0, 200), targetAmount: target, currentAmount: 0, category: 'Tabungan Bersama', targetDateMillis: date, createdAt: now,
 })
-export const groceryDoc = (item: string, by: string, now: number): Doc => ({ item: item.slice(0, 200), isDone: false, addedByName: by.slice(0, 60), createdAt: now })
+export const groceryDoc = (item: string, by: string, now: number, extra?: { price: number; category: string; subCategory: string }): Doc => ({
+  item: item.slice(0, 200), isDone: false, addedByName: by.slice(0, 60), createdAt: now,
+  ...(extra ? { price: Math.max(0, Math.round(extra.price)), category: extra.category.slice(0, 60), subCategory: extra.subCategory.slice(0, 60) } : {}),
+})

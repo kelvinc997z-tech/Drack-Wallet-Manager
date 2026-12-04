@@ -5,7 +5,7 @@ import { Over } from './CoupleModals'
 import { dateLabel, monthLabel, rp } from '../../format'
 import { tr } from '../../i18n'
 import {
-  REACTIONS, buildDeck, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
+  EXPENSE_CATEGORIES, GROCERY_SUBS, REACTIONS, buildDeck, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
   type ConvCard, type Goal, type Grocery, type Health, type SharedTx, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
@@ -157,36 +157,92 @@ export function GoalsTab({ goals, onAdd, onEdit, onDeposit }: { goals: Goal[]; o
 
 // ------------------------------------------------------------------ tab 5: belanja
 
+/** Kategori + subkategori + harga satu barang belanja. */
+function GroceryFields({ cat, sub, price, onChange }: { cat: string; sub: string; price: string; onChange: (v: { cat?: string; sub?: string; price?: string }) => void }) {
+  const subs = GROCERY_SUBS[cat] ?? []
+  return (
+    <div className="cgro-fields">
+      <input className="input" inputMode="numeric" aria-label={tr('Harga')} placeholder={tr('Harga (Rp)')} value={price} onChange={(e) => onChange({ price: e.target.value.replace(/\D/g, '').slice(0, 12) })} />
+      <select className="input" aria-label={tr('Kategori')} value={cat} onChange={(e) => onChange({ cat: e.target.value, sub: '' })}>
+        {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
+      </select>
+      {subs.length > 0 && (
+        <select className="input" aria-label={tr('Subkategori')} value={sub} onChange={(e) => onChange({ sub: e.target.value })}>
+          <option value="">{tr('Tanpa subkategori')}</option>
+          {subs.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
+        </select>
+      )}
+    </div>
+  )
+}
+
+function GroceryRow({ i, actions }: { i: Grocery; actions: CoupleActions }) {
+  const [edit, setEdit] = useState(false)
+  const [cat, setCat] = useState(i.category || guessGrocery(i.item).category)
+  const [sub, setSub] = useState(i.subCategory)
+  const [price, setPrice] = useState(i.price ? String(i.price) : '')
+  const meta = [i.category && tr(i.category), i.subCategory && tr(i.subCategory)].filter(Boolean).join(' › ')
+  const save = async () => { if (await actions.editGrocery(i.id, { price: Number(price) || 0, category: cat, subCategory: sub })) setEdit(false) }
+  return (
+    <li className={i.isDone ? 'done' : ''} data-testid="couple-grocery">
+      <div className="cgro-main">
+        <label>
+          <input type="checkbox" checked={i.isDone} onChange={(e) => void actions.toggleGrocery(i.id, e.target.checked)} />
+          <span><b>{i.item}</b>
+            {(meta || i.price > 0) && <small>{[meta, i.price > 0 && money(i.price)].filter(Boolean).join(' · ')}</small>}
+            {!i.price && !i.isDone && <small>{tr('Isi harga agar masuk ke pengeluaran saat dicentang')}</small>}
+            {i.isDone && i.txId && <small>{tr('Sudah masuk ke Kas Bersama')}</small>}
+            {i.addedByName.trim() && <small>{tr('Ditambahkan {n}', { n: i.addedByName })}</small>}
+          </span>
+        </label>
+        <button type="button" className="btn quiet sm" onClick={() => setEdit(!edit)} aria-expanded={edit} aria-label={tr('Atur harga dan kategori') + ' ' + i.item}>{tr('Atur')}</button>
+        <button type="button" className="iconbtn sm" title={tr('Hapus')} aria-label={tr('Hapus') + ' ' + i.item} onClick={() => void actions.deleteGrocery(i.id)}><Icon name="close" size={16} /></button>
+      </div>
+      {edit && (
+        <div className="cgro-edit">
+          <GroceryFields cat={cat} sub={sub} price={price} onChange={(v) => { if (v.cat !== undefined) setCat(v.cat); if (v.sub !== undefined) setSub(v.sub); if (v.price !== undefined) setPrice(v.price) }} />
+          <button type="button" className="btn primary sm" onClick={() => void save()}>{tr('Simpan')}</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
 export function GroceriesTab({ items, actions }: { items: Grocery[]; actions: CoupleActions }) {
   const [text, setText] = useState('')
+  const [cat, setCat] = useState(EXPENSE_CATEGORIES[0])
+  const [sub, setSub] = useState('')
+  const [price, setPrice] = useState('')
   const [confirm, setConfirm] = useState(false)
   const done = items.filter((i) => i.isDone)
   // Yang belum dibeli di atas; urutan tambah dipertahankan di tiap kelompok
   const sorted = useMemo(() => [...items].sort((a, b) => Number(a.isDone) - Number(b.isDone)), [items])
-  const submit = () => { const t = text.trim(); if (t) { void actions.addGrocery(t); setText('') } }
+  const total = items.filter((i) => !i.isDone).reduce((s, i) => s + i.price, 0)
+  const onText = (v: string) => { setText(v); const g = guessGrocery(v); if (v.trim()) { setCat(g.category); setSub(g.subCategory) } }
+  const submit = () => {
+    const t = text.trim()
+    if (!t) return
+    void actions.addGrocery(t, { price: Number(price) || 0, category: cat, subCategory: sub })
+    setText(''); setPrice(''); setSub('')
+  }
   return (
     <div className="cstack">
-      <form className="inline cgro-add" onSubmit={(e) => { e.preventDefault(); submit() }}>
-        <input className="input" aria-label={tr('Tambah barang')} id="cgro-input" maxLength={120} placeholder={tr('Tambah barang, contoh: beras 5 kg')} value={text} onChange={(e) => setText(e.target.value)} />
-        <button type="submit" className="btn primary" disabled={!text.trim()} id="btn-add-grocery" aria-label={tr('Tambah')}><Icon name="add" /></button>
+      <form className="cgro-add" onSubmit={(e) => { e.preventDefault(); submit() }}>
+        <div className="inline">
+          <input className="input" aria-label={tr('Tambah barang')} id="cgro-input" maxLength={120} placeholder={tr('Tambah barang, contoh: beras 5 kg')} value={text} onChange={(e) => onText(e.target.value)} />
+          <button type="submit" className="btn primary" disabled={!text.trim()} id="btn-add-grocery" aria-label={tr('Tambah')}><Icon name="add" /></button>
+        </div>
+        {text.trim() && <GroceryFields cat={cat} sub={sub} price={price} onChange={(v) => { if (v.cat !== undefined) setCat(v.cat); if (v.sub !== undefined) setSub(v.sub); if (v.price !== undefined) setPrice(v.price) }} />}
       </form>
       {items.length > 0 && (
         <div className="csec">
-          <span className="muted">{tr('{a} dari {b} sudah dibeli', { a: done.length, b: items.length })}</span>
+          <span className="muted">{tr('{a} dari {b} sudah dibeli', { a: done.length, b: items.length })}{total > 0 && ' · ' + tr('Perkiraan sisa {n}', { n: money(total) })}</span>
           {done.length > 0 && <div className="csec-act"><button type="button" className="btn quiet sm" style={{ color: 'var(--coral)' }} onClick={() => setConfirm(true)} id="btn-clear-bought">{tr('Hapus yang sudah dibeli')}</button></div>}
         </div>
       )}
       {!items.length && <Empty icon="bag" title={tr('Daftar belanja masih kosong')} text={tr('Barang yang ditambahkan langsung terlihat oleh pasangan.')} />}
       <ul className="cgro">
-        {sorted.map((i) => (
-          <li key={i.id} className={i.isDone ? 'done' : ''} data-testid="couple-grocery">
-            <label>
-              <input type="checkbox" checked={i.isDone} onChange={(e) => void actions.toggleGrocery(i.id, e.target.checked)} />
-              <span><b>{i.item}</b>{i.addedByName.trim() && <small>{tr('Ditambahkan {n}', { n: i.addedByName })}</small>}</span>
-            </label>
-            <button type="button" className="iconbtn sm" title={tr('Hapus')} aria-label={tr('Hapus') + ' ' + i.item} onClick={() => void actions.deleteGrocery(i.id)}><Icon name="close" size={16} /></button>
-          </li>
-        ))}
+        {sorted.map((i) => <GroceryRow key={i.id + ':' + i.price + i.category + i.subCategory + i.isDone} i={i} actions={actions} />)}
       </ul>
       {confirm && <Over>
         <Confirm title={tr('Hapus yang sudah dibeli?')} onClose={() => setConfirm(false)} onConfirm={() => { setConfirm(false); void actions.clearBought(done.map((i) => i.id)) }} confirmId="btn-confirm-clear">

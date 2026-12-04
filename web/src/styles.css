@@ -780,12 +780,19 @@ form.inline { display:flex; gap:var(--sp-2, 8px); align-items:center; } form.inl
 .cgoal-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; } .cgoal-top b { font-size:15px; overflow-wrap:anywhere; }
 .cgoal-row { display:flex; align-items:center; gap:8px; margin-top:12px; } .cgoal-row > div { flex:1; min-width:0; } .cgoal-row small { display:block; font-size:var(--fs-xs); } .cgoal-row b { font-size:var(--fs-md); overflow-wrap:anywhere; }
 .cgoal-note { margin-top:10px; font-size:var(--fs-md); line-height:1.5; }
-.cgro-add input { min-height:44px; }
+.cgro-add { display:flex; flex-direction:column; gap:8px; }
+.cgro-add > .inline { display:flex; gap:8px; align-items:center; } .cgro-add > .inline > input { flex:1; min-width:0; }
+.cgro-add input, .cgro-add select { min-height:44px; }
+.cgro-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+.cgro-fields .input { min-height:44px; }
 .cgro { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
 .cgro li { display:flex; align-items:center; gap:4px; padding-right:4px; border:1px solid var(--line); background:var(--card2); border-radius:var(--r-ctl); }
 .cgro label { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 6px 6px 14px; cursor:pointer; }
 .cgro input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#8B5CF6; margin:0; }
 .cgro b { display:block; font-size:var(--fs-base); overflow-wrap:anywhere; } .cgro small { display:block; color:var(--dim); font-size:var(--fs-xs); }
+.cgro li { flex-direction:column; align-items:stretch; padding-right:0; }
+.cgro-main { display:flex; align-items:center; gap:4px; padding-right:4px; }
+.cgro-edit { display:flex; flex-direction:column; gap:8px; padding:4px 12px 12px; }
 .cgro li.done b { text-decoration:line-through; color:var(--dim); font-weight:500; }
 .ccards { max-width:440px; margin:0 auto; width:100%; }
 .cflip { perspective:1200px; width:100%; aspect-ratio:.82; max-height:70vh; border:0; background:none; padding:0; cursor:pointer; color:inherit; font:inherit; border-radius:28px; }
