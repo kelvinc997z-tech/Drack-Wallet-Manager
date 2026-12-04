@@ -151,7 +151,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             .drawBehind {
                 val fx = ThemeState.theme?.fx
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
-                if (fx == "flowers") { drawFlowers(size.width * 0.9f, 0.75f); return@drawBehind }
+                if (fx == "flowers") { drawFlowers(size.width * 0.7f, if (ThemeState.theme?.dark == true) 0.5f else 0.75f); return@drawBehind }
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
@@ -249,7 +249,8 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
     val borderBrush = if (ThemeState.theme?.fx == "flowers") {
         // Thumbelina: kaca terang, tepi putih berkilau di kiri atas
-        Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)))
+        if (isDark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.2f)))
+        else Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)))
     } else if (ThemeState.theme?.fx == "frost") {
         // Kaca beku: tepi putih tipis, lebih terang di kiri atas
         Brush.linearGradient(listOf(Color.White.copy(alpha = if (isDark) 0.28f else 0.9f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (isDark) 0.14f else 0.6f)))

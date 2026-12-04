@@ -97,7 +97,7 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
 private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_${t.id}")) {
         Box(
-            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(if (t.fx == "flowers") Color(0xFFF6DCE1) else t.bg)
+            Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(if (t.fx == "flowers" && !t.dark) Color(0xFFF6DCE1) else t.bg)
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) Ink else Hairline.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
         ) {
