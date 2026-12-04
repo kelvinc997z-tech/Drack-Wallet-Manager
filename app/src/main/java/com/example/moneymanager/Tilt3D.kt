@@ -279,13 +279,12 @@ fun GlassActionButton(
             .pressScale(targetScale = 0.92f) { onClick() }
             .testTag(testTag)
     ) {
-        val fl = ThemeState.theme?.takeIf { it.fx == "flowers" }
         Box(
             Modifier
                 .size(50.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(fl?.let { if (it.dark) it.card else it.cta } ?: ink.copy(alpha = 0.18f))
-                .border(1.dp, if (fl != null) Color.White.copy(alpha = if (fl.dark) 0.3f else 1f) else ink.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
+                .background(ink.copy(alpha = 0.18f))
+                .border(1.dp, ink.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
             contentAlignment = Alignment.Center
         ) {
             AppIcon(icon, tint = ink, size = 22.dp)
