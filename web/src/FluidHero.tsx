@@ -63,7 +63,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
         <h1 className="fs-h1"><Words text={tr(HEADING)} base={480} stagger={85} cls="h" /></h1>
         <p className="fs-sub"><Words text={tr(SUB)} base={1150} stagger={22} cls="s" /></p>
         <div className="fs-form-wrap fs-rv" style={{ transitionDelay: '1450ms' }}>
-          <a className="fs-pill fs-dl" href="/unduh">{tr('Unduh APK Android')}</a>
+          <a className="fs-pill fs-dl" href="https://dl.drack.site/drack-wallet.apk" rel="noopener">{tr('Unduh APK Android')}</a>
         </div>
       </div>
 

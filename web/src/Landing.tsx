@@ -411,7 +411,7 @@ export default function Landing() {
         <div className="mm-wrap">
           <div className="mm-foot-top">
             <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
-            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="mailto:support@drack.site">support@drack.site</a><a href="/app">{tr('Masuk')}</a></div>
+            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/unduh">{tr('Verifikasi APK')}</a><a href="mailto:support@drack.site">support@drack.site</a><a href="/app">{tr('Masuk')}</a></div>
           </div>
           <div className="mm-foot-bot"><span>© {new Date().getFullYear()} PT DRACK THINGS INDONESIA. {tr('Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
         </div>
