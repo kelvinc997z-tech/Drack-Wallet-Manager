@@ -86,15 +86,15 @@ fun TxActionTile(
         verticalArrangement = Arrangement.spacedBy(6.dp),
         modifier = modifier.pressScale(targetScale = 0.92f) { onClick() }.testTag(testTag)
     ) {
-        // Thumbelina: tombol utama warna tema (#F5C7C9) bertepi putih, lainnya kaca putih; ikon memakai ink tema
+        // Thumbelina: semua tombol aksi senada (warna tema, tepi putih) agar selaras dengan tombol Analisis
         val th = ThemeState.theme?.takeIf { it.fx == "flowers" }
         val shape = RoundedCornerShape(tileSize * 0.32f)
         Box(
             Modifier.size(tileSize).clip(shape)
-                .background(th?.let { if (highlighted) it.cta else if (it.dark) it.card else Color.White.copy(alpha = 0.55f) } ?: if (highlighted) TxTileBlue else TxTileDark)
+                .background(th?.let { if (it.dark) it.card else it.cta } ?: if (highlighted) TxTileBlue else TxTileDark)
                 .then(if (th != null) Modifier.border(1.dp, if (th.dark) Color.White.copy(alpha = 0.3f) else Color.White, shape) else Modifier),
             contentAlignment = Alignment.Center
-        ) { TxGlyph(kind, th?.let { if (highlighted) it.ctaInk else it.ink } ?: Color.White, size = tileSize * 0.46f) }
+        ) { TxGlyph(kind, th?.let { if (it.dark) it.ink else it.ctaInk } ?: Color.White, size = tileSize * 0.46f) }
         Text(label, color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
