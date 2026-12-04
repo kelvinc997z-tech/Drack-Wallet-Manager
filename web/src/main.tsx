@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import JoinLanding from './JoinLanding'
 import Privacy from './Privacy'
+import Unduh from './Unduh'
 import Landing from './Landing'
 import './styles.css'
 import { useLang } from './i18n'
@@ -11,7 +12,7 @@ import { useLang } from './i18n'
 // drack.site/app     → dasbor (masuk / daftar)
 // drack.site/join    → halaman undangan ruang pasangan
 const path = location.pathname.replace(/\/+$/, '') || '/'
-const page = path === '/join' ? <JoinLanding /> : path === '/privasi' || path === '/privacy' ? <Privacy /> : path === '/app' || path === '/masuk' || path.startsWith('/app/') ? <App /> : <Landing />
+const page = path === '/join' ? <JoinLanding /> : path === '/privasi' || path === '/privacy' ? <Privacy /> : path === '/unduh' ? <Unduh /> : path === '/app' || path === '/masuk' || path.startsWith('/app/') ? <App /> : <Landing />
 
 /** Saat bahasa diganti, seluruh halaman dirender ulang dengan teks baru. */
 function Root() {

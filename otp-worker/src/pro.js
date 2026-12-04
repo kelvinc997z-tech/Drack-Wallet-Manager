@@ -44,9 +44,11 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   if (p.type !== 'donation') return { result: 'ignored' }
   const code = findCode(p.message)
   if (!code) return { result: 'no_code' }
+  // service_role bila ada (setelah migrasi 0012 fungsi ini tertutup untuk anon); jatuh ke kunci publik agar tetap jalan sebelum migrasi.
+  const key = env.SUPABASE_SERVICE_KEY || env.SUPABASE_PUBLISHABLE_KEY
   const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${env.SUPABASE_PUBLISHABLE_KEY}`, 'Content-Type': 'application/json' },
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_token: env.PRO_WEBHOOK_TOKEN, p_code: code, p_ref: String(p.id ?? ''), p_amount: Number(p.amount_raw) }),
   })
   if (!res.ok) {
