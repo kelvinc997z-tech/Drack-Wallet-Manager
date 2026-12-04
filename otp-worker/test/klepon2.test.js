@@ -55,3 +55,14 @@ test('Klepon 2.0: data kosong aman, masukan dibatasi', () => {
   assert.throws(() => parseKleponBody({ mode: 'analyze2', input: {} }), /kosong/)
   assert.equal(parseKleponBody({ mode: 'analyze2', input: { months: [{ label: 'a' }] } }).mode, 'analyze2')
 })
+
+test('receipt: validasi masukan', async () => {
+  const { parseKleponBody, normalizeReceipt } = await import('../src/klepon.js')
+  assert.throws(() => parseKleponBody({ mode: 'receipt', image: 'QUJD', mime: 'image/gif' }), /Format foto/)
+  assert.throws(() => parseKleponBody({ mode: 'receipt', image: 'bukan base64!', mime: 'image/jpeg' }), /tidak valid/)
+  assert.throws(() => parseKleponBody({ mode: 'receipt', image: 'A'.repeat(600_001), mime: 'image/jpeg' }), /terlalu besar/)
+  assert.equal(parseKleponBody({ mode: 'receipt', image: 'QUJD', mime: 'image/jpeg' }).mode, 'receipt')
+  assert.deepEqual(normalizeReceipt({ merchant: ' Indomaret ', total: 65000.4, date: '2025-13-45', category: 'X', items: ['beras', ''] }),
+    { merchant: 'Indomaret', total: 65000, date: '', category: 'Lainnya', items: ['beras'] })
+  assert.equal(normalizeReceipt({ total: -5 }).total, 0)
+})

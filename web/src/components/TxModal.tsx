@@ -6,6 +6,8 @@ import { EmojiIcon } from '../icons'
 import { argbToHex, formatAmountInput, fromDateTimeInput, parseAmount, rp, toDateInput, toTimeInput } from '../format'
 import { joinSubNote, splitSubNote, subIcon } from '../ledger'
 import { tr } from '../i18n'
+import { ScanReceipt } from './ScanReceipt'
+import type { Receipt } from '../data/klepon'
 
 type Mode = 'OUT' | 'IN' | 'TF'
 
@@ -30,6 +32,15 @@ export function TxModal({ initial, edit, accountId, onClose }: { initial?: TxTyp
   const chosen = list.find((c) => c.id === cat) ? cat : list[0]?.id ?? ''
   const subs = useMemo(() => data.subcategories.filter((x) => x.parentCategoryId === chosen && (!x.isArchived || x.id === subId)).sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)), [data.subcategories, chosen, subId])
   const sub = subs.find((x) => x.id === subId) ?? null
+
+  const applyReceipt = (r: Receipt) => {
+    setAmount(formatAmountInput(String(r.total)))
+    const c = categories.find((x) => !x.isArchived && !x.isIncome && x.name.toLowerCase() === r.category.toLowerCase())
+    if (c) { setCat(c.id); setSubId('') }
+    if (r.date) { const t = Date.parse(r.date + 'T12:00:00'); if (t <= Date.now()) setDate(r.date) }
+    setNote([r.merchant, r.items.slice(0, 3).join(', ')].filter(Boolean).join(' · ').slice(0, 100))
+    setError('')
+  }
 
   const save = () => {
     const n = parseAmount(amount)
@@ -57,6 +68,7 @@ export function TxModal({ initial, edit, accountId, onClose }: { initial?: TxTyp
         <div className="err">{tr('Belum ada rekening. Tambahkan rekening di menu Aset terlebih dulu.')}</div>
       ) : (
         <>
+          {mode === 'OUT' && !edit && <ScanReceipt onResult={applyReceipt} />}
           <div className="field"><label htmlFor="amt">{tr('Nominal')}</label>
             <input id="amt" className="bigamt" inputMode="numeric" placeholder={tr('Rp 0')} autoFocus value={amount ? 'Rp ' + amount : ''} onChange={(e) => setAmount(formatAmountInput(e.target.value))} />
           </div>
