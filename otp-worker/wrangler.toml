@@ -2,6 +2,7 @@
 # Rahasia (atur di dasbor Cloudflare → Workers → drack-otp → Settings → Variables and Secrets, tipe "Secret"):
 #   RESEND_API_KEY            kunci API Resend
 #   FIREBASE_SERVICE_ACCOUNT  isi lengkap file JSON service account Firebase
+#   SUPABASE_SERVICE_KEY      secret key Supabase untuk RPC aktivasi Pro
 name = "drack-otp"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

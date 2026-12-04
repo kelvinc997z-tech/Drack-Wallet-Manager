@@ -190,8 +190,6 @@
 }
 @media (max-width: 640px) {
   .mm-wrap { padding:0 20px; }
-  .mm-links { display:none; }
-  .mm-nav-in .mm-btn-pill { margin-left:auto; }
   .mm-hero { padding:36px 0 64px; }
   .mm-hero-art { height:520px; }
   .mm-phone { --w:230px; border-radius:38px; } .mm-phone-screen { border-radius:30px; }
@@ -212,7 +210,13 @@
 .mm-theme:active { transform:scale(.92); }
 .mm-theme-ic { display:grid; animation:mm-spin .45s cubic-bezier(.2,.8,.2,1); }
 @keyframes mm-spin { from { transform:rotate(-90deg) scale(.6); opacity:0; } to { transform:none; opacity:1; } }
-@media (max-width: 640px) { .mm-nav-in .mm-theme { margin-left:auto; } .mm-nav-in .mm-btn-pill { margin-left:0; } }
+.mm-download { white-space:nowrap; font-size:14px; }
+.mm-download:hover { text-decoration:underline; }
+@media (max-width: 1150px) {
+  .mm-links { display:none; }
+  .mm-nav-in .mm-theme { margin-left:auto; flex:none; }
+}
+@media (max-width: 640px) { .mm-nav-in { gap:10px; } .mm-nav-in .mm-btn-pill { padding-inline:14px; } }
 
 /* transisi warna halus saat ganti tema */
 .mm, .mm-nav, .mm-feat.card, .mm-chat-panel, .mm-bub.ai, .mm-phone-screen, .mm-two div, .mm-field, .mm-defi-total, .mm-toast, .mm-security, .mm-defi, .mm-foot {

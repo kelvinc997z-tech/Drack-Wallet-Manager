@@ -39,3 +39,26 @@ test('Tanpa stream key: kunci rahasia di URL webhook (?k=) wajib cocok', async (
   assert.equal((await saweriaWebhook(req('h'.repeat(48)), hookEnv, f)).result, 'ok')
   await assert.rejects(saweriaWebhook(req('h'.repeat(48)), { ...hookEnv, SAWERIA_HOOK_SECRET: 'pendek' }, f), (e) => e.status === 503)
 })
+
+test('Webhook: utamakan service key, termasuk format secret baru Supabase', async () => {
+  const body = JSON.stringify(donation)
+  const signature = await saweriaSignature(env.SAWERIA_STREAM_KEY, donation)
+  for (const [key, authorization] of [
+    ['sb_secret_example', null],
+    ['legacy-service-role', 'Bearer legacy-service-role'],
+    [undefined, 'Bearer pk'],
+  ]) {
+    const request = new Request('https://w/saweria', {
+      method: 'POST',
+      headers: { 'Saweria-Callback-Signature': signature },
+      body,
+    })
+    const fetchRpc = async (_url, options) => {
+      const headers = new Headers(options.headers)
+      assert.equal(headers.get('apikey'), key || env.SUPABASE_PUBLISHABLE_KEY)
+      assert.equal(headers.get('authorization'), authorization)
+      return Response.json('ok')
+    }
+    assert.deepEqual(await saweriaWebhook(request, { ...env, SUPABASE_SERVICE_KEY: key }, fetchRpc), { result: 'ok' })
+  }
+})

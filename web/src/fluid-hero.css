@@ -38,12 +38,14 @@
 .fs-brand img { width:calc(var(--u)*1.6); height:calc(var(--u)*1.6); border-radius:28%; }
 @media (min-width:640px) { .fs-brand { font-size:calc(var(--u)*1.375); } .fs-brand img { width:calc(var(--u)*1.75); height:calc(var(--u)*1.75); } }
 .fs-links { display:none; }
-@media (min-width:640px) {
+@media (min-width:1100px) {
   .fs-links { position:absolute; left:50%; transform:translateX(-50%); height:calc(var(--u)*3); display:flex; align-items:center; gap:calc(var(--u)*2.25);
     border-radius:9999px; border:1px solid var(--glass-border); background:var(--glass-fill); padding:0 calc(var(--u)*1.75); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); }
   .fs-links a { font-size:calc(var(--u)*0.95); color:var(--body-muted); white-space:nowrap; transition:color var(--duration-fast) var(--ease-entrance); }
   .fs-links a:hover { color:var(--heading); }
 }
+.fs .fs-download { font-size:calc(var(--u)*0.85); padding:8px 2px; white-space:nowrap; }
+.fs .fs-download:hover { text-decoration:underline; }
 .fs-right { display:flex; align-items:center; gap:calc(var(--u)*0.6); }
 .fs-theme { display:grid; place-items:center; width:calc(var(--u)*2.5); height:calc(var(--u)*2.5); border-radius:9999px; border:1px solid var(--glass-border);
   background:var(--glass-fill); color:var(--heading); cursor:pointer; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); transition:background var(--duration-fast); }
