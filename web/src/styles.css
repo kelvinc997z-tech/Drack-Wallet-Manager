@@ -1184,3 +1184,5 @@ body[data-theme="thumbelinamalam"]:has(.app) .bhero .act.cta { border:1px solid 
 .avopt .avatar { position:static; }
 .avopt.on { border-color:var(--accent, #8B5CF6); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent, #8B5CF6) 22%, transparent); }
 .avopt.avup { border-radius:14px; padding:8px 12px; border:1.5px dashed var(--line2); display:inline-flex; gap:6px; font:600 13px/1 inherit; }
+
+.subtot.hsum { padding-top:0; gap:12px; flex-wrap:wrap; } .subtot.hsum b { font-size:var(--fs-md,1rem); } .subtot.hsum b.pnl.gain { color:#4ADE80; } .subtot.hsum b.pnl.loss { color:#F87171; } .light .subtot.hsum b.pnl.gain { color:#15803D; } .light .subtot.hsum b.pnl.loss { color:#DC2626; }

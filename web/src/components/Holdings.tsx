@@ -6,7 +6,7 @@ import { RemoteLogo } from './AccountLogo'
 import { formatAmountInput, parseAmount, rp } from '../format'
 import { Modal, Seg } from './ui'
 import { tr } from '../i18n'
-import { CRYPTO_BADGE, CRYPTO_LOGOS, STOCK_LOGOS, stockLogoKey, POPULAR, TICKER_COLOR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
+import { CRYPTO_BADGE, CRYPTO_LOGOS, STOCK_LOGOS, stockLogoKey, POPULAR, TICKER_COLOR, TICKER_DEFAULT, fmtChange, fmtPrice, fmtQty, holdingName, holdingPnl, holdingsPnl, holdingValue, holdingsTotal, monogram, normQty, normSymbol, priceKey, type Quote } from '../data/holdings'
 import { usePrices } from '../data/usePrices'
 import { usePrefs } from '../data/prefs'
 import { contrast } from '../data/brands'
@@ -87,6 +87,7 @@ export function HoldingsSection() {
   const p = usePrices(keys, user.demo)
   const [modal, setModal] = useState<{ edit?: Holding } | null>(null)
   const total = holdingsTotal(hs, p.quotes)
+  const sum = holdingsPnl(hs, p.quotes)
   const time = p.updatedAt ? new Date(p.updatedAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : ''
   const status = p.sample ? tr('Harga contoh (mode demo), bukan harga sungguhan')
     : p.error ? (time ? tr('Offline · terakhir diperbarui {t}', { t: time }) : tr('Harga belum bisa dimuat'))
@@ -99,6 +100,10 @@ export function HoldingsSection() {
       </div>
       <PriceTicker keys={keys} quotes={p.quotes} />
       {hs.length > 0 && <div className="subtot"><span>{tr('Nilai pasar')}</span><b><Live value={total}>{rp(total)}</Live></b></div>}
+      {sum && <div className="subtot hsum">
+        <span>{tr('Modal')} <b>{rp(sum.cost)}</b></span>
+        <span>{sum.rp >= 0 ? tr('Untung') : tr('Rugi')} <b className={'pnl' + dir(sum.rp)}>{sum.rp >= 0 ? '+' : '−'}{rp(Math.abs(sum.rp)).replace('- ', '')} ({fmtChange(sum.pct)})</b></span>
+      </div>}
       {hs.map((h) => {
         const q = p.quotes[priceKey(h)]
         const val = q ? holdingValue(h.qty, q.price) : null
