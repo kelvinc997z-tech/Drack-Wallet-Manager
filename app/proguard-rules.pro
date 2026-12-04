@@ -1,21 +1,48 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 untuk rilis. Aturan sengaja konservatif: kode aplikasi (com.example) tidak diubah namanya
+# agar refleksi Moshi/Room/Supabase tidak rusak; yang disusutkan adalah pustaka dan sumber daya yang tidak dipakai.
+# Uji rilis penuh di perangkat sebelum dibagikan (Kaspa WebView, Supabase, biometrik, Moshi, Room).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+-keepattributes SourceFile,LineNumberTable,Signature,InnerClasses,EnclosingMethod,RuntimeVisibleAnnotations,*Annotation*
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+-keep class com.example.** { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Moshi (kode hasil codegen + refleksi Kotlin)
+-keep class **JsonAdapter { *; }
+-keepclassmembers class * { @com.squareup.moshi.* <methods>; }
+-keep @com.squareup.moshi.JsonQualifier @interface *
+-dontwarn com.squareup.moshi.**
+
+# Retrofit / OkHttp / Okio
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn retrofit2.**
+-keepclassmembers,allowshrinking,allowobfuscation interface * { @retrofit2.http.* <methods>; }
+
+# Dompet kripto: BouncyCastle, web3j, ZXing (memakai refleksi/JCA)
+-keep class org.bouncycastle.** { *; }
+-dontwarn org.bouncycastle.**
+-keep class org.web3j.** { *; }
+-dontwarn org.web3j.**
+-keep class com.google.zxing.** { *; }
+-keep class com.journeyapps.barcodescanner.** { *; }
+
+# Supabase / Ktor / kotlinx.serialization
+-keep class io.github.jan.supabase.** { *; }
+-keep class io.ktor.** { *; }
+-dontwarn io.ktor.**
+-dontwarn org.slf4j.**
+-dontwarn java.lang.management.**
+-keepattributes *Annotation*, InnerClasses
+-keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
+-keepclasseswithmembers class **$$serializer { *; }
+-keepclassmembers class * { *** Companion; }
+-dontwarn kotlinx.serialization.**
+
+# Credential Manager / Google ID
+-keep class androidx.credentials.** { *; }
+-keep class com.google.android.libraries.identity.googleid.** { *; }
+-dontwarn com.google.android.libraries.identity.googleid.**
+
+# WebView Kaspa: aset disajikan dari APK, tanpa JavaScript interface
+-dontwarn androidx.webkit.**
