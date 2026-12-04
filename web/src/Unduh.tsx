@@ -59,6 +59,7 @@ export default function Unduh() {
           <li style={S.li}>Setelah selesai, cabut izin "pasang aplikasi tidak dikenal" dari browser tadi di Pengaturan.</li>
         </ol>
         <p style={S.p}>Pembaruan manual: unduh versi baru dari halaman ini dan pasang di atas yang lama; data tetap ada karena tanda tangannya sama.</p>
+        <p style={S.p}>Butuh bantuan? Hubungi <a href="mailto:support@drack.site">support@drack.site</a>.</p>
       </article>
     </main>
   )
