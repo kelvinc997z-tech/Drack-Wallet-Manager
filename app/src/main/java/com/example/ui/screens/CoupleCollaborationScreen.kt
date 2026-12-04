@@ -1298,6 +1298,13 @@ private fun AddSharedTransactionSheet(
                 onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
             )
 
+            if (isExpense && initial == null) com.example.moneymanager.ScanReceiptButton { r ->
+                amountText = r.total.toString()
+                title = (r.merchant.ifBlank { r.items.firstOrNull().orEmpty() }.ifBlank { title }).take(100)
+                if (r.category in EXPENSE_CATEGORIES) category = r.category
+                if (r.items.isNotEmpty()) notes = r.items.joinToString(", ").take(160)
+            }
+
             // Jumlah dulu, besar dan terbaca
             MoneyField(amountText, { amountText = it }, tr("Jumlah"), "input_shared_tx_amount", ImeAction.Next, isError = tried && amount <= 0, large = true)
 

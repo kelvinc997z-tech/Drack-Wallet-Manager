@@ -72,6 +72,13 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                 FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) }, colors = appFilterChipColors(), border = appFilterChipBorder(type == i))
             }
         }
+        if (type == 0) ScanReceiptButton { r ->
+            amount = r.total.toString()
+            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { cat = it.id }
+            note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
+            runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { dateMillis = it }
+        }
         AmountField(amount, tr("Nominal (Rp)")) { amount = it }
         Text(if (type == 2) tr("Dari akun") else tr("Akun"), color = Dim, fontSize = 12.sp)
         AccChips(s, from) { from = it }
