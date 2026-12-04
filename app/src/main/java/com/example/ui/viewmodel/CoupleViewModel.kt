@@ -352,12 +352,22 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun depositToGoal(goalId: String, amount: Double) = inSpace("depositToGoal") { repository.addGoalDeposit(it, goalId, amount) }
 
-    fun addGroceryItem(item: String) {
+    fun addGroceryItem(item: String, price: Double, category: String, subCategory: String) {
         val name = myNameInSpace()
-        inSpace("addGroceryItem") { repository.addGroceryItem(coupleId = it, item = item, addedByName = name) }
+        inSpace("addGroceryItem") { repository.addGroceryItem(it, item, name, price, category, subCategory) }
     }
 
-    fun toggleGrocery(itemId: String, isDone: Boolean) = inSpace("toggleGrocery") { repository.toggleGroceryItem(it, itemId, isDone) }
+    fun toggleGrocery(itemId: String, isDone: Boolean) {
+        val uid = _currentUser.value?.uid.orEmpty()
+        val name = myNameInSpace()
+        inSpace("toggleGrocery") { repository.toggleGroceryItem(it, itemId, isDone, uid, name) }
+    }
+
+    fun editGrocery(itemId: String, price: Double, category: String, subCategory: String) {
+        val uid = _currentUser.value?.uid.orEmpty()
+        val name = myNameInSpace()
+        inSpace("editGrocery") { repository.editGroceryItem(it, itemId, price, category, subCategory, uid, name) }
+    }
 
     fun deleteGrocery(itemId: String) = inSpace("deleteGrocery") { repository.deleteGroceryItem(it, itemId) }
 
