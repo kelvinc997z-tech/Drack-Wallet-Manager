@@ -30,6 +30,15 @@ test('Webhook: signature salah 403; benar → RPC pro_grant_saweria dengan token
   assert.equal(calls.length, 1)
 })
 
+test('Webhook memakai SUPABASE_SERVICE_KEY bila ada', async () => {
+  const seen = []
+  const f = async (u, o) => { seen.push(o.headers); return Response.json('ok') }
+  const sig = await saweriaSignature('stream-key', donation)
+  await saweriaWebhook(new Request('https://w/saweria', { method: 'POST', headers: { 'Saweria-Callback-Signature': sig }, body: JSON.stringify(donation) }), { ...env, SUPABASE_SERVICE_KEY: 'sk' }, f)
+  assert.equal(seen[0].apikey, 'sk')
+  assert.equal(seen[0].Authorization, 'Bearer sk')
+})
+
 test('Tanpa stream key: kunci rahasia di URL webhook (?k=) wajib cocok', async () => {
   const hookEnv = { ...env, SAWERIA_STREAM_KEY: undefined, SAWERIA_HOOK_SECRET: 'h'.repeat(48) }
   const f = async () => Response.json('ok')

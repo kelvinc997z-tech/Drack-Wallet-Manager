@@ -107,6 +107,12 @@ object CrashReporter {
         }
     }
 
+    /** Laporan crash disalin/dibagikan: sembunyikan string panjang (alamat, kunci, token), heksa 0x..., dan email. */
+    internal fun redact(s: String): String = s
+        .replace(Regex("[A-Za-z0-9+/_=-]{32,}"), "[disamarkan]")
+        .replace(Regex("0x[0-9a-fA-F]{8,}"), "0x[disamarkan]")
+        .replace(Regex("[\\w.+-]+@[\\w-]+\\.[\\w.-]+"), "[email]")
+
     private fun buildReport(context: Context, thread: Thread, error: Throwable): String {
         val version = try {
             val pi = context.packageManager.getPackageInfo(context.packageName, 0)
@@ -120,7 +126,7 @@ object CrashReporter {
             appendLine(tr("Perangkat: {0} {1} (Android {2}, API {3})", Build.MANUFACTURER, Build.MODEL, Build.VERSION.RELEASE, Build.VERSION.SDK_INT))
             appendLine(tr("Thread  : {0}", thread.name))
             appendLine()
-            append(Log.getStackTraceString(error).take(12_000))
+            append(redact(Log.getStackTraceString(error).take(12_000)))
         }
     }
 }
