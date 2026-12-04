@@ -48,7 +48,8 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   const key = env.SUPABASE_SERVICE_KEY || env.SUPABASE_PUBLISHABLE_KEY
   const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {
     method: 'POST',
-    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    // Kunci baru (sb_secret_/sb_publishable_) bukan JWT: cukup di apikey. Authorization hanya untuk kunci JWT lama.
+    headers: { apikey: key, ...(key.startsWith('eyJ') ? { Authorization: `Bearer ${key}` } : {}), 'Content-Type': 'application/json' },
     body: JSON.stringify({ p_token: env.PRO_WEBHOOK_TOKEN, p_code: code, p_ref: String(p.id ?? ''), p_amount: Number(p.amount_raw) }),
   })
   if (!res.ok) {
