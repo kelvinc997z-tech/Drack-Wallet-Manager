@@ -79,7 +79,7 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
     ['ADA', 'Cardano'], ['TRX', 'TRON'], ['TON', 'Toncoin'], ['AVAX', 'Avalanche'], ['DOT', 'Polkadot'], ['LINK', 'Chainlink'], ['POL', 'Polygon'], ['SHIB', 'Shiba Inu'],
     ['LTC', 'Litecoin'], ['BCH', 'Bitcoin Cash'], ['ATOM', 'Cosmos'], ['NEAR', 'NEAR'], ['APT', 'Aptos'], ['ARB', 'Arbitrum'], ['OP', 'Optimism'], ['SUI', 'Sui'],
     ['KAS', 'Kaspa'], ['PEPE', 'Pepe'], ['UNI', 'Uniswap'], ['XLM', 'Stellar'], ['ETC', 'Ethereum Classic'], ['FIL', 'Filecoin'],
-    ['HYPE', 'Hyperliquid'], ['TAO', 'Bittensor'], ['ENA', 'Ethena'], ['ONDO', 'Ondo'], ['AAVE', 'Aave'], ['RENDER', 'Render'], ['FET', 'ASI Alliance (FET)'], ['INJ', 'Injective'], ['SEI', 'Sei'], ['TIA', 'Celestia'], ['JUP', 'Jupiter'], ['WIF', 'dogwifhat'], ['BONK', 'Bonk'], ['ICP', 'Internet Computer'], ['HBAR', 'Hedera'], ['XMR', 'Monero'], ['ALGO', 'Algorand'], ['WLD', 'Worldcoin']],
+    ['HYPE', 'Hyperliquid'], ['TAO', 'Bittensor'], ['ENA', 'Ethena'], ['ONDO', 'Ondo'], ['STRK', 'Starknet'], ['QRL', 'Quantum Resistant Ledger'], ['QANX', 'QANplatform'], ['ABEL', 'Abelian'], ['MCM', 'Mochimo'], ['CELL', 'Cellframe'], ['AAVE', 'Aave'], ['RENDER', 'Render'], ['FET', 'ASI Alliance (FET)'], ['INJ', 'Injective'], ['SEI', 'Sei'], ['TIA', 'Celestia'], ['JUP', 'Jupiter'], ['WIF', 'dogwifhat'], ['BONK', 'Bonk'], ['ICP', 'Internet Computer'], ['HBAR', 'Hedera'], ['XMR', 'Monero'], ['ALGO', 'Algorand'], ['WLD', 'Worldcoin']],
   ETF: [['SPY', 'SPDR S&P 500'], ['VOO', 'Vanguard S&P 500'], ['QQQ', 'Invesco QQQ'], ['VTI', 'Vanguard Total Market'], ['IVV', 'iShares Core S&P 500'],
     ['GLD', 'SPDR Gold'], ['SCHD', 'Schwab US Dividend'], ['VT', 'Vanguard Total World'], ['ARKK', 'ARK Innovation'], ['XLK', 'Technology Select'],
     ['DIA', 'SPDR Dow Jones'], ['IWM', 'iShares Russell 2000'], ['VUG', 'Vanguard Growth'], ['VGT', 'Vanguard Info Tech'], ['SMH', 'VanEck Semiconductor'], ['SOXX', 'iShares Semiconductor'], ['TLT', 'iShares 20+ Year Treasury'], ['IBIT', 'iShares Bitcoin Trust'], ['ETHA', 'iShares Ethereum Trust'], ['JEPI', 'JPMorgan Equity Premium'], ['VNQ', 'Vanguard Real Estate'], ['SLV', 'iShares Silver']],
@@ -94,7 +94,7 @@ export const POPULAR: Record<HoldingKind, [symbol: string, name: string][]> = {
 export const CRYPTO_LOGOS = ['AAVE', 'ADA', 'ALGO', 'APT', 'ARB', 'ATOM', 'AVAX', 'BCH', 'BNB', 'BTC', 'DOGE', 'DOT', 'ETC', 'ETH', 'FET', 'FIL', 'HBAR', 'HYPE', 'ICP', 'INJ', 'JUP', 'KAS', 'LINK', 'LTC', 'MATIC', 'NEAR', 'OP', 'PEPE', 'POL', 'RENDER', 'SEI', 'SHIB', 'SOL', 'SUI', 'TIA', 'TON', 'TRX', 'UNI', 'USDC', 'USDT', 'XLM', 'XMR', 'XRP']
 /** Kripto tanpa logo di paket ikon: lencana bulat warna koin + teks (sama dengan Holdings.CRYPTO_BADGE). */
 export const CRYPTO_BADGE: Record<string, [bg: string, text: string]> = {
-  TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], WLD: ['#000000', 'WLD'],
+  TAO: ['#000000', 'τ'], ENA: ['#111111', 'ENA'], ONDO: ['#1A1B23', 'ONDO'], STRK: ['#0C0C4F', 'STRK'], QRL: ['#FF7A00', 'QRL'], QANX: ['#6C2DF6', 'QANX'], ABEL: ['#0B8F8F', 'ABEL'], MCM: ['#1E5AA8', 'MCM'], CELL: ['#00A3E0', 'CELL'], WIF: ['#C38E5F', 'WIF'], BONK: ['#F8A51B', 'BONK'], WLD: ['#000000', 'WLD'],
 }
 
 /** Warna merek ETF/saham untuk lencana bulat (teks = monogram); lainnya warna jenis. Sama dengan Holdings.TICKER_COLOR. */
