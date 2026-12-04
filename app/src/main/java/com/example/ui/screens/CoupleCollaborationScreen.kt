@@ -1124,6 +1124,15 @@ private fun GroceryFields(
                 FilterChip(selected = c == cat, onClick = { onCat(c); onSub("") }, label = { Text(tr(c)) })
             }
         }
+        OutlinedTextField(
+            value = sub,
+            onValueChange = { onSub(it.take(60)) },
+            placeholder = { Text(tr("Subkategori (ketik sendiri atau pilih)")) },
+            singleLine = true,
+            colors = appFieldColors(),
+            shape = AppFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("input_grocery_sub")
+        )
         val subs = GROCERY_SUBS[cat].orEmpty()
         if (subs.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

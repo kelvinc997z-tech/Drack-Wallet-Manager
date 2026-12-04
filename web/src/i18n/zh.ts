@@ -1248,6 +1248,7 @@ const d: Record<string, string> = {
   "Modal": "成本",
   "Untung": "盈利",
   "Rugi": "亏损",
+  "Subkategori (ketik sendiri atau pilih)": "子类别（可自行输入或选择）",
   "Nilai pasar": "市值",
   "harga belum ada": "暂无价格",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "跟踪加密货币、ETF 和股票，价格自动更新。不影响账户余额。",

@@ -1239,6 +1239,7 @@ const d: Record<string, string> = {
   "Modal": "Cost",
   "Untung": "Profit",
   "Rugi": "Loss",
+  "Subkategori (ketik sendiri atau pilih)": "Subcategory (type your own or pick)",
   "Nilai pasar": "Market value",
   "harga belum ada": "no price yet",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "Track crypto, ETFs, and stocks with live-updating prices. Does not affect account balances.",

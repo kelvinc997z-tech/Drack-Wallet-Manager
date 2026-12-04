@@ -1119,6 +1119,7 @@ const d: Record<string, string> = {
   "Modal": "Modal",
   "Untung": "Untung",
   "Rugi": "Rugi",
+  "Subkategori (ketik sendiri atau pilih)": "Subkategori (taip sendiri atau pilih)",
   "Nilai pasar": "Nilai pasaran",
   "harga belum ada": "belum ada harga",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "Jejak kripto, ETF dan saham dengan harga yang dikemas kini. Tidak menjejaskan baki akaun.",

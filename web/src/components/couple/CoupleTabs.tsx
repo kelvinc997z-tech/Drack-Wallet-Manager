@@ -166,12 +166,8 @@ function GroceryFields({ cat, sub, price, onChange }: { cat: string; sub: string
       <select className="input" aria-label={tr('Kategori')} value={cat} onChange={(e) => onChange({ cat: e.target.value, sub: '' })}>
         {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
       </select>
-      {subs.length > 0 && (
-        <select className="input" aria-label={tr('Subkategori')} value={sub} onChange={(e) => onChange({ sub: e.target.value })}>
-          <option value="">{tr('Tanpa subkategori')}</option>
-          {subs.map((c) => <option key={c} value={c}>{tr(c)}</option>)}
-        </select>
-      )}
+      <input className="input" list="cgro-subs" maxLength={60} aria-label={tr('Subkategori')} placeholder={tr('Subkategori (ketik sendiri atau pilih)')} value={sub} onChange={(e) => onChange({ sub: e.target.value })} />
+      <datalist id="cgro-subs">{subs.map((c) => <option key={c} value={c} label={tr(c)} />)}</datalist>
     </div>
   )
 }
