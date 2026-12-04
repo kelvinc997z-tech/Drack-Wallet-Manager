@@ -36,7 +36,9 @@ test('Webhook memakai SUPABASE_SERVICE_KEY bila ada', async () => {
   const sig = await saweriaSignature('stream-key', donation)
   await saweriaWebhook(new Request('https://w/saweria', { method: 'POST', headers: { 'Saweria-Callback-Signature': sig }, body: JSON.stringify(donation) }), { ...env, SUPABASE_SERVICE_KEY: 'sk' }, f)
   assert.equal(seen[0].apikey, 'sk')
-  assert.equal(seen[0].Authorization, 'Bearer sk')
+  assert.equal(seen[0].Authorization, undefined)
+  await saweriaWebhook(new Request('https://w/saweria', { method: 'POST', headers: { 'Saweria-Callback-Signature': sig }, body: JSON.stringify(donation) }), { ...env, SUPABASE_SERVICE_KEY: 'eyJabc' }, f)
+  assert.equal(seen[1].Authorization, 'Bearer eyJabc')
 })
 
 test('Tanpa stream key: kunci rahasia di URL webhook (?k=) wajib cocok', async () => {
