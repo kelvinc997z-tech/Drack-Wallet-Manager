@@ -3,7 +3,7 @@
  * Isi harus sesuai praktik nyata aplikasi (Supabase, Cloudflare, Resend, Gemini, node blockchain publik).
  * Ubah halaman ini setiap kali ada layanan pihak ketiga baru atau data baru yang dikumpulkan.
  */
-const UPDATED = '26 November 2026'
+const UPDATED = '5 Desember 2026'
 const COMPANY = 'PT DRACK THINGS INDONESIA'
 const CONTACT_EMAIL = 'support@drack.site'
 
@@ -43,6 +43,8 @@ export default function Privacy() {
           <li style={S.li}><b>Cloudflare:</b> hosting situs drack.site dan layanan kecil untuk kode verifikasi email serta asisten Klepon.</li>
           <li style={S.li}><b>Resend:</b> pengiriman email kode verifikasi (OTP) ke alamat email Anda.</li>
           <li style={S.li}><b>Google (Gemini API):</b> saat Anda memakai asisten Klepon, layanan kami menghitung metrik dari ringkasan keuangan Anda (total per bulan hingga 6 bulan, total per kategori dan subkategori, pengeluaran per hari dalam seminggu, 5 transaksi terbesar bulan itu beserta catatannya, tagihan berulang, total utang dan piutang tanpa nama orang, serta saldo rekening dan kantong), lalu mengirim metrik tersebut dan pertanyaan yang Anda ketik ke Gemini untuk ditulis menjadi analisis. Daftar transaksi lengkap, nama orang, dan identitas akun tidak ikut dikirim. Pemakaian Klepon dibatasi per hari.</li>
+          <li style={S.li}><b>Google (Gemini API), scan nota:</b> saat Anda menekan "Scan nota", foto nota dikecilkan di perangkat lalu dikirim lewat layanan kami ke Gemini untuk dibaca (total, nama toko, tanggal, kategori, daftar barang). Foto tidak kami simpan di server kami; hasil bacaan hanya mengisi formulir dan baru tersimpan bila Anda menyimpannya. Jangan memotret nota yang memuat data pribadi yang tidak ingin Anda kirim, misalnya nama atau nomor kartu. Scan nota memakai kuota Klepon Anda.</li>
+          <li style={S.li}><b>Unduhan dan pembaruan aplikasi:</b> file APK dan informasi versi (dl.drack.site) disajikan lewat Cloudflare. Saat aplikasi dibuka, aplikasi membaca informasi versi untuk memberi tahu bila ada pembaruan. Permintaan ini tidak membawa data akun Anda; seperti semua layanan web, alamat IP Anda terlihat oleh Cloudflare.</li>
           <li style={S.li}><b>Logo merek:</b> logo bank, e-wallet, aplikasi investasi, saham, dan ETF diambil server kami dari layanan ikon situs Google (gstatic.com) berdasarkan daftar merek tetap, lalu disimpan sementara di server kami. Perangkat Anda tidak terhubung langsung ke Google untuk ini, dan yang diminta hanya domain merek, tanpa data akun atau identitas Anda.</li>
           <li style={S.li}><b>Node blockchain publik</b> (misalnya publicnode.com, Solana, XRP Ledger, Kaspa): saat Anda melihat saldo atau mengirim kripto, alamat publik dan transaksi yang sudah Anda tandatangani dikirim ke jaringan. Transaksi di blockchain bersifat publik dan permanen.</li>
         </ul>

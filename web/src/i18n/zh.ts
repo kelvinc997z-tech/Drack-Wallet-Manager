@@ -1253,6 +1253,7 @@ const d: Record<string, string> = {
   "Membaca nota…": "正在读取收据…",
   "Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan.": "Klepon 读取照片后即删除。保存前请检查结果。",
   "Nota tidak terbaca.": "无法读取收据。",
+  "Syarat & Ketentuan": "服务条款",
   "Nilai pasar": "市值",
   "harga belum ada": "暂无价格",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "跟踪加密货币、ETF 和股票，价格自动更新。不影响账户余额。",
