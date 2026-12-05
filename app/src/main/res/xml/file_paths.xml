@@ -7,4 +7,5 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="reports" path="reports/" />
     <files-path name="exports" path="exports/" />
+    <files-path name="updates" path="updates/" />
 </paths>
