@@ -42,6 +42,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tampilan dialog pembaruan dan progres unduhan kini selaras dengan aplikasi.",
         "Widget Catat Cepat warnanya sama dengan aplikasi di semua tema.",
     )),
+    7 to ("1.1.4" to listOf(
+        "Aset kripto baru: Quant (QNT) bisa dipilih di portofolio.",
+    )),
 )
 
 private const val PREFS = "drack_update"
