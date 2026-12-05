@@ -25,6 +25,19 @@ class HoldingsTest {
         assertEquals("0.5", Holdings.fromDoc(1, "CRYPTO", "eth", "0.50", "", -5, "")!!.qty)
     }
 
+    @Test fun totalPnl() {
+        val a = HoldingEntity(id = 1, kind = "CRYPTO", symbol = "BTC", qty = "1", avgCost = 1_000)
+        val b = HoldingEntity(id = 2, kind = "CRYPTO", symbol = "ETH", qty = "2", avgCost = 500)
+        val noCost = HoldingEntity(id = 3, kind = "CRYPTO", symbol = "SOL", qty = "5", avgCost = 0)
+        fun qt(p: Double) = Quote(p, null, "IDR", null)
+        val q = mapOf("c:BTC" to qt(1_200.0), "c:ETH" to qt(400.0), "c:SOL" to qt(9_999.0))
+        // biaya 1000 + 1000 = 2000, nilai 1200 + 800 = 2000 → impas; SOL tanpa harga beli diabaikan
+        assertEquals(0L, Holdings.totalPnl(listOf(a, b, noCost), q)!!.rp)
+        assertEquals(20.0, Holdings.totalPnl(listOf(a), q)!!.pct, 1e-9)
+        assertNull(Holdings.totalPnl(listOf(noCost), q))
+        assertNull(Holdings.totalPnl(listOf(a), emptyMap()))
+    }
+
     @Test fun valueAndPnl() {
         assertEquals(3_800_000L, Holdings.value("0.0025", 1_520_000_000.0))
         assertEquals(0L, Holdings.value("0.333", 0.4567))
