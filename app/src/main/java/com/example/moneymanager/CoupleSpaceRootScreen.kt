@@ -221,6 +221,7 @@ fun CoupleSpaceRootScreen(
                         onDepositGoal = coupleVm::depositToGoal,
                         onAddGrocery = coupleVm::addGroceryItem,
                         onToggleGrocery = coupleVm::toggleGrocery,
+                        onEditGrocery = coupleVm::editGrocery,
                         onDeleteGrocery = coupleVm::deleteGrocery,
                         onClearBoughtGroceries = coupleVm::clearBoughtGroceries,
                         onAnswerCard = coupleVm::answerCard,

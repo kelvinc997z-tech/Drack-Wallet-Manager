@@ -1,3 +1,4 @@
+import { ScanReceipt } from '../ScanReceipt'
 import { useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { EmojiIcon, Icon } from '../../icons'
@@ -51,6 +52,11 @@ export function TxModal({ wallets, initial, onSave, onDelete, onClose }: {
     <Modal title={initial ? tr('Ubah transaksi') : tr('Catat transaksi bersama')} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
         <Seg label={tr('Jenis transaksi')} value={type} onChange={(v) => { setType(v); setCategory(v === 'EXPENSE' ? EXPENSE_CATEGORIES[0] : INCOME_CATEGORIES[0]) }} options={[{ v: 'EXPENSE', label: tr('Pengeluaran') }, { v: 'INCOME', label: tr('Pemasukan') }]} />
+        {expense && !initial && <ScanReceipt onResult={(r) => {
+          setAmount(moneyText(r.total)); setTitle((r.merchant || r.items[0] || title).slice(0, 100))
+          if (EXPENSE_CATEGORIES.includes(r.category)) setCategory(r.category)
+          if (r.items.length) setNotes(r.items.join(', ').slice(0, 160))
+        }} />}
         <div className="field"><label htmlFor="ct-title">{tr('Keterangan')}</label>
           <input id="ct-title" autoFocus maxLength={100} aria-invalid={tried && !title.trim() || undefined} placeholder={expense ? tr('Contoh: belanja mingguan') : tr('Contoh: gaji bulan ini')} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <MoneyField id="ct-amount" label={tr('Jumlah')} value={amount} onChange={setAmount} invalid={tried && n <= 0} />

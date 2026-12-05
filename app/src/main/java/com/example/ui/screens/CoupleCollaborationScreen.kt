@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -222,8 +223,9 @@ fun CoupleCollaborationScreen(
     onEditGoal: (goalId: String, title: String, targetAmount: Double, targetDateMillis: Long?) -> Unit = { _, _, _, _ -> },
     onDeleteGoal: (String) -> Unit = {},
     onDepositGoal: (goalId: String, amount: Double) -> Unit,
-    onAddGrocery: (String) -> Unit,
+    onAddGrocery: (String, Double, String, String) -> Unit,
     onToggleGrocery: (String, Boolean) -> Unit,
+    onEditGrocery: (String, Double, String, String) -> Unit = { _, _, _, _ -> },
     onDeleteGrocery: (String) -> Unit,
     onClearBoughtGroceries: (List<String>) -> Unit = {},
     onAnswerCard: (String) -> Unit,
@@ -324,6 +326,7 @@ fun CoupleCollaborationScreen(
                         ids = ids,
                         onAddGrocery = onAddGrocery,
                         onToggle = onToggleGrocery,
+                        onEdit = onEditGrocery,
                         onDelete = onDeleteGrocery,
                         onClearBought = onClearBoughtGroceries,
                         undo = undo
@@ -900,7 +903,7 @@ private fun GoalCard(goal: FamilyGoal, onDepositClick: () -> Unit, onEditClick: 
 @Composable
 fun GroceriesView(
     groceries: List<GroceryItem>,
-    onAddGrocery: (String) -> Unit,
+    onAddGrocery: (String, Double, String, String) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onClearBought: (List<String>) -> Unit = {}
@@ -913,18 +916,26 @@ fun GroceriesView(
 internal fun GroceriesContent(
     groceries: List<GroceryItem>,
     ids: CoupleIdentities?,
-    onAddGrocery: (String) -> Unit,
+    onAddGrocery: (String, Double, String, String) -> Unit,
     onToggle: (String, Boolean) -> Unit,
     onDelete: (String) -> Unit,
     onClearBought: (List<String>) -> Unit = {},
-    undo: UndoHost? = null
+    undo: UndoHost? = null,
+    onEdit: (String, Double, String, String) -> Unit = { _, _, _, _ -> }
 ) {
     var text by rememberSaveable { mutableStateOf("") }
+    var priceText by rememberSaveable { mutableStateOf("") }
+    var cat by rememberSaveable { mutableStateOf(GROCERY_SUBS.keys.first()) }
+    var sub by rememberSaveable { mutableStateOf("") }
+    var editing by remember { mutableStateOf<GroceryItem?>(null) }
+    editing?.let { g ->
+        GroceryEditDialog(g, onDismiss = { editing = null }) { price, c, s -> onEdit(g.id, price, c, s); editing = null }
+    }
     val submit = {
         val item = text.trim()
         if (item.isNotEmpty()) {
-            onAddGrocery(item)
-            text = ""
+            onAddGrocery(item, priceText.toDoubleOrNull() ?: 0.0, cat, sub)
+            text = ""; priceText = ""; sub = ""
         }
     }
     val doneCount = groceries.count { it.isDone }
@@ -943,7 +954,10 @@ internal fun GroceriesContent(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = text,
-                    onValueChange = { text = it.take(120) },
+                    onValueChange = {
+                        text = it.take(120)
+                        if (text.isNotBlank()) { val g = guessGrocery(text); cat = g.first; sub = g.second }
+                    },
                     placeholder = { Text(tr("Tambah barang, contoh: beras 5 kg")) },
                     singleLine = true,
                     colors = appFieldColors(),
@@ -964,6 +978,9 @@ internal fun GroceriesContent(
                     Icon(Icons.Default.Add, contentDescription = tr("Tambah"), tint = if (text.isBlank()) Dim else OnSky)
                 }
             }
+        }
+        if (text.isNotBlank()) {
+            item { GroceryFields(priceText, { priceText = it }, cat, { cat = it }, sub, { sub = it }) }
         }
         if (groceries.isNotEmpty()) {
             item {
@@ -1029,6 +1046,11 @@ internal fun GroceriesContent(
                             fontWeight = if (item.isDone) FontWeight.Normal else FontWeight.SemiBold,
                             textDecoration = if (item.isDone) TextDecoration.LineThrough else null
                         )
+                        val meta = listOf(item.category, item.subCategory).filter { it.isNotBlank() }.joinToString(" › ") { tr(it) }
+                        val detail = listOfNotNull(meta.ifBlank { null }, if (item.price > 0.0) item.price.rupiah() else null).joinToString(" · ")
+                        if (detail.isNotBlank()) Text(detail, color = Dim, fontSize = AppType.caption)
+                        if (item.price <= 0.0 && !item.isDone) Text(tr("Isi harga agar masuk ke pengeluaran saat dicentang"), color = Dim, fontSize = AppType.caption)
+                        if (item.isDone && item.txId.isNotBlank()) Text(tr("Sudah masuk ke Kas Bersama"), color = Dim, fontSize = AppType.caption)
                         if (item.addedByName.isNotBlank()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 val slot = ids?.slotOfName(item.addedByName) ?: 0
@@ -1038,6 +1060,9 @@ internal fun GroceriesContent(
                             }
                         }
                     }
+                    TextButton(onClick = { editing = item }, modifier = Modifier.testTag("btn_edit_grocery")) {
+                        Text(tr("Atur"), color = Sky, fontSize = AppType.label)
+                    }
                     IconButton(onClick = { deleteOne(item) }) {
                         Icon(Icons.Default.Close, contentDescription = tr("Hapus {0}", item.item), tint = Dim, modifier = Modifier.size(20.dp))
                     }
@@ -1045,6 +1070,92 @@ internal fun GroceriesContent(
             }
         }
     }
+}
+
+/** Subkategori belanja per kategori pengeluaran bersama (sama dengan web). */
+internal val GROCERY_SUBS: Map<String, List<String>> = linkedMapOf(
+    "Makanan & Minuman" to listOf("Sembako", "Sayur & Buah", "Daging & Ikan", "Telur & Susu", "Bumbu & Minyak", "Camilan & Minuman"),
+    "Kebutuhan Rumah Tangga" to listOf("Kebersihan", "Perlengkapan Mandi", "Dapur", "Peralatan Rumah"),
+    "Tagihan" to emptyList(),
+    "Transportasi" to emptyList(),
+    "Kesehatan" to listOf("Obat", "Vitamin"),
+    "Hiburan" to emptyList(),
+    "Lainnya" to emptyList(),
+)
+
+private val GROCERY_GUESS: List<Triple<Regex, String, String>> = listOf(
+    Triple(Regex("beras|gula|tepung|mie|mi instan|sembako", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Sembako"),
+    Triple(Regex("sayur|bayam|wortel|tomat|cabai|cabe|bawang|kentang|buah|apel|jeruk|pisang", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Sayur & Buah"),
+    Triple(Regex("ayam|daging|sapi|ikan|udang|sosis|bakso", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Daging & Ikan"),
+    Triple(Regex("telur|susu|keju|yogurt", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Telur & Susu"),
+    Triple(Regex("minyak|garam|kecap|saus|bumbu|santan", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Bumbu & Minyak"),
+    Triple(Regex("snack|camilan|kopi|teh|air mineral|minuman|biskuit", RegexOption.IGNORE_CASE), "Makanan & Minuman", "Camilan & Minuman"),
+    Triple(Regex("sabun|detergen|pewangi|pel|pembersih|tisu|tisue|plastik", RegexOption.IGNORE_CASE), "Kebutuhan Rumah Tangga", "Kebersihan"),
+    Triple(Regex("sampo|shampoo|pasta gigi|sikat gigi|odol", RegexOption.IGNORE_CASE), "Kebutuhan Rumah Tangga", "Perlengkapan Mandi"),
+    Triple(Regex("obat|paracetamol|plester", RegexOption.IGNORE_CASE), "Kesehatan", "Obat"),
+    Triple(Regex("vitamin", RegexOption.IGNORE_CASE), "Kesehatan", "Vitamin"),
+)
+
+/** Tebakan kategori dan subkategori dari nama barang; pengguna tetap bisa mengubahnya. */
+internal fun guessGrocery(item: String): Pair<String, String> =
+    GROCERY_GUESS.firstOrNull { it.first.containsMatchIn(item) }?.let { it.second to it.third } ?: ("Makanan & Minuman" to "")
+
+/** Harga + kategori + subkategori satu barang belanja. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun GroceryFields(
+    price: String, onPrice: (String) -> Unit,
+    cat: String, onCat: (String) -> Unit,
+    sub: String, onSub: (String) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        OutlinedTextField(
+            value = price,
+            onValueChange = { onPrice(it.filter { c -> c.isDigit() }.take(12)) },
+            placeholder = { Text(tr("Harga (Rp)")) },
+            singleLine = true,
+            colors = appFieldColors(),
+            shape = AppFieldShape,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().testTag("input_grocery_price")
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            GROCERY_SUBS.keys.forEach { c ->
+                FilterChip(selected = c == cat, onClick = { onCat(c); onSub("") }, label = { Text(tr(c)) })
+            }
+        }
+        OutlinedTextField(
+            value = sub,
+            onValueChange = { onSub(it.take(60)) },
+            placeholder = { Text(tr("Subkategori (ketik sendiri atau pilih)")) },
+            singleLine = true,
+            colors = appFieldColors(),
+            shape = AppFieldShape,
+            modifier = Modifier.fillMaxWidth().testTag("input_grocery_sub")
+        )
+        val subs = GROCERY_SUBS[cat].orEmpty()
+        if (subs.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                subs.forEach { s ->
+                    FilterChip(selected = s == sub, onClick = { onSub(if (s == sub) "" else s) }, label = { Text(tr(s)) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroceryEditDialog(item: GroceryItem, onDismiss: () -> Unit, onSave: (Double, String, String) -> Unit) {
+    var price by remember { mutableStateOf(if (item.price > 0.0) kotlin.math.round(item.price).toLong().toString() else "") }
+    var cat by remember { mutableStateOf(item.category.ifBlank { guessGrocery(item.item).first }) }
+    var sub by remember { mutableStateOf(item.subCategory) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(item.item) },
+        text = { GroceryFields(price, { price = it }, cat, { cat = it }, sub, { sub = it }) },
+        confirmButton = { TextButton(onClick = { onSave(price.toDoubleOrNull() ?: 0.0, cat, sub) }) { Text(tr("Simpan")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal")) } }
+    )
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1186,6 +1297,13 @@ private fun AddSharedTransactionSheet(
                 accentFor = { if (it == 0) appExpenseColor() else appIncomeColor() },
                 onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
             )
+
+            if (isExpense && initial == null) com.example.moneymanager.ScanReceiptButton { r ->
+                amountText = r.total.toString()
+                title = (r.merchant.ifBlank { r.items.firstOrNull().orEmpty() }.ifBlank { title }).take(100)
+                if (r.category in EXPENSE_CATEGORIES) category = r.category
+                if (r.items.isNotEmpty()) notes = r.items.joinToString(", ").take(160)
+            }
 
             // Jumlah dulu, besar dan terbaca
             MoneyField(amountText, { amountText = it }, tr("Jumlah"), "input_shared_tx_amount", ImeAction.Next, isError = tried && amount <= 0, large = true)

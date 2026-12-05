@@ -1,7 +1,7 @@
 // Jalankan: npm test
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { fmtChange, fmtQty, holdingPnl, holdingValue, holdingsTotal, normQty, normSymbol, parsePrices, priceKey } from './holdings.ts'
+import { fmtChange, fmtQty, holdingPnl, holdingsPnl, holdingValue, holdingsTotal, normQty, normSymbol, parsePrices, priceKey } from './holdings.ts'
 
 test('Jumlah unit: koma/titik desimal, nol & format salah ditolak', () => {
   assert.equal(normQty('0,0025'), '0.0025')
@@ -57,4 +57,14 @@ test('Emas: kunci harga g:XAU, nilai = gram × harga per gram', async () => {
   assert.equal(priceKey({ kind: 'GOLD', symbol: 'XAU' }), 'g:XAU')
   assert.equal(holdingValue('2.5', 1_600_000), 4_000_000)
   assert.equal(parsePrices({ prices: { 'g:XAU': { price: 1_600_000 } } }).quotes['g:XAU'].price, 1_600_000)
+})
+
+test('holdingsPnl: akumulasi hanya aset bermodal & berharga', () => {
+  const hs = [
+    { id: 1, symbol: 'BTC', kind: 'crypto', qty: '1', avgCost: 100 },
+    { id: 2, symbol: 'ETH', kind: 'crypto', qty: '2', avgCost: 0 },
+  ] as never[]
+  const q = { [priceKey(hs[0])]: { price: 150 }, [priceKey(hs[1])]: { price: 10 } } as never
+  assert.deepEqual(holdingsPnl(hs, q), { cost: 100, value: 150, rp: 50, pct: 50, counted: 1 })
+  assert.equal(holdingsPnl([], {}), null)
 })

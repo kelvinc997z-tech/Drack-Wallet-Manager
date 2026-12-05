@@ -1,0 +1,114 @@
+package com.example.moneymanager
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
+import java.io.ByteArrayOutputStream
+
+/** Hasil baca nota dari Worker Klepon (Gemini). Selalu diperiksa pengguna sebelum disimpan. */
+data class ScannedReceipt(val merchant: String, val total: Long, val date: String, val category: String, val items: List<String>)
+
+/** Kategori nota (daftar Worker) → kategori milik pengguna lewat kata kunci nama; null bila tak ada yang cocok. */
+fun <T> matchReceiptCategory(receiptCategory: String, options: List<T>, nameOf: (T) -> String): T? {
+    val key = when (receiptCategory) {
+        "Makanan & Minuman" -> "makan"
+        "Kebutuhan Rumah Tangga" -> "rumah"
+        "Tagihan" -> "tagih"
+        "Transportasi" -> "transport"
+        "Kesehatan" -> "kesehatan"
+        "Hiburan" -> "hibur"
+        else -> return null
+    }
+    return options.firstOrNull { nameOf(it).contains(key, ignoreCase = true) }
+}
+
+/** Kecilkan foto (sisi terpanjang 1280px, JPEG) sampai base64-nya muat batas Worker (~560KB). */
+private fun shrink(context: android.content.Context, uri: Uri): String {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 2560) sample *= 2
+    val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+        ?: throw IllegalStateException(tr("Foto tidak bisa dibuka."))
+    val k = minOf(1f, 1280f / maxOf(bmp.width, bmp.height))
+    val scaled = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+    for (q in intArrayOf(80, 65, 50, 35)) {
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, q, out)
+        val b64 = Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        if (b64.length <= 560_000) return b64
+    }
+    throw IllegalStateException(tr("Foto terlalu besar. Coba foto lebih dekat."))
+}
+
+private suspend fun scanReceipt(context: android.content.Context, uri: Uri): ScannedReceipt {
+    val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException(tr("Masuk untuk memakai scan nota."))
+    val image = withContext(Dispatchers.IO) { shrink(context, uri) }
+    val body = JSONObject().put("mode", "receipt").put("mime", "image/jpeg").put("image", image)
+    val text = withTimeout(40_000L) {
+        withContext(Dispatchers.IO) {
+            val conn = java.net.URL("https://drack.site/api/klepon").openConnection() as java.net.HttpURLConnection
+            try {
+                conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = 40_000; conn.doOutput = true
+                conn.setRequestProperty("Authorization", "Bearer $token")
+                conn.setRequestProperty("Content-Type", "application/json")
+                conn.outputStream.use { it.write(body.toString().toByteArray()) }
+                (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            } finally { conn.disconnect() }
+        }
+    }
+    val root = JSONObject(text.ifBlank { "{}" })
+    root.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", tr("Nota tidak terbaca."))) }
+    val r = root.optJSONObject("receipt") ?: throw IllegalStateException(tr("Nota tidak terbaca."))
+    val items = r.optJSONArray("items")?.let { a -> (0 until a.length()).map { a.optString(it) }.filter { it.isNotBlank() } }.orEmpty()
+    return ScannedReceipt(r.optString("merchant"), r.optLong("total"), r.optString("date"), r.optString("category", "Lainnya"), items)
+}
+
+/** Tombol "Scan nota": pilih/ambil foto → Klepon membaca total, toko, tanggal, kategori → [onResult] mengisi form. */
+@Composable
+fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        busy = true; error = null
+        scope.launch {
+            try { onResult(scanReceipt(context, uri)) }
+            catch (e: Exception) { error = e.message ?: tr("Nota tidak terbaca.") }
+            finally { busy = false }
+        }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        OutlinedButton(onClick = { pick.launch("image/*") }, enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt")) {
+            Text(if (busy) tr("Membaca nota…") else tr("Scan nota"))
+        }
+        error?.let { Text(it, color = Coral, fontSize = 12.sp) }
+        if (error == null && !busy) Text(tr("Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan."), color = Dim, fontSize = 11.sp)
+    }
+}

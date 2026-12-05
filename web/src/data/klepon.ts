@@ -287,6 +287,28 @@ async function callKlepon<T>(body: Record<string, unknown>): Promise<T> {
   return j as T
 }
 
+export interface Receipt { merchant: string; total: number; date: string; category: string; items: string[] }
+
+/** Kecilkan foto nota (sisi terpanjang 1280px, JPEG) agar muat batas Worker (~450KB) dan hemat kuota. */
+export async function shrinkReceipt(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height))
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height); bmp.close()
+  for (const q of [0.8, 0.65, 0.5, 0.35]) {
+    const url = c.toDataURL('image/jpeg', q), b64 = url.slice(url.indexOf(',') + 1)
+    if (b64.length <= 560_000) return b64
+  }
+  throw new KleponError('Foto terlalu besar. Coba foto lebih dekat.')
+}
+
+/** Scan nota lewat Worker (Gemini). Memakai kuota Klepon pengguna. */
+export async function scanReceipt(file: File): Promise<Receipt> {
+  if (!/^image\//.test(file.type)) throw new KleponError('Pilih file foto (JPEG/PNG/WebP).')
+  const image = await shrinkReceipt(file)
+  return (await callKlepon<{ receipt: Receipt }>({ mode: 'receipt', image, mime: 'image/jpeg' })).receipt
+}
+
 type AiJson = { trendNote?: string; patternNote?: string; debtNote?: string; weeklyPlan?: { week: number; focus: string; action: string }[]; summary?: string; incomeNote?: string; expenseNote?: string; observations?: string[]; categoryVerdicts?: { name: string; verdict: Verdict; note: string }[]; recommendations?: Recommendation[] }
 function mergeAi(local: KleponReport, j: AiJson): KleponReport {
   const verdicts = new Map((j.categoryVerdicts ?? []).map((v) => [String(v.name).toLowerCase(), v]))

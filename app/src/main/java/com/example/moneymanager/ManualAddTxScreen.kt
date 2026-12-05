@@ -234,6 +234,14 @@ fun ManualAddTxScreen(
             }
         }
 
+        if (txTypeIndex == 0) ScanReceiptButton { r ->
+            amountString = r.total.toString()
+            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
+            note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
+            runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+        }
+
         // 2. Amount Input & Realtime Formatted Preview
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Text(

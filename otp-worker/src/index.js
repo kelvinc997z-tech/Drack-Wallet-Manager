@@ -201,7 +201,7 @@ export async function handle(req, env, fetchImpl = fetch) {
   if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
   try {
     const raw = await req.text()
-    if (raw.length > (url.pathname === '/klepon' ? 32768 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
+    if (raw.length > (url.pathname === '/klepon' ? 700_000 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
     let body = {}
     if (raw) { try { body = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'Format permintaan tidak valid.') } }
     const ctx = url.pathname === '/klepon' ? await supabaseContext(req, env, fetchImpl) : await context(req, env, fetchImpl)

@@ -780,12 +780,19 @@ form.inline { display:flex; gap:var(--sp-2, 8px); align-items:center; } form.inl
 .cgoal-top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; } .cgoal-top b { font-size:15px; overflow-wrap:anywhere; }
 .cgoal-row { display:flex; align-items:center; gap:8px; margin-top:12px; } .cgoal-row > div { flex:1; min-width:0; } .cgoal-row small { display:block; font-size:var(--fs-xs); } .cgoal-row b { font-size:var(--fs-md); overflow-wrap:anywhere; }
 .cgoal-note { margin-top:10px; font-size:var(--fs-md); line-height:1.5; }
-.cgro-add input { min-height:44px; }
+.cgro-add { display:flex; flex-direction:column; gap:8px; }
+.cgro-add > .inline { display:flex; gap:8px; align-items:center; } .cgro-add > .inline > input { flex:1; min-width:0; }
+.cgro-add input, .cgro-add select { min-height:44px; }
+.cgro-fields { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px; }
+.cgro-fields .input { min-height:44px; }
 .cgro { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
 .cgro li { display:flex; align-items:center; gap:4px; padding-right:4px; border:1px solid var(--line); background:var(--card2); border-radius:var(--r-ctl); }
 .cgro label { flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:48px; padding:6px 6px 6px 14px; cursor:pointer; }
 .cgro input[type=checkbox] { width:20px; height:20px; flex:none; accent-color:#8B5CF6; margin:0; }
 .cgro b { display:block; font-size:var(--fs-base); overflow-wrap:anywhere; } .cgro small { display:block; color:var(--dim); font-size:var(--fs-xs); }
+.cgro li { flex-direction:column; align-items:stretch; padding-right:0; }
+.cgro-main { display:flex; align-items:center; gap:4px; padding-right:4px; }
+.cgro-edit { display:flex; flex-direction:column; gap:8px; padding:4px 12px 12px; }
 .cgro li.done b { text-decoration:line-through; color:var(--dim); font-weight:500; }
 .ccards { max-width:440px; margin:0 auto; width:100%; }
 .cflip { perspective:1200px; width:100%; aspect-ratio:.82; max-height:70vh; border:0; background:none; padding:0; cursor:pointer; color:inherit; font:inherit; border-radius:28px; }
@@ -1144,8 +1151,8 @@ body:is([data-theme="salju"],[data-theme="obsidian"],[data-theme="waktu"]):has(.
 body:is([data-theme="liquid"],[data-theme="thumbelina"],[data-theme="thumbelinamalam"],[data-theme="kaca"]):has(.app) :is(.bento-side .cal, .bento-side .side-sec) { padding:18px; border-radius:var(--r-card, 24px); background:color-mix(in srgb, var(--card) 70%, transparent); border:1px solid color-mix(in srgb, var(--ink) 22%, transparent); box-shadow:inset 2px 2px 0 -1px rgba(255,255,255,.5), inset 0 0 28px rgba(255,255,255,.07), 0 14px 34px -18px rgba(0,0,0,.45); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
 /* Thumbelina: Liquid Glass terang di atas taman bunga warna-warni (ubin dari tools/gen_themes.py).
    Semua kartu kaca putih, kartu saldo kaca mawar; tepi berkilau dua sisi; lensa tepi di Chromium seperti Liquid Glass. */
-body[data-theme="thumbelina"]:has(.app) { background:url(/theme/flowers.svg) 0 0 / 300px fixed, #FFF3F6; }
-body[data-theme="thumbelinamalam"]:has(.app) { background:url(/theme/flowers-dark.svg) 0 0 / 300px fixed, #1A0F1C; }
+body[data-theme="thumbelina"]:has(.app) { background:url(/theme/thumbelina-bg.webp) center / cover fixed, #FFF3F6; }
+body[data-theme="thumbelinamalam"]:has(.app) { background:linear-gradient(rgba(26,15,28,.74), rgba(26,15,28,.74)), url(/theme/thumbelina-bg.webp) center / cover fixed, #1A0F1C; }
 body:is([data-theme="thumbelina"],[data-theme="thumbelinamalam"]):has(.app) :is(.tnav, .bhero, .card, .bcard, .glass-card) { -webkit-backdrop-filter:blur(14px) saturate(1.6); backdrop-filter:blur(14px) saturate(1.6);
   border:1px solid rgba(255,255,255,.75) !important;
   box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.95), inset -1px -1px 0 rgba(255,255,255,.45), inset 0 0 22px rgba(255,255,255,.35), 0 14px 30px -18px rgba(143,47,92,.35) !important; }
@@ -1156,7 +1163,7 @@ body:is([data-theme="thumbelina"],[data-theme="thumbelinamalam"]):has(.app) .bhe
 body[data-grad]:has(.app) .bhero, body[data-grad]:has(.app) .card.accent { background:var(--hero-bg) !important; }
 body[data-theme="thumbelina"]:has(.app) header.topbar { background:rgba(255,243,246,.5); -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6); box-shadow:inset 0 -1px 0 rgba(255,255,255,.7); }
 /* thumbnail pemilih tema: sedikit lebih gelap dari halaman agar sejajar dengan thumbnail tema lain */
-.ctheme-prev.fx-flowers { background:url(/theme/flowers.svg) 0 0 / 90px, #F6DCE1 !important; }
+.ctheme-prev.fx-flowers { background:url(/theme/thumbelina-bg.webp) center / cover, #F6DCE1 !important; }
 .ctheme-prev.fx-flowers .ctheme-hero { background:color-mix(in srgb, #F5C7C9 82%, #3A1F2A) !important; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:inset 1px 1px 0 rgba(255,255,255,.6); }
 .ctheme-prev.fx-flowers .ctheme-card { background:rgba(255,255,255,.6) !important; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:inset 1px 1px 0 #fff, inset 0 0 0 1px rgba(255,255,255,.7); }
 /* Thumbelina: tombol utama di kartu saldo memakai warna tema #F5C7C9 (padat), tepi putih agar tetap terpisah dari kaca mawar. */
@@ -1167,7 +1174,7 @@ body[data-theme="thumbelinamalam"]:has(.app) :is(.tnav, .bhero, .card, .bcard, .
 body[data-theme="thumbelinamalam"]:has(.app) .tnav { background:rgba(42,24,48,.55); }
 body[data-theme="thumbelinamalam"]:has(.app) header.topbar { background:rgba(26,15,28,.55); box-shadow:inset 0 -1px 0 rgba(255,255,255,.12); }
 body[data-theme="thumbelinamalam"]:has(.app) .bhero .act.cta { border:1px solid rgba(255,255,255,.4); box-shadow:0 6px 16px -8px rgba(0,0,0,.6); }
-.ctheme-prev.fx-flowers.dark { background:url(/theme/flowers-dark.svg) 0 0 / 90px, #1A0F1C !important; }
+.ctheme-prev.fx-flowers.dark { background:linear-gradient(rgba(26,15,28,.74), rgba(26,15,28,.74)), url(/theme/thumbelina-bg.webp) center / cover, #1A0F1C !important; }
 .ctheme-prev.fx-flowers.dark .ctheme-card { background:rgba(42,24,48,.7) !important; box-shadow:inset 1px 1px 0 rgba(255,255,255,.25); }
 .ctheme-prev.fx-flowers.dark .ctheme-hero { background:#6B2A55 !important; }
 /* Foto profil: lingkaran isi (foto/avatar), pemilih di Pengaturan */
@@ -1177,3 +1184,7 @@ body[data-theme="thumbelinamalam"]:has(.app) .bhero .act.cta { border:1px solid 
 .avopt .avatar { position:static; }
 .avopt.on { border-color:var(--accent, #8B5CF6); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent, #8B5CF6) 22%, transparent); }
 .avopt.avup { border-radius:14px; padding:8px 12px; border:1.5px dashed var(--line2); display:inline-flex; gap:6px; font:600 13px/1 inherit; }
+
+.subtot.hsum { padding-top:0; gap:12px; flex-wrap:wrap; } .subtot.hsum b { font-size:var(--fs-md,1rem); } .subtot.hsum b.pnl.gain { color:#4ADE80; } .subtot.hsum b.pnl.loss { color:#F87171; } .light .subtot.hsum b.pnl.gain { color:#15803D; } .light .subtot.hsum b.pnl.loss { color:#DC2626; }
+
+.scanrcpt { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0 10px; } .scanrcpt small { color:var(--dim); font-size:var(--fs-xs); } .scanrcpt .err { flex-basis:100%; }

@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   DECK, INVITE_CODE_REGEX, buildDeck, calculateFinancialHealth, defaultWallets, fairSplit, filterTxs, goalDaysLeft, goalDeadlineIn, goalDoc, goalMonthlyNeed,
-  groceryDoc, groupByMonth, newInviteCode, parseCards, parseGoals, parseInviteCode, parseTxs, parseWallets, renameWalletOnTxs, roundHalfEven, splitOptionOf,
+  groceryDoc, groupByMonth, guessGrocery, newInviteCode, parseCards, parseGoals, parseInviteCode, parseTxs, parseWallets, renameWalletOnTxs, roundHalfEven, splitOptionOf,
   txDoc, txPatch, walletNameProblem, type Goal, type SharedTx,
 } from './couple.ts'
 
@@ -130,6 +130,10 @@ test('dokumen: bentuk sama dengan putDoc Android', () => {
   assert.deepEqual(Object.keys(goalDoc('g', 9, null, 1)).sort(), ['category', 'createdAt', 'currentAmount', 'targetAmount', 'targetDateMillis', 'title'])
   assert.equal(goalDoc('g', 9, null, 1).targetDateMillis, null); assert.equal(goalDoc('g', 9, null, 1).category, 'Tabungan Bersama')
   assert.deepEqual(groceryDoc('beras', 'Ani', 7), { item: 'beras', isDone: false, addedByName: 'Ani', createdAt: 7 })
+  assert.deepEqual(groceryDoc('beras', 'Ani', 7, { price: 65000.4, category: 'Makanan & Minuman', subCategory: 'Sembako' }), { item: 'beras', isDone: false, addedByName: 'Ani', createdAt: 7, price: 65000, category: 'Makanan & Minuman', subCategory: 'Sembako' })
+  assert.deepEqual(guessGrocery('Beras 5 kg'), { category: 'Makanan & Minuman', subCategory: 'Sembako' })
+  assert.deepEqual(guessGrocery('sabun cuci'), { category: 'Kebutuhan Rumah Tangga', subCategory: 'Kebersihan' })
+  assert.equal(guessGrocery('xyz').subCategory, '')
   assert.equal((txDoc({ title: 'x'.repeat(300), amount: 1, type: 'INCOME', category: '', wallet: '', splitType: '', notes: 'y'.repeat(2000) }, { uid: '', name: '' }, 1).title as string).length, 200)
 })
 test('ubah transaksi: pembayar, tanggal, reaksi, waktu buat tetap', () => {

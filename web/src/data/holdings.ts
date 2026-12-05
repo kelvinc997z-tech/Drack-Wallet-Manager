@@ -43,6 +43,18 @@ export function holdingPnl(qty: string, price: number, avgCost: number): { rp: n
   return { rp, pct: cost > 0 ? (rp / cost) * 100 : 0 }
 }
 
+/** Akumulasi untung/rugi semua aset yang punya harga dan modal (avgCost); aset tanpa modal tidak ikut dihitung. */
+export function holdingsPnl(hs: Holding[], q: Record<string, Quote>): { cost: number; value: number; rp: number; pct: number; counted: number } | null {
+  let cost = 0, value = 0, counted = 0
+  for (const h of hs) {
+    const p = q[priceKey(h)]
+    if (!p || !(h.avgCost > 0)) continue
+    cost += Math.round(Number(h.qty) * h.avgCost); value += holdingValue(h.qty, p.price); counted++
+  }
+  if (!counted || cost <= 0) return null
+  return { cost, value, rp: value - cost, pct: ((value - cost) / cost) * 100, counted }
+}
+
 /** Total nilai pasar semua holding yang punya harga. */
 export const holdingsTotal = (hs: Holding[], q: Record<string, Quote>) =>
   hs.reduce((s, h) => { const p = q[priceKey(h)]; return p ? s + holdingValue(h.qty, p.price) : s }, 0)

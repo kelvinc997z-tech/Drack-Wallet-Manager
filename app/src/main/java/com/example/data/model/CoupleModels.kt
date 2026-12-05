@@ -94,7 +94,11 @@ data class GroceryItem(
     val item: String = "",
     val isDone: Boolean = false,
     val addedByName: String = "",
-    val createdAt: Long? = null
+    val createdAt: Long? = null,
+    val price: Double = 0.0,
+    val category: String = "",
+    val subCategory: String = "",
+    val txId: String = "" // pengeluaran Kas Bersama yang dibuat saat barang dicentang
 )
 
 data class ConversationCard(

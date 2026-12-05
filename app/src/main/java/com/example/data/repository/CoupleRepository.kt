@@ -364,19 +364,70 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
 
     fun observeGroceries(coupleId: String): Flow<List<GroceryItem>> = live("couple_docs", "couple_id", coupleId) {
         docs(coupleId, "groceries").map { (id, d) ->
-            GroceryItem(id = id, item = d.s("item"), isDone = d["isDone"] as? Boolean ?: false, addedByName = d.s("addedByName"), createdAt = d.lng("createdAt"))
+            GroceryItem(id = id, item = d.s("item"), isDone = d["isDone"] as? Boolean ?: false, addedByName = d.s("addedByName"), createdAt = d.lng("createdAt"),
+                price = d.dbl("price"), category = d.s("category"), subCategory = d.s("subCategory"), txId = d.s("txId"))
         }.sortedBy { it.createdAt ?: 0L }
     }
 
-    suspend fun addGroceryItem(coupleId: String, item: String, addedByName: String): Result<Unit> = runCatching {
-        putDoc(coupleId, "groceries", UUID.randomUUID().toString(), mapOf(
+    suspend fun addGroceryItem(
+        coupleId: String, item: String, addedByName: String,
+        price: Double = 0.0, category: String = "", subCategory: String = "",
+    ): Result<Unit> = runCatching {
+        val doc = mutableMapOf<String, Any?>(
             "item" to item.take(200), "isDone" to false, "addedByName" to addedByName.take(60), "createdAt" to System.currentTimeMillis(),
-        ))
+        )
+        if (category.isNotBlank()) {
+            doc["price"] = kotlin.math.round(price.coerceAtLeast(0.0)); doc["category"] = category.take(60); doc["subCategory"] = subCategory.take(60)
+        }
+        putDoc(coupleId, "groceries", UUID.randomUUID().toString(), doc)
     }
 
-    suspend fun toggleGroceryItem(coupleId: String, itemId: String, isDone: Boolean): Result<Unit> = runCatching {
+    /** Centang barang: bila berharga, otomatis jadi pengeluaran Kas Bersama; batal centang menghapus pengeluaran itu. */
+    suspend fun toggleGroceryItem(coupleId: String, itemId: String, isDone: Boolean, paidByUid: String = "", paidByName: String = ""): Result<Unit> = runCatching {
         val d = getDoc(coupleId, "groceries", itemId) ?: throw IllegalStateException("Barang tidak ditemukan")
-        putDoc(coupleId, "groceries", itemId, d + ("isDone" to isDone))
+        val doc = d + ("isDone" to isDone)
+        if (isDone) syncGroceryExpense(coupleId, itemId, doc, paidByUid, paidByName)
+        else {
+            val txId = doc.s("txId")
+            if (txId.isNotBlank()) deleteDoc(coupleId, "transactions", txId)
+            putDoc(coupleId, "groceries", itemId, doc + ("txId" to ""))
+        }
+    }
+
+    /** Ubah harga/kategori; bila barang sudah dibeli, pengeluarannya ikut diperbarui. */
+    suspend fun editGroceryItem(
+        coupleId: String, itemId: String, price: Double, category: String, subCategory: String, paidByUid: String = "", paidByName: String = "",
+    ): Result<Unit> = runCatching {
+        val d = getDoc(coupleId, "groceries", itemId) ?: throw IllegalStateException("Barang tidak ditemukan")
+        val doc = d + mapOf("price" to kotlin.math.round(price.coerceAtLeast(0.0)), "category" to category.take(60), "subCategory" to subCategory.take(60))
+        if (doc["isDone"] as? Boolean == true) syncGroceryExpense(coupleId, itemId, doc, paidByUid, paidByName)
+        else putDoc(coupleId, "groceries", itemId, doc)
+    }
+
+    private suspend fun syncGroceryExpense(coupleId: String, itemId: String, doc: Map<String, Any?>, paidByUid: String, paidByName: String) {
+        val price = doc.dbl("price")
+        var txId = doc.s("txId")
+        if (price > 0.0) {
+            val category = doc.s("category").ifBlank { "Makanan & Minuman" }
+            val notes = listOf(doc.s("subCategory"), "Dari daftar belanja").filter { it.isNotBlank() }.joinToString(" · ")
+            val existing = if (txId.isNotBlank()) getDoc(coupleId, "transactions", txId) else null
+            if (existing != null) {
+                putDoc(coupleId, "transactions", txId, existing + mapOf("title" to doc.s("item").take(200), "amount" to price, "category" to category, "notes" to notes))
+            } else {
+                txId = UUID.randomUUID().toString()
+                val now = System.currentTimeMillis()
+                val wallet = seedWalletsIfEmpty(coupleId).firstOrNull()?.name ?: "Kantong Bersama"
+                putDoc(coupleId, "transactions", txId, mapOf(
+                    "title" to doc.s("item").take(200), "amount" to price, "type" to "EXPENSE", "category" to category, "wallet" to wallet,
+                    "paidByUid" to paidByUid, "paidByName" to paidByName, "splitType" to SerumaConstants.SPLIT_OPTIONS[0], "dateMillis" to now,
+                    "notes" to notes, "reactions" to emptyMap<String, String>(), "createdAt" to now,
+                ))
+            }
+        } else if (txId.isNotBlank()) {
+            deleteDoc(coupleId, "transactions", txId)
+            txId = ""
+        }
+        putDoc(coupleId, "groceries", itemId, doc + ("txId" to txId))
     }
 
     suspend fun deleteGroceryItem(coupleId: String, itemId: String): Result<Unit> = runCatching { deleteDoc(coupleId, "groceries", itemId) }
