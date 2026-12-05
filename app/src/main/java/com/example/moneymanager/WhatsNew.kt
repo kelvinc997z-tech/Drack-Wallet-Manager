@@ -51,6 +51,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     9 to ("1.1.6" to listOf(
         "Pembaruan lebih aman: file pembaruan diperiksa tanda tangannya terhadap sertifikat DRACK sebelum dipasang.",
     )),
+    10 to ("1.1.7" to listOf(
+        "Tema Thumbelina: teks di atas foto bunga kini punya lapisan kaca sehingga mudah dibaca.",
+    )),
 )
 
 private const val PREFS = "drack_update"
