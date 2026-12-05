@@ -104,7 +104,7 @@ private fun AccountCard(
     acc: AccountEntity, bal: Long, st: CardStats?, open: Boolean, modifier: Modifier,
     onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit
 ) {
-    val (top, bottom) = AccountCards.gradient(acc.type, open)
+    val (top, bottom) = AccountCards.gradient(acc.type, open, AppPrefs.cardColors[acc.id])
     val fg = Color(AccountCards.textOn(top))
     // Warna latar tombol terisi (kontras dengan teks fg)
     val bg = Color(AccountCards.CARD_BASE)

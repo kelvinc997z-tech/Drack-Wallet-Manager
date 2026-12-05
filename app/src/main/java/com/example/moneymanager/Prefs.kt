@@ -23,6 +23,8 @@ object AppPrefs {
     var navGlass by mutableStateOf(true); private set
     /** "off" | "fast" | "full" */
     var animation by mutableStateOf("full"); private set
+    /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
+    var cardColors by mutableStateOf<Map<Long, Long>>(emptyMap()); private set
 
     fun init(ctx: Context) {
         if (sp != null) return
@@ -38,6 +40,12 @@ object AppPrefs {
         tickerMove = p.getBoolean("ticker_move", true)
         navGlass = p.getBoolean("nav_glass", true)
         animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
+        cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
+            val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val id = k.toLongOrNull() ?: return@mapNotNull null
+            val c = v.toLongOrNull() ?: return@mapNotNull null
+            id to c
+        }.toMap()
         applyCurrency()
     }
 
@@ -49,6 +57,12 @@ object AppPrefs {
     fun chooseTickerMove(v: Boolean) { tickerMove = v; sp?.edit()?.putBoolean("ticker_move", v)?.apply() }
     fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
     fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }
+
+    /** Warna kartu satu rekening; null = kembali ke warna bawaan jenis. */
+    fun setCardColor(accountId: Long, color: Long?) {
+        cardColors = if (color == null) cardColors - accountId else cardColors + (accountId to color)
+        sp?.edit()?.putString("card_colors", cardColors.entries.joinToString(";") { "${it.key}=${it.value}" })?.apply()
+    }
 
     /** Simpan kurs dari jawaban /prices (kunci fx:KODE). */
     fun saveFx(quotes: Map<String, Quote>, at: Long) {

@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -184,8 +185,11 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         if (ThemeState.theme?.fx == "flowers") {
             androidx.compose.foundation.Image(
                 painter = androidx.compose.ui.res.painterResource(R.drawable.thumbelina_bg),
-                contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+                // Sedikit buram (Android 12+) + diperbesar 6% agar tepi buram tak terlihat, lalu diredupkan.
+                contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }.blur(3.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
             )
+            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.14f)))
             // Thumbelina Malam: foto yang sama digelapkan agar teks terang tetap terbaca.
             if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.74f)))
         }
