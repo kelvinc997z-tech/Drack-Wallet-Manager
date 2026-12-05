@@ -204,6 +204,13 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
     }
 }
 
+/** Tema foto (Thumbelina): lapisan kaca di belakang teks lepas agar terbaca di atas bunga; tema lain tidak berubah. */
+@Composable
+fun Modifier.flowerScrim(): Modifier {
+    val t = ThemeState.theme
+    return if (t?.fx == "flowers") this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = 0.62f)).padding(horizontal = 12.dp, vertical = 8.dp) else this
+}
+
 /** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
 @Composable
 fun ScreenHeader(
@@ -216,6 +223,7 @@ fun ScreenHeader(
     Row(
         modifier
             .fillMaxWidth()
+            .flowerScrim()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -467,6 +475,7 @@ fun EmptyState(
     Column(
         modifier
             .fillMaxWidth()
+            .flowerScrim()
             .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)

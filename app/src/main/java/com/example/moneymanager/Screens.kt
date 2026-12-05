@@ -45,7 +45,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
     val isPast = s.offset < 0
 
     Row(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().flowerScrim(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
