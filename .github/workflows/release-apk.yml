@@ -87,7 +87,7 @@ jobs:
           SIZE=$(stat -c %s out/drack-wallet.apk)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           jq -n --arg v "$VERSION_NAME" --argjson c "$VERSION_CODE" --arg sha "$SHA" --arg cert "$CERT" --argjson size "$SIZE" --arg d "$(date -u +%F)" \
-            '{version:$v,versionCode:$c,url:"https://dl.drack.site/drack-wallet.apk",sha256:$sha,certSha256:$cert,size:$size,date:$d}' > out/latest.json
+            '{version:$v,versionCode:$c,url:("https://dl.drack.site/releases/"+$v+"/drack-wallet.apk"),sha256:$sha,certSha256:$cert,size:$size,date:$d}' > out/latest.json
           cat out/latest.json
 
       - name: Unggah ke R2 (APK dulu, latest.json terakhir)
@@ -99,7 +99,7 @@ jobs:
           BUCKET: ${{ secrets.R2_BUCKET }}
         run: |
           aws s3 cp out/drack-wallet.apk "s3://$BUCKET/releases/$VERSION_NAME/drack-wallet.apk" --endpoint-url "$EP" --content-type application/vnd.android.package-archive
-          aws s3 cp out/drack-wallet.apk "s3://$BUCKET/drack-wallet.apk" --endpoint-url "$EP" --content-type application/vnd.android.package-archive --content-disposition 'attachment; filename="drack-wallet.apk"'
+          aws s3 cp out/drack-wallet.apk "s3://$BUCKET/drack-wallet.apk" --endpoint-url "$EP" --content-type application/vnd.android.package-archive --content-disposition 'attachment; filename="drack-wallet.apk"' --cache-control 'no-cache'
           aws s3 cp out/latest.json "s3://$BUCKET/latest.json" --endpoint-url "$EP" --content-type application/json --cache-control 'no-cache'
 
       - name: Hapus keystore
