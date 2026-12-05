@@ -45,6 +45,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     7 to ("1.1.4" to listOf(
         "Aset kripto baru: Quant (QNT) bisa dipilih di portofolio.",
     )),
+    8 to ("1.1.5" to listOf(
+        "Quant (QNT) kini punya ikon sendiri di portofolio.",
+    )),
 )
 
 private const val PREFS = "drack_update"
