@@ -204,11 +204,11 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
     }
 }
 
-/** Tema foto (Thumbelina): lapisan kaca di belakang teks lepas agar terbaca di atas bunga; tema lain tidak berubah. */
+/** Tema berlatar (foto/gradien): lapisan kaca di belakang teks lepas agar terbaca; mode terang/gelap biasa tidak berubah. */
 @Composable
-fun Modifier.flowerScrim(): Modifier {
-    val t = ThemeState.theme
-    return if (t?.fx == "flowers") this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = 0.62f)).padding(horizontal = 12.dp, vertical = 8.dp) else this
+fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
+    val t = ThemeState.theme ?: return this
+    return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else 0.5f)).padding(horizontal = h, vertical = v)
 }
 
 /** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
@@ -223,7 +223,7 @@ fun ScreenHeader(
     Row(
         modifier
             .fillMaxWidth()
-            .flowerScrim()
+            .themeScrim()
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -475,7 +475,7 @@ fun EmptyState(
     Column(
         modifier
             .fillMaxWidth()
-            .flowerScrim()
+            .themeScrim()
             .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)

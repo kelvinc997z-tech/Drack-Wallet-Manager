@@ -45,7 +45,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
     val isPast = s.offset < 0
 
     Row(
-        Modifier.fillMaxWidth().flowerScrim(),
+        Modifier.fillMaxWidth().themeScrim(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
@@ -264,6 +264,7 @@ fun HomeScreen(
                 }
 
                 Row(
+                    Modifier.themeScrim(8.dp, 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -446,7 +447,7 @@ fun HomeScreen(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().themeScrim(10.dp, 2.dp).padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f))
                 Text(tr("Rekening & Kantong ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
@@ -1321,7 +1322,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         // Account Filter Chips
         item {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().themeScrim(8.dp, 6.dp).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val totalCount = activeTxSource.size

@@ -54,6 +54,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     10 to ("1.1.7" to listOf(
         "Tema Thumbelina: teks di atas foto bunga kini punya lapisan kaca sehingga mudah dibaca.",
     )),
+    11 to ("1.1.8" to listOf(
+        "Warna kartu rekening bisa dipilih sendiri: Ubah Rekening → Warna kartu.",
+        "Tema berlatar kini punya lapisan kaca di belakang teks lepas (header, pita harga, tombol atas, filter), jadi lebih mudah dibaca.",
+        "Latar Thumbelina sedikit diredupkan dan dibuat buram.",
+    )),
 )
 
 private const val PREFS = "drack_update"
