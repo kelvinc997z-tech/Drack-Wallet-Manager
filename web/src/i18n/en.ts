@@ -1245,6 +1245,8 @@ const d: Record<string, string> = {
   "Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan.": "Klepon reads the photo, then discards it. Check the result before saving.",
   "Nota tidak terbaca.": "Receipt could not be read.",
   "Syarat & Ketentuan": "Terms & Conditions",
+  "Foto nota": "Photo of receipt",
+  "Galeri": "Gallery",
   "Nilai pasar": "Market value",
   "harga belum ada": "no price yet",
   "Lacak kripto, ETF, dan saham dengan harga yang ikut diperbarui. Tidak memengaruhi saldo rekening.": "Track crypto, ETFs, and stocks with live-updating prices. Does not affect account balances.",

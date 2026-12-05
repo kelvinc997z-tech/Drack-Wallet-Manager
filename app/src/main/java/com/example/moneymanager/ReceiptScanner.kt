@@ -8,6 +8,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,7 +56,16 @@ private fun shrink(context: android.content.Context, uri: Uri): String {
     val bmp = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
         ?: throw IllegalStateException(tr("Foto tidak bisa dibuka."))
     val k = minOf(1f, 1280f / maxOf(bmp.width, bmp.height))
-    val scaled = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+    var scaled = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
+    // Foto kamera menyimpan arah putar di EXIF; BitmapFactory mengabaikannya, jadi putar sendiri agar nota tegak
+    val degrees = runCatching {
+        context.contentResolver.openInputStream(uri)?.use {
+            when (android.media.ExifInterface(it).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+                6 -> 90f; 3 -> 180f; 8 -> 270f; else -> 0f
+            }
+        } ?: 0f
+    }.getOrDefault(0f)
+    if (degrees != 0f) scaled = Bitmap.createBitmap(scaled, 0, 0, scaled.width, scaled.height, android.graphics.Matrix().apply { postRotate(degrees) }, true)
     for (q in intArrayOf(80, 65, 50, 35)) {
         val out = ByteArrayOutputStream()
         scaled.compress(Bitmap.CompressFormat.JPEG, q, out)
@@ -88,25 +98,35 @@ private suspend fun scanReceipt(context: android.content.Context, uri: Uri): Sca
     return ScannedReceipt(r.optString("merchant"), r.optLong("total"), r.optString("date"), r.optString("category", "Lainnya"), items)
 }
 
-/** Tombol "Scan nota": pilih/ambil foto → Klepon membaca total, toko, tanggal, kategori → [onResult] mengisi form. */
+/** Tombol "Foto nota" (membuka kamera langsung) dan "Galeri": hasil dibaca Klepon lalu [onResult] mengisi form. */
 @Composable
 fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+    var shot by remember { mutableStateOf<java.io.File?>(null) }
+    fun read(uri: Uri, cleanup: java.io.File? = null) {
         busy = true; error = null
         scope.launch {
             try { onResult(scanReceipt(context, uri)) }
             catch (e: Exception) { error = e.message ?: tr("Nota tidak terbaca.") }
-            finally { busy = false }
+            finally { busy = false; cleanup?.delete() }
         }
     }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) read(uri) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        val f = shot
+        if (ok && f != null) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f) else f?.delete()
+    }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        OutlinedButton(onClick = { pick.launch("image/*") }, enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt")) {
-            Text(if (busy) tr("Membaca nota…") else tr("Scan nota"))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt"), onClick = {
+                val f = java.io.File(context.filesDir, "scans").apply { mkdirs() }.let { java.io.File(it, "nota.jpg") }
+                shot = f
+                camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f))
+            }) { Text(if (busy) tr("Membaca nota…") else tr("Foto nota")) }
+            OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_gallery"), onClick = { gallery.launch("image/*") }) { Text(tr("Galeri")) }
         }
         error?.let { Text(it, color = Coral, fontSize = 12.sp) }
         if (error == null && !busy) Text(tr("Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan."), color = Dim, fontSize = 11.sp)
