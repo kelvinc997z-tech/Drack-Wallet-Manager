@@ -448,7 +448,7 @@ fun HomeScreen(
         }
         item {
             Row(Modifier.fillMaxWidth().themeScrim(10.dp, 2.dp).padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f))
+                SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f), scrim = false)
                 Text(tr("Rekening & Kantong ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
         }

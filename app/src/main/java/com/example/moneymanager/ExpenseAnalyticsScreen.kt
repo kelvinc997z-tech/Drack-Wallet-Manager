@@ -73,6 +73,7 @@ fun ExpenseAnalyticsScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .themeScrim()
                     .padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
