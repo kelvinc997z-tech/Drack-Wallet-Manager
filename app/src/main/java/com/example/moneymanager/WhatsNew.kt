@@ -37,6 +37,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Catatan pembaruan: setelah aplikasi diperbarui, daftar yang baru tampil sekali seperti ini.",
         "Unduhan pembaruan selalu mengambil berkas versi yang benar.",
     )),
+    6 to ("1.1.3" to listOf(
+        "Scan nota bisa langsung memotret dengan kamera, selain dari galeri.",
+        "Tampilan dialog pembaruan dan progres unduhan kini selaras dengan aplikasi.",
+        "Widget Catat Cepat warnanya sama dengan aplikasi di semua tema.",
+    )),
 )
 
 private const val PREFS = "drack_update"
