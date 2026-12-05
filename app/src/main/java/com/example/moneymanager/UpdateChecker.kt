@@ -3,7 +3,25 @@ package com.example.moneymanager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -22,7 +40,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /** Rilis terbaru dari https://dl.drack.site/latest.json (ditulis oleh workflow release-apk). */
-data class LatestRelease(val version: String, val versionCode: Int, val url: String, val sha256: String)
+data class LatestRelease(val version: String, val versionCode: Int, val url: String, val sha256: String, val size: Long)
 
 private const val LATEST_URL = "https://dl.drack.site/latest.json"
 private const val PREFS = "drack_update"
@@ -37,7 +55,7 @@ private suspend fun fetchLatest(): LatestRelease? = withContext(Dispatchers.IO) 
             val j = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
             val url = j.getString("url")
             if (!url.startsWith("https://dl.drack.site/")) return@runCatching null
-            LatestRelease(j.getString("version"), j.getInt("versionCode"), url, j.getString("sha256").lowercase())
+            LatestRelease(j.getString("version"), j.getInt("versionCode"), url, j.getString("sha256").lowercase(), j.optLong("size"))
         } finally { conn.disconnect() }
     }.getOrNull()
 }
@@ -79,7 +97,9 @@ private fun installApk(context: Context, apk: java.io.File): Boolean {
     return true
 }
 
-/** Dialog "Versi baru tersedia" bila versionCode di server lebih besar. Unduh di dalam aplikasi, lalu pemasang Android meminta persetujuan (kunci tanda tangan harus sama). */
+private fun mb(bytes: Long) = "%.1f MB".format(bytes / 1_048_576.0)
+
+/** Dialog pembaruan bergaya aplikasi: info versi, bilah progres beranimasi saat mengunduh, lalu pemasang Android. Kunci tanda tangan harus sama. */
 @Composable
 fun UpdatePrompt() {
     val context = LocalContext.current
@@ -95,6 +115,7 @@ fun UpdatePrompt() {
     }
     val r = latest ?: return
     val busy = progress != null && ready == null && error == null
+    val shown by animateFloatAsState((progress ?: 0) / 100f, tween(300), label = "update-progress")
     fun start() {
         progress = 0; error = null
         scope.launch {
@@ -104,25 +125,45 @@ fun UpdatePrompt() {
     }
     AlertDialog(
         onDismissRequest = { if (!busy) latest = null },
-        title = { Text(tr("Versi baru tersedia")) },
+        containerColor = DialogSurface,
+        title = { Text(tr("Versi baru tersedia"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold) },
         text = {
-            Text(when {
-                busy -> tr("Mengunduh… {0}%", progress ?: 0)
-                error != null -> error!!
-                ready != null -> tr("Unduhan selesai. Tekan Pasang dan setujui di layar Android. Bila diminta izin, aktifkan lalu kembali ke sini.")
-                else -> tr("DRACK Wallet {0} siap diunduh. Data Anda tetap aman saat memperbarui.", r.version)
-            })
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("DRACK Wallet ${r.version}", color = Sky, fontSize = AppType.body, fontWeight = FontWeight.Bold)
+                    if (r.size > 0) Text(mb(r.size), color = Dim, fontSize = AppType.caption)
+                }
+                when {
+                    busy || ready != null -> {
+                        LinearProgressIndicator(
+                            progress = { if (ready != null) 1f else shown },
+                            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
+                            color = Sky, trackColor = appTrackColor(), drawStopIndicator = {}
+                        )
+                        Text(
+                            if (ready != null) tr("Unduhan selesai. Tekan Pasang dan setujui di layar Android. Bila diminta izin, aktifkan lalu kembali ke sini.")
+                            else if (r.size > 0) tr("Mengunduh… {0}% ({1} dari {2})", progress ?: 0, mb(r.size * (progress ?: 0) / 100), mb(r.size))
+                            else tr("Mengunduh… {0}%", progress ?: 0),
+                            color = Dim, fontSize = AppType.label
+                        )
+                    }
+                    error != null -> Text(error!!, color = Coral, fontSize = AppType.label)
+                    else -> Text(tr("Data Anda tetap aman saat memperbarui."), color = Dim, fontSize = AppType.label)
+                }
+            }
         },
         confirmButton = {
-            TextButton(enabled = !busy, onClick = { if (ready != null) installApk(context, ready!!) else start() }) {
-                Text(if (ready != null) tr("Pasang") else if (error != null) tr("Coba lagi") else tr("Unduh"))
-            }
+            Button(
+                enabled = !busy, shape = AppButtonShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+                onClick = { if (ready != null) installApk(context, ready!!) else start() }
+            ) { Text(if (ready != null) tr("Pasang") else if (error != null) tr("Coba lagi") else if (busy) tr("Mengunduh…") else tr("Unduh"), fontWeight = FontWeight.Bold) }
         },
         dismissButton = {
             TextButton(enabled = !busy, onClick = {
                 context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt("skip", r.versionCode).apply()
                 latest = null
-            }) { Text(tr("Lewati versi ini")) }
+            }) { Text(tr("Lewati versi ini"), color = Dim) }
         }
     )
 }

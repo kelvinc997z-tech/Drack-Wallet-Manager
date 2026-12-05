@@ -1,14 +1,14 @@
 package com.example.moneymanager
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,13 +16,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.BuildConfig
 
 /**
  * Catatan rilis per versionCode. Tambahkan satu entri setiap kali merilis versi baru (versionCode harus naik).
- * Pengguna yang melompati beberapa versi melihat gabungan semua versi di antaranya.
+ * Pop up hanya menampilkan catatan versi yang sedang dipasang.
  */
 private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     3 to ("1.1.0" to listOf(
@@ -44,8 +44,8 @@ private const val KEY_SEEN = "seen_version_code"
 /** versionCode rilis terakhir sebelum fitur ini ada (1.0.0). */
 private const val LEGACY_CODE = 2
 
-/** Catatan untuk versi yang belum dilihat pengguna; kosong bila pemasangan baru atau tidak ada yang baru. */
-private fun pendingNotes(context: Context): List<Pair<String, List<String>>> {
+/** Catatan versi terbaru bila belum dilihat; null bila pemasangan baru atau tidak ada catatan. */
+private fun pendingNotes(context: Context): Pair<String, List<String>>? {
     val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     val current = BuildConfig.VERSION_CODE
     var seen = prefs.getInt(KEY_SEEN, 0)
@@ -54,30 +54,40 @@ private fun pendingNotes(context: Context): List<Pair<String, List<String>>> {
         val pi = context.packageManager.getPackageInfo(context.packageName, 0)
         seen = if (pi.lastUpdateTime > pi.firstInstallTime) LEGACY_CODE else current
     }
-    return RELEASE_NOTES.filterKeys { it in (seen + 1)..current }.values.toList()
+    // Hanya versi terbaru yang dipasang; versi yang terlewat tidak ditumpuk
+    return RELEASE_NOTES.filterKeys { it in (seen + 1)..current }.values.lastOrNull()
 }
 
 private fun markSeen(context: Context) =
     context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_SEEN, BuildConfig.VERSION_CODE).apply()
 
-/** Dialog "Yang baru" sekali setelah aplikasi diperbarui. */
+/** Dialog "Yang baru" sekali setelah aplikasi diperbarui, hanya isi versi terbaru. */
 @Composable
 fun WhatsNewPrompt() {
     val context = LocalContext.current
     var notes by remember { mutableStateOf(pendingNotes(context)) }
-    if (notes.isEmpty()) { markSeen(context); return }
+    val n = notes
+    if (n == null) { markSeen(context); return }
+    val close = { markSeen(context); notes = null }
     AlertDialog(
-        onDismissRequest = { markSeen(context); notes = emptyList() },
-        title = { Text(tr("Yang baru di DRACK Wallet")) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                notes.reversed().forEach { (version, items) ->
-                    Text(tr("Versi {0}", version), fontSize = 14.sp)
-                    items.forEach { Text("• " + tr(it), fontSize = 13.sp) }
-                    Spacer(Modifier.height(10.dp))
-                }
+        onDismissRequest = close,
+        containerColor = DialogSurface,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(tr("Yang baru di DRACK Wallet"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold)
+                Text(tr("Versi {0}", n.first), color = Sky, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
             }
         },
-        confirmButton = { TextButton(onClick = { markSeen(context); notes = emptyList() }) { Text(tr("Mengerti")) } }
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                n.second.forEach { Text("• " + tr(it), color = Ink, fontSize = AppType.body) }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = close, shape = AppButtonShape,
+                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+            ) { Text(tr("Mengerti"), fontWeight = FontWeight.Bold) }
+        }
     )
 }
