@@ -82,7 +82,23 @@ private suspend fun downloadApk(context: Context, r: LatestRelease, onProgress: 
     } finally { conn.disconnect() }
     val hex = md.digest().joinToString("") { "%02x".format(it) }
     if (hex != r.sha256) { out.delete(); throw IllegalStateException(tr("File unduhan tidak cocok. Coba lagi nanti.")) }
+    if (!signedByUs(context, out, r.versionCode)) { out.delete(); throw IllegalStateException(tr("Tanda tangan file pembaruan tidak sah. Pembaruan dibatalkan.")) }
     out
+}
+
+/** sha256 sertifikat penandatangan rilis DRACK; sengaja tertanam di aplikasi, bukan dari latest.json, agar server yang bocor tak bisa menggantinya. */
+private const val RELEASE_CERT_SHA256 = "7fa5fd2bf5aa753010d4ba777efe82903e8d5ecf7bf576e53cd474dddf859b64"
+
+/** APK harus berpaket sama, versionCode sesuai latest.json, dan hanya ditandatangani sertifikat rilis di atas. */
+@Suppress("DEPRECATION")
+private fun signedByUs(context: Context, apk: java.io.File, versionCode: Int): Boolean {
+    val pm = context.packageManager
+    val flags = if (android.os.Build.VERSION.SDK_INT >= 28) android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES else android.content.pm.PackageManager.GET_SIGNATURES
+    val info = pm.getPackageArchiveInfo(apk.path, flags) ?: return false
+    if (info.packageName != context.packageName || info.versionCode != versionCode) return false
+    val sigs = (if (android.os.Build.VERSION.SDK_INT >= 28) info.signingInfo?.apkContentsSigners else info.signatures) ?: return false
+    if (sigs.isEmpty()) return false
+    return sigs.all { sig -> java.security.MessageDigest.getInstance("SHA-256").digest(sig.toByteArray()).joinToString("") { "%02x".format(it) } == RELEASE_CERT_SHA256 }
 }
 
 /** Buka pemasang Android; bila izin "pasang dari sumber ini" belum ada, buka pengaturannya dulu. */

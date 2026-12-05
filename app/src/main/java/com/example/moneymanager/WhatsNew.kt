@@ -48,6 +48,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     8 to ("1.1.5" to listOf(
         "Quant (QNT) kini punya ikon sendiri di portofolio.",
     )),
+    9 to ("1.1.6" to listOf(
+        "Pembaruan lebih aman: file pembaruan diperiksa tanda tangannya terhadap sertifikat DRACK sebelum dipasang.",
+    )),
 )
 
 private const val PREFS = "drack_update"
