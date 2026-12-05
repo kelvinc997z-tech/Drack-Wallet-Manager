@@ -266,11 +266,12 @@ fun DialogTitle(text: String, color: Color = Ink) {
 
 /** Judul bagian di dalam layar/kartu (15sp semi-tebal), dengan aksi opsional di kanan. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = true, action: (@Composable () -> Unit)? = null) {
+    val m = if (scrim) modifier.themeScrim(10.dp, 4.dp) else modifier
     if (action == null) {
-        Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = modifier)
+        Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = m)
     } else {
-        Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(m.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             action()
         }
@@ -282,7 +283,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, action: (@Composab
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text.uppercase(), color = Dim, fontSize = AppType.caption, fontWeight = FontWeight.Bold, letterSpacing = 0.8.sp,
-        modifier = modifier
+        modifier = modifier.themeScrim(10.dp, 3.dp)
     )
 }
 

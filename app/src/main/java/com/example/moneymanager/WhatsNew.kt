@@ -62,6 +62,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     12 to ("1.1.9" to listOf(
         "Total investasi dan kartu Crypto & ETF kini menampilkan untung/rugi berjalan (Rp dan persen) dari aset yang Anda masukkan.",
     )),
+    13 to ("1.1.10" to listOf(
+        "Judul bagian, label Pengaturan, serta header Analisis dan Pengingat kini punya lapisan kaca di tema berlatar, jadi tulisan terbaca di semua tema.",
+    )),
 )
 
 private const val PREFS = "drack_update"

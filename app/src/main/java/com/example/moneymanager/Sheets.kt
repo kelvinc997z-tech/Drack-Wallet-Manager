@@ -283,7 +283,7 @@ fun AccountDetailSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            SectionTitle(tr("Riwayat Transaksi"))
+            SectionTitle(tr("Riwayat Transaksi"), scrim = false)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 AppChip(text = tr("Bulan Ini"), selected = !viewAllTime) { viewAllTime = false }
                 AppChip(text = tr("Semua Database"), selected = viewAllTime) { viewAllTime = true }
