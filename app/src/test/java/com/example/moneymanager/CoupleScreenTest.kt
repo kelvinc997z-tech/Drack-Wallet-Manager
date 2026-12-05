@@ -106,7 +106,7 @@ class CoupleScreenTest {
                             financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
-                            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
+                            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
                             onInvitePartnerClick = {}
                         )
                     }
@@ -183,7 +183,7 @@ class CoupleScreenTest {
                             onEditSharedTransaction = { id, t, a, _, _, _, _, _ -> onEditTx(id, t, a) },
                             onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onEditGoal = onEditGoal, onDeleteGoal = {}, onDepositGoal = { _, _ -> },
-                            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
+                            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
                             onAnswerCard = {}, onInvitePartnerClick = {},
                             wallets = wallets, onSaveWallet = onSaveWallet, onDeleteWallet = onDeleteWallet
                         )

@@ -116,7 +116,7 @@ class CoupleShotsTest {
             conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
             onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
-            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
+            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
             onInvitePartnerClick = {}
         )
     }

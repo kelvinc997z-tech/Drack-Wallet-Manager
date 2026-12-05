@@ -89,7 +89,7 @@ class CoupleUiTest {
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = onDeleteTx,
                             onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onDeleteGoal = onDeleteGoal, onDepositGoal = { _, _ -> },
-                            onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = onDeleteGrocery,
+                            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = onDeleteGrocery,
                             onAnswerCard = {}, onInvitePartnerClick = {}
                         )
                     }
@@ -270,7 +270,7 @@ class CoupleUiTest {
                         conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                         onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
                         onAddGoal = { _, _, _, _ -> }, onDeleteGoal = { deleted += it },
-                        onDepositGoal = { _, _ -> }, onAddGrocery = {}, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {},
+                        onDepositGoal = { _, _ -> }, onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {},
                         onAnswerCard = {}, onInvitePartnerClick = {}
                     )
                 }
