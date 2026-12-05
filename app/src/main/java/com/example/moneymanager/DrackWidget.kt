@@ -472,8 +472,7 @@ internal class WidgetTheme private constructor(private val ctx: Context, private
             }
             DrackWidget.Kind.QUICK -> {
                 bg(R.id.widget_q_root, "hero")
-                bg(R.id.widget_q_expense_icon, "cta"); tint(R.id.widget_q_expense_icon, ctaInk)
-                for (i in intArrayOf(R.id.widget_q_income_icon, R.id.widget_q_transfer_icon)) { bg(i, "tile"); tint(i, heroInk) }
+                for (i in intArrayOf(R.id.widget_q_expense_icon, R.id.widget_q_income_icon, R.id.widget_q_transfer_icon)) { bg(i, "tile"); tint(i, heroInk) }
                 text(R.id.widget_q_expense_label, R.id.widget_q_income_label, R.id.widget_q_transfer_label, color = heroInk)
             }
             DrackWidget.Kind.TOTAL -> {
