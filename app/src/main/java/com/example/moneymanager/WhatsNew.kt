@@ -33,6 +33,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     4 to ("1.1.1" to listOf(
         "Pembaruan di dalam aplikasi: unduh dan pasang versi baru langsung dari dialog pembaruan, dengan pemeriksaan keaslian file.",
     )),
+    5 to ("1.1.2" to listOf(
+        "Catatan pembaruan: setelah aplikasi diperbarui, daftar yang baru tampil sekali seperti ini.",
+        "Unduhan pembaruan selalu mengambil berkas versi yang benar.",
+    )),
 )
 
 private const val PREFS = "drack_update"
