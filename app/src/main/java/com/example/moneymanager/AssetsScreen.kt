@@ -101,7 +101,7 @@ fun AssetsScreen(
         }
 
         item {
-            Column(Modifier.testTag("assets_summary_card")) {
+            Column(Modifier.flowerScrim().testTag("assets_summary_card")) {
                 AccountStackHeader(
                     count = s.accounts.size, total = s.wealth + market, filterOn = showArchived,
                     onFilter = { showArchived = !showArchived }, onAdd = { if (segment == 1) onNew() else addType = if (segment == 2) "INVESTASI" else "BANK" },
@@ -314,7 +314,7 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 
 @Composable
 private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().flowerScrim().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon, tint = appTextDim(), size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
