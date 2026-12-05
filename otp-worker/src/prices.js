@@ -13,7 +13,7 @@ export const COINS = {
   LINK: 'chainlink', POL: 'polygon-ecosystem-token', MATIC: 'polygon-ecosystem-token', SHIB: 'shiba-inu', LTC: 'litecoin',
   BCH: 'bitcoin-cash', ATOM: 'cosmos', NEAR: 'near', APT: 'aptos', ARB: 'arbitrum', OP: 'optimism', SUI: 'sui',
   KAS: 'kaspa', PEPE: 'pepe', UNI: 'uniswap', XLM: 'stellar', ETC: 'ethereum-classic', FIL: 'filecoin',
-  HYPE: 'hyperliquid', TAO: 'bittensor', ENA: 'ethena', ONDO: 'ondo-finance', AAVE: 'aave', RENDER: 'render-token', FET: 'fetch-ai', INJ: 'injective-protocol', SEI: 'sei-network', TIA: 'celestia', JUP: 'jupiter-exchange-solana', WIF: 'dogwifcoin', BONK: 'bonk', ICP: 'internet-computer', HBAR: 'hedera-hashgraph', XMR: 'monero', ALGO: 'algorand', WLD: 'worldcoin-wld', STRK: 'starknet', QRL: 'quantum-resistant-ledger', QANX: 'qanplatform', ABEL: 'abelian', MCM: 'mochimo', CELL: 'cellframe',
+  HYPE: 'hyperliquid', TAO: 'bittensor', ENA: 'ethena', ONDO: 'ondo-finance', AAVE: 'aave', RENDER: 'render-token', FET: 'fetch-ai', INJ: 'injective-protocol', SEI: 'sei-network', TIA: 'celestia', JUP: 'jupiter-exchange-solana', WIF: 'dogwifcoin', BONK: 'bonk', ICP: 'internet-computer', HBAR: 'hedera-hashgraph', XMR: 'monero', ALGO: 'algorand', WLD: 'worldcoin-wld', STRK: 'starknet', QRL: 'quantum-resistant-ledger', QANX: 'qanplatform', ABEL: 'abelian', MCM: 'mochimo', CELL: 'cellframe', QNT: 'quant-network',
 }
 
 /** Yahoo memakai ID bernomor untuk koin yang simbolnya bentrok (mis. HYPE32196-USD); lainnya SYMBOL-USD. */
