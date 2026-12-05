@@ -1,8 +1,8 @@
 name: Android unit tests
 on:
   workflow_dispatch:
-  push:
-    branches: ['claude/tests-ci']
+  pull_request:
+    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts']
 jobs:
   test:
     runs-on: ubuntu-latest
