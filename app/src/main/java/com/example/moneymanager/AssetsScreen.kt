@@ -132,7 +132,7 @@ fun AssetsScreen(
             val list = if (inv) invest else regular
             val arc = if (inv) investArc else regularArc
             if (inv) {
-                item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp())) }
+                item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
                 item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
                 item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
             } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
@@ -313,13 +313,14 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 }
 
 @Composable
-private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null) {
+private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null, pnl: Pnl? = null) {
     Row(Modifier.fillMaxWidth().themeScrim().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon, tint = appTextDim(), size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Column(Modifier.weight(1f)) {
             Text(label, color = appTextDim(), fontSize = 13.sp)
             if (detail != null) Text(detail, color = appTextDim(), fontSize = 11.sp)
+            if (pnl != null) PnlLine(tr("Untung/rugi berjalan"), pnl, Modifier.padding(top = 2.dp))
         }
         Text(value.rp(), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
     }

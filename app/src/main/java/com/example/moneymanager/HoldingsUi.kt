@@ -88,6 +88,19 @@ fun rememberLivePrices(keys: List<String>): LivePrices {
 
 private val GainColor @Composable get() = if (LocalIsDark.current) Color(0xFF4ADE80) else Color(0xFF15803D)
 private val LossColor @Composable get() = if (LocalIsDark.current) Color(0xFFF87171) else Color(0xFFDC2626)
+/** Baris untung/rugi berjalan: "label  +Rp X (+Y%)", hijau untung, merah rugi. */
+@Composable
+fun PnlLine(label: String, pnl: Pnl, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = appTextDim(), fontSize = 12.sp, modifier = Modifier.weight(1f))
+        Text(
+            (if (pnl.rp >= 0) "+" else "−") + kotlin.math.abs(pnl.rp).rp() + " (" + Holdings.fmtChange(pnl.pct) + ")",
+            color = if (pnl.rp == 0L) appTextDim() else if (pnl.rp > 0) GainColor else LossColor,
+            fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.testTag("pnl_line")
+        )
+    }
+}
+
 @Composable private fun changeColor(c: Double?) = when { c == null || c == 0.0 -> appTextDim(); c > 0 -> GainColor; else -> LossColor }
 
 private fun kindColor(kind: String) = when (kind) { "CRYPTO" -> Color(0xFFB45309); "ETF" -> Color(0xFF1D4ED8); "GOLD" -> Color(0xFFC9A227); else -> Color(0xFF047857) }
@@ -225,6 +238,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
                 Text(tr("Nilai pasar"), color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
                 LiveText(total.rp(), total.toDouble(), appTextPrimary(), 16, bold = true, modifier = Modifier.testTag("holdings_total"))
             }
+            Holdings.totalPnl(holdings, q)?.let { PnlLine(tr("Untung/rugi berjalan"), it, Modifier.padding(top = 2.dp)) }
         }
         holdings.forEach { h ->
             val quote = q[Holdings.priceKey(h)]

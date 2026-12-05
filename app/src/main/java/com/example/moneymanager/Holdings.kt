@@ -51,6 +51,19 @@ object Holdings {
         return Pnl(rp, if (cost > 0) rp.toDouble() / cost * 100 else 0.0)
     }
 
+    /** Untung/rugi gabungan semua aset yang punya harga dan harga beli rata-rata; null bila tak ada satu pun. */
+    fun totalPnl(hs: List<HoldingEntity>, q: Map<String, Quote>): Pnl? {
+        var cost = 0L; var value = 0L
+        for (h in hs) {
+            val p = q[priceKey(h)] ?: continue
+            if (h.avgCost <= 0) continue
+            cost += BigDecimal(h.qty).multiply(BigDecimal.valueOf(h.avgCost)).setScale(0, RoundingMode.HALF_UP).toLong()
+            value += value(h.qty, p.price)
+        }
+        if (cost <= 0) return null
+        return Pnl(value - cost, (value - cost).toDouble() / cost * 100)
+    }
+
     fun total(hs: List<HoldingEntity>, q: Map<String, Quote>): Long = hs.sumOf { h -> q[priceKey(h)]?.let { value(h.qty, it.price) } ?: 0L }
 
     /** Dokumen cloud → entitas; dokumen rusak dibuang (null). */
