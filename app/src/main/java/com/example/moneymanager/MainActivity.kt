@@ -462,6 +462,8 @@ fun AppRoot(
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
     }
 
+    UpdatePrompt()
+
     sheet?.let { sh ->
         ModalBottomSheet(
             onDismissRequest = { sheet = null },
