@@ -170,6 +170,7 @@ fun AccountDialog(
     var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
     var selectedType by remember { mutableStateOf(existing?.type ?: initialType) }
     var query by remember { mutableStateOf("") }
+    var cardColor by remember { mutableStateOf(existing?.let { AppPrefs.cardColors[it.id] }) }
     val init = initial.toLongOrNull() ?: 0L
     val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
     val balCheck = Ledger.checkInitialBalance(init)
@@ -272,6 +273,26 @@ fun AccountDialog(
                 // Emoji bebas tetap bisa dipilih (data lama memakai emoji).
                 IconChoiceRow(icon = if (BrandLogos.find(icon) != null) "" else icon, fallbackIcon = type.icon, tint = Sky, onChange = { icon = it })
 
+                // Warna kartu: hanya untuk rekening yang sudah ada (id baru ada setelah disimpan); tersimpan di perangkat ini.
+                if (existing != null) {
+                    Text(tr("Warna kartu"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.12f))
+                                .border(if (cardColor == null) 3.dp else 0.dp, Ink, CircleShape)
+                                .pressScale { cardColor = null }.testTag("card_color_default"),
+                            contentAlignment = Alignment.Center
+                        ) { Text(tr("Auto"), color = Dim, fontSize = 9.sp) }
+                        AccountCards.PALETTE.forEach { c ->
+                            Box(
+                                Modifier.size(34.dp).clip(CircleShape).background(Color(c))
+                                    .border(if (cardColor == c) 3.dp else 0.dp, Ink, CircleShape)
+                                    .pressScale { cardColor = c }
+                            )
+                        }
+                    }
+                }
+
                 OutlinedTextField(
                     colors = appFieldColors(),
                     shape = AppFieldShape,
@@ -302,7 +323,7 @@ fun AccountDialog(
                 }
             }
         },
-        confirmButton = { TextButton({ onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan")) } },
+        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan")) } },
         dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } }
     )
 }

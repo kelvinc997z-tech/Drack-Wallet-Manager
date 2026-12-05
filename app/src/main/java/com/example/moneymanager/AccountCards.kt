@@ -39,10 +39,15 @@ object AccountCards {
     }
 
     /** Warna atas & bawah gradien kartu. */
-    fun gradient(type: String, open: Boolean): Pair<Long, Long> {
+    fun gradient(type: String, open: Boolean, custom: Long? = null): Pair<Long, Long> {
         val a = if (open) ACCENT_OPEN else ACCENT_STRIP
-        return mix(CARD_BASE, accent(type), a) to (accent2(type)?.let { mix(CARD_BASE, it, a * 0.6f) } ?: mix(CARD_BASE, accent(type), a * 0.25f))
+        val acc = custom ?: accent(type)
+        val acc2 = if (custom != null) null else accent2(type)
+        return mix(CARD_BASE, acc, a) to (acc2?.let { mix(CARD_BASE, it, a * 0.6f) } ?: mix(CARD_BASE, acc, a * 0.25f))
     }
+
+    /** Pilihan warna kartu (aksen; kartu tetap gelap DRACK dengan semburat warna ini). */
+    val PALETTE = longArrayOf(0xFFC4B5FD, 0xFF8EA2FF, 0xFF5BE6A8, 0xFFFFD166, 0xFFFF9B9B, 0xFFF472B6, 0xFF38BDF8, 0xFFFB923C, 0xFF2DD4BF, 0xFFA3E635)
 
     /** Teks di atas kartu: putih atau hampir hitam, mana yang kontrasnya lebih tinggi (≥ 4,5:1, dites). */
     fun textOn(bg: Long): Long = if (BrandLogos.whiteBetter(bg)) 0xFFFFFFFF else 0xFF111111
