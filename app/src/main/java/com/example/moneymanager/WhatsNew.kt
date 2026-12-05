@@ -59,6 +59,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema berlatar kini punya lapisan kaca di belakang teks lepas (header, pita harga, tombol atas, filter), jadi lebih mudah dibaca.",
         "Latar Thumbelina sedikit diredupkan dan dibuat buram.",
     )),
+    12 to ("1.1.9" to listOf(
+        "Total investasi dan kartu Crypto & ETF kini menampilkan untung/rugi berjalan (Rp dan persen) dari aset yang Anda masukkan.",
+    )),
 )
 
 private const val PREFS = "drack_update"
