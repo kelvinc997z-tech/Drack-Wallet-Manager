@@ -463,6 +463,7 @@ fun AppRoot(
     }
 
     UpdatePrompt()
+    WhatsNewPrompt()
 
     sheet?.let { sh ->
         ModalBottomSheet(
