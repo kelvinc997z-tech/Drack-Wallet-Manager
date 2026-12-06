@@ -19,6 +19,9 @@ import com.example.moneymanager.AccountUser
 import com.example.moneymanager.GooseyCenter
 import com.example.moneymanager.GooseyNotification
 import com.example.moneymanager.rp
+import com.example.security.ChatCrypto
+import com.example.security.ChatKeyStore
+import com.example.data.model.CHAT_LOG_PREFIX
 import com.example.notification.CoupleNotifier
 import com.example.moneymanager.Supa
 import com.example.moneymanager.tr
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -160,7 +164,27 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         .catch { e -> Log.e(TAG, "Error in $name flow", e); emit(empty) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, empty)
 
-    val messages: StateFlow<List<ChatMessage>> = eagerPerCouple(emptyList(), "messages") { repository.observeMessages(it) }
+    private val rawMessages: StateFlow<List<ChatMessage>> = eagerPerCouple(emptyList(), "messages") { repository.observeMessages(it) }
+
+    // Obrolan terenkripsi ujung-ke-ujung: kode obrolan hanya ada di HP (Keystore), server hanya melihat "e1.<id>.<data>"
+    private val chatCode = MutableStateFlow<String?>(null)
+    val chatCodeState: StateFlow<String?> = chatCode.asStateFlow()
+    val chatKey: StateFlow<ChatCrypto.Key?> = combine(_activeCoupleId, chatCode) { id, code -> id to code }
+        .mapLatest { (id, code) ->
+            if (id.isNullOrBlank() || code == null) null
+            else withContext(Dispatchers.Default) { runCatching { ChatCrypto.deriveKey(code, id) }.getOrNull() }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val messages: StateFlow<List<ChatMessage>> = combine(rawMessages, chatKey, _activeCoupleId) { raw, key, coupleId ->
+        raw.map { m ->
+            when (val o = ChatCrypto.open(key, coupleId.orEmpty(), m.body)) {
+                is ChatCrypto.Opened.Ok -> m.copy(kind = o.payload.kind, body = o.payload.value)
+                is ChatCrypto.Opened.Locked -> m.copy(kind = "locked", body = "")
+                is ChatCrypto.Opened.Plain -> if (m.body.startsWith(CHAT_LOG_PREFIX)) m.copy(kind = "log", body = m.body.removePrefix(CHAT_LOG_PREFIX)) else m
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     val tasks: StateFlow<List<CoupleTask>> = eagerPerCouple(emptyList(), "tasks") { repository.observeTasks(it) }
 
     private val chatPrefs = application.getSharedPreferences("couple_ui", android.content.Context.MODE_PRIVATE)
@@ -229,7 +253,12 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
 
-        viewModelScope.launch { _activeCoupleId.collect { readAt.value = chatPrefs.getLong(readKey(), 0L) } }
+        viewModelScope.launch {
+            _activeCoupleId.collect { id ->
+                readAt.value = chatPrefs.getLong(readKey(), 0L)
+                chatCode.value = id?.takeIf { it.isNotBlank() }?.let { ChatKeyStore.load(getApplication(), it) }
+            }
+        }
 
         // Pesan baru dari pasangan: notifikasi (lewat Goosey bila app terbuka, sistem bila di latar belakang)
         viewModelScope.launch {
@@ -244,8 +273,9 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 if (chatVisible) { markChatRead(); return@collect }
                 if (before == null) return@collect
                 list.filter { it.id !in before && it.senderUid != me }.lastOrNull()?.let { m ->
-                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = m.senderName.ifBlank { tr("Pasangan") }, message = m.text.take(120), iconEmoji = "💬"))
-                    else CoupleNotifier.notifyMessage(getApplication(), m.senderName, m.text)
+                    val preview = when { m.isLocked -> tr("Pesan terenkripsi"); m.isSticker -> tr("Mengirim stiker"); else -> m.text }
+                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = m.senderName.ifBlank { tr("Pasangan") }, message = preview.take(120), iconEmoji = "💬"))
+                    else CoupleNotifier.notifyMessage(getApplication(), m.senderName, preview)
                 }
             }
         }
@@ -398,7 +428,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 )
             ).onSuccess {
                 val verb = if (type == "INCOME") tr("mencatat pemasukan") else tr("mencatat pengeluaran")
-                repository.postLog(coupleId, paidByName, "$verb ${amount.toLong().rp()} · $title (${tr(wallet)})")
+                postChatLog(coupleId, paidByName, "$verb ${amount.toLong().rp()} · $title (${tr(wallet)})")
             }
         }
     }
@@ -435,7 +465,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         val name = myNameInSpace()
         inSpace("addGroceryItem") { id ->
             repository.addGroceryItem(id, item, name, price, category, subCategory).onSuccess {
-                repository.postLog(id, name, tr("menambah belanjaan") + ": $item" + if (price > 0) " (${price.toLong().rp()})" else "")
+                postChatLog(id, name, tr("menambah belanjaan") + ": $item" + if (price > 0) " (${price.toLong().rp()})" else "")
             }
         }
     }
@@ -462,10 +492,48 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 
-    fun sendMessage(body: String) {
-        val name = myNameInSpace()
-        inSpace("sendMessage") { repository.sendMessage(it, name, body) }
+    /** Buat kode obrolan baru (hanya bila belum ada) dan simpan di HP. Berikan kode ini ke pasangan di luar aplikasi. */
+    fun createChatCode(): String? {
+        val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return null
+        if (chatCode.value != null) return chatCode.value
+        val code = ChatCrypto.newCode()
+        ChatKeyStore.save(getApplication(), id, code)
+        chatCode.value = code
+        return code
     }
+
+    /** Pasang kode obrolan dari pasangan. False bila bentuk kode salah. */
+    fun setChatCode(input: String): Boolean {
+        val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return false
+        val code = ChatCrypto.normalize(input)?.let { ChatCrypto.format(it) } ?: return false
+        ChatKeyStore.save(getApplication(), id, code)
+        chatCode.value = code
+        return true
+    }
+
+    private suspend fun sealedBody(coupleId: String, kind: String, value: String): String? {
+        val key = chatKey.value ?: return null
+        val body = withContext(Dispatchers.Default) { ChatCrypto.seal(key, coupleId, ChatCrypto.Payload(kind, value)) }
+        return body.takeIf { it.length <= CoupleRepository.MESSAGE_MAX }
+    }
+
+    /** Catatan aktivitas di obrolan; dilewati bila belum ada kunci (tidak pernah dikirim sebagai teks biasa) dan gagal diam-diam. */
+    private suspend fun postChatLog(coupleId: String, senderName: String, text: String) {
+        val body = sealedBody(coupleId, "log", text) ?: return
+        repository.sendMessage(coupleId, senderName, body)
+    }
+
+    private fun sendChat(kind: String, value: String) {
+        val name = myNameInSpace()
+        inSpace("sendMessage") { id ->
+            val body = sealedBody(id, kind, value) ?: return@inSpace Result.failure(IllegalStateException(if (chatKey.value == null) tr("Pasang kode obrolan dulu.") else tr("Pesan terlalu panjang")))
+            repository.sendMessage(id, name, body)
+        }
+    }
+
+    fun sendMessage(body: String) = sendChat("text", body.trim().take(1000))
+
+    fun sendSticker(id: String) = sendChat("sticker", id)
 
     fun deleteMessage(id: String) = inSpace("deleteMessage") { repository.deleteMessage(it, id) }
 

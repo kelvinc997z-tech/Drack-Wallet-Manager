@@ -90,6 +90,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     18 to ("1.1.15" to listOf(
         "Ruang Pasangan: transaksi dan belanjaan baru yang dicatat salah satu pasangan kini muncul di obrolan, jadi pasangan langsung tahu.",
     )),
+    19 to ("1.1.16" to listOf(
+        "Obrolan pasangan kini terenkripsi ujung-ke-ujung. Satu orang membuat kode obrolan, lalu memberikannya ke pasangan; server tidak bisa membaca isi pesan.",
+        "Kirim stiker lucu di obrolan: 12 stiker karakter DRACK, ikut terenkripsi.",
+        "Catatan transaksi dan belanjaan pasangan di obrolan juga terenkripsi.",
+    )),
 )
 
 private const val PREFS = "drack_update"

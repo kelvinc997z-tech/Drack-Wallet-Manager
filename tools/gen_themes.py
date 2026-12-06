@@ -135,6 +135,73 @@ MASCOTS = {
 }
 
 
+# ---------- stiker obrolan pasangan (viewBox 0 0 120 120): karakter bulat DRACK dengan ekspresi ----------
+def heart(cx, cy, size, fill):
+    k = size / 24.0
+    def P(x, y): return f'{f(cx + (x - 12) * k)} {f(cy + (y - 12) * k)}'
+    d = (f'M{P(12, 21)} C{P(12, 21)} {P(3, 14.5)} {P(3, 8.5)} C{P(3, 5.4)} {P(5.4, 3)} {P(8.5, 3)} C{P(10.2, 3)} {P(11.4, 3.8)} {P(12, 5)} '
+         f'C{P(12.6, 3.8)} {P(13.8, 3)} {P(15.5, 3)} C{P(18.6, 3)} {P(21, 5.4)} {P(21, 8.5)} C{P(21, 14.5)} {P(12, 21)} {P(12, 21)} Z')
+    return {'d': d, 'fill': fill}
+
+
+def star(cx, cy, R, r, fill, rot=-90):
+    pts = []
+    for i in range(10):
+        a = math.radians(rot + i * 36)
+        rad = R if i % 2 == 0 else r
+        pts.append((cx + rad * math.cos(a), cy + rad * math.sin(a)))
+    return {'d': 'M' + ' L'.join(f'{f(x)} {f(y)}' for x, y in pts) + ' Z', 'fill': fill}
+
+
+INK = '#3A2430'
+
+
+def body(color, shade, cx=60, cy=66, rx=40, ry=36):
+    return [{'d': ellipse(cx, cy, rx, ry), 'fill': color},
+            {'d': ellipse(cx, cy + ry * 0.32, rx * 0.92, ry * 0.62), 'fill': shade, 'alpha': 0.35},
+            {'d': ellipse(cx - rx * 0.4, cy - ry * 0.5, rx * 0.2, ry * 0.12, -25), 'fill': '#FFFFFF', 'alpha': 0.55}]
+
+
+def dot_eyes(y=64, dx=15, r=4.6): return [{'d': circle(60 + s * dx, y, r), 'fill': INK} for s in (-1, 1)]
+def happy_eyes(y=64, dx=15): return [{'d': f'M{60 + s * dx - 7} {y + 3} Q{60 + s * dx} {y - 7} {60 + s * dx + 7} {y + 3}', 'stroke': INK, 'w': 3} for s in (-1, 1)]
+def closed_eyes(y=64, dx=15): return [{'d': f'M{60 + s * dx - 7} {y - 1} Q{60 + s * dx} {y + 7} {60 + s * dx + 7} {y - 1}', 'stroke': INK, 'w': 3} for s in (-1, 1)]
+def blush(y=76, dx=26, c='#FF8FA8'): return [{'d': ellipse(60 + s * dx, y, 6.5, 4), 'fill': c, 'alpha': 0.6} for s in (-1, 1)]
+def smile(y=76, w=10): return {'d': f'M{60 - w} {y} Q60 {y + 12} {60 + w} {y}', 'stroke': INK, 'w': 3}
+def open_smile(y=74): return {'d': f'M48 {y} Q60 {y + 20} 72 {y} Z', 'fill': '#7A2A3C'}
+
+
+STICKERS = {
+    'cinta': ('Cinta', [*body('#FFB3C7', '#E8789A'), heart(60, 62, 12, '#E8335F') | {'d': heart(45, 62, 13, '')['d']}, heart(75, 62, 13, '#E8335F'),
+                        *blush(), smile(76), heart(94, 24, 18, '#FF5C8A'), heart(24, 30, 10, '#FF8FB8')]),
+    'oke': ('Oke', [*body('#C4B5FD', '#8A74E6'), *happy_eyes(), *blush(), open_smile(),
+                    {'d': circle(94, 26, 15), 'fill': '#4ADE80'}, {'d': 'M86 26 L92 32 L103 20', 'stroke': '#FFFFFF', 'w': 4.5}]),
+    'sedih': ('Sedih', [*body('#9DB8FF', '#5F86E8'), *dot_eyes(), {'d': 'M44 56 Q50 52 56 55 M64 55 Q70 52 76 56', 'stroke': INK, 'w': 2.6},
+                        {'d': 'M50 84 Q60 74 70 84', 'stroke': INK, 'w': 3}, {'d': 'M40 72 Q36 82 40 88 Q46 82 40 72 Z', 'fill': '#7FD4FF'}]),
+    'marah': ('Marah', [*body('#FF9B9B', '#E05A5A'), {'d': 'M40 54 L54 60 M80 54 L66 60', 'stroke': INK, 'w': 3.4}, *dot_eyes(y=66, r=3.8),
+                        {'d': 'M50 84 Q60 78 70 84', 'stroke': INK, 'w': 3}, {'d': 'M92 20 L98 28 L106 24 L100 34 M92 20 L98 12 L106 16 L100 26', 'stroke': '#E05A5A', 'w': 3.2}]),
+    'tidur': ('Tidur', [*body('#C4B5FD', '#8A74E6'), *closed_eyes(), {'d': ellipse(60, 80, 4, 3), 'fill': INK},
+                        {'d': 'M82 30 L94 30 L82 42 L94 42', 'stroke': '#6B5BD6', 'w': 3.4}, {'d': 'M96 14 L104 14 L96 22 L104 22', 'stroke': '#8A74E6', 'w': 2.6}]),
+    'kaget': ('Kaget', [*body('#FFD166', '#E0A800'), {'d': circle(46, 62, 8), 'fill': '#FFFFFF'}, {'d': circle(74, 62, 8), 'fill': '#FFFFFF'},
+                        {'d': circle(46, 63, 3.6), 'fill': INK}, {'d': circle(74, 63, 3.6), 'fill': INK}, {'d': ellipse(60, 82, 6, 8), 'fill': '#7A2A3C'},
+                        {'d': 'M96 28 Q90 40 96 46 Q102 40 96 28 Z', 'fill': '#7FD4FF'}]),
+    'makan': ('Makan', [*body('#FFC9A3', '#E8935A'), *happy_eyes(y=58), *blush(y=70), open_smile(y=68),
+                        {'d': 'M26 92 Q60 126 94 92 Z', 'fill': '#FFFFFF'}, {'d': 'M26 92 Q60 126 94 92', 'stroke': '#E8935A', 'w': 3},
+                        {'d': 'M82 86 L104 52 M90 88 L110 58', 'stroke': '#B8651C', 'w': 3}]),
+    'uang': ('Uang', [{'d': circle(60, 62, 42), 'fill': '#FFD166'}, {'d': circle(60, 62, 33), 'stroke': '#E0A800', 'w': 3},
+                      {'d': ellipse(46, 40, 9, 5, -30), 'fill': '#FFFFFF', 'alpha': 0.6}, *happy_eyes(y=58), smile(70, 9),
+                      star(96, 22, 11, 5, '#FFE9A0'), star(22, 30, 8, 3.6, '#FFE9A0')]),
+    'terimakasih': ('Terima kasih', [*body('#7EE8C0', '#3CC495'), *closed_eyes(), *blush(c='#FF9CC8'), smile(76, 9),
+                                     heart(22, 28, 12, '#FF8FB8'), heart(98, 34, 14, '#FF5C8A'), heart(92, 96, 9, '#FF8FB8')]),
+    'semangat': ('Semangat', [*body('#FFB37A', '#E07A3A'), {'d': 'M40 56 L54 58 M80 56 L66 58', 'stroke': INK, 'w': 3.2}, *dot_eyes(y=64, r=4),
+                              open_smile(y=74), star(60, 18, 14, 6.5, '#FFD54A'), {'d': 'M32 96 L26 108 M88 96 L94 108', 'stroke': '#E07A3A', 'w': 5}]),
+    'cium': ('Cium', [*body('#FFB3C7', '#E8789A'), {'d': 'M40 62 Q46 54 52 62', 'stroke': INK, 'w': 3}, {'d': circle(74, 62, 4.6), 'fill': INK},
+                      *blush(), heart(60, 80, 10, '#E8335F'), heart(96, 30, 15, '#FF5C8A'), heart(104, 54, 8, '#FF8FB8')]),
+    'pesta': ('Pesta', [*body('#C4B5FD', '#8A74E6', cy=70), {'d': 'M60 6 L40 44 L80 44 Z', 'fill': '#FF8FB8'}, {'d': 'M50 26 L70 26 M45 36 L75 36', 'stroke': '#FFFFFF', 'w': 3},
+                        {'d': circle(60, 7, 4.5), 'fill': '#FFD54A'}, *happy_eyes(y=68), *blush(y=80), open_smile(y=78),
+                        {'d': circle(18, 40, 3), 'fill': '#4ADE80'}, {'d': circle(102, 52, 3), 'fill': '#7FD4FF'}, {'d': circle(14, 78, 3), 'fill': '#FFD54A'}, {'d': circle(106, 90, 3), 'fill': '#FF8FB8'}]),
+}
+
+
 def hex8(c, alpha=1.0):
     return '#' + format(round(alpha * 255), '02X') + c[1:]
 
@@ -153,7 +220,10 @@ def main():
           f'export const RAINBOW = {json.dumps(RAINBOW)}',
           '/** Bunga tema Thumbelina: [x, y, jari-jari, kelopak, putik], relatif terhadap lebar ubin. */',
           f'export const FLOWERS: [number, number, number, string, string][] = {json.dumps(FLOWERS)}',
-          f'export const MASCOTS: Record<string, MascotShape[]> = {json.dumps(MASCOTS)}', '']
+          f'export const MASCOTS: Record<string, MascotShape[]> = {json.dumps(MASCOTS)}',
+          '/** Stiker obrolan pasangan: id, nama, bentuk (viewBox 0 0 120 120). */',
+          'export interface StickerDef { id: string; label: string; shapes: MascotShape[] }',
+          f'export const STICKERS: StickerDef[] = {json.dumps([dict(id=i, label=l, shapes=sh) for i, (l, sh) in STICKERS.items()], ensure_ascii=False)}', '']
     (ROOT / 'web/src/data/themes.gen.ts').write_text('\n'.join(ts))
 
     def col(c): return f'Color(0xFF{c[1:]})'
@@ -171,9 +241,11 @@ def main():
            '/** Bunga tema Thumbelina: x, y, jari-jari (relatif lebar ubin), kelopak, putik. */',
            'data class Flower(val x: Float, val y: Float, val r: Float, val petal: Color, val center: Color)',
            'val FLOWERS = listOf(' + ', '.join(f'Flower({x}f, {y}f, {r}f, {col(p)}, {col(c)})' for x, y, r, p, c in FLOWERS) + ')', '']
+    kt += ['/** Stiker obrolan pasangan (gambar vektor sticker_<id>). */', 'data class Sticker(val id: String, val label: String, val res: Int)',
+           'val STICKERS = listOf(' + ', '.join(f'Sticker("{i}", "{l}", R.drawable.sticker_{i})' for i, (l, _) in STICKERS.items()) + ')', '']
     (ROOT / 'app/src/main/java/com/example/moneymanager/ThemesGen.kt').write_text('\n'.join(kt))
 
-    for name, shapes in MASCOTS.items():
+    for name, shapes in [*MASCOTS.items(), *[('sticker_' + i, sh) for i, (_, sh) in STICKERS.items()]]:
         x = ['<?xml version="1.0" encoding="utf-8"?>', '<!-- Dihasilkan oleh tools/gen_themes.py -->',
              '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="120dp" android:height="120dp"',
              '    android:viewportWidth="120" android:viewportHeight="120">']
@@ -183,7 +255,7 @@ def main():
             else:
                 x.append(f'    <path android:strokeColor="{s["stroke"]}" android:strokeWidth="{s["w"]}" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="{s["d"]}"/>')
         x.append('</vector>')
-        (ROOT / f'app/src/main/res/drawable/mascot_{name}.xml').write_text('\n'.join(x) + '\n')
+        (ROOT / f'app/src/main/res/drawable/{name if name.startswith("sticker_") else "mascot_" + name}.xml').write_text('\n'.join(x) + '\n')
 
     # Widget layar utama mengikuti tema: tiap tema punya latar hero/kartu/chip/tombol (wt_*), dipilih lewat nama di DrackWidget.kt.
     def lum(c):

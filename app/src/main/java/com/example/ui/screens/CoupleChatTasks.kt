@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import com.example.data.model.ChatMessage
+import com.example.moneymanager.STICKERS
 import com.example.data.model.CoupleTask
 import com.example.moneymanager.AppChip
 import com.example.moneymanager.AppFieldShape
@@ -136,9 +138,16 @@ fun CoupleChatView(
     paired: Boolean,
     onSend: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onVisible: (Boolean) -> Unit = {}
+    onVisible: (Boolean) -> Unit = {},
+    hasKey: Boolean = true,
+    keyCode: String? = null,
+    onCreateKey: () -> String? = { null },
+    onSetKey: (String) -> Boolean = { false },
+    onSendSticker: (String) -> Unit = {}
 ) {
     var text by rememberSaveable { mutableStateOf("") }
+    var showStickers by remember { mutableStateOf(false) }
+    var showCode by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
     val askNotif = rememberNotificationPermissionRequest()
@@ -163,7 +172,17 @@ fun CoupleChatView(
         )
     }
 
+    if (showCode && keyCode != null) ChatCodeDialog(keyCode) { showCode = false }
+    if (paired && !hasKey) {
+        ChatKeyGate(onCreateKey, onSetKey)
+        return
+    }
+
     Column(Modifier.fillMaxSize().imePadding().testTag("couple_tab_chat")) {
+        if (keyCode != null) Text(
+            tr("Terenkripsi ujung-ke-ujung · Lihat kode"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 6.dp).testTag("chat_lock")
+        )
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (messages.isEmpty()) {
                 EmptyState(
@@ -182,6 +201,14 @@ fun CoupleChatView(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
+                        if (m.isLocked) {
+                            Text(
+                                tr("Pesan terenkripsi, kode obrolan berbeda") + " · ${timeLabel(m.createdAt)}", color = Dim, fontSize = AppType.label,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 12.dp).testTag("chat_locked"),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            return@items
+                        }
                         if (m.isLog) {
                             Text(
                                 "${m.senderName.ifBlank { tr("Pasangan") }} ${m.text} · ${timeLabel(m.createdAt)}", color = Dim, fontSize = AppType.label,
@@ -193,6 +220,18 @@ fun CoupleChatView(
                         val newGroup = prev == null || prev.senderUid != m.senderUid || !sameDay(prev.createdAt, m.createdAt)
                         Column(Modifier.fillMaxWidth().padding(top = if (newGroup) 6.dp else 0.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                             if (newGroup && !mine) Text(m.senderName.ifBlank { tr("Pasangan") }, color = Dim, fontSize = AppType.label, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
+                            if (m.isSticker) {
+                                val st = STICKERS.firstOrNull { it.id == m.body }
+                                Column(
+                                    Modifier.then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = { deleting = m }) else Modifier).testTag("chat_sticker"),
+                                    horizontalAlignment = if (mine) Alignment.End else Alignment.Start
+                                ) {
+                                    if (st != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(st.res), contentDescription = st.label, modifier = Modifier.size(112.dp))
+                                    else Text(tr("Stiker tidak dikenal"), color = Dim, fontSize = AppType.label)
+                                    Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+                                }
+                                return@Column
+                            }
                             Column(
                                 Modifier
                                     .widthIn(max = 300.dp)
@@ -217,14 +256,34 @@ fun CoupleChatView(
         val send = {
             if (text.isNotBlank()) { onSend(text.trim()); text = "" }
         }
+        if (showStickers) {
+            androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(4),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 200.dp).padding(horizontal = AppSpace.screen).testTag("sticker_picker"),
+                horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(STICKERS.size) { i ->
+                    val st = STICKERS[i]
+                    androidx.compose.foundation.Image(
+                        androidx.compose.ui.res.painterResource(st.res), contentDescription = st.label,
+                        modifier = Modifier.size(72.dp).clip(RoundedCornerShape(12.dp)).clickable { onSendSticker(st.id); showStickers = false }.testTag("sticker_${st.id}")
+                    )
+                }
+            }
+        }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Box(
+                Modifier.size(56.dp).clip(AppFieldShape).background(if (showStickers) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.10f))
+                    .clickable(role = Role.Button, onClickLabel = tr("Stiker")) { showStickers = !showStickers }.testTag("btn_stickers"),
+                contentAlignment = Alignment.Center
+            ) { Text("☺", color = Sky, fontSize = 24.sp) }
             OutlinedTextField(
                 value = text,
-                onValueChange = { text = it.take(com.example.data.repository.CoupleRepository.MESSAGE_MAX) },
+                onValueChange = { text = it.take(1000) },
                 placeholder = { Text(tr("Tulis pesan")) },
                 maxLines = 4,
                 colors = appFieldColors(),
@@ -244,6 +303,46 @@ fun CoupleChatView(
                 Icon(Icons.Default.Send, contentDescription = tr("Kirim"), tint = if (canSend) OnSky else Dim)
             }
         }
+    }
+}
+
+/** Kode obrolan: tampil untuk dibagikan ke pasangan di luar aplikasi. */
+@Composable
+private fun ChatCodeDialog(code: String, onDismiss: () -> Unit) {
+    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = DialogSurface,
+        title = { DialogTitle(tr("Kode obrolan")) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(code, color = appTextPrimary(), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("chat_code"))
+                Text(tr("Isi obrolan hanya terbaca di HP kalian berdua; server hanya menyimpan data acak. Berikan kode ini ke pasangan lewat tatap muka atau pesan pribadi, jangan di tempat umum. Kode hilang = pesan lama tidak bisa dibuka."), color = Dim, fontSize = 13.sp)
+            }
+        },
+        confirmButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(code)) }) { Text(tr("Salin"), color = Sky, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Tutup"), color = Dim) } }
+    )
+}
+
+/** Belum ada kode obrolan di HP ini: buat kode baru atau masukkan kode dari pasangan. */
+@Composable
+private fun ChatKeyGate(onCreate: () -> String?, onSet: (String) -> Boolean) {
+    var entered by rememberSaveable { mutableStateOf("") }
+    var bad by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize().padding(AppSpace.screen).verticalScroll(rememberScrollState()).testTag("chat_key_gate"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(tr("Obrolan terenkripsi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Pesan, stiker, dan catatan keuangan dienkripsi di HP kalian. Server tidak bisa membacanya. Satu orang membuat kode, lalu memberikannya ke pasangan; pasangan memasukkannya di sini."), color = Dim, fontSize = 13.sp)
+        AppPrimaryButton(text = tr("Buat kode baru"), onClick = { onCreate() }, modifier = Modifier.fillMaxWidth().testTag("btn_create_chat_key"))
+        Text(tr("atau, bila pasangan sudah punya kode:"), color = Dim, fontSize = 13.sp)
+        OutlinedTextField(
+            value = entered, onValueChange = { entered = it.take(32); bad = false },
+            label = { Text(tr("Kode dari pasangan")) }, singleLine = true, isError = bad, colors = appFieldColors(), shape = AppFieldShape,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+            supportingText = { if (bad) Text(tr("Kode tidak valid. Cek lagi (20 huruf/angka).")) },
+            modifier = Modifier.fillMaxWidth().testTag("input_chat_key")
+        )
+        AppPrimaryButton(text = tr("Pakai kode ini"), onClick = { if (!onSet(entered)) bad = true }, modifier = Modifier.fillMaxWidth().testTag("btn_set_chat_key"))
     }
 }
 

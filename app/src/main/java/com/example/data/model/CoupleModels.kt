@@ -106,14 +106,19 @@ data class ChatMessage(
     val id: String,
     val senderUid: String,
     val senderName: String,
+    /** Isi yang sudah didekripsi: teks, id stiker, atau catatan; kosong bila [kind] == "locked". */
     val body: String,
-    val createdAt: Long
+    val createdAt: Long,
+    /** text | sticker | log (catatan otomatis transaksi/belanja) | locked (terenkripsi, kunci belum ada atau berbeda). */
+    val kind: String = "text"
 ) {
-    /** Catatan otomatis ("Ani mencatat pengeluaran …") yang ikut masuk obrolan; sama dengan web/src/data/couple.ts. */
-    val isLog: Boolean get() = body.startsWith(CHAT_LOG_PREFIX)
-    val text: String get() = body.removePrefix(CHAT_LOG_PREFIX)
+    val isLog: Boolean get() = kind == "log"
+    val isSticker: Boolean get() = kind == "sticker"
+    val isLocked: Boolean get() = kind == "locked"
+    val text: String get() = body
 }
 
+/** Awalan catatan otomatis versi lama (sebelum enkripsi); pesan baru membawa jenisnya di dalam muatan terenkripsi. */
 const val CHAT_LOG_PREFIX = "::log:: "
 
 /**
