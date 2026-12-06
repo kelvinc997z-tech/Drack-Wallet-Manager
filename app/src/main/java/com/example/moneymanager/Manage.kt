@@ -144,6 +144,9 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
     }
 }
 
+/** Warna ARGB (Long, sama bentuknya dengan AccountCards.PALETTE) dari hue 0–360, saturasi dan kecerahan 0–1. */
+private fun hsvColor(h: Float, s: Float, v: Float): Long = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)).toLong() and 0xFFFFFFFFL
+
 /** Warna aksen per jenis rekening (kartu jenis & label). */
 fun accountTypeColor(t: AccountType): Color = when (t) {
     AccountType.TUNAI -> Mint
@@ -172,6 +175,11 @@ fun AccountDialog(
     var query by remember { mutableStateOf("") }
     var cardColor by remember { mutableStateOf(existing?.let { AppPrefs.cardColors[it.id] }) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var mixing by remember { mutableStateOf(false) }
+    val startHsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV((cardColor ?: 0xFF3B82F6L).toInt(), it) } }
+    var hue by remember { mutableStateOf(startHsv[0]) }
+    var sat by remember { mutableStateOf(startHsv[1]) }
+    var bri by remember { mutableStateOf(startHsv[2]) }
     val init = initial.toLongOrNull() ?: 0L
     val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
     val balCheck = Ledger.checkInitialBalance(init)
@@ -291,6 +299,22 @@ fun AccountDialog(
                                     .pressScale { cardColor = c }
                             )
                         }
+                        val custom = cardColor?.let { it !in AccountCards.PALETTE } == true
+                        Box(
+                            Modifier.size(34.dp).clip(CircleShape)
+                                .background(if (custom) Color(cardColor!!) else Hairline.copy(alpha = 0.12f))
+                                .border(if (custom || mixing) 3.dp else 0.dp, Ink, CircleShape)
+                                .pressScale { mixing = !mixing; if (mixing && cardColor == null) cardColor = hsvColor(hue, sat, bri) }
+                                .testTag("card_color_mix"),
+                            contentAlignment = Alignment.Center
+                        ) { if (!custom) Text("+", color = Dim, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
+                    }
+                    if (mixing) {
+                        fun mix(h: Float = hue, s: Float = sat, b: Float = bri) { hue = h; sat = s; bri = b; cardColor = hsvColor(h, s, b) }
+                        Text(tr("Racik warna sendiri"), color = Dim, fontSize = 11.sp)
+                        Slider(hue, { mix(h = it) }, valueRange = 0f..360f, modifier = Modifier.testTag("mix_hue"))
+                        Slider(sat, { mix(s = it) }, valueRange = 0f..1f, modifier = Modifier.testTag("mix_sat"))
+                        Slider(bri, { mix(b = it) }, valueRange = 0.2f..1f, modifier = Modifier.testTag("mix_bri"))
                     }
                 }
 
