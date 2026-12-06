@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DRACK Wallet — monogram "D" solid (biru primer, tanpa gradien) dengan lubang heksagon (token/blok);
-     di dalam lubang ada heksagon mint sebagai aksen "aset/nilai on-chain".
-     Seluruh bentuk berada di dalam zona aman adaptive icon (lingkaran 66dp di tengah). -->
+<!-- DRACK Wallet — monogram "D" solid biru (PrimaryDark) dengan lubang heksagon (token/blok);
+     di dalam lubang ada heksagon amber (ChartAmber) sebagai titik fokus "aset bernilai".
+     Hanya dua warna di atas latar. Seluruh bentuk berada di dalam zona aman adaptive icon (lingkaran 66dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -12,6 +12,6 @@
         android:fillType="evenOdd"
         android:pathData="M34,30 H54 C70.5,30 81,41.5 81,54 C81,66.5 70.5,78 54,78 H34 Z M57,42 L67.4,48 V60 L57,66 L46.6,60 V48 Z" />
     <path
-        android:fillColor="#FF34D399"
+        android:fillColor="#FFF5A623"
         android:pathData="M57,47.5 L62.6,50.75 V57.25 L57,60.5 L51.4,57.25 V50.75 Z" />
 </vector>
