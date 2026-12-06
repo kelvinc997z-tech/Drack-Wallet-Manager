@@ -339,13 +339,12 @@ fun SignUpFlowScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(48.dp) // area sentuh minimal 48dp; lingkaran visual tetap 40dp
+                    .size(40.dp) // layout tetap; Compose memperluas area sentuh efektif ke 48dp
+                    .clip(CircleShape)
+                    .background(Hairline.copy(alpha = 0.08f))
                     .pressScale { if (step == 2) step = 1 else onBack() }
                     .semantics { contentDescription = backLabel; role = Role.Button }
-                    .testTag("btn_signup_back")
-                    .padding(4.dp)
-                    .clip(CircleShape)
-                    .background(Hairline.copy(alpha = 0.08f)),
+                    .testTag("btn_signup_back"),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = text, modifier = Modifier.size(20.dp))
