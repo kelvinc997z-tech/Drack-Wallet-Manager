@@ -196,7 +196,10 @@ object DrackWidget {
 
     internal suspend fun render(context: Context, manager: AppWidgetManager, targets: Map<Kind, IntArray>) {
         val views = build(context, targets.keys)
-        for ((kind, ids) in targets) manager.updateAppWidget(ids, views.getValue(kind))
+        for ((kind, ids) in targets) {
+            manager.updateAppWidget(ids, views.getValue(kind))
+            if (kind == Kind.MARKET) manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_m_list)
+        }
     }
 
     /** Membangun tampilan widget untuk [kinds] (data dibaca sekali). */
@@ -364,43 +367,27 @@ object DrackWidget {
                 }
 
                 Kind.MARKET -> {
-                    val list = marketRows(holdings, quotes, hide)
-                    val rows = listOf(
-                        MarketIds(R.id.widget_m1, R.id.widget_m1_badge, R.id.widget_m1_mono, R.id.widget_m1_name, R.id.widget_m1_sub, R.id.widget_m1_price, R.id.widget_m1_chg),
-                        MarketIds(R.id.widget_m2, R.id.widget_m2_badge, R.id.widget_m2_mono, R.id.widget_m2_name, R.id.widget_m2_sub, R.id.widget_m2_price, R.id.widget_m2_chg),
-                        MarketIds(R.id.widget_m3, R.id.widget_m3_badge, R.id.widget_m3_mono, R.id.widget_m3_name, R.id.widget_m3_sub, R.id.widget_m3_price, R.id.widget_m3_chg),
-                        MarketIds(R.id.widget_m4, R.id.widget_m4_badge, R.id.widget_m4_mono, R.id.widget_m4_name, R.id.widget_m4_sub, R.id.widget_m4_price, R.id.widget_m4_chg),
-                    )
+                    val showSummary = !hide && holdings.isNotEmpty() && quotes.isNotEmpty()
                     RemoteViews(context.packageName, R.layout.widget_market).apply {
                         setTextViewText(R.id.widget_m_title, if (!hide && holdings.isNotEmpty()) tr("Investasi") else tr("Harga Pasar"))
                         val at = quotedLabel()
                         setViewVisibility(R.id.widget_m_updated, if (at != null) View.VISIBLE else View.GONE)
                         if (at != null) setTextViewText(R.id.widget_m_updated, at)
-                        rows.forEachIndexed { i, ids ->
-                            val r = list.getOrNull(i)
-                            if (r == null) { setViewVisibility(ids.row, View.GONE); return@forEachIndexed }
-                            setViewVisibility(ids.row, View.VISIBLE)
-                            val raster = rasterFor(r.kind, r.symbol)
-                            val logo = if (r.kind == "ETF" || r.kind == "STOCK") RemoteLogos.cached(context, Holdings.priceKey(r.kind, r.symbol)) else null
-                            if (raster != null || logo != null) {
-                                if (raster != null) setImageViewResource(ids.badge, raster) else setImageViewBitmap(ids.badge, logo)
-                                setInt(ids.badge, "setColorFilter", 0)
-                                setTextViewText(ids.mono, "")
+                        setViewVisibility(R.id.widget_m_summary, if (showSummary) View.VISIBLE else View.GONE)
+                        if (showSummary) {
+                            setTextViewText(R.id.widget_m_total, Holdings.total(holdings, quotes).rp())
+                            val pnl = Holdings.totalPnl(holdings, quotes)
+                            if (pnl == null) {
+                                setTextViewText(R.id.widget_m_pnl, tr("Isi harga beli untuk melihat untung/rugi"))
+                                textColorRes(context, R.id.widget_m_pnl, R.color.widget_text3)
                             } else {
-                                val bg = badgeColor(r.kind, r.symbol)
-                                setImageViewResource(ids.badge, R.drawable.widget_circle)
-                                setInt(ids.badge, "setColorFilter", bg.toInt())
-                                setTextViewText(ids.mono, Holdings.CRYPTO_BADGE[r.symbol]?.second?.takeIf { r.kind == "CRYPTO" } ?: Holdings.monogram(r.symbol))
-                                setTextColor(ids.mono, if (BrandLogos.whiteBetter(bg)) 0xFFFFFFFF.toInt() else 0xFF111111.toInt())
+                                val sign = if (pnl.rp > 0) "+" else if (pnl.rp < 0) "-" else ""
+                                setTextViewText(R.id.widget_m_pnl, tr("Untung/rugi {0}", sign + kotlin.math.abs(pnl.rp).rp() + " (" + Holdings.fmtChange(pnl.pct) + ")"))
+                                textColorRes(context, R.id.widget_m_pnl, when { pnl.rp > 0 -> R.color.widget_pos; pnl.rp < 0 -> R.color.widget_neg; else -> R.color.widget_text3 })
                             }
-                            setTextViewText(ids.name, r.name)
-                            setTextViewText(ids.sub, r.sub)
-                            val q = r.quote
-                            setTextViewText(ids.price, if (q == null) "–" else Holdings.fmtPrice(q.price))
-                            setTextViewText(ids.chg, Holdings.fmtChange(q?.change24h))
-                            val c = q?.change24h
-                            textColorRes(context, ids.chg, when { c == null || c == 0.0 -> R.color.widget_text3; c > 0 -> R.color.widget_pos; else -> R.color.widget_neg })
                         }
+                        setRemoteAdapter(R.id.widget_m_list, Intent(context, DrackMarketListService::class.java))
+                        setPendingIntentTemplate(R.id.widget_m_list, launch(context, ACTION_OPEN_ASSETS, 91))
                         setOnClickPendingIntent(R.id.widget_m_root, launch(context, ACTION_OPEN_ASSETS, 90))
                     }
                 }
@@ -410,7 +397,41 @@ object DrackWidget {
         }
     }
 
-    private class MarketIds(val row: Int, val badge: Int, val mono: Int, val name: Int, val sub: Int, val price: Int, val chg: Int)
+    /** Baris daftar widget Investasi (dibaca oleh [DrackMarketListService]); semua aset, urut nilai terbesar. */
+    internal fun marketItems(context: Context): List<RemoteViews> = kotlinx.coroutines.runBlocking {
+        val holdings = AppDb.build(context).dao().holdingsOnce()
+        val (quotes, _) = Holdings.cached(context)
+        val hide = hidden(context)
+        pal = WidgetTheme.current(context, Pro.cachedPro(context))
+        marketRows(holdings, quotes, hide, max = 100).map { r ->
+            RemoteViews(context.packageName, R.layout.widget_market_item).apply {
+                val raster = rasterFor(r.kind, r.symbol)
+                val logo = if (r.kind == "ETF" || r.kind == "STOCK") RemoteLogos.cached(context, Holdings.priceKey(r.kind, r.symbol)) else null
+                if (raster != null || logo != null) {
+                    if (raster != null) setImageViewResource(R.id.widget_mi_badge, raster) else setImageViewBitmap(R.id.widget_mi_badge, logo)
+                    setInt(R.id.widget_mi_badge, "setColorFilter", 0)
+                    setTextViewText(R.id.widget_mi_mono, "")
+                } else {
+                    val bg = badgeColor(r.kind, r.symbol)
+                    setImageViewResource(R.id.widget_mi_badge, R.drawable.widget_circle)
+                    setInt(R.id.widget_mi_badge, "setColorFilter", bg.toInt())
+                    setTextViewText(R.id.widget_mi_mono, Holdings.CRYPTO_BADGE[r.symbol]?.second?.takeIf { r.kind == "CRYPTO" } ?: Holdings.monogram(r.symbol))
+                    setTextColor(R.id.widget_mi_mono, if (BrandLogos.whiteBetter(bg)) 0xFFFFFFFF.toInt() else 0xFF111111.toInt())
+                }
+                setTextViewText(R.id.widget_mi_name, r.name)
+                setTextViewText(R.id.widget_mi_sub, r.sub)
+                val q = r.quote
+                setTextViewText(R.id.widget_mi_price, if (q == null) "–" else Holdings.fmtPrice(q.price))
+                setTextViewText(R.id.widget_mi_chg, Holdings.fmtChange(q?.change24h))
+                val c = q?.change24h
+                textColorRes(context, R.id.widget_mi_chg, when { c == null || c == 0.0 -> R.color.widget_text3; c > 0 -> R.color.widget_pos; else -> R.color.widget_neg })
+                textColorRes(context, R.id.widget_mi_name, R.color.widget_text)
+                textColorRes(context, R.id.widget_mi_price, R.color.widget_text)
+                textColorRes(context, R.id.widget_mi_sub, R.color.widget_text3)
+                setOnClickFillInIntent(R.id.widget_mi_root, Intent())
+            }
+        }
+    }
 
     private class RecentRow(val row: Int, val icon: Int, val title: Int, val sub: Int, val amount: Int)
 
@@ -496,9 +517,8 @@ internal class WidgetTheme private constructor(private val ctx: Context, private
             }
             DrackWidget.Kind.MARKET -> {
                 bg(R.id.widget_m_root, "card"); bg(R.id.widget_m_updated, "chip")
-                text(R.id.widget_m_title, R.id.widget_m1_name, R.id.widget_m2_name, R.id.widget_m3_name, R.id.widget_m4_name,
-                    R.id.widget_m1_price, R.id.widget_m2_price, R.id.widget_m3_price, R.id.widget_m4_price, color = ink)
-                text(R.id.widget_m_updated, R.id.widget_m1_sub, R.id.widget_m2_sub, R.id.widget_m3_sub, R.id.widget_m4_sub, color = dim)
+                text(R.id.widget_m_title, R.id.widget_m_total, color = ink)
+                text(R.id.widget_m_updated, color = dim)
             }
         }
     }
@@ -510,5 +530,21 @@ internal class WidgetTheme private constructor(private val ctx: Context, private
             val t = THEMES.firstOrNull { it.id == id && (it.free || pro) } ?: return null
             return WidgetTheme(ctx, t)
         }
+    }
+}
+
+/** Penyedia baris daftar widget Investasi agar bisa di-scroll. */
+class DrackMarketListService : android.widget.RemoteViewsService() {
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = object : RemoteViewsFactory {
+        private var items: List<RemoteViews> = emptyList()
+        override fun onCreate() {}
+        override fun onDataSetChanged() { items = runCatching { DrackWidget.marketItems(applicationContext) }.getOrDefault(emptyList()) }
+        override fun onDestroy() { items = emptyList() }
+        override fun getCount() = items.size
+        override fun getViewAt(position: Int): RemoteViews? = items.getOrNull(position)
+        override fun getLoadingView(): RemoteViews? = null
+        override fun getViewTypeCount() = 1
+        override fun getItemId(position: Int) = position.toLong()
+        override fun hasStableIds() = true
     }
 }
