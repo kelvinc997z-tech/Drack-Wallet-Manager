@@ -171,6 +171,7 @@ fun AccountDialog(
     var selectedType by remember { mutableStateOf(existing?.type ?: initialType) }
     var query by remember { mutableStateOf("") }
     var cardColor by remember { mutableStateOf(existing?.let { AppPrefs.cardColors[it.id] }) }
+    var confirmDelete by remember { mutableStateOf(false) }
     val init = initial.toLongOrNull() ?: 0L
     val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
     val balCheck = Ledger.checkInitialBalance(init)
@@ -318,13 +319,21 @@ fun AccountDialog(
                 if (existing != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onArchiveToggle, Modifier.weight(1f)) { Text(if (existing.isArchived) tr("Aktifkan") else tr("Arsipkan")) }
-                        OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = Coral) }
+                        OutlinedButton({ confirmDelete = true }, Modifier.weight(1f).testTag("btn_delete_account")) { Text(tr("Hapus"), color = Coral) }
                     }
                 }
             }
         },
         confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan")) } },
         dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } }
+    )
+    if (confirmDelete && existing != null) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        containerColor = DialogSurface,
+        title = { DialogTitle(tr("Hapus \"{0}\"?", existing.name)) },
+        text = { Text(tr("Rekening dihapus dari HP ini dan dari akun Anda. Tindakan ini tidak bisa dibatalkan."), color = Dim, fontSize = 13.sp) },
+        confirmButton = { TextButton({ confirmDelete = false; onDelete() }, modifier = Modifier.testTag("btn_confirm_delete_account")) { Text(tr("Ya, hapus"), color = Coral, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Batal"), color = Dim) } }
     )
 }
 

@@ -72,6 +72,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Kartu tidak lagi miring saat ditekan.",
         "Perbaikan: scan nota lewat kamera tidak lagi menutup aplikasi.",
     )),
+    15 to ("1.1.12" to listOf(
+        "Menghapus rekening kini meminta konfirmasi dulu.",
+        "Tenggat target impian dipilih langsung lewat tanggal.",
+        "Logo bank dan e-wallet bertambah: bank bjb, OVO, iSaku, Sakuku, dan Mirae Asset.",
+        "Lapisan kaca di layar Aset dan Pengingat Pembayaran pada tema berlatar.",
+    )),
 )
 
 private const val PREFS = "drack_update"
