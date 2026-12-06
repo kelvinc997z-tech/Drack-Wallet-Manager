@@ -4,8 +4,9 @@ import { Confirm, Empty } from '../ui'
 import { Over } from './CoupleModals'
 import { dateLabel, monthLabel, rp, timeLabel } from '../../format'
 import { tr } from '../../i18n'
+import { STICKERS } from '../../data/themes.gen'
 import { isLogMsg, logText,
-  EXPENSE_CATEGORIES, GROCERY_SUBS, MESSAGE_MAX, REACTIONS, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
+  EXPENSE_CATEGORIES, GROCERY_SUBS, REACTIONS, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
   type ChatMsg, type CoupleSpace, type Goal, type Grocery, type Health, type SharedTx, type Task, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
@@ -253,7 +254,43 @@ export function GroceriesTab({ items, actions }: { items: Grocery[]; actions: Co
 
 const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
 
-export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages: ChatMsg[]; uid: string; paired: boolean; onSend: (body: string) => Promise<boolean>; onDelete: (id: string) => void }) {
+export function StickerArt({ id, size = 112 }: { id: string; size?: number }) {
+  const st = STICKERS.find((s) => s.id === id)
+  if (!st) return <span className="muted">{tr('Stiker tidak dikenal')}</span>
+  return (
+    <svg width={size} height={size} viewBox="0 0 120 120" role="img" aria-label={st.label}>
+      {st.shapes.map((p, i) => p.fill
+        ? <path key={i} d={p.d} fill={p.fill} opacity={p.alpha ?? 1} />
+        : <path key={i} d={p.d} fill="none" stroke={p.stroke} strokeWidth={p.w} strokeLinecap="round" strokeLinejoin="round" />)}
+    </svg>
+  )
+}
+
+/** Belum ada kode obrolan di peramban ini: buat kode baru atau masukkan kode dari pasangan. */
+function ChatKeyGate({ onCreate, onSet }: { onCreate: () => string | null; onSet: (code: string) => boolean }) {
+  const [entered, setEntered] = useState('')
+  const [bad, setBad] = useState(false)
+  return (
+    <div className="cstack cchat-gate" data-testid="chat-key-gate">
+      <h3>{tr('Obrolan terenkripsi')}</h3>
+      <p className="muted">{tr('Pesan, stiker, dan catatan keuangan dienkripsi di perangkat kalian. Server tidak bisa membacanya. Satu orang membuat kode, lalu memberikannya ke pasangan; pasangan memasukkannya di sini.')}</p>
+      <button type="button" className="btn primary" id="btn-create-chat-key" onClick={() => void onCreate()}>{tr('Buat kode baru')}</button>
+      <p className="muted">{tr('atau, bila pasangan sudah punya kode:')}</p>
+      <div className="field"><label htmlFor="chat-key-input">{tr('Kode dari pasangan')}</label>
+        <input id="chat-key-input" className="input" autoComplete="off" spellCheck={false} maxLength={32} aria-invalid={bad || undefined} value={entered} onChange={(e) => { setEntered(e.target.value); setBad(false) }} />
+        {bad && <div className="err" role="alert">{tr('Kode tidak valid. Cek lagi (20 huruf/angka).')}</div>}</div>
+      <button type="button" className="btn" id="btn-set-chat-key" onClick={() => { if (!onSet(entered)) setBad(true) }}>{tr('Pakai kode ini')}</button>
+    </div>
+  )
+}
+
+export function ChatTab({ messages, uid, paired, onSend, onDelete, code = '-', onCreateCode = () => null, onSetCode = () => false, onSendSticker = () => Promise.resolve(false) }: {
+  messages: ChatMsg[]; uid: string; paired: boolean; onSend: (body: string) => Promise<boolean>; onDelete: (id: string) => void
+  /** null = belum ada kode obrolan; '-' = tidak dipakai (tes). */
+  code?: string | null; onCreateCode?: () => string | null; onSetCode?: (code: string) => boolean; onSendSticker?: (id: string) => Promise<boolean>
+}) {
+  const [showStickers, setShowStickers] = useState(false)
+  const [showCode, setShowCode] = useState(false)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [del, setDel] = useState<ChatMsg | null>(null)
@@ -269,8 +306,10 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages:
     setBusy(false)
   }
   const day = (ms: number) => (sameDay(ms, now) ? tr('Hari ini') : sameDay(ms, now - 86400000) ? tr('Kemarin') : dateLabel(ms))
+  if (paired && code === null) return <ChatKeyGate onCreate={onCreateCode} onSet={onSetCode} />
   return (
     <div className="cstack cchat">
+      {code && code !== '-' && <button type="button" className="cchat-lock muted" id="btn-chat-code" onClick={() => setShowCode(true)}>{tr('Terenkripsi ujung-ke-ujung · Lihat kode')}</button>}
       {perm === 'default' && (
         <div className="cchat-perm"><span className="muted">{tr('Aktifkan notifikasi agar tahu saat pasangan membalas.')}</span>
           <button type="button" className="btn quiet sm" id="btn-chat-notif" onClick={() => void Notification.requestPermission().then(setPerm)}>{tr('Aktifkan')}</button></div>
@@ -280,6 +319,24 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages:
         {messages.map((m, i) => {
           const prev = messages[i - 1], mine = m.senderUid === uid
           const newDay = !prev || !sameDay(prev.createdAt, m.createdAt), group = newDay || prev.senderUid !== m.senderUid
+          if (m.kind === 'locked') return (
+            <div key={m.id}>
+              {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
+              <div className="cmsg-log muted" data-testid="chat-locked">{tr('Pesan terenkripsi, kode obrolan berbeda')} · {timeLabel(m.createdAt)}</div>
+            </div>
+          )
+          if (m.kind === 'sticker') return (
+            <div key={m.id}>
+              {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
+              <div className={'cmsg' + (mine ? ' me' : '') + (group ? ' first' : '')}>
+                {group && !mine && <small className="cmsg-name">{m.senderName || tr('Pasangan')}</small>}
+                <div className="cmsg-st" data-testid="chat-sticker"><StickerArt id={m.body} />
+                  <small>{timeLabel(m.createdAt)}</small>
+                  {mine && <button type="button" className="cmsg-del" aria-label={tr('Hapus pesan')} title={tr('Hapus pesan')} onClick={() => setDel(m)}><Icon name="close" size={14} /></button>}
+                </div>
+              </div>
+            </div>
+          )
           if (isLogMsg(m)) return (
             <div key={m.id}>
               {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
@@ -302,11 +359,23 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages:
         })}
         <div ref={end} />
       </div>
+      {showStickers && (
+        <div className="cchat-stickers" role="group" aria-label={tr('Stiker')} data-testid="sticker-picker">
+          {STICKERS.map((s) => <button type="button" key={s.id} className="cchat-st" title={s.label} aria-label={s.label} onClick={() => { void onSendSticker(s.id); setShowStickers(false) }}><StickerArt id={s.id} size={64} /></button>)}
+        </div>
+      )}
       <form className="cchat-form" onSubmit={(e) => { e.preventDefault(); void submit() }}>
-        <textarea className="input" rows={1} maxLength={MESSAGE_MAX} aria-label={tr('Tulis pesan')} placeholder={tr('Tulis pesan')} id="chat-input" value={text}
+        <button type="button" className="btn quiet" id="btn-stickers" aria-pressed={showStickers} aria-label={tr('Stiker')} title={tr('Stiker')} onClick={() => setShowStickers((v) => !v)}>☺</button>
+        <textarea className="input" rows={1} maxLength={1000} aria-label={tr('Tulis pesan')} placeholder={tr('Tulis pesan')} id="chat-input" value={text}
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
         <button type="submit" className="btn primary" disabled={!text.trim() || busy} id="btn-send-chat">{tr('Kirim')}</button>
       </form>
+      {showCode && code && code !== '-' && <Over>
+        <Confirm title={tr('Kode obrolan')} confirmLabel={tr('Salin')} onClose={() => setShowCode(false)} onConfirm={() => { void navigator.clipboard?.writeText(code); setShowCode(false) }} confirmId="btn-copy-chat-code">
+          <p className="chatcode" data-testid="chat-code">{code}</p>
+          <p className="muted">{tr('Isi obrolan hanya terbaca di perangkat kalian berdua; server hanya menyimpan data acak. Berikan kode ini ke pasangan lewat tatap muka atau pesan pribadi, jangan di tempat umum. Kode hilang = pesan lama tidak bisa dibuka.')}</p>
+        </Confirm>
+      </Over>}
       {del && <Over>
         <Confirm title={tr('Hapus pesan ini?')} onClose={() => setDel(null)} onConfirm={() => { onDelete(del.id); setDel(null) }} confirmId="btn-confirm-del-msg">
           {tr('Pesan juga hilang dari layar pasangan.')}

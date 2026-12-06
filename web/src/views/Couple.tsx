@@ -81,7 +81,7 @@ function Space({ c, space, store, startName }: { c: ReturnType<typeof useCouple>
         {tab === 2 && <GoalsTab goals={c.goals} onAdd={() => setGoalForm({})} onEdit={(g) => setGoalForm({ edit: g })} onDeposit={setDeposit} />}
         {tab === 3 && <GroceriesTab items={c.groceries} actions={actions} />}
         {tab === 4 && <TasksTab tasks={c.tasks} space={space} uid={c.uid} onAdd={() => setTaskForm({})} onEdit={(t) => setTaskForm({ edit: t })} onToggle={(id, done) => void actions.toggleTask(id, done)} />}
-        {tab === 5 && <ChatTab messages={chat.messages} uid={c.uid} paired={isPaired(space)} onSend={chat.send} onDelete={(id) => void chat.remove(id)} />}
+        {tab === 5 && <ChatTab messages={chat.messages} uid={c.uid} paired={isPaired(space)} onSend={chat.send} onDelete={(id) => void chat.remove(id)} code={chat.code} onCreateCode={chat.createCode} onSetCode={chat.setCode} onSendSticker={chat.sendSticker} />}
       </div>
 
       <Over>

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../i18n'
 import { rp } from '../format'
+import { chatKeyFor, getChatCode, saveChatCode, sealFor } from './chatKey'
+import { newChatCode, openChat } from './chatCrypto'
 import {
-  CHAT_LOG_PREFIX, DEFAULT_COUPLE_NAME, logText, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
+  DEFAULT_COUPLE_NAME, MESSAGE_MAX, logText, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
   parseInviteCode, parseSpace, parseTxs, SPLIT_OPTIONS, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
   type ChatMsg, type CoupleSpace, type DocRow, type SpaceRow, type Task, type TaskInput, type TxInput,
 } from './couple'
@@ -118,7 +120,10 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       try { await fn(id); await reload(); return true } catch (e) { console.error(e); errRef.current(coupleError(e)); await reload().catch(() => {}); return false }
     }
     /** Catatan aktivitas di obrolan pasangan; gagal diam-diam agar tidak menggagalkan penyimpanan aslinya. */
-    const postLog = (id: string, text: string) => store.sendMessage(id, myName(), CHAT_LOG_PREFIX + text).catch(() => {})
+    const postLog = async (id: string, text: string) => {
+      const body = await sealFor(id, 'log', text).catch(() => null) // tanpa kode obrolan: dilewati, tidak pernah dikirim sebagai teks biasa
+      if (body) await store.sendMessage(id, myName(), body).catch(() => {})
+    }
     /** Barang dicentang & berharga: buat/perbarui pengeluaran Kas Bersama dan simpan tautannya di barang. */
     const syncGroceryTx = async (id: string, gid: string, doc: Record<string, unknown>) => {
       const price = typeof doc.price === 'number' ? doc.price : 0
@@ -274,6 +279,7 @@ const readKey = (cid: string) => 'drack_chat_read_' + cid
  */
 export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: string, active: boolean, onError: (m: string) => void) {
   const [messages, setMessages] = useState<ChatMsg[]>([])
+  const [code, setCodeState] = useState<string | null>(() => getChatCode(space.id))
   const [readAt, setReadAt] = useState(() => Number(localStorage.getItem(readKey(space.id)) || 0))
   const seen = useRef<Set<string> | null>(null)
   const activeRef = useRef(active); activeRef.current = active
@@ -286,14 +292,19 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
     let closed = false, timer: ReturnType<typeof setTimeout> | undefined
     seen.current = null
     setReadAt(Number(localStorage.getItem(readKey(cid)) || 0))
+    setCodeState(getChatCode(cid))
     const load = async () => {
       try {
-        const list = await store.messages(cid)
+        const key = await chatKeyFor(cid)
+        const list = await Promise.all((await store.messages(cid)).map(async (m): Promise<ChatMsg> => {
+          const o = await openChat(key, cid, m.body)
+          return o.type === 'ok' ? { ...m, kind: o.payload.kind, body: o.payload.value } : o.type === 'locked' ? { ...m, kind: 'locked', body: '' } : m
+        }))
         if (closed) return
         const before = seen.current
         seen.current = new Set(list.map((m) => m.id)); setMessages(list)
         const last = before ? list.filter((m) => !before.has(m.id) && m.senderUid !== uid).pop() : undefined
-        if (last && (!activeRef.current || document.hidden)) notifyBrowser(last.senderName || tr('Pasangan'), logText(last).slice(0, 200))
+        if (last && (!activeRef.current || document.hidden)) notifyBrowser(last.senderName || tr('Pasangan'), last.kind === 'locked' ? tr('Pesan terenkripsi') : last.kind === 'sticker' ? tr('Mengirim stiker') : logText(last).slice(0, 200))
       } catch (e) { console.error('Obrolan gagal dimuat', e) }
     }
     reloadRef.current = load
@@ -309,14 +320,23 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
   }, [active, messages, readAt, cid])
 
   const unread = active ? 0 : messages.filter((m) => m.senderUid !== uid && m.createdAt > readAt).length
-  const send = async (body: string) => {
-    if (!body.trim()) return false
-    try { await store.sendMessage(cid, myName, body); await reloadRef.current(); return true } catch (e) { console.error(e); errRef.current(coupleError(e)); return false }
+  const sendKind = async (kind: 'text' | 'sticker', value: string) => {
+    try {
+      const body = await sealFor(cid, kind, value)
+      if (!body) { errRef.current(tr('Pasang kode obrolan dulu.')); return false }
+      if (body.length > MESSAGE_MAX) { errRef.current(tr('Pesan terlalu panjang')); return false }
+      await store.sendMessage(cid, myName, body); await reloadRef.current(); return true
+    } catch (e) { console.error(e); errRef.current(coupleError(e)); return false }
   }
+  const send = async (body: string) => (body.trim() ? sendKind('text', body.trim().slice(0, 1000)) : false)
+  const sendSticker = (id: string) => sendKind('sticker', id)
+  /** Kode obrolan: buat baru (hanya bila belum ada) atau pasang dari pasangan. */
+  const createCode = () => { const c = getChatCode(cid) ?? newChatCode(); saveChatCode(cid, c); setCodeState(getChatCode(cid)); void reloadRef.current(); return getChatCode(cid) }
+  const setCode = (input: string) => { if (!saveChatCode(cid, input)) return false; setCodeState(getChatCode(cid)); void reloadRef.current(); return true }
   const remove = async (id: string) => {
     try { await store.deleteMessage(cid, id); await reloadRef.current() } catch (e) { console.error(e); errRef.current(coupleError(e)) }
   }
-  return { messages, unread, send, remove }
+  return { messages, unread, send, sendSticker, remove, code, createCode, setCode }
 }
 
 /** Pengingat tugas saya selagi halaman terbuka (setTimeout; tidak berjalan saat tab ditutup). */

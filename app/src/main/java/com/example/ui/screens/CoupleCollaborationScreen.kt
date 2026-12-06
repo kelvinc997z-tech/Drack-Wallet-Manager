@@ -237,6 +237,10 @@ fun CoupleCollaborationScreen(
     onSendMessage: (String) -> Unit = {},
     onDeleteMessage: (String) -> Unit = {},
     onChatVisible: (Boolean) -> Unit = {},
+    chatKeyCode: String? = "",
+    onCreateChatKey: () -> String? = { null },
+    onSetChatKey: (String) -> Boolean = { false },
+    onSendSticker: (String) -> Unit = {},
     unreadChat: Int = 0,
     tasks: List<CoupleTask> = emptyList(),
     onSaveTask: (id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit = { _, _, _, _, _, _ -> },
@@ -342,7 +346,9 @@ fun CoupleCollaborationScreen(
                     22 -> CoupleTasksView(tasks = tasks, ids = ids, onSave = onSaveTask, onToggle = onSetTaskDone, onDelete = onDeleteTask)
                     300 -> CoupleChatView(
                         messages = messages, myUid = myUid, paired = coupleSpace.isPaired,
-                        onSend = onSendMessage, onDelete = onDeleteMessage, onVisible = onChatVisible
+                        onSend = onSendMessage, onDelete = onDeleteMessage, onVisible = onChatVisible,
+                        hasKey = chatKeyCode != null, keyCode = chatKeyCode?.takeIf { it.isNotEmpty() },
+                        onCreateKey = onCreateChatKey, onSetKey = onSetChatKey, onSendSticker = onSendSticker
                     )
                 }
             }

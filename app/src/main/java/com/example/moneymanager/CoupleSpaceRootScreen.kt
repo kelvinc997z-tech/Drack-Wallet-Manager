@@ -97,6 +97,7 @@ fun CoupleSpaceRootScreen(
     val groceries by coupleVm.groceries.collectAsState()
     val messages by coupleVm.messages.collectAsState()
     val unreadChat by coupleVm.unreadChat.collectAsState()
+    val chatCode by coupleVm.chatCodeState.collectAsState()
     val tasks by coupleVm.tasks.collectAsState()
     val wallets by coupleVm.wallets.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
@@ -234,6 +235,10 @@ fun CoupleSpaceRootScreen(
                         onSendMessage = coupleVm::sendMessage,
                         onDeleteMessage = coupleVm::deleteMessage,
                         onChatVisible = coupleVm::setChatVisible,
+                        chatKeyCode = chatCode,
+                        onCreateChatKey = coupleVm::createChatCode,
+                        onSetChatKey = coupleVm::setChatCode,
+                        onSendSticker = coupleVm::sendSticker,
                         unreadChat = unreadChat,
                         tasks = tasks,
                         onSaveTask = coupleVm::saveTask,

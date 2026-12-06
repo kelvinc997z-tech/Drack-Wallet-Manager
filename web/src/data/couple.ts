@@ -29,9 +29,10 @@ export interface Task {
 }
 /** Catatan otomatis di obrolan (transaksi/belanja baru); sama dengan CHAT_LOG_PREFIX di Android. */
 export const CHAT_LOG_PREFIX = '::log:: '
-export const isLogMsg = (m: ChatMsg) => m.body.startsWith(CHAT_LOG_PREFIX)
-export const logText = (m: ChatMsg) => (isLogMsg(m) ? m.body.slice(CHAT_LOG_PREFIX.length) : m.body)
-export interface ChatMsg { id: string; senderUid: string; senderName: string; body: string; createdAt: number }
+export const isLogMsg = (m: ChatMsg) => m.kind === 'log' || m.body.startsWith(CHAT_LOG_PREFIX)
+export const logText = (m: ChatMsg) => (m.body.startsWith(CHAT_LOG_PREFIX) ? m.body.slice(CHAT_LOG_PREFIX.length) : m.body)
+/** body = isi yang sudah didekripsi (teks, id stiker, catatan); kind 'locked' = terenkripsi tapi kunci belum ada/berbeda. */
+export interface ChatMsg { id: string; senderUid: string; senderName: string; body: string; createdAt: number; kind?: 'text' | 'sticker' | 'log' | 'locked' }
 export const MESSAGE_MAX = 2000
 export const REMIND_OPTIONS: (number | null)[] = [null, 0, 15, 60, 1440]
 export interface Wallet { id: string; name: string; icon: string; order: number; note?: string }
