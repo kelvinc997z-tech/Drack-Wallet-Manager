@@ -2,7 +2,38 @@
 
 Dibaca dari repo antislop asli (`antislop.md`, Part 1 sampai 3, Delivery Gate), bukan dari ringkasan. `antislop-pixel` tidak relevan (itu untuk mereproduksi UI web dari screenshot); aturan yang dipakai: R-01, R-04, R-11, R-13, R-20, R-22, R-23, R-29, R-30, R-31, R-37, Part 3 (dial, focal point, satu aksen, identity motif) dan Delivery Gate.
 
-## Putaran terbaru: tiga ide dalam satu tanda (dompet, kripto, pasangan)
+## Putaran terbaru: Dua Kartu diperkuat dengan rantai blok (menggantikan rekomendasi di bawah)
+
+Pemilik menyukai `trio-2-dua-kartu` (dua kartu dompet bertumpuk miring), tetapi isyarat blockchain-nya terlalu lemah (satu heksagon). Dasar dua kartu dipertahankan persis; tiga variasi isyarat blockchain diuji. Preview: `preview-chain-light.png`, `preview-chain-dark.png` (2x; baris: ikon lama, trio-2 sebelumnya, tiga varian). Palet tetap dari DESIGN.md: latar `#14111F`, lavender `#A48BFA`, lavender muda `#D2C6FF`, satu aksen mint `#4ADE9B` (pertanyaan R-37 lama masih terbuka: hijau di DESIGN.md untuk uang masuk, di sini dipakai sebagai aksen kripto). Tanpa gradien, glow, kilau, bayangan; blok datar, bukan kubus isometrik.
+
+| Varian | Cara membaca dompet + pasangan + blockchain |
+|---|---|
+| a. Mata Rantai `chain-a-mata-rantai.svg` | Dua kartu (dompet milik dua orang) dikaitkan oleh satu mata rantai mint besar di pertemuannya. |
+| b. Blok Tertaut `chain-b-blok-tertaut.svg` | Dua kartu, masing-masing menampung satu blok bertakik, disambung satu tautan. |
+| **c. Tiga Blok `chain-c-tiga-blok.svg` (DIPILIH)** | Dua kartu (dompet dua orang) dilewati satu rantai tiga blok mint yang bertaut, jelas "blok-bertaut-blok". |
+
+Kontras: lavender/latar 6.77, lavender muda/latar 11.74, mint/latar 10.81. Celah rantai terhadap kartu 3 unit; blok radius 2, kartu radius 6, tautan lurus (satu keputusan: sudut kecil untuk benda kecil). Semua bentuk dalam radius 32.8 unit dari pusat (sudut kartu depan kanan bawah). Layer monokrom memotong kartu dengan jalur rantai (celah 2 unit antar-kartu dan 3 unit ke rantai), diperiksa dengan render: dua kartu, tiga blok dan tautan tetap terbaca.
+
+### Audit mandiri
+
+| Aturan / uji | a. Mata Rantai | b. Blok Tertaut | c. Tiga Blok |
+|---|---|---|---|
+| R-01 / R-13 gradien, glow | PASS | PASS | PASS |
+| R-04 glyph generik (B, koin stok, gembok, perisai, kubus) | PASS | PASS | PASS |
+| R-29 inti + satu aksen | PASS | PASS | PASS |
+| Aksen hanya di momen kunci (Part 3) | FAIL: cincin mint besar mendominasi, kartu jadi latar | PASS | PASS |
+| Terbaca sebagai blockchain | PARTIAL: satu mata rantai terbaca "tautan/link URL" seperti ikon hyperlink, bukan blockchain | FAIL: dua blok bertakik dan tautan menjadi gumpalan, tidak terbaca | PASS: tiga blok bertaut = rantai blok; ini paling jelas |
+| Terbaca sebagai dompet + pasangan | PARTIAL: dua kartu tertutup cincin, terbaca ikon kamera/VR | FAIL: kartu hampir tertutup | PASS bersyarat: dua kartu miring tetap terlihat di kiri-atas dan kanan-bawah; terbaca "kartu" lebih dari "dompet" |
+| 48px / 32px | PARTIAL: cincin terisi di 32px | FAIL: kabur | PARTIAL: di 32px tiga blok menjadi "garis putus-putus" mint, tautan 3 unit hilang (kurang dari 1px); masih terbaca sebagai pita mint di antara dua kartu |
+| R-20 tukar logo | PARTIAL | FAIL | PASS bersyarat: dua kartu + rantai tiga blok khas, belum bisa dicek terhadap seluruh toko aplikasi |
+| Ide terlemah | blockchain (terbaca "link") | semuanya | **Dompet**: dua kartu bukan siluet dompet; di 32px yang terbaca adalah "dua kartu dengan garis hijau" dan blok menjadi garis |
+| Delivery Gate scoped | R-20 PARTIAL, tidak dipilih | R-20 FAIL, tidak dikirim | R-23 PASS (perintah eksplisit), R-25 PASS, R-31 PASS, R-35 PARTIAL (render Chromium + parse XML; build Android tidak dijalankan), R-37 PASS dengan satu pertanyaan terbuka |
+
+**Rekomendasi: c.** Hanya varian ini yang membuat blockchain tidak salah dibaca dan tetap menyisakan dua kartu. Harga: jalur rantai memotong kartu sehingga kartu kehilangan sekitar sepertiga luasnya, dan di 32px rantai menyusut jadi pita mint. Inisial D tetap tidak ada.
+
+---
+
+## Putaran sebelumnya: tiga ide dalam satu tanda (dompet, kripto, pasangan)
 
 Preview: `preview-trio-light.png`, `preview-trio-dark.png` (2x; baris: ikon lama, Berdua yang sebelumnya dipush, lalu tiga konstruksi baru). Aturan antislop dibaca ulang dari `antislop.md` (R-01, R-04, R-11 sampai R-13, R-20, R-29 sampai R-31, R-37, Part 3, Delivery Gate). Palet tetap dari DESIGN.md: latar `#14111F`, lavender `#A48BFA`, lavender muda `#D2C6FF`, satu aksen mint `#4ADE9B`. Pertanyaan R-37 yang masih terbuka: DESIGN.md mencadangkan hijau untuk uang masuk; di sini mint dipakai sebagai satu-satunya aksen untuk simpul kripto.
 
