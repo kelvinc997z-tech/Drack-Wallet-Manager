@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Versi satu warna untuk ikon bertema (Android 13+); warnanya diatur oleh sistem.
-     Huruf D berlubang heksagon, dengan heksagon kecil di dalamnya (dipisah celah agar tetap terbaca). -->
+     Dua D berhadapan dan garis tengah, dipisah celah 2 unit sehingga ketiganya tetap terbaca. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -8,9 +8,11 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FF000000"
-        android:fillType="evenOdd"
-        android:pathData="M34,30 H54 C70.5,30 81,41.5 81,54 C81,66.5 70.5,78 54,78 H34 Z M57,42 L67.4,48 V60 L57,66 L46.6,60 V48 Z" />
+        android:pathData="M46,34 H45 C36,34 28,42.5 28,54 C28,65.5 36,74 45,74 H46 A4,4 0 0 0 50,70 V38 A4,4 0 0 0 46,34 Z" />
     <path
         android:fillColor="#FF000000"
-        android:pathData="M57,47.5 L62.6,50.75 V57.25 L57,60.5 L51.4,57.25 V50.75 Z" />
+        android:pathData="M62,34 H63 C72,34 80,42.5 80,54 C80,65.5 72,74 63,74 H62 A4,4 0 0 1 58,70 V38 A4,4 0 0 1 62,34 Z" />
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M52,34 H56 V74 H52 Z" />
 </vector>
