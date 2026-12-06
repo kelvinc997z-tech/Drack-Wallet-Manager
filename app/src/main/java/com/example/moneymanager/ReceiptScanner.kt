@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -104,7 +105,7 @@ fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by rememberSaveable { mutableStateOf<String?>(null) }
     // Berkas foto selalu sama; tidak disimpan di state karena Activity bisa dibuat ulang saat kamera terbuka (HP RAM kecil)
     fun shotFile() = java.io.File(context.filesDir, "scans").apply { mkdirs() }.let { java.io.File(it, "nota.jpg") }
     fun read(uri: Uri, cleanup: java.io.File? = null) {
