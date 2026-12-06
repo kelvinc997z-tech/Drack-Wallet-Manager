@@ -95,6 +95,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Kirim stiker lucu di obrolan: 12 stiker karakter DRACK, ikut terenkripsi.",
         "Catatan transaksi dan belanjaan pasangan di obrolan juga terenkripsi.",
     )),
+    20 to ("1.1.17" to listOf(
+        "Catat transaksi dengan suara, di form pribadi maupun Ruang Pasangan. Ucapkan \"beli kopi 25 ribu\"; nominal, jenis, dan kategori terisi otomatis.",
+        "Kategori hasil tebakan suara bisa diganti sebelum disimpan.",
+    )),
 )
 
 private const val PREFS = "drack_update"

@@ -1250,6 +1250,14 @@ private fun AddSharedTransactionSheet(
                 onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
             )
 
+            if (initial == null) com.example.moneymanager.VoiceEntryButton { v ->
+                type = if (v.income) "INCOME" else "EXPENSE"
+                val cats = if (v.income) INCOME_CATEGORIES else EXPENSE_CATEGORIES
+                category = com.example.moneymanager.matchVoiceCategory(v.category, cats) { it } ?: cats.first()
+                if (v.amount > 0) amountText = v.amount.toString()
+                title = v.title.take(100)
+            }
+
             if (isExpense && initial == null) com.example.moneymanager.ScanReceiptButton { r ->
                 amountText = r.total.toString()
                 title = (r.merchant.ifBlank { r.items.firstOrNull().orEmpty() }.ifBlank { title }).take(100)

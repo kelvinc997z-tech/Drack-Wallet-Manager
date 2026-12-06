@@ -1811,5 +1811,11 @@
 "Pilih avatar atau unggah foto. Foto disimpan di perangkat ini.": "选择头像或上传照片。照片仅保存在本设备。",
 "Unggah foto": "上传照片",
 "Hapus foto": "删除照片",
-"Ubah profil": "编辑资料"
+"Ubah profil": "编辑资料",
+"🎤 Catat dengan suara": "🎤 语音记账",
+"Contoh: beli kopi 25 ribu": "例如：买咖啡 25 千",
+"Suara tidak terdengar. Coba lagi.": "没听清，请再试一次。",
+"HP ini tidak punya pengenal suara.": "此手机没有语音识别功能。",
+"Terdengar: {0}": "识别到：{0}",
+"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "说出金额和用途。保存前请检查分类。"
 }
