@@ -32,7 +32,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
@@ -93,14 +97,14 @@ fun SignUpFlowScreen(
 
     var infoPhase by remember { mutableStateOf(ButtonPhase.Idle) }
     var verifyPhase by remember { mutableStateOf(ButtonPhase.Idle) }
-    var formError by remember { mutableStateOf<String?>(null) }
+    var formError by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var otp by remember { mutableStateOf("") }
+    var otp by rememberSaveable { mutableStateOf("") }
     var otpError by remember { mutableStateOf<String?>(null) }
     var otpErrorTick by remember { mutableIntStateOf(0) }
     var resendCooldown by remember { mutableIntStateOf(0) }
     var demoMode by remember { mutableStateOf(false) }
-    var sentTo by remember { mutableStateOf("") }
+    var sentTo by rememberSaveable { mutableStateOf("") }
     // Mode tautan (tidak dipakai lagi: Supabase mengirim kode OTP di email pendaftaran)
     var linkMode by remember { mutableStateOf(false) }
     var linkBusy by remember { mutableStateOf(false) }
@@ -327,6 +331,7 @@ fun SignUpFlowScreen(
             .padding(top = 8.dp, bottom = 32.dp)
     ) {
         // Top bar
+        val backLabel = tr("Kembali")
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -334,12 +339,13 @@ fun SignUpFlowScreen(
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(Hairline.copy(alpha = 0.08f))
+                    .size(48.dp) // area sentuh minimal 48dp; lingkaran visual tetap 40dp
                     .pressScale { if (step == 2) step = 1 else onBack() }
-                    .semantics { contentDescription = "Kembali" }
-                    .testTag("btn_signup_back"),
+                    .semantics { contentDescription = backLabel; role = Role.Button }
+                    .testTag("btn_signup_back")
+                    .padding(4.dp)
+                    .clip(CircleShape)
+                    .background(Hairline.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = text, modifier = Modifier.size(20.dp))
@@ -433,7 +439,7 @@ fun SignUpFlowScreen(
                             color = Coral,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 4.dp)
+                            modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
                         )
                     }
 
@@ -530,7 +536,7 @@ fun SignUpFlowScreen(
                     )
 
                     AnimatedVisibility(visible = otpError != null) {
-                        Text(otpError.orEmpty(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(otpError.orEmpty(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -722,7 +728,7 @@ fun FloatingLabelInput(
                 errorText.orEmpty(),
                 color = Coral,
                 fontSize = 11.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 4.dp)
+                modifier = Modifier.padding(start = 6.dp, top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
     }

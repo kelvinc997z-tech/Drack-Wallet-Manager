@@ -180,18 +180,21 @@ fun appFilterChipBorder(selected: Boolean, accent: Color = Sky) = FilterChipDefa
 /** Tombol kembali bulat 40dp — sama di semua layar. */
 @Composable
 fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDescription: String = "Kembali") {
+    // Area sentuh 48dp (pedoman aksesibilitas); lingkaran visual tetap 40dp.
     IconButton(
         onClick = onClick,
-        modifier = modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(Hairline.copy(alpha = 0.10f))
+        modifier = modifier.size(48.dp)
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-            contentDescription = contentDescription,
-            tint = Ink
-        )
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = contentDescription,
+                tint = Ink
+            )
+        }
     }
 }
 
