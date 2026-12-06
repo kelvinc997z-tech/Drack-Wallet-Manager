@@ -19,7 +19,7 @@ THEMES = [
     ('panda', 'Panpan', 'Karakter', False, False, 'panda', '#F3F4F1 #FFFFFF #1A1A1A #666666 #2F7A4B #1E1E1E #1E1E1E #FFFFFF'),
     ('kelinci', 'Momo', 'Karakter', False, False, 'kelinci', '#FBF1FA #FFFFFF #35203A #7D6385 #9A55BC #A15FC2 #9A55BC #FFFFFF'),
     ('thumbelina', 'Thumbelina', 'Karakter', False, False, None, '#FFF3F6 #FFFFFF #3A1F2A #85616F #B23C70 #F5C7C9 #F5C7C9 #3A1F2A'),
-    ('thumbelinamalam', 'Thumbelina Malam', 'Karakter', True, False, None, '#1A0F1C #2A1830 #FBEAF2 #CDAEBE #FF8FB8 #6B2A55 #FF8FB8 #2A0F1E'),
+    ('thumbelinamalam', 'Thumbelina Malam', 'Karakter', True, False, None, '#1A0F1C #FFFFFF #3A1F2A #85616F #B23C70 #F5C7C9 #F5C7C9 #3A1F2A'),
     ('hutan', 'Hutan', 'Alam', True, True, None, '#0B1410 #13211A #E8F2EA #93A89A #6FCF97 #1F4D36 #6FCF97 #08130D'),
     ('pasir', 'Pasir Pantai', 'Alam', False, False, None, '#F5EEE3 #FFFDF8 #2E2418 #76685A #9C6A2E #8A5A2B #2E2418 #FFFFFF'),
     ('laut', 'Laut Malam', 'Alam', True, False, None, '#07101F #0E1B30 #E6EEFA #8FA0BA #5AB0F0 #134A7C #5AB0F0 #04101F'),
