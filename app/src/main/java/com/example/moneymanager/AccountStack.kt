@@ -107,7 +107,7 @@ private fun AccountCard(
     val (top, bottom) = AccountCards.gradient(acc.type, open, AppPrefs.cardColors[acc.id])
     val fg = Color(AccountCards.textOn(top))
     // Warna latar tombol terisi (kontras dengan teks fg)
-    val bg = Color(AccountCards.CARD_BASE)
+    val bg = Color(if (AppPrefs.cardColors[acc.id] != null) top else AccountCards.CARD_BASE)
     val shape = RoundedCornerShape(24.dp)
     Column(
         modifier.fillMaxWidth().height(CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape)
