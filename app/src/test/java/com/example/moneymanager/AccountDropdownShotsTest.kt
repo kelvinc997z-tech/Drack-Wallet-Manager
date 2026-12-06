@@ -12,11 +12,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
@@ -50,6 +47,7 @@ class AccountDropdownShotsTest {
     private fun shot(dark: Boolean, transfer: Boolean, file: String) {
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
+        try {
         rule.setContent {
             CompositionLocalProvider(LocalIsDark provides dark) {
                 MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
@@ -76,9 +74,12 @@ class AccountDropdownShotsTest {
         }
         rule.waitForIdle()
         rule.onNodeWithTag("dd_from").assertHeightIsAtLeast(48.dp)
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        val v = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        v.draw(android.graphics.Canvas(bmp))
         val dir = File(System.getProperty("dropdown.shots.dir") ?: "build/dropdown-shots").apply { mkdirs() }
         File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         assertTrue(File(dir, "$file.png").length() > 0)
+        } finally { ThemeState.setMode(app, "dark") }
     }
 }
