@@ -246,7 +246,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val shape = RoundedCornerShape(22.dp)
-    val base = (if (onClick != null) modifier.pressScale(onClick = onClick) else modifier).touchTilt()
+    val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(

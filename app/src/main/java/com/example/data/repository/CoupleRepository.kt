@@ -509,10 +509,12 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         sb.from("couple_messages").insert(buildJsonObject {
             put("couple_id", coupleId); put("sender_name", senderName.take(100)); put("body", text.take(MESSAGE_MAX))
         })
+        Unit
     }.recoverCatching { throw friendlyError(it) }
 
     suspend fun deleteMessage(coupleId: String, id: String): Result<Unit> = runCatching {
         sb.from("couple_messages").delete { filter { eq("couple_id", coupleId); eq("id", id) } }
+        Unit
     }.recoverCatching { throw friendlyError(it) }
 
     // ------------------------------------------------------------------ tugas
