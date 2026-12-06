@@ -4,7 +4,8 @@ import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.data.model.ConversationCard
+import com.example.data.model.ChatMessage
+import com.example.data.model.CoupleTask
 import com.example.data.model.CoupleWallet
 import com.example.data.model.CoupleSpace
 import com.example.data.model.FamilyGoal
@@ -16,6 +17,8 @@ import com.example.data.model.UserProfile
 import com.example.data.repository.CoupleRepository
 import com.example.moneymanager.AccountUser
 import com.example.moneymanager.GooseyCenter
+import com.example.moneymanager.GooseyNotification
+import com.example.notification.CoupleNotifier
 import com.example.moneymanager.Supa
 import com.example.moneymanager.tr
 import io.github.jan.supabase.auth.auth
@@ -149,7 +152,38 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     val familyGoals: StateFlow<List<FamilyGoal>> = perCouple(emptyList(), "familyGoals") { repository.observeGoals(it) }
     val groceries: StateFlow<List<GroceryItem>> = perCouple(emptyList(), "groceries") { repository.observeGroceries(it) }
     val wallets: StateFlow<List<CoupleWallet>> = perCouple(SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) }, "wallets") { repository.observeWallets(it) }
-    val conversationCards: StateFlow<List<ConversationCard>> = perCouple(emptyList(), "conversationCards") { repository.observeCards(it) }
+
+    // Eagerly: notifikasi pesan/tugas harus jalan walau layar Obrolan atau Tugas sedang tidak dibuka
+    private fun <T> eagerPerCouple(empty: T, name: String, source: (String) -> Flow<T>): StateFlow<T> = _activeCoupleId
+        .flatMapLatest { coupleId -> if (!coupleId.isNullOrBlank()) source(coupleId) else flowOf(empty) }
+        .catch { e -> Log.e(TAG, "Error in $name flow", e); emit(empty) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, empty)
+
+    val messages: StateFlow<List<ChatMessage>> = eagerPerCouple(emptyList(), "messages") { repository.observeMessages(it) }
+    val tasks: StateFlow<List<CoupleTask>> = eagerPerCouple(emptyList(), "tasks") { repository.observeTasks(it) }
+
+    private val chatPrefs = application.getSharedPreferences("couple_ui", android.content.Context.MODE_PRIVATE)
+    private fun readKey() = "chat_read_${_activeCoupleId.value.orEmpty()}"
+    private val readAt = MutableStateFlow(0L)
+    private var chatVisible = false
+
+    /** Pesan pasangan yang belum dibaca (lencana di tab Obrolan). */
+    val unreadChat: StateFlow<Int> = combine(messages, readAt, _currentUser) { msgs, at, user ->
+        msgs.count { it.senderUid != user?.uid && it.createdAt > at }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    /** Layar Obrolan terlihat/tidak. Saat terlihat, pesan dianggap terbaca dan tidak ada notifikasi. */
+    fun setChatVisible(visible: Boolean) {
+        chatVisible = visible
+        if (visible) markChatRead()
+    }
+
+    private fun markChatRead() {
+        val latest = messages.value.maxOfOrNull { it.createdAt } ?: return
+        if (latest <= readAt.value) return
+        readAt.value = latest
+        chatPrefs.edit().putLong(readKey(), latest).apply()
+    }
 
     val financialHealth: StateFlow<FinancialHealthReport> = combine(sharedTransactions, familyGoals) { txs, goals ->
         SerumaConstants.calculateFinancialHealth(txs, goals)
@@ -181,6 +215,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     }
                     if (user?.uid != _currentUser.value?.uid) _activeCoupleId.value = null
                     _currentUser.value = user
+                    if (user == null) CoupleNotifier.cancelAll(getApplication())
                 }
             }.onFailure { Log.e(TAG, "Error collecting Supabase session", it) }
         }
@@ -190,6 +225,46 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             profileLoad.collect { load ->
                 val id = (load as? Load.Done)?.value?.coupleId
                 if (!id.isNullOrBlank()) _activeCoupleId.value = id
+            }
+        }
+
+        viewModelScope.launch { _activeCoupleId.collect { readAt.value = chatPrefs.getLong(readKey(), 0L) } }
+
+        // Pesan baru dari pasangan: notifikasi (lewat Goosey bila app terbuka, sistem bila di latar belakang)
+        viewModelScope.launch {
+            var seen: Set<String>? = null
+            var scope: String? = null
+            messages.collect { list ->
+                val key = _activeCoupleId.value
+                // Muatan pertama (atau ruang berganti) hanya mencatat; yang belum terbaca muncul sebagai lencana
+                val before = if (scope == key) seen else null
+                scope = key; seen = list.map { it.id }.toSet()
+                val me = _currentUser.value?.uid ?: return@collect
+                if (chatVisible) { markChatRead(); return@collect }
+                if (before == null) return@collect
+                list.filter { it.id !in before && it.senderUid != me }.lastOrNull()?.let { m ->
+                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = m.senderName.ifBlank { tr("Pasangan") }, message = m.body.take(120), iconEmoji = "💬"))
+                    else CoupleNotifier.notifyMessage(getApplication(), m.senderName, m.body)
+                }
+            }
+        }
+
+        // Tugas: pasang alarm pengingat, dan kabari bila pasangan menambahkan tugas untuk saya
+        viewModelScope.launch {
+            var seen: Set<String>? = null
+            var scope: String? = null
+            tasks.collect { list ->
+                val me = _currentUser.value?.uid ?: return@collect
+                runCatching { CoupleNotifier.syncTaskAlarms(getApplication(), list, me) }.onFailure { Log.w(TAG, "Alarm tugas gagal dipasang", it) }
+                val key = _activeCoupleId.value
+                val before = if (scope == key) seen else null
+                scope = key; seen = list.map { it.id }.toSet()
+                if (before == null) return@collect
+                list.filter { it.id !in before && it.createdByUid.isNotBlank() && it.createdByUid != me && it.isMine(me) && !it.done }.lastOrNull()?.let { t ->
+                    val msg = tr("{0} menambahkan tugas: {1}", t.createdByName.ifBlank { tr("Pasangan") }, t.title)
+                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = tr("Tugas baru"), message = msg, iconEmoji = "✅"))
+                    else CoupleNotifier.notifyTask(getApplication(), t.id, msg, t.dueAt ?: 0L)
+                }
             }
         }
 
@@ -379,10 +454,25 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 
-    fun answerCard(cardId: String) {
+    fun sendMessage(body: String) {
         val name = myNameInSpace()
-        inSpace("answerCard") { repository.markCardAnswered(it, cardId, name) }
+        inSpace("sendMessage") { repository.sendMessage(it, name, body) }
     }
+
+    fun deleteMessage(id: String) = inSpace("deleteMessage") { repository.deleteMessage(it, id) }
+
+    fun saveTask(id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) {
+        val name = myNameInSpace()
+        val uid = _currentUser.value?.uid.orEmpty()
+        inSpace("saveTask") { repository.saveTask(it, id, title, notes, assigneeUid, dueAt, remindBeforeMin, name, uid) }
+    }
+
+    fun setTaskDone(id: String, done: Boolean) {
+        val name = myNameInSpace()
+        inSpace("setTaskDone") { repository.setTaskDone(it, id, done, name) }
+    }
+
+    fun deleteTask(id: String) = inSpace("deleteTask") { repository.deleteTask(it, id) }
 
     private companion object {
         const val TAG = "CoupleViewModel"

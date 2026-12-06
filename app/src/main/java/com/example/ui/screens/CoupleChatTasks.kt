@@ -1,0 +1,426 @@
+package com.example.ui.screens
+
+import android.Manifest
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import com.example.data.model.ChatMessage
+import com.example.data.model.CoupleTask
+import com.example.moneymanager.AppChip
+import com.example.moneymanager.AppFieldShape
+import com.example.moneymanager.AppPrimaryButton
+import com.example.moneymanager.AppSpace
+import com.example.moneymanager.AppType
+import com.example.moneymanager.Coral
+import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.DialogTitle
+import com.example.moneymanager.Dim
+import com.example.moneymanager.EmptyState
+import com.example.moneymanager.FormLabel
+import com.example.moneymanager.Hairline
+import com.example.moneymanager.ImeFirstBack
+import com.example.moneymanager.ImeFirstSheetProperties
+import com.example.moneymanager.Ink
+import com.example.moneymanager.OnSky
+import com.example.moneymanager.Sky
+import com.example.moneymanager.appFieldColors
+import com.example.moneymanager.appTextPrimary
+import com.example.moneymanager.tr
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+private val ChatPadding = PaddingValues(start = AppSpace.screen, top = 8.dp, end = AppSpace.screen, bottom = 8.dp)
+private val TaskPadding = PaddingValues(start = AppSpace.screen, top = 4.dp, end = AppSpace.screen, bottom = AppSpace.bottomBar)
+
+/** Minta izin notifikasi (Android 13+) sekali per pemanggilan; di versi lama tidak melakukan apa-apa. */
+@Composable
+private fun rememberNotificationPermissionRequest(): () -> Unit {
+    val context = LocalContext.current
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    return {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+}
+
+private fun sameDay(a: Long, b: Long): Boolean {
+    val x = Calendar.getInstance().apply { timeInMillis = a }
+    val y = Calendar.getInstance().apply { timeInMillis = b }
+    return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR)
+}
+
+private fun dayLabel(ms: Long, now: Long): String = when {
+    sameDay(ms, now) -> tr("Hari ini")
+    sameDay(ms, now - 86_400_000L) -> tr("Kemarin")
+    else -> SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(ms))
+}
+
+private fun timeLabel(ms: Long): String = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ms))
+
+// ---------------------------------------------------------------------------------------------
+// Obrolan
+// ---------------------------------------------------------------------------------------------
+
+/** Obrolan dua orang. Layar ini terlihat = pesan dianggap terbaca ([onVisible]). */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CoupleChatView(
+    messages: List<ChatMessage>,
+    myUid: String,
+    paired: Boolean,
+    onSend: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onVisible: (Boolean) -> Unit = {}
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    var deleting by remember { mutableStateOf<ChatMessage?>(null) }
+    val listState = rememberLazyListState()
+    val askNotif = rememberNotificationPermissionRequest()
+    val now = System.currentTimeMillis()
+
+    DisposableEffect(Unit) {
+        onVisible(true)
+        onDispose { onVisible(false) }
+    }
+    LaunchedEffect(Unit) { askNotif() }
+    // Pesan baru: gulir ke yang terbaru
+    LaunchedEffect(messages.size) { if (messages.isNotEmpty()) listState.scrollToItem(messages.lastIndex) }
+
+    deleting?.let { m ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            containerColor = DialogSurface,
+            title = { DialogTitle(tr("Hapus pesan ini?")) },
+            text = { Text(tr("Pesan juga hilang dari layar pasangan."), color = Dim, fontSize = 13.sp) },
+            confirmButton = { TextButton(onClick = { onDelete(m.id); deleting = null }) { Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold) } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Batal"), color = Dim) } }
+        )
+    }
+
+    Column(Modifier.fillMaxSize().imePadding().testTag("couple_tab_chat")) {
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (messages.isEmpty()) {
+                EmptyState(
+                    icon = "💬", title = tr("Belum ada pesan"),
+                    subtitle = if (paired) tr("Mulai obrolan dengan pasangan.") else tr("Pesan akan terbaca setelah pasangan bergabung.")
+                )
+            } else {
+                LazyColumn(state = listState, contentPadding = ChatPadding, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxSize()) {
+                    items(messages.size, key = { messages[it].id }) { i ->
+                        val m = messages[i]
+                        val prev = messages.getOrNull(i - 1)
+                        val mine = m.senderUid == myUid
+                        if (prev == null || !sameDay(prev.createdAt, m.createdAt)) {
+                            Text(
+                                dayLabel(m.createdAt, now), color = Dim, fontSize = AppType.label, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                        }
+                        val newGroup = prev == null || prev.senderUid != m.senderUid || !sameDay(prev.createdAt, m.createdAt)
+                        Column(Modifier.fillMaxWidth().padding(top = if (newGroup) 6.dp else 0.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
+                            if (newGroup && !mine) Text(m.senderName.ifBlank { tr("Pasangan") }, color = Dim, fontSize = AppType.label, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))
+                            Column(
+                                Modifier
+                                    .widthIn(max = 300.dp)
+                                    .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
+                                    .background(if (mine) Sky else Hairline.copy(alpha = 0.14f))
+                                    .then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = { deleting = m }) else Modifier)
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                                    .testTag("chat_msg")
+                            ) {
+                                Text(m.body, color = if (mine) OnSky else appTextPrimary(), fontSize = 15.sp, lineHeight = 21.sp)
+                                Text(
+                                    timeLabel(m.createdAt), color = (if (mine) OnSky else Dim).copy(alpha = 0.7f), fontSize = 10.sp,
+                                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val canSend = text.isNotBlank()
+        val send = {
+            if (text.isNotBlank()) { onSend(text.trim()); text = "" }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it.take(com.example.data.repository.CoupleRepository.MESSAGE_MAX) },
+                placeholder = { Text(tr("Tulis pesan")) },
+                maxLines = 4,
+                colors = appFieldColors(),
+                shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Default),
+                modifier = Modifier.weight(1f).testTag("input_chat")
+            )
+            Box(
+                Modifier
+                    .size(56.dp)
+                    .clip(AppFieldShape)
+                    .background(if (canSend) Sky else Hairline.copy(alpha = 0.10f))
+                    .clickable(enabled = canSend, role = Role.Button) { send() }
+                    .testTag("btn_send_chat"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Send, contentDescription = tr("Kirim"), tint = if (canSend) OnSky else Dim)
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tugas
+// ---------------------------------------------------------------------------------------------
+
+private val REMIND_OPTIONS = listOf(null, 0, 15, 60, 1440)
+
+private fun remindLabel(min: Int?): String = when (min) {
+    null -> tr("Tanpa pengingat")
+    0 -> tr("Tepat waktu")
+    15 -> tr("15 menit sebelum")
+    60 -> tr("1 jam sebelum")
+    1440 -> tr("1 hari sebelum")
+    else -> tr("{0} menit sebelum", min)
+}
+
+@Composable
+internal fun CoupleTasksView(
+    tasks: List<CoupleTask>,
+    ids: CoupleIdentities,
+    onSave: (id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit,
+    onToggle: (String, Boolean) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    var form by remember { mutableStateOf<CoupleTask?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    val askNotif = rememberNotificationPermissionRequest()
+    val now = System.currentTimeMillis()
+    val open = tasks.count { !it.done }
+
+    if (adding || form != null) {
+        TaskSheet(
+            initial = form, ids = ids,
+            onDismiss = { adding = false; form = null },
+            onSave = { title, notes, who, due, remind ->
+                if (remind != null) askNotif()
+                onSave(form?.id, title, notes, who, due, remind)
+                adding = false; form = null
+            },
+            onDelete = form?.let { t -> { onDelete(t.id); form = null } }
+        )
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().testTag("couple_tab_tasks"),
+        contentPadding = TaskPadding,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    if (tasks.isEmpty()) tr("Belum ada tugas") else tr("{0} tugas belum selesai", open),
+                    color = Dim, fontSize = AppType.label, modifier = Modifier.weight(1f)
+                )
+                AppPrimaryButton(text = tr("Tambah tugas"), onClick = { adding = true }, modifier = Modifier.testTag("btn_add_task"))
+            }
+        }
+        if (tasks.isEmpty()) {
+            item { EmptyState(icon = "✅", title = tr("Bagi tugas berdua"), subtitle = tr("Tambah tugas, atur siapa yang mengerjakan, dan pasang pengingat.")) }
+        }
+        items(tasks, key = { it.id }) { t ->
+            val overdue = !t.done && t.dueAt != null && t.dueAt < now
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .clickable(role = Role.Button) { form = t }
+                    .padding(horizontal = 8.dp, vertical = 6.dp)
+                    .testTag("task_row"),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = t.done, onCheckedChange = { onToggle(t.id, it) },
+                    colors = CheckboxDefaults.colors(checkedColor = Sky, checkmarkColor = OnSky),
+                    modifier = Modifier.testTag("task_check")
+                )
+                Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
+                    Text(
+                        t.title, color = if (t.done) Dim else Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        textDecoration = if (t.done) TextDecoration.LineThrough else null
+                    )
+                    val who = if (t.assigneeUid.isBlank()) tr("Berdua") else ids.name(t.assigneeUid, tr("Pasangan"))
+                    val parts = buildList {
+                        add(who)
+                        t.dueAt?.let { add(SimpleDateFormat("EEE, d MMM HH:mm", Locale.getDefault()).format(Date(it))) }
+                        if (t.remindAt != null && !t.done) add("🔔")
+                        if (t.done && t.doneByName.isNotBlank()) add(tr("selesai oleh {0}", t.doneByName))
+                    }
+                    Text(parts.joinToString(" · "), color = if (overdue) Coral else Dim, fontSize = AppType.label)
+                    if (t.notes.isNotBlank()) Text(t.notes, color = Dim, fontSize = AppType.label, maxLines = 2)
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+private fun TaskSheet(
+    initial: CoupleTask?,
+    ids: CoupleIdentities,
+    onDismiss: () -> Unit,
+    onSave: (title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit,
+    onDelete: (() -> Unit)?
+) {
+    val context = LocalContext.current
+    var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(initial?.notes.orEmpty()) }
+    var who by rememberSaveable { mutableStateOf(initial?.assigneeUid.orEmpty()) }
+    var due by rememberSaveable { mutableStateOf(initial?.dueAt) }
+    var remind by rememberSaveable { mutableStateOf(initial?.remindBeforeMin) }
+    var tried by remember { mutableStateOf(false) }
+
+    val pickDue = {
+        val c = Calendar.getInstance().apply { timeInMillis = due ?: (System.currentTimeMillis() + 3_600_000L) }
+        DatePickerDialog(context, { _, y, m, d ->
+            TimePickerDialog(context, { _, h, min ->
+                due = Calendar.getInstance().apply { set(y, m, d, h, min, 0); set(Calendar.MILLISECOND, 0) }.timeInMillis
+            }, c.get(Calendar.HOUR_OF_DAY), c.get(Calendar.MINUTE), true).show()
+        }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        properties = ImeFirstSheetProperties,
+        containerColor = DialogSurface
+    ) {
+        ImeFirstBack(onDismiss)
+        Column(
+            Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(if (initial == null) tr("Tugas baru") else tr("Ubah tugas"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = title, onValueChange = { title = it.take(200) },
+                label = { Text(tr("Tugas")) }, placeholder = { Text(tr("Contoh: bayar listrik")) },
+                singleLine = true, isError = tried && title.isBlank(),
+                colors = appFieldColors(), shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                modifier = Modifier.fillMaxWidth().testTag("input_task_title")
+            )
+            OutlinedTextField(
+                value = notes, onValueChange = { notes = it.take(1000) },
+                label = { Text(tr("Catatan (opsional)")) }, maxLines = 3,
+                colors = appFieldColors(), shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth().testTag("input_task_notes")
+            )
+            FormLabel(tr("Siapa yang mengerjakan"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppChip(text = tr("Berdua"), selected = who.isBlank(), onClick = { who = "" })
+                listOf(ids.space.partner1Uid, ids.space.partner2Uid.orEmpty()).filter { it.isNotBlank() }.forEach { uid ->
+                    val label = ids.name(uid, tr("Pasangan")).let { if (ids.isMe(uid)) tr("{0} (saya)", it) else it }
+                    AppChip(text = label, selected = who == uid, onClick = { who = uid })
+                }
+            }
+            FormLabel(tr("Jatuh tempo (opsional)"))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppChip(
+                    text = due?.let { SimpleDateFormat("EEE, d MMM HH:mm", Locale.getDefault()).format(Date(it)) } ?: tr("Atur tanggal dan jam"),
+                    selected = due != null, onClick = { pickDue() }, modifier = Modifier.testTag("btn_task_due")
+                )
+                if (due != null) AppChip(text = tr("Hapus jatuh tempo"), selected = false, onClick = { due = null; remind = null })
+            }
+            if (due != null) {
+                FormLabel(tr("Pengingat"))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    REMIND_OPTIONS.forEach { m -> AppChip(text = remindLabel(m), selected = remind == m, onClick = { remind = m }) }
+                }
+            }
+            if (tried && title.isBlank()) Text(tr("Isi nama tugas."), color = Coral, fontSize = AppType.label)
+            AppPrimaryButton(
+                text = if (initial == null) tr("Simpan") else tr("Simpan perubahan"),
+                onClick = { tried = true; if (title.isNotBlank()) onSave(title.trim(), notes, who, due, if (due != null) remind else null) },
+                modifier = Modifier.fillMaxWidth().testTag("btn_save_task")
+            )
+            if (onDelete != null) {
+                TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("btn_delete_task")) {
+                    Text(tr("Hapus tugas"), color = Coral, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}

@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { EmojiIcon, Icon } from '../../icons'
 import { Confirm, Empty } from '../ui'
 import { Over } from './CoupleModals'
-import { dateLabel, monthLabel, rp } from '../../format'
+import { dateLabel, monthLabel, rp, timeLabel } from '../../format'
 import { tr } from '../../i18n'
 import {
-  EXPENSE_CATEGORIES, GROCERY_SUBS, REACTIONS, buildDeck, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
-  type ConvCard, type Goal, type Grocery, type Health, type SharedTx, type Wallet,
+  EXPENSE_CATEGORIES, GROCERY_SUBS, MESSAGE_MAX, REACTIONS, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
+  type ChatMsg, type CoupleSpace, type Goal, type Grocery, type Health, type SharedTx, type Task, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
 
@@ -249,29 +249,94 @@ export function GroceriesTab({ items, actions }: { items: Grocery[]; actions: Co
   )
 }
 
-// ------------------------------------------------------------------ tab 6: kartu obrolan
+// ------------------------------------------------------------------ tab 6: obrolan
 
-export function CardsTab({ cards }: { cards: ConvCard[] }) {
-  const deck = useMemo(() => buildDeck(cards), [cards])
-  const [idx, setIdx] = useState(() => Math.floor(Math.random() * deck.length))
-  const [flipped, setFlipped] = useState(false)
-  const i = idx < deck.length ? idx : 0
-  const next = () => {
-    if (deck.length > 1) { let n = Math.floor(Math.random() * (deck.length - 1)); if (n >= i) n++; setIdx(n) }
-    setFlipped(false)
+const sameDay = (a: number, b: number) => new Date(a).toDateString() === new Date(b).toDateString()
+
+export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages: ChatMsg[]; uid: string; paired: boolean; onSend: (body: string) => Promise<boolean>; onDelete: (id: string) => void }) {
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [del, setDel] = useState<ChatMsg | null>(null)
+  const [perm, setPerm] = useState(() => (typeof Notification === 'undefined' ? 'unsupported' : Notification.permission))
+  const end = useRef<HTMLDivElement>(null)
+  const now = Date.now()
+  useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [messages.length])
+  const submit = async () => {
+    const t = text.trim()
+    if (!t || busy) return
+    setBusy(true)
+    if (await onSend(t)) setText('')
+    setBusy(false)
   }
-  if (!deck.length) return <Empty icon="bell" title={tr('Belum ada kartu obrolan')} />
-  const [category, question] = deck[i]
+  const day = (ms: number) => (sameDay(ms, now) ? tr('Hari ini') : sameDay(ms, now - 86400000) ? tr('Kemarin') : dateLabel(ms))
   return (
-    <div className="cstack ccards">
-      <button type="button" className={'cflip' + (flipped ? ' on' : '')} aria-pressed={flipped} onClick={() => setFlipped(!flipped)} data-testid="flip-card"
-        aria-label={flipped ? tr(category) + ': ' + tr(question) : tr('Ketuk untuk membuka')}>
-        <span className="cflip-in">
-          <span className="cflip-face front" aria-hidden={flipped}><span className="cflip-emoji">💬</span><b>{tr('Ketuk untuk membuka')}</b></span>
-          <span className="cflip-face back" aria-hidden={!flipped}><span className="pill tone strong" style={{ ['--c' as string]: 'var(--sky)' }}>{tr(category)}</span><span className="cflip-q">{tr(question)}</span></span>
-        </span>
-      </button>
-      <button type="button" className="btn primary lg block" onClick={next} id="btn-next-card">{tr('Kartu lain')}</button>
+    <div className="cstack cchat">
+      {perm === 'default' && (
+        <div className="cchat-perm"><span className="muted">{tr('Aktifkan notifikasi agar tahu saat pasangan membalas.')}</span>
+          <button type="button" className="btn quiet sm" id="btn-chat-notif" onClick={() => void Notification.requestPermission().then(setPerm)}>{tr('Aktifkan')}</button></div>
+      )}
+      <div className="cchat-list" role="log" aria-live="polite" aria-label={tr('Pesan')} data-testid="chat-list">
+        {!messages.length && <Empty icon="heart" title={tr('Belum ada pesan')} text={paired ? tr('Mulai obrolan dengan pasangan.') : tr('Pesan akan terbaca setelah pasangan bergabung.')} />}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1], mine = m.senderUid === uid
+          const newDay = !prev || !sameDay(prev.createdAt, m.createdAt), group = newDay || prev.senderUid !== m.senderUid
+          return (
+            <div key={m.id}>
+              {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
+              <div className={'cmsg' + (mine ? ' me' : '') + (group ? ' first' : '')}>
+                {group && !mine && <small className="cmsg-name">{m.senderName || tr('Pasangan')}</small>}
+                <div className="cmsg-b" data-testid="chat-msg">
+                  <span>{m.body}</span>
+                  <small>{timeLabel(m.createdAt)}</small>
+                  {mine && <button type="button" className="cmsg-del" aria-label={tr('Hapus pesan')} title={tr('Hapus pesan')} onClick={() => setDel(m)}><Icon name="close" size={14} /></button>}
+                </div>
+              </div>
+            </div>
+          )
+        })}
+        <div ref={end} />
+      </div>
+      <form className="cchat-form" onSubmit={(e) => { e.preventDefault(); void submit() }}>
+        <textarea className="input" rows={1} maxLength={MESSAGE_MAX} aria-label={tr('Tulis pesan')} placeholder={tr('Tulis pesan')} id="chat-input" value={text}
+          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void submit() } }} />
+        <button type="submit" className="btn primary" disabled={!text.trim() || busy} id="btn-send-chat">{tr('Kirim')}</button>
+      </form>
+      {del && <Over>
+        <Confirm title={tr('Hapus pesan ini?')} onClose={() => setDel(null)} onConfirm={() => { onDelete(del.id); setDel(null) }} confirmId="btn-confirm-del-msg">
+          {tr('Pesan juga hilang dari layar pasangan.')}
+        </Confirm>
+      </Over>}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ tab 7: tugas
+
+export function TasksTab({ tasks, space, uid, onAdd, onEdit, onToggle }: { tasks: Task[]; space: CoupleSpace; uid: string; onAdd: () => void; onEdit: (t: Task) => void; onToggle: (id: string, done: boolean) => void }) {
+  const now = Date.now()
+  const open = tasks.filter((t) => !t.done).length
+  const nameOf = (u: string) => (u === space.partner1Uid ? space.partner1Name : u === space.partner2Uid ? space.partner2Name : '') || tr('Pasangan')
+  return (
+    <div className="cstack">
+      <div className="csec"><span className="muted">{tasks.length ? tr('{n} tugas belum selesai', { n: open }) : tr('Belum ada tugas')}</span>
+        <div className="csec-act"><button type="button" className="btn primary sm" id="btn-add-task" onClick={onAdd}><Icon name="add" size={16} /> {tr('Tambah tugas')}</button></div></div>
+      {!tasks.length && <Empty icon="bell" title={tr('Bagi tugas berdua')} text={tr('Tambah tugas, atur siapa yang mengerjakan, dan pasang pengingat.')} />}
+      <ul className="ctask">
+        {tasks.map((t) => {
+          const late = !t.done && t.dueAt != null && t.dueAt < now
+          const who = t.assigneeUid ? (t.assigneeUid === uid ? tr('Saya') : nameOf(t.assigneeUid)) : tr('Berdua')
+          const meta = [who, t.dueAt != null && dateLabel(t.dueAt) + ' ' + timeLabel(t.dueAt), t.remindBeforeMin != null && !t.done && '🔔', t.done && t.doneByName && tr('selesai oleh {n}', { n: t.doneByName })].filter(Boolean).join(' · ')
+          return (
+            <li key={t.id} className={t.done ? 'done' : ''} data-testid="couple-task">
+              <label>
+                <input type="checkbox" checked={t.done} onChange={(e) => onToggle(t.id, e.target.checked)} aria-label={tr('Selesai') + ' ' + t.title} />
+                <span><b>{t.title}</b><small style={late ? { color: 'var(--coral)' } : undefined}>{meta}</small>{t.notes && <small>{t.notes}</small>}</span>
+              </label>
+              <button type="button" className="iconbtn sm" title={tr('Ubah')} aria-label={tr('Ubah') + ' ' + t.title} onClick={() => onEdit(t)}><Icon name="edit" size={16} /></button>
+            </li>
+          )
+        })}
+      </ul>
     </div>
   )
 }

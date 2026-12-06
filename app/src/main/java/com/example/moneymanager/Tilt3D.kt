@@ -212,56 +212,6 @@ fun TiltParallaxCard(
     }
 }
 
-/**
- * Efek miring halus ke arah titik sentuh untuk kartu biasa.
- * Batal otomatis begitu jari bergerak melewati batas geser (scroll), dan tidak mengonsumsi
- * sentuhan, sehingga klik dan scroll di dalam kartu tetap normal.
- */
-fun Modifier.touchTilt(maxDegrees: Float = 4f): Modifier = composed {
-    val reduceMotion = rememberReduceMotion() || SafeMode.enabled
-    if (reduceMotion) return@composed this
-    val scope = rememberCoroutineScope()
-    val slop = LocalViewConfiguration.current.touchSlop
-    val anim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
-    val springSpec = remember { spring<Offset>(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium) }
-
-    this
-        .pointerInput(Unit) {
-            awaitPointerEventScope {
-                var down: Offset? = null
-                var cancelled = false
-                while (true) {
-                    val event = awaitPointerEvent(PointerEventPass.Final)
-                    val change = event.changes.firstOrNull() ?: continue
-                    if (change.pressed) {
-                        val pos = change.position
-                        if (down == null) { down = pos; cancelled = false }
-                        if (!cancelled && hypot(pos.x - down!!.x, pos.y - down!!.y) > slop) cancelled = true
-                        val target = if (cancelled) Offset.Zero else Offset(
-                            ((pos.x / size.width) - 0.5f).coerceIn(-0.5f, 0.5f) * 2f,
-                            ((pos.y / size.height) - 0.5f).coerceIn(-0.5f, 0.5f) * 2f
-                        )
-                        scope.launch { anim.animateTo(target, springSpec) }
-                    } else {
-                        down = null
-                        scope.launch { anim.animateTo(Offset.Zero, springSpec) }
-                    }
-                }
-            }
-        }
-        .graphicsLayer {
-            val t = anim.value
-            // Bagian yang ditekan sedikit "tenggelam": sisi yang disentuh menjauh dari mata
-            rotationY = -t.x * maxDegrees
-            rotationX = t.y * maxDegrees
-            cameraDistance = 16f * density
-            val press = (abs(t.x) + abs(t.y)).coerceAtMost(1f)
-            val s = 1f - 0.012f * press
-            scaleX = s
-            scaleY = s
-        }
-}
-
 /** Tombol aksi bergaya kaca untuk dipakai di atas kartu bergradien. */
 @Composable
 fun GlassActionButton(

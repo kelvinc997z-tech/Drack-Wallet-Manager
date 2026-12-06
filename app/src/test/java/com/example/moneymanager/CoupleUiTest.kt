@@ -85,12 +85,12 @@ class CoupleUiTest {
                     Box(Modifier.fillMaxSize().background(if (dark) BankBg else Color(0xFFF1F5F9))) {
                         CoupleCollaborationScreen(
                             coupleSpace = sp, myUid = "u1", sharedTransactions = tx, familyGoals = gl, groceries = gr,
-                            conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
+                            financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = onDeleteTx,
                             onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onDeleteGoal = onDeleteGoal, onDepositGoal = { _, _ -> },
                             onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = onDeleteGrocery,
-                            onAnswerCard = {}, onInvitePartnerClick = {}
+                            onInvitePartnerClick = {}
                         )
                     }
                 }
@@ -178,7 +178,7 @@ class CoupleUiTest {
         rule.onNodeWithTag("couple_tab_groceries").assertExists()
         rule.onNodeWithTag("couple_nav_home").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("home_qa_talk").performClick(); rule.waitForIdle()
-        rule.onNodeWithTag("couple_tab_cards").assertExists()
+        rule.onNodeWithTag("couple_tab_chat").assertExists()
         rule.onNodeWithTag("couple_nav_home").performClick(); rule.waitForIdle()
         // Setor ke target membuka dialog setoran untuk target terdekat
         rule.mainClock.autoAdvance = false
@@ -267,11 +267,11 @@ class CoupleUiTest {
                 Box(Modifier.fillMaxSize().background(BankBg)) {
                     if (show) CoupleCollaborationScreen(
                         coupleSpace = space, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
-                        conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
+                        financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                         onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
                         onAddGoal = { _, _, _, _ -> }, onDeleteGoal = { deleted += it },
                         onDepositGoal = { _, _ -> }, onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {},
-                        onAnswerCard = {}, onInvitePartnerClick = {}
+                        onInvitePartnerClick = {}
                     )
                 }
             }
@@ -310,7 +310,7 @@ class CoupleUiTest {
     @Test
     fun navigationStaysReachableAtFontScale2() {
         render(fontScale = 2f)
-        listOf("money" to "couple_tab_cash", "plan" to "couple_tab_goals", "talk" to "couple_tab_cards", "home" to "couple_tab_home").forEach { (nav, tab) ->
+        listOf("money" to "couple_tab_cash", "plan" to "couple_tab_goals", "talk" to "couple_tab_chat", "home" to "couple_tab_home").forEach { (nav, tab) ->
             rule.onNodeWithTag("couple_nav_$nav").performClick(); rule.waitForIdle()
             rule.onNodeWithTag(tab).assertExists()
         }

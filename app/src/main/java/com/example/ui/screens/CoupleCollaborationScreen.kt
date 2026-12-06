@@ -95,7 +95,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.model.ConversationCard
+import com.example.data.model.ChatMessage
+import com.example.data.model.CoupleTask
 import com.example.data.model.CoupleSpace
 import com.example.data.model.CoupleWallet
 import com.example.data.model.walletNameProblem
@@ -212,7 +213,6 @@ fun CoupleCollaborationScreen(
     sharedTransactions: List<SharedTransaction>,
     familyGoals: List<FamilyGoal>,
     groceries: List<GroceryItem>,
-    conversationCards: List<ConversationCard>,
     financialHealth: FinancialHealthReport,
     onAddSharedTransaction: (title: String, amount: Double, type: String, category: String, wallet: String, splitType: String, notes: String) -> Unit,
     onDeleteSharedTransaction: (String) -> Unit,
@@ -228,12 +228,20 @@ fun CoupleCollaborationScreen(
     onEditGrocery: (String, Double, String, String) -> Unit = { _, _, _, _ -> },
     onDeleteGrocery: (String) -> Unit,
     onClearBoughtGroceries: (List<String>) -> Unit = {},
-    onAnswerCard: (String) -> Unit,
     onInvitePartnerClick: () -> Unit,
     onJoinWithCodeClick: () -> Unit = {},
     wallets: List<CoupleWallet> = SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) },
     onSaveWallet: (id: String?, name: String, icon: String, note: String) -> Unit = { _, _, _, _ -> },
     onDeleteWallet: (String) -> Unit = {},
+    messages: List<ChatMessage> = emptyList(),
+    onSendMessage: (String) -> Unit = {},
+    onDeleteMessage: (String) -> Unit = {},
+    onChatVisible: (Boolean) -> Unit = {},
+    unreadChat: Int = 0,
+    tasks: List<CoupleTask> = emptyList(),
+    onSaveTask: (id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit = { _, _, _, _, _, _ -> },
+    onSetTaskDone: (String, Boolean) -> Unit = { _, _ -> },
+    onDeleteTask: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -280,7 +288,7 @@ fun CoupleCollaborationScreen(
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            CoupleNavBar(selected = dest, onSelect = { destOrdinal = it.ordinal }, modifier = Modifier.testTag("couple_tabs"))
+            CoupleNavBar(selected = dest, onSelect = { destOrdinal = it.ordinal }, badges = mapOf(CoupleDest.TALK to unreadChat), modifier = Modifier.testTag("couple_tabs"))
             when (dest) {
                 CoupleDest.MONEY -> CoupleSubNav(moneySubs(), moneySub, { moneySub = it }, "couple_subtabs_money")
                 CoupleDest.PLAN -> CoupleSubNav(planSubs(), planSub, { planSub = it }, "couple_subtabs_plan")
@@ -331,7 +339,11 @@ fun CoupleCollaborationScreen(
                         onClearBought = onClearBoughtGroceries,
                         undo = undo
                     )
-                    300 -> ConversationCardsView(cards = conversationCards, onAnswer = onAnswerCard)
+                    22 -> CoupleTasksView(tasks = tasks, ids = ids, onSave = onSaveTask, onToggle = onSetTaskDone, onDelete = onDeleteTask)
+                    300 -> CoupleChatView(
+                        messages = messages, myUid = myUid, paired = coupleSpace.isPaired,
+                        onSend = onSendMessage, onDelete = onDeleteMessage, onVisible = onChatVisible
+                    )
                 }
             }
         }
@@ -1156,72 +1168,6 @@ private fun GroceryEditDialog(item: GroceryItem, onDismiss: () -> Unit, onSave: 
         confirmButton = { TextButton(onClick = { onSave(price.toDoubleOrNull() ?: 0.0, cat, sub) }) { Text(tr("Simpan")) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal")) } }
     )
-}
-
-// ---------------------------------------------------------------------------------------------
-// Tab 5: kartu obrolan
-// ---------------------------------------------------------------------------------------------
-
-@Composable
-fun ConversationCardsView(
-    cards: List<ConversationCard>,
-    @Suppress("UNUSED_PARAMETER") onAnswer: (String) -> Unit
-) {
-    // Dek = pertanyaan bawaan + kartu yang tersimpan di ruang pasangan (tanpa duplikat)
-    val deck = remember(cards) {
-        (SerumaConstants.CONVERSATION_DECK + cards.map { it.category to it.question })
-            .filter { it.second.isNotBlank() }.distinctBy { it.second }
-    }
-    var index by rememberSaveable { mutableIntStateOf(-1) }
-    var flipped by rememberSaveable { mutableStateOf(false) }
-    if (index !in deck.indices && deck.isNotEmpty()) index = deck.indices.random()
-    val rotation by animateFloatAsState(if (flipped) 180f else 0f, tween(450), label = "flip")
-    val density = LocalDensity.current.density
-
-    fun nextCard() {
-        if (deck.size > 1) index = (deck.indices - index).random()
-        flipped = false
-    }
-
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(ListPadding).testTag("couple_tab_cards"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        if (deck.isEmpty()) {
-            EmptyState(icon = "💬", title = tr("Belum ada kartu obrolan"))
-            return@Column
-        }
-        val (category, question) = deck[index]
-        Box(
-            Modifier.fillMaxWidth().aspectRatio(0.72f)
-                .graphicsLayer { rotationY = rotation; cameraDistance = 14f * density }
-                .clip(RoundedCornerShape(28.dp))
-                .background(if (rotation <= 90f) Brush.linearGradient(listOf(BankBlueMid, BankBlueDeep)) else Brush.linearGradient(listOf(DialogSurface, DialogSurface)))
-                .border(1.dp, Sky.copy(alpha = 0.35f), RoundedCornerShape(28.dp))
-                .clickable { flipped = !flipped }
-                .testTag("flip_card"),
-            contentAlignment = Alignment.Center
-        ) {
-            if (rotation <= 90f) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
-                    Text("💬", fontSize = 56.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Text(tr("Ketuk untuk membuka"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                }
-            } else {
-                Column(
-                    Modifier.graphicsLayer { rotationY = 180f }.padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    StatusBadge(tr(category), Sky)
-                    Spacer(Modifier.height(20.dp))
-                    Text(tr(question), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 28.sp, textAlign = TextAlign.Center)
-                }
-            }
-        }
-        AppPrimaryButton(text = tr("Kartu lain"), onClick = ::nextCard, modifier = Modifier.fillMaxWidth().testTag("btn_next_card"))
-    }
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -21,6 +21,7 @@ class BootReceiver : BroadcastReceiver() {
                     reminders.filter { it.isEnabled }.forEach {
                         ReminderScheduler.scheduleReminder(context, it)
                     }
+                    CoupleNotifier.rearmAll(context)
                 } catch (e: Exception) {
                     // Receiver ini baru terdaftar di manifest: kegagalan membaca database tidak boleh menjatuhkan proses saat boot
                     Log.e("BootReceiver", "Gagal memasang ulang pengingat", e)

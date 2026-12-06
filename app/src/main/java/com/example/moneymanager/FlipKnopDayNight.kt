@@ -80,7 +80,12 @@ object ThemeState {
     /** "light" | "twotone" | "dark" */
     val mode: String get() = if (theme != null) "custom" else if (isDark) "dark" else if (twoTone) "twotone" else "light"
 
+    /** Thumbelina (siang) dan Thumbelina Malam adalah satu tema: terang/gelap menukar keduanya. Null bila bukan tema ini. */
+    private fun thumbelinaSibling(dark: Boolean): ThemeDef? =
+        if (theme?.id == "thumbelina" || theme?.id == "thumbelinamalam") THEMES.firstOrNull { it.id == if (dark) "thumbelinamalam" else "thumbelina" } else null
+
     fun setMode(context: Context, mode: String) {
+        if (mode == "dark" || mode == "light") thumbelinaSibling(mode == "dark")?.let { return setCustom(context, it) }
         val p = ThemePreference(context)
         isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
         p.isDark = isDark; p.twoTone = twoTone; p.custom = ""
@@ -96,6 +101,7 @@ object ThemeState {
 
     fun toggle(context: Context, newMode: Boolean? = null) {
         val target = newMode ?: !isDark
+        thumbelinaSibling(target)?.let { return setCustom(context, it) }
         isDark = target
         twoTone = false; customId = ""
         ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }

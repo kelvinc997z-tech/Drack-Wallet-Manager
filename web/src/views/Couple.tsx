@@ -3,21 +3,22 @@ import { useApp } from '../ctx'
 import { supabase } from '../supabase'
 import { Icon } from '../icons'
 import { Confirm, Modal, PageHead, Seg } from '../components/ui'
-import { CardsTab, CashTab, GoalsTab, GroceriesTab, HealthTab } from '../components/couple/CoupleTabs'
-import { DepositModal, GoalModal, Over, TxModal, WalletModal } from '../components/couple/CoupleModals'
+import { CashTab, ChatTab, GoalsTab, GroceriesTab, HealthTab, TasksTab } from '../components/couple/CoupleTabs'
+import { DepositModal, GoalModal, Over, TaskModal, TxModal, WalletModal } from '../components/couple/CoupleModals'
 import { demoCoupleStore, supabaseCoupleStore, type CoupleStore, type InvitePreview } from '../data/coupleStore'
-import { useCouple, type CoupleActions } from '../data/useCouple'
-import { DEFAULT_COUPLE_NAME, ROLES, isPaired, parseInviteCode, type CoupleSpace, type Goal, type SharedTx } from '../data/couple'
+import { notifyBrowser, useCouple, useCoupleChat, useTaskReminders, type CoupleActions } from '../data/useCouple'
+import { DEFAULT_COUPLE_NAME, ROLES, isPaired, parseInviteCode, type CoupleSpace, type Goal, type SharedTx, type Task } from '../data/couple'
 import { rp } from '../format'
 import { tr } from '../i18n'
 
-const TABS = ['Kas Bersama', 'Kesehatan', 'Impian', 'Belanja', 'Kartu Obrolan']
+const TABS = ['Kas Bersama', 'Kesehatan', 'Impian', 'Belanja', 'Tugas', 'Obrolan']
 const HINTS = [
   'Catat uang masuk dan keluar berdua. Ketuk transaksi untuk mengubah atau menghapusnya.',
   'Skor kesehatan keuangan dari transaksi bersama, beserta saran perbaikannya.',
   'Buat target tabungan bersama dan isi setorannya sedikit demi sedikit.',
   'Daftar belanja bersama. Centang barang yang sudah dibeli, lalu bersihkan sekaligus.',
-  'Ketuk kartu untuk membuka pertanyaan, bahas berdua, lalu ambil kartu lain.',
+  'Bagi tugas, atur siapa yang mengerjakan dan kapan jatuh tempo, lalu pasang pengingat.',
+  'Ngobrol langsung dengan pasangan. Pesan tampil seketika di HP dan web.',
 ]
 
 /** Kode dari tautan undangan (drack.site/join lalu "Gabung lewat web"): dari alamat atau sessionStorage, dipakai sekali. */
@@ -39,12 +40,12 @@ export function Couple() {
     </div>
   )
   if (!c.space) return <div className="couple"><StartScreen actions={c.actions} defaultName={startName} email={user.email} /></div>
-  return <Space c={c} startName={startName} />
+  return <Space c={c} space={c.space} store={store} startName={startName} />
 }
 
-function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: string }) {
+function Space({ c, space, store, startName }: { c: ReturnType<typeof useCouple>; space: CoupleSpace; store: CoupleStore; startName: string }) {
   const { notify } = useApp()
-  const { space, actions } = c
+  const { actions } = c
   const [tab, setTab] = useState(0)
   const [txForm, setTxForm] = useState<{ edit?: SharedTx } | null>(null)
   const [delTx, setDelTx] = useState<SharedTx | null>(null)
@@ -54,7 +55,9 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
   const [wallets, setWallets] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [renaming, setRenaming] = useState<string | null>(null)
-  if (!space) return null
+  const [taskForm, setTaskForm] = useState<{ edit?: Task } | null>(null)
+  const chat = useCoupleChat(store, space, c.uid, tab === 5, (m) => notify(m, 'err'))
+  useTaskReminders(c.tasks, c.uid, (t) => { notify(tr('Pengingat: {t}', { t: t.title }), 'info'); notifyBrowser(tr('Pengingat tugas'), t.title) })
 
   return (
     <div className="couple">
@@ -66,7 +69,7 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
             <button type="button" className="btn ghost sm" onClick={() => setRenaming(null)}>{tr('Batal')}</button>
           </form>} />
       <div className="ctabs" role="tablist" aria-label={tr('Bagian Ruang Pasangan')}>
-        {TABS.map((t, i) => <button key={t} type="button" role="tab" id={'ctab-' + i} aria-selected={tab === i} aria-controls="ctab-panel" className={'fchip' + (tab === i ? ' on' : '')} onClick={() => setTab(i)}>{tr(t)}</button>)}
+        {TABS.map((t, i) => <button key={t} type="button" role="tab" id={'ctab-' + i} aria-selected={tab === i} aria-controls="ctab-panel" className={'fchip' + (tab === i ? ' on' : '')} onClick={() => setTab(i)}>{tr(t)}{i === 5 && chat.unread > 0 && <span className="cbadge" aria-label={tr('{n} pesan baru', { n: chat.unread })}>{chat.unread}</span>}</button>)}
       </div>
       <p className="muted chint">{tr(HINTS[tab])}</p>
       <div role="tabpanel" id="ctab-panel" aria-labelledby={'ctab-' + tab}>
@@ -77,7 +80,8 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
         {tab === 1 && <HealthTab health={c.health} />}
         {tab === 2 && <GoalsTab goals={c.goals} onAdd={() => setGoalForm({})} onEdit={(g) => setGoalForm({ edit: g })} onDeposit={setDeposit} />}
         {tab === 3 && <GroceriesTab items={c.groceries} actions={actions} />}
-        {tab === 4 && <CardsTab cards={c.cards} />}
+        {tab === 4 && <TasksTab tasks={c.tasks} space={space} uid={c.uid} onAdd={() => setTaskForm({})} onEdit={(t) => setTaskForm({ edit: t })} onToggle={(id, done) => void actions.toggleTask(id, done)} />}
+        {tab === 5 && <ChatTab messages={chat.messages} uid={c.uid} paired={isPaired(space)} onSend={chat.send} onDelete={(id) => void chat.remove(id)} />}
       </div>
 
       <Over>
@@ -100,6 +104,13 @@ function Space({ c, startName }: { c: ReturnType<typeof useCouple>; startName: s
           notify(reached ? tr('Selamat, {t} tercapai! 🎉', { t: g.title }) : tr('{a} masuk ke {t}', { a: rp(n), t: g.title }), 'ok')
         }
       }} />}
+      {taskForm && <TaskModal initial={taskForm.edit} space={space} uid={c.uid} onClose={() => setTaskForm(null)}
+        onDelete={taskForm.edit && (async () => { const t = taskForm.edit!; setTaskForm(null); if (await actions.deleteTask(t.id)) notify(tr('Tugas dihapus'), 'info') })}
+        onSave={async (i) => {
+          const edit = taskForm.edit; setTaskForm(null)
+          if (i.remindBeforeMin !== null && typeof Notification !== 'undefined' && Notification.permission === 'default') void Notification.requestPermission()
+          if (await actions.saveTask(edit?.id ?? null, i)) notify(edit ? tr('Tugas diperbarui') : tr('Tugas tersimpan'), 'ok')
+        }} />}
       {wallets && <WalletModal wallets={c.wallets} actions={actions} notify={notify} onClose={() => setWallets(false)} />}
       {joinOpen && <Modal title={tr('Gabung dengan kode')} onClose={() => setJoinOpen(false)} small>
         <p className="muted">{tr('Bergabung ke ruang pasangan Anda akan menggantikan ruang yang masih menunggu ini.')}</p>

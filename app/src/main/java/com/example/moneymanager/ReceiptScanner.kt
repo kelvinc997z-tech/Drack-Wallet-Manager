@@ -124,7 +124,8 @@ fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
             OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt"), onClick = {
                 val f = java.io.File(context.filesDir, "scans").apply { mkdirs() }.let { java.io.File(it, "nota.jpg") }
                 shot = f
-                camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f))
+                try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
+                catch (e: Exception) { error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
             }) { Text(if (busy) tr("Membaca nota…") else tr("Foto nota")) }
             OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_gallery"), onClick = { gallery.launch("image/*") }) { Text(tr("Galeri")) }
         }

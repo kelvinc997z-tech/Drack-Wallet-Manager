@@ -27,6 +27,7 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.AnnotatedString
 import com.example.ui.screens.ThousandsTransformation
 import com.example.ui.screens.filterTransactions
@@ -36,8 +37,9 @@ import com.example.ui.screens.groupByMonth
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
 import androidx.test.core.app.ApplicationProvider
-import com.example.data.model.ConversationCard
+import com.example.data.model.ChatMessage
 import com.example.data.model.CoupleSpace
+import com.example.data.model.CoupleTask
 import com.example.data.model.FamilyGoal
 import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
@@ -94,7 +96,10 @@ class CoupleScreenTest {
     }
 
     @Test
-    fun tabsRenderAndFlipCardDrawsRandomQuestion() {
+    fun tabsRenderAndChatSendsMessageAndTasksShow() {
+        val sent = mutableListOf<String>()
+        val chat = listOf(ChatMessage("m1", "u2", "Sari", "Halo sayang", System.currentTimeMillis() - 60_000L))
+        val taskList = listOf(CoupleTask(id = "k1", title = "Bayar listrik", assigneeUid = "u1", dueAt = System.currentTimeMillis() + 86_400_000L, remindBeforeMin = 60, createdByName = "Sari", createdAt = 1L))
         I18n.set(ApplicationProvider.getApplicationContext(), I18n.Lang.ID)
         rule.setContent {
             CompositionLocalProvider(LocalIsDark provides true) {
@@ -102,12 +107,12 @@ class CoupleScreenTest {
                     Box(Modifier.fillMaxSize().background(BankBg)) {
                         CoupleCollaborationScreen(
                             coupleSpace = space, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
-                            conversationCards = SerumaConstants.SEED_CONVERSATION_CARDS,
                             financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
-                            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
-                            onInvitePartnerClick = {}
+                            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {},
+                            onInvitePartnerClick = {},
+                            messages = chat, onSendMessage = { sent += it }, tasks = taskList
                         )
                     }
                 }
@@ -125,22 +130,15 @@ class CoupleScreenTest {
         rule.onNodeWithText("Belanja").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("couple_tab_groceries").assertExists(); shot("5-belanja")
         rule.onNodeWithTag("couple_nav_talk").performClick(); rule.waitForIdle()
-        rule.onNodeWithTag("couple_tab_cards").assertExists(); shot("6-kartu-obrolan")
-        rule.onNodeWithTag("couple_nav_talk").performClick(); rule.waitForIdle()
-        // Kartu tertutup → ketuk → pertanyaan tampil
-        rule.onNodeWithText("Ketuk untuk membuka").assertExists()
-        shot("6b-kartu-tertutup")
-        rule.onNodeWithTag("flip_card").performClick()
-        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
-        shot("6c-kartu-terbuka")
-        assertEquals(0, rule.onAllNodesWithText("Ketuk untuk membuka").fetchSemanticsNodes().size)
-        val first = rule.onNodeWithTag("flip_card").fetchSemanticsNode().config.toString()
-        rule.onNodeWithTag("btn_next_card").performClick()
-        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
-        rule.onNodeWithText("Ketuk untuk membuka").assertExists() // kartu baru mulai tertutup
-        rule.onNodeWithTag("flip_card").performClick()
-        rule.mainClock.advanceTimeBy(600); rule.waitForIdle()
-        assertNotEquals(first, rule.onNodeWithTag("flip_card").fetchSemanticsNode().config.toString())
+        rule.onNodeWithTag("couple_tab_chat").assertExists(); shot("6-obrolan")
+        rule.onNodeWithText("Halo sayang").assertExists()
+        rule.onNodeWithTag("input_chat").performTextInput("Pulang jam berapa?")
+        rule.onNodeWithTag("btn_send_chat").performClick(); rule.waitForIdle()
+        assertEquals(listOf("Pulang jam berapa?"), sent)
+        rule.onNodeWithTag("couple_nav_plan").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Tugas").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("couple_tab_tasks").assertExists(); shot("7-tugas")
+        rule.onNodeWithText("Bayar listrik").assertExists()
     }
 
     @Test
@@ -178,13 +176,13 @@ class CoupleScreenTest {
                     Box(Modifier.fillMaxSize().background(BankBg)) {
                         CoupleCollaborationScreen(
                             coupleSpace = space, myUid = "u1", sharedTransactions = tx, familyGoals = gl, groceries = gr,
-                            conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
+                            financialHealth = SerumaConstants.calculateFinancialHealth(tx, gl),
                             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = onDeleteTx,
                             onEditSharedTransaction = { id, t, a, _, _, _, _, _ -> onEditTx(id, t, a) },
                             onAddReaction = { _, _ -> },
                             onAddGoal = { _, _, _, _ -> }, onEditGoal = onEditGoal, onDeleteGoal = {}, onDepositGoal = { _, _ -> },
                             onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onClearBoughtGroceries = onClear,
-                            onAnswerCard = {}, onInvitePartnerClick = {},
+                            onInvitePartnerClick = {},
                             wallets = wallets, onSaveWallet = onSaveWallet, onDeleteWallet = onDeleteWallet
                         )
                     }

@@ -95,7 +95,9 @@ fun CoupleSpaceRootScreen(
     val sharedTxs by coupleVm.sharedTransactions.collectAsState()
     val familyGoals by coupleVm.familyGoals.collectAsState()
     val groceries by coupleVm.groceries.collectAsState()
-    val conversationCards by coupleVm.conversationCards.collectAsState()
+    val messages by coupleVm.messages.collectAsState()
+    val unreadChat by coupleVm.unreadChat.collectAsState()
+    val tasks by coupleVm.tasks.collectAsState()
     val wallets by coupleVm.wallets.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
 
@@ -206,7 +208,6 @@ fun CoupleSpaceRootScreen(
                         sharedTransactions = sharedTxs,
                         familyGoals = familyGoals,
                         groceries = groceries,
-                        conversationCards = conversationCards,
                         financialHealth = financialHealth,
                         onAddSharedTransaction = { title, amount, type, category, wallet, splitType, notes ->
                             coupleVm.addSharedTransaction(title, amount, type, category, wallet, splitType, notes)
@@ -224,12 +225,20 @@ fun CoupleSpaceRootScreen(
                         onEditGrocery = coupleVm::editGrocery,
                         onDeleteGrocery = coupleVm::deleteGrocery,
                         onClearBoughtGroceries = coupleVm::clearBoughtGroceries,
-                        onAnswerCard = coupleVm::answerCard,
                         onInvitePartnerClick = { shareCoupleInvite(context, space) },
                         onJoinWithCodeClick = { joinDialogCode = "" },
                         wallets = wallets,
                         onSaveWallet = coupleVm::saveWallet,
-                        onDeleteWallet = coupleVm::deleteWallet
+                        onDeleteWallet = coupleVm::deleteWallet,
+                        messages = messages,
+                        onSendMessage = coupleVm::sendMessage,
+                        onDeleteMessage = coupleVm::deleteMessage,
+                        onChatVisible = coupleVm::setChatVisible,
+                        unreadChat = unreadChat,
+                        tasks = tasks,
+                        onSaveTask = coupleVm::saveTask,
+                        onSetTaskDone = coupleVm::setTaskDone,
+                        onDeleteTask = coupleVm::deleteTask
                     )
                 }
             }
