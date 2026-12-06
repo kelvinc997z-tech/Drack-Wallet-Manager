@@ -190,8 +190,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }.blur(3.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
             )
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.14f)))
-            // Thumbelina Malam: foto yang sama digelapkan agar teks terang tetap terbaca.
-            if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.74f)))
+            // Thumbelina Malam: hanya latar yang digelapkan; kartu dan warna lain tetap seperti Thumbelina.
+            if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.6f)))
         }
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
@@ -244,7 +244,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val isDark = LocalIsDark.current
+    val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
     val shape = RoundedCornerShape(22.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
 
