@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import android.util.Log
+import com.example.data.model.CHAT_LOG_PREFIX
 import com.example.data.model.ChatMessage
 import com.example.data.model.CoupleTask
 import com.example.data.model.CoupleSpace
