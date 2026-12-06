@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom'
 import { EmojiIcon, Icon } from '../../icons'
 import { Confirm, Modal, Seg } from '../ui'
 import { IconPicker } from '../IconPicker'
-import { dateLabel, formatAmountInput, parseAmount, rp } from '../../format'
+import { formatAmountInput, fromDateInput, toDateInput, parseAmount, rp } from '../../format'
 import { tr } from '../../i18n'
 import {
-  EXPENSE_CATEGORIES, INCOME_CATEGORIES, REMIND_OPTIONS, SPLIT_OPTIONS, goalDeadlineIn, normalizeWalletName, splitLabel, splitOptionOf, walletNameProblem,
+  EXPENSE_CATEGORIES, INCOME_CATEGORIES, REMIND_OPTIONS, SPLIT_OPTIONS, normalizeWalletName, splitLabel, splitOptionOf, walletNameProblem,
   type CoupleSpace, type Goal, type SharedTx, type Task, type TaskInput, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
@@ -97,16 +97,14 @@ export function GoalModal({ initial, onSave, onDelete, onClose }: { initial?: Go
   const existing = initial?.targetDateMillis && initial.targetDateMillis > 0 ? initial.targetDateMillis : null
   const [title, setTitle] = useState(initial?.title ?? '')
   const [target, setTarget] = useState(initial ? moneyText(initial.targetAmount) : '')
-  // 0 = tanpa tenggat, -1 = tetap tenggat lama, selain itu jumlah bulan dari hari ini
-  const [months, setMonths] = useState(existing ? -1 : 0)
+  const [due, setDue] = useState(existing ? toDateInput(existing) : '')
   const [tried, setTried] = useState(false)
   const n = parseAmount(target)
   const bad = !title.trim() || n <= 0
   const save = () => {
     setTried(true)
-    if (!bad) onSave(title.trim(), n, months === 0 ? null : months === -1 ? existing : goalDeadlineIn(months, Date.now()))
+    if (!bad) onSave(title.trim(), n, due ? fromDateInput(due, new Date(2000, 0, 1).getTime()) : null)
   }
-  const opts: { v: number; label: string }[] = [{ v: 0, label: tr('Tanpa tenggat') }, ...(existing ? [{ v: -1, label: dateLabel(existing) }] : []), ...[3, 6, 12, 24].map((m) => ({ v: m, label: m % 12 === 0 ? tr('{n} tahun', { n: m / 12 }) : tr('{n} bulan', { n: m }) }))]
   return (
     <Modal title={initial ? tr('Ubah target impian') : tr('Target impian baru')} onClose={onClose} small>
       <form onSubmit={(e) => { e.preventDefault(); save() }}>
@@ -114,9 +112,7 @@ export function GoalModal({ initial, onSave, onDelete, onClose }: { initial?: Go
           <input id="cg-title" autoFocus maxLength={80} aria-invalid={tried && !title.trim() || undefined} placeholder={tr('Contoh: DP rumah')} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <MoneyField id="cg-target" label={tr('Target dana')} value={target} onChange={setTarget} invalid={tried && n <= 0} />
         <div className="field"><span className="label" id="cg-due">{tr('Tenggat (opsional)')}</span>
-          <div className="chiprow" role="group" aria-labelledby="cg-due">
-            {opts.map((o) => <button type="button" key={o.v} className={'fchip' + (months === o.v ? ' on' : '')} aria-pressed={months === o.v} onClick={() => setMonths(o.v)}>{o.label}</button>)}
-          </div>
+          <input type="date" aria-labelledby="cg-due" value={due} min={toDateInput(Date.now())} onChange={(e) => setDue(e.target.value)} />
         </div>
         {tried && bad && <div className="err" role="alert">{tr('Isi nama dan target dana.')}</div>}
         <div className="mfoot">

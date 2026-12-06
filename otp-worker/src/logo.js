@@ -2,13 +2,13 @@
 // Hanya kunci di LOGO_DOMAINS (bukan domain bebas) agar Worker bukan proxy terbuka; pengguna tidak terhubung langsung ke Google.
 // Ikon < 32 px (buram) atau bukan PNG dianggap tidak ada → klien memakai lencana warna. Disimpan di Cache API 30 hari.
 export const LOGO_DOMAINS = {
-  'bk:allo': 'allobank.com', 'bk:bca': 'bca.co.id', 'bk:bcasyariah': 'www.bcasyariah.co.id', 'bk:blu': 'blubybcadigital.id', 'bk:bni': 'bni.co.id',
+  'bk:allo': 'allobank.com', 'bk:bca': 'bca.co.id', 'bk:bjb': 'bankbjb.co.id', 'bk:bcasyariah': 'www.bcasyariah.co.id', 'bk:blu': 'blubybcadigital.id', 'bk:bni': 'bni.co.id',
   'bk:bri': 'bri.co.id', 'bk:bsi': 'bankbsi.co.id', 'bk:btn': 'btn.co.id', 'bk:cimb': 'cimbniaga.co.id', 'bk:danamon': 'danamon.co.id',
   'bk:jago': 'jago.com', 'bk:jenius': 'jenius.com', 'bk:linebank': 'linebank.co.id', 'bk:mandiri': 'bankmandiri.co.id',
   'bk:maybank': 'www.maybank.co.id', 'bk:mega': 'bankmega.com', 'bk:neo': 'bankneocommerce.co.id', 'bk:ocbc': 'ocbc.id',
   'bk:panin': 'www.panin.co.id', 'bk:permata': 'permatabank.com', 'bk:seabank': 'seabank.co.id', 'ew:dana': 'dana.id', 'ew:flip': 'flip.id',
-  'ew:gopay': 'gopay.co.id', 'ew:shopeepay': 'shopeepay.co.id', 'iv:ajaib': 'ajaib.co.id', 'iv:bareksa': 'bareksa.com', 'iv:bibit': 'bibit.id',
-  'iv:indodax': 'indodax.com', 'iv:ipot': 'indopremier.com', 'iv:makmur': 'makmur.id', 'iv:pegadaian': 'pegadaian.co.id', 'iv:pintu': 'pintu.co.id',
+  'ew:gopay': 'gopay.co.id', 'ew:isaku': 'www.indomaret.co.id', 'ew:ovo': 'ovo.id', 'ew:sakuku': 'bca.co.id', 'ew:shopeepay': 'shopeepay.co.id', 'iv:ajaib': 'ajaib.co.id', 'iv:bareksa': 'bareksa.com', 'iv:bibit': 'bibit.id',
+  'iv:indodax': 'indodax.com', 'iv:ipot': 'indopremier.com', 'iv:makmur': 'makmur.id', 'iv:mirae': 'miraeasset.com', 'iv:pegadaian': 'pegadaian.co.id', 'iv:pintu': 'pintu.co.id',
   'iv:pluang': 'pluang.com', 'iv:reku': 'reku.id', 'iv:stockbit': 'stockbit.com', 'iv:tanamduit': 'tanamduit.com', 'iv:tokocrypto': 'tokocrypto.com',
   's:AAPL': 'apple.com', 's:AMD': 'amd.com', 's:AMZN': 'amazon.com', 's:ANTM.JK': 'antam.com', 's:ARKK': 'ark-funds.com', 's:ASII.JK': 'astra.co.id',
   's:AVGO': 'broadcom.com', 's:BABA': 'alibaba.com', 's:BBCA.JK': 'bca.co.id', 's:BBNI.JK': 'bni.co.id', 's:BBRI.JK': 'bri.co.id',

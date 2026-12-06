@@ -1356,8 +1356,16 @@ private fun GoalSheet(
     val existingDate = initial?.targetDateMillis?.takeIf { it > 0 }
     var title by rememberSaveable { mutableStateOf(initial?.title.orEmpty()) }
     var targetText by rememberSaveable { mutableStateOf(initial?.targetAmount?.let { kotlin.math.round(it).toLong().toString() }.orEmpty()) }
-    // Tenggat: 0 = tanpa tenggat, -1 = tetap tenggat lama, selain itu jumlah bulan dari hari ini
-    var months by rememberSaveable { mutableIntStateOf(if (existingDate != null) -1 else 0) }
+    var due by rememberSaveable { mutableStateOf(existingDate) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val pickDate = {
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = due ?: System.currentTimeMillis() }
+        android.app.DatePickerDialog(context, { _, y, m, d ->
+            due = java.time.LocalDate.of(y, m + 1, d).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        }, c.get(java.util.Calendar.YEAR), c.get(java.util.Calendar.MONTH), c.get(java.util.Calendar.DAY_OF_MONTH)).apply {
+            datePicker.minDate = System.currentTimeMillis() - 1000
+        }.show()
+    }
     var tried by remember { mutableStateOf(false) }
     val target = targetText.toDoubleOrNull() ?: 0.0
 
@@ -1397,11 +1405,8 @@ private fun GoalSheet(
             MoneyField(targetText, { targetText = it }, tr("Target dana"), "input_goal_target", ImeAction.Done, isError = tried && target <= 0)
             FormLabel(tr("Tenggat (opsional)"))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppChip(text = tr("Tanpa tenggat"), selected = months == 0, onClick = { months = 0 })
-                if (existingDate != null) AppChip(text = existingDate.fmtDate(), selected = months == -1, onClick = { months = -1 })
-                listOf(3, 6, 12, 24).forEach { m ->
-                    AppChip(text = if (m % 12 == 0) tr("{0} tahun", m / 12) else tr("{0} bulan", m), selected = months == m, onClick = { months = m })
-                }
+                AppChip(text = tr("Tanpa tenggat"), selected = due == null, onClick = { due = null })
+                AppChip(text = due?.fmtDate() ?: tr("Pilih tanggal"), selected = due != null, onClick = { pickDate() })
             }
             if (tried && (title.isBlank() || target <= 0)) InlineError(tr("Isi nama dan target dana."))
             AppPrimaryButton(
@@ -1409,12 +1414,7 @@ private fun GoalSheet(
                 onClick = {
                     tried = true
                     if (title.isNotBlank() && target > 0) {
-                        val date = when {
-                            months == 0 -> null
-                            months == -1 -> existingDate
-                            else -> java.time.LocalDate.now().plusMonths(months.toLong()).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
-                        }
-                        onSave(title.trim(), target, date)
+                        onSave(title.trim(), target, due)
                     }
                 },
                 modifier = Modifier.fillMaxWidth().testTag("btn_save_goal")
