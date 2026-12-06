@@ -1832,5 +1832,11 @@
 "Kunci obrolan dibagikan otomatis antar HP kalian. Obrolan terbuka begitu HP pasangan online dan aplikasinya dibuka. Pesan, stiker, dan catatan keuangan dienkripsi di HP; server tidak bisa membacanya.": "The chat key is shared automatically between your phones. The chat opens once your partner's phone is online and the app is open. Messages, stickers, and finance notes are encrypted on the phone; the server can't read them.",
 "Sembunyikan kode manual": "Hide manual code",
 "Pakai kode manual": "Use manual code",
-"Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.": "Chat key isn't ready. Wait for your partner to open the app, or use the manual code."
+"Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.": "Chat key isn't ready. Wait for your partner to open the app, or use the manual code.",
+"Proses": "Process",
+"Berhenti": "Stop",
+"30 hari terakhir": "Last 30 days",
+"{0} kantong": "{0} pockets",
+"Bulan sebelumnya": "Previous month",
+"Bulan berikutnya": "Next month"
 }

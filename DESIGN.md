@@ -49,3 +49,13 @@ Gradasi hanya di satu tempat per layar: kartu saldo utama (banner Ringkasan web,
 Pemilik memilih mempertahankan pola berikut sebagai identitas DRACK (dikonfirmasi di sesi desain, November 2026):
 susunan kartu bento, aksen lavender/ungu dengan gradasi di kartu saldo, ikon lucide di web, dan tombol berbentuk pil.
 Batasannya: gradasi hanya di kartu saldo, pil hanya untuk tombol/chip, glow latar dikurangi menjadi satu lapis tipis.
+
+## Beranda Android (Juni 2026)
+
+Dasbor Android (`HomeDashboard.kt`) memakai satu bahasa: kartu polos `HomeCard` (radius 22, jarak 12, isi 16), satu hero, satu baris tiga aksi.
+
+- **Hero beratmosfer (pengecualian terdokumentasi):** hanya kartu saldo yang memakai gradasi lembut, biru pucat ke pasir hangat (terang) atau ungu tua ke cokelat gelap (gelap). Alasan: angka terpenting layar perlu satu titik fokus, dan nuansa hangat itu hiasan, bukan penanda peringatan (kuning peringatan tetap hanya di batas anggaran/jatuh tempo). Kartu lain polos, tidak ada kaca di semua tempat.
+- **Tema kustom** tetap memakai kaca/foto tema lewat `GlassCard`; hero memakai gradasi tema.
+- **Warna uang:** chip selisih, ringkasan bulan, dan nominal baris memakai `#047857`/`#B91C1C` di terang (DESIGN: pemasukan/pengeluaran), bukan hijau untuk hal lain.
+- **Gerak:** satu masuk hero (naik 14dp, 380 ms), mati bila animasi dimatikan. Tekan memakai `pressScale`.
+- Data nyata saja: garis tren 30 hari memakai saldo harian rekening yang sudah ada; ubin Kantong dan Investasi tidak punya grafik karena tidak ada riwayatnya.
