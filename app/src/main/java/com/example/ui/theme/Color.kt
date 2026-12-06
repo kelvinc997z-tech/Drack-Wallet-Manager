@@ -31,7 +31,7 @@ val NeutralLightSurfaceVariant = Color(0xFFEEF2F7)
 val NeutralLightOutline = Color(0xFFD8DEE6)
 val NeutralLightTextPrimary = Color(0xFF101828)
 val NeutralLightTextSecondary = Color(0xFF475467)
-val NeutralLightTextTertiary = Color(0xFF98A2B3)
+val NeutralLightTextTertiary = Color(0xFF636E82)
 
 // DARK
 val NeutralDarkBackground = Color(0xFF0A1220)
@@ -40,7 +40,7 @@ val NeutralDarkSurfaceVariant = Color(0xFF172338)
 val NeutralDarkOutline = Color(0xFF263349)
 val NeutralDarkTextPrimary = Color(0xFFE6EDF7)
 val NeutralDarkTextSecondary = Color(0xFF9FB0C6)
-val NeutralDarkTextTertiary = Color(0xFF6B7C93)
+val NeutralDarkTextTertiary = Color(0xFF7A8CA5)
 
 // 3. Semantic Palette (Money and Status only)
 val IncomeLight = Color(0xFF12805C)
