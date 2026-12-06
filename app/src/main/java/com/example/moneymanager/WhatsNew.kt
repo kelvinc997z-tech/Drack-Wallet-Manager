@@ -82,6 +82,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Warna kartu rekening bisa diracik sendiri lewat slider warna, saturasi, dan kecerahan.",
         "Perbaikan: hasil foto nota dari kamera tidak lagi hilang tanpa proses.",
     )),
+    17 to ("1.1.14" to listOf(
+        "Racik warna kartu kini punya slider berwarna dan pratinjau, jadi hasilnya langsung terlihat.",
+        "Warna kartu yang dipilih tampil apa adanya, tidak digelapkan di mode gelap.",
+        "Thumbelina Malam: hanya latar yang gelap, kartu dan warna lain tetap seperti Thumbelina.",
+    )),
 )
 
 private const val PREFS = "drack_update"
