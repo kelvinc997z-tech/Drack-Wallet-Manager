@@ -153,6 +153,11 @@
                 android:resource="@xml/drack_widget_market_info" />
         </receiver>
 
+        <service
+            android:name="com.example.moneymanager.DrackMarketListService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- SDK resmi Kaspa (WebView + WASM) di proses terpisah: kehabisan memori tidak menutup aplikasi -->
         <service
             android:name="com.example.moneymanager.defi.KaspaService"

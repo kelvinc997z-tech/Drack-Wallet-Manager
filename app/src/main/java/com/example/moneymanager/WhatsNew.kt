@@ -99,6 +99,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Catat transaksi dengan suara, di form pribadi maupun Ruang Pasangan. Ucapkan \"beli kopi 25 ribu\"; nominal, jenis, dan kategori terisi otomatis.",
         "Kategori hasil tebakan suara bisa diganti sebelum disimpan.",
     )),
+    22 to ("1.1.19" to listOf(
+        "Widget Investasi kini menampilkan total nilai dan total untung/rugi, dan daftar asetnya bisa di-scroll.",
+        "Logo aset di widget dibuat bulat dan seragam.",
+    )),
 )
 
 private const val PREFS = "drack_update"

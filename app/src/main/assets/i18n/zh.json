@@ -1817,5 +1817,7 @@
 "Suara tidak terdengar. Coba lagi.": "没听清，请再试一次。",
 "HP ini tidak punya pengenal suara.": "此手机没有语音识别功能。",
 "Terdengar: {0}": "识别到：{0}",
-"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "说出金额和用途。保存前请检查分类。"
+"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "说出金额和用途。保存前请检查分类。",
+"Untung/rugi {0}": "盈亏 {0}",
+"Isi harga beli untuk melihat untung/rugi": "填写买入价即可查看盈亏"
 }

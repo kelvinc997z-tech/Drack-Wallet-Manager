@@ -1809,5 +1809,7 @@
 "Suara tidak terdengar. Coba lagi.": "Couldn't hear you. Try again.",
 "HP ini tidak punya pengenal suara.": "This phone has no speech recognizer.",
 "Terdengar: {0}": "Heard: {0}",
-"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "Say the amount and what it's for. Check the category before saving."
+"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "Say the amount and what it's for. Check the category before saving.",
+"Untung/rugi {0}": "Profit/loss {0}",
+"Isi harga beli untuk melihat untung/rugi": "Add buy prices to see profit/loss"
 }
