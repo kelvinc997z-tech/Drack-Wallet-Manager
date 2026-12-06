@@ -185,23 +185,19 @@ fun ReminderSchedulerScreen(
                         SectionTitle(tr("Rekomendasi dari Riwayat Transaksi"))
                     }
                 }
-                Text(
-                    text = tr("Dideteksi otomatis dari pengeluaran yang sering Anda bayar:"),
-                    color = Dim,
-                    fontSize = 12.sp
-                )
+                GlassCard(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = tr("Dideteksi otomatis dari pengeluaran yang sering Anda bayar:"),
+                        color = Dim,
+                        fontSize = 12.sp
+                    )
+                }
             }
         }
 
         item {
             if (suggestedRecurring.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Hairline.copy(alpha = 0.05f))
-                        .padding(14.dp)
-                ) {
+                GlassCard(Modifier.fillMaxWidth()) {
                     Text(
                         text = tr("Belum ada transaksi pengeluaran. Catat transaksi terlebih dahulu untuk mendeteksi pengeluaran rutin otomatis."),
                         color = Dim,
@@ -332,19 +328,11 @@ fun ReminderSchedulerScreen(
 
         if (reminders.isEmpty()) {
             item {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Hairline.copy(alpha = 0.05f))
-                        .border(1.dp, Hairline.copy(alpha = 0.1f), RoundedCornerShape(20.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
+                GlassCard(Modifier.fillMaxWidth().height(180.dp)) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(16.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+                        modifier = Modifier.fillMaxSize()
                     ) {
                         AppIcon("⏰", size = 41.dp)
                         Text(
