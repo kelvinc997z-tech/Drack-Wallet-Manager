@@ -154,6 +154,7 @@ fun AssetsScreen(
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .themeScrim()
                             .clip(RoundedCornerShape(12.dp))
                             .clickable { showArchived = !showArchived }
                             .padding(horizontal = 6.dp, vertical = 8.dp),
@@ -299,6 +300,7 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
             .fillMaxWidth()
             .height(AppButtonHeight)
             .clip(AppButtonShape)
+            .background(ThemeState.theme?.card?.copy(alpha = 0.62f) ?: Color.Transparent)
             .background(Sky.copy(alpha = 0.10f))
             .border(1.dp, Sky.copy(alpha = 0.25f), AppButtonShape)
             .pressScale(onClick = onClick)
