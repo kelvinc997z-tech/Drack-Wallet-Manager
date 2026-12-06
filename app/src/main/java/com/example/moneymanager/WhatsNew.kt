@@ -65,6 +65,13 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     13 to ("1.1.10" to listOf(
         "Judul bagian, label Pengaturan, serta header Analisis dan Pengingat kini punya lapisan kaca di tema berlatar, jadi tulisan terbaca di semua tema.",
     )),
+    14 to ("1.1.11" to listOf(
+        "Ruang Pasangan: kartu obrolan diganti chat sungguhan dengan pasangan, lengkap dengan notifikasi pesan baru.",
+        "Tugas Pasangan: buat tugas bersama, tentukan siapa yang mengerjakan, tenggat, dan pengingat.",
+        "Tema Thumbelina dan Thumbelina Malam kini berpindah lewat tombol terang/gelap.",
+        "Kartu tidak lagi miring saat ditekan.",
+        "Perbaikan: scan nota lewat kamera tidak lagi menutup aplikasi.",
+    )),
 )
 
 private const val PREFS = "drack_update"
