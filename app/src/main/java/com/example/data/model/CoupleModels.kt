@@ -108,7 +108,13 @@ data class ChatMessage(
     val senderName: String,
     val body: String,
     val createdAt: Long
-)
+) {
+    /** Catatan otomatis ("Ani mencatat pengeluaran …") yang ikut masuk obrolan; sama dengan web/src/data/couple.ts. */
+    val isLog: Boolean get() = body.startsWith(CHAT_LOG_PREFIX)
+    val text: String get() = body.removePrefix(CHAT_LOG_PREFIX)
+}
+
+const val CHAT_LOG_PREFIX = "::log:: "
 
 /**
  * Tugas bersama. [assigneeUid] kosong = berdua. [remindBeforeMin] null = tanpa pengingat;

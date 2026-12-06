@@ -182,6 +182,14 @@ fun CoupleChatView(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                         }
+                        if (m.isLog) {
+                            Text(
+                                "${m.senderName.ifBlank { tr("Pasangan") }} ${m.text} · ${timeLabel(m.createdAt)}", color = Dim, fontSize = AppType.label,
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 12.dp).testTag("chat_log"),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                            )
+                            return@items
+                        }
                         val newGroup = prev == null || prev.senderUid != m.senderUid || !sameDay(prev.createdAt, m.createdAt)
                         Column(Modifier.fillMaxWidth().padding(top = if (newGroup) 6.dp else 0.dp), horizontalAlignment = if (mine) Alignment.End else Alignment.Start) {
                             if (newGroup && !mine) Text(m.senderName.ifBlank { tr("Pasangan") }, color = Dim, fontSize = AppType.label, modifier = Modifier.padding(start = 6.dp, bottom = 2.dp))

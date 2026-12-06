@@ -4,7 +4,7 @@ import { Confirm, Empty } from '../ui'
 import { Over } from './CoupleModals'
 import { dateLabel, monthLabel, rp, timeLabel } from '../../format'
 import { tr } from '../../i18n'
-import {
+import { isLogMsg, logText,
   EXPENSE_CATEGORIES, GROCERY_SUBS, MESSAGE_MAX, REACTIONS, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
   type ChatMsg, type CoupleSpace, type Goal, type Grocery, type Health, type SharedTx, type Task, type Wallet,
 } from '../../data/couple'
@@ -280,6 +280,12 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete }: { messages:
         {messages.map((m, i) => {
           const prev = messages[i - 1], mine = m.senderUid === uid
           const newDay = !prev || !sameDay(prev.createdAt, m.createdAt), group = newDay || prev.senderUid !== m.senderUid
+          if (isLogMsg(m)) return (
+            <div key={m.id}>
+              {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
+              <div className="cmsg-log muted" data-testid="chat-log">{m.senderName || tr('Pasangan')} {logText(m)} · {timeLabel(m.createdAt)}</div>
+            </div>
+          )
           return (
             <div key={m.id}>
               {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}

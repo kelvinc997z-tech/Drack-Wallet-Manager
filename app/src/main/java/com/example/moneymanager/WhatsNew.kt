@@ -87,6 +87,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Warna kartu yang dipilih tampil apa adanya, tidak digelapkan di mode gelap.",
         "Thumbelina Malam: hanya latar yang gelap, kartu dan warna lain tetap seperti Thumbelina.",
     )),
+    18 to ("1.1.15" to listOf(
+        "Ruang Pasangan: transaksi dan belanjaan baru yang dicatat salah satu pasangan kini muncul di obrolan, jadi pasangan langsung tahu.",
+    )),
 )
 
 private const val PREFS = "drack_update"

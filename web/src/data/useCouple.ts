@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../i18n'
+import { rp } from '../format'
 import {
-  DEFAULT_COUPLE_NAME, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
+  CHAT_LOG_PREFIX, DEFAULT_COUPLE_NAME, logText, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
   parseInviteCode, parseSpace, parseTxs, SPLIT_OPTIONS, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
   type ChatMsg, type CoupleSpace, type DocRow, type SpaceRow, type Task, type TaskInput, type TxInput,
 } from './couple'
@@ -116,6 +117,8 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       if (!id) return false
       try { await fn(id); await reload(); return true } catch (e) { console.error(e); errRef.current(coupleError(e)); await reload().catch(() => {}); return false }
     }
+    /** Catatan aktivitas di obrolan pasangan; gagal diam-diam agar tidak menggagalkan penyimpanan aslinya. */
+    const postLog = (id: string, text: string) => store.sendMessage(id, myName(), CHAT_LOG_PREFIX + text).catch(() => {})
     /** Barang dicentang & berharga: buat/perbarui pengeluaran Kas Bersama dan simpan tautannya di barang. */
     const syncGroceryTx = async (id: string, gid: string, doc: Record<string, unknown>) => {
       const price = typeof doc.price === 'number' ? doc.price : 0
@@ -166,7 +169,10 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       },
       preview: (code) => store.preview(code),
       renameSpace: (name) => run((id) => { const n = name.replace(/\s+/g, ' ').trim().slice(0, 60); if (!n) throw new Error(tr('Nama ruang wajib diisi')); return store.patchSpace(id, { coupleName: n }) }),
-      addTx: (i) => run((id) => store.putDoc(id, 'transactions', uuid(), txDoc(i, { uid: user.uid, name: myName() }, Date.now()))),
+      addTx: (i) => run(async (id) => {
+        await store.putDoc(id, 'transactions', uuid(), txDoc(i, { uid: user.uid, name: myName() }, Date.now()))
+        await postLog(id, `${i.type === 'INCOME' ? 'mencatat pemasukan' : 'mencatat pengeluaran'} ${rp(i.amount)} · ${i.title} (${i.wallet})`)
+      }),
       editTx: (txId, i) => run(async (id) => {
         const old = await store.getDoc(id, 'transactions', txId)
         if (!old) throw new Error(tr('Transaksi tidak ditemukan'))
@@ -191,7 +197,10 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
         if (!old) throw new Error(tr('Target tidak ditemukan'))
         await store.putDoc(id, 'goals', goalId, { ...old, currentAmount: (typeof old.currentAmount === 'number' ? old.currentAmount : 0) + amount })
       }),
-      addGrocery: (item, extra) => run((id) => store.putDoc(id, 'groceries', uuid(), groceryDoc(item, myName(), Date.now(), extra))),
+      addGrocery: (item, extra) => run(async (id) => {
+        await store.putDoc(id, 'groceries', uuid(), groceryDoc(item, myName(), Date.now(), extra))
+        await postLog(id, `menambah belanjaan: ${item}${extra?.price ? ` (${rp(extra.price)})` : ''}`)
+      }),
       editGrocery: (gid, extra) => run(async (id) => {
         const old = await store.getDoc(id, 'groceries', gid)
         if (!old) throw new Error(tr('Barang tidak ditemukan'))
@@ -284,7 +293,7 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
         const before = seen.current
         seen.current = new Set(list.map((m) => m.id)); setMessages(list)
         const last = before ? list.filter((m) => !before.has(m.id) && m.senderUid !== uid).pop() : undefined
-        if (last && (!activeRef.current || document.hidden)) notifyBrowser(last.senderName || tr('Pasangan'), last.body.slice(0, 200))
+        if (last && (!activeRef.current || document.hidden)) notifyBrowser(last.senderName || tr('Pasangan'), logText(last).slice(0, 200))
       } catch (e) { console.error('Obrolan gagal dimuat', e) }
     }
     reloadRef.current = load

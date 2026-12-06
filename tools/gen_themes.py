@@ -143,11 +143,13 @@ def hex8(c, alpha=1.0):
 
 def main():
     themes = [dict(id=i, name=n, group=g, dark=d, free=fr, mascot=m, fx=FX.get(i), grad=GRAD.get(i), **dict(zip(KEYS, cs.split()))) for i, n, g, d, fr, m, cs in THEMES]
+    # Web memakai palet malam penuh untuk Thumbelina Malam; hanya Android yang menjaga kartu tetap terang (latar saja yang gelap).
+    web_themes = [dict(t, **dict(zip(KEYS, '#1A0F1C #2A1830 #FBEAF2 #CDAEBE #FF8FB8 #6B2A55 #FF8FB8 #2A0F1E'.split()))) if t['id'] == 'thumbelinamalam' else t for t in themes]
     ts = ['// Dihasilkan oleh tools/gen_themes.py — jangan diedit manual.',
           'export interface ThemeDef { id: string; name: string; group: string; dark: boolean; free: boolean; mascot: string | null; fx: "rainbow" | "glass" | "liquid" | "flowers" | "frost" | "gradient" | null; grad: string[] | null;',
           '  bg: string; card: string; ink: string; dim: string; accent: string; hero: string; cta: string; ctaInk: string }',
           'export interface MascotShape { d: string; fill?: string; stroke?: string; w?: number; alpha?: number }',
-          f'export const THEMES: ThemeDef[] = {json.dumps(themes, ensure_ascii=False)}',
+          f'export const THEMES: ThemeDef[] = {json.dumps(web_themes, ensure_ascii=False)}',
           f'export const RAINBOW = {json.dumps(RAINBOW)}',
           '/** Bunga tema Thumbelina: [x, y, jari-jari, kelopak, putik], relatif terhadap lebar ubin. */',
           f'export const FLOWERS: [number, number, number, string, string][] = {json.dumps(FLOWERS)}',
