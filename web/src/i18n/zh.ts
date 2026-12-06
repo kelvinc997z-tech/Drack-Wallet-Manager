@@ -1393,5 +1393,15 @@ const d: Record<string, string> = {
   "Tugas tersimpan": "任务已保存",
   "Judul tugas wajib diisi": "任务标题必填",
   "Tugas tidak ditemukan": "找不到任务",
+  "Terenkripsi ujung-ke-ujung · Kode keamanan": "端到端加密 · 安全码",
+  "Kode keamanan": "安全码",
+  "Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.": "与伴侣的手机核对（当面或通话）。一致则只有你们两人能读到聊天内容；不一致请勿发送机密信息。",
+  "Kode cadangan (untuk perangkat baru bila pasangan tidak online)": "备用码（伴侣不在线时用于新设备）",
+  "Salin kode cadangan": "复制备用码",
+  "Menyiapkan enkripsi obrolan…": "正在准备聊天加密…",
+  "Kunci obrolan dibagikan otomatis antar HP kalian. Obrolan terbuka begitu HP pasangan online dan aplikasinya dibuka. Pesan, stiker, dan catatan keuangan dienkripsi di HP; server tidak bisa membacanya.": "聊天密钥会在你们的手机之间自动共享。伴侣的手机在线并打开应用后，聊天即可使用。消息、贴纸和财务记录在手机上加密，服务器无法读取。",
+  "Sembunyikan kode manual": "隐藏手动码",
+  "Pakai kode manual": "使用手动码",
+  "Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.": "聊天密钥尚未就绪。请等伴侣打开应用，或使用手动码。",
 }
 export default d

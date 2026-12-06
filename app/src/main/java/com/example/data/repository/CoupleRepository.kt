@@ -41,6 +41,9 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.util.UUID
 
+/** Satu perangkat di tabel pertukaran kunci obrolan: kunci publik, dan amplop kode obrolan bila sudah diisi perangkat lain. */
+data class ChatKeyRow(val id: String, val userId: String, val deviceId: String, val pub: String, val wrapped: String?, val wrappedByPub: String?, val createdAt: Long)
+
 /**
  * Ruang Pasangan di Supabase: tabel `couples` (anggota di kolom partner1_uid/partner2_uid, sisanya JSON `data`)
  * dan `couple_docs` (subkoleksi transactions/goals/groceries/cards). Bergabung lewat fungsi SQL `join_couple`.
@@ -516,6 +519,40 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         sb.from("couple_messages").delete { filter { eq("couple_id", coupleId); eq("id", id) } }
         Unit
     }.recoverCatching { throw friendlyError(it) }
+
+    // ------------------------------------------------------------------ kunci obrolan (pertukaran otomatis)
+
+    suspend fun loadChatKeys(coupleId: String): List<ChatKeyRow> =
+        sb.from("couple_chat_keys").select {
+            filter { eq("couple_id", coupleId) }
+            order("created_at", Order.ASCENDING)
+        }.decodeList<JsonObject>().mapNotNull { r ->
+            fun str(k: String) = (r[k] as? JsonPrimitive)?.contentOrNull
+            ChatKeyRow(
+                id = str("id") ?: return@mapNotNull null,
+                userId = str("user_id").orEmpty(),
+                deviceId = str("device_id") ?: return@mapNotNull null,
+                pub = str("pub") ?: return@mapNotNull null,
+                wrapped = str("wrapped"), wrappedByPub = str("wrapped_by_pub"),
+                createdAt = str("created_at")?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+            )
+        }
+
+    fun observeChatKeys(coupleId: String): Flow<List<ChatKeyRow>> = live("couple_chat_keys", "couple_id", coupleId) { loadChatKeys(coupleId) }
+
+    suspend fun publishChatKey(coupleId: String, deviceId: String, pub: String) {
+        sb.from("couple_chat_keys").upsert(buildJsonObject {
+            put("couple_id", coupleId); put("device_id", deviceId); put("pub", pub)
+        }) { onConflict = "couple_id,device_id"; ignoreDuplicates = true }
+    }
+
+    suspend fun fulfillChatKey(rowId: String, wrapped: String, byPub: String) {
+        sb.from("couple_chat_keys").update(buildJsonObject { put("wrapped", wrapped); put("wrapped_by_pub", byPub) }) { filter { eq("id", rowId) } }
+    }
+
+    suspend fun deleteChatKey(rowId: String) {
+        sb.from("couple_chat_keys").delete { filter { eq("id", rowId) } }
+    }
 
     // ------------------------------------------------------------------ tugas
 

@@ -4,6 +4,7 @@ import { Confirm, Empty } from '../ui'
 import { Over } from './CoupleModals'
 import { dateLabel, monthLabel, rp, timeLabel } from '../../format'
 import { tr } from '../../i18n'
+import { safetyCode } from '../../data/chatKeyExchange'
 import { STICKERS } from '../../data/themes.gen'
 import { isLogMsg, logText,
   EXPENSE_CATEGORIES, GROCERY_SUBS, REACTIONS, guessGrocery, filterTxs, goalDaysLeft, goalMonthlyNeed, goalProgress, groupByMonth, splitLabel,
@@ -266,21 +267,39 @@ export function StickerArt({ id, size = 112 }: { id: string; size?: number }) {
   )
 }
 
-/** Belum ada kode obrolan di peramban ini: buat kode baru atau masukkan kode dari pasangan. */
+/** Kunci obrolan belum ada di peramban ini: biasanya terisi otomatis begitu perangkat pasangan online; kode manual tetap tersedia. */
 function ChatKeyGate({ onCreate, onSet }: { onCreate: () => string | null; onSet: (code: string) => boolean }) {
   const [entered, setEntered] = useState('')
   const [bad, setBad] = useState(false)
+  const [manual, setManual] = useState(false)
   return (
     <div className="cstack cchat-gate" data-testid="chat-key-gate">
-      <h3>{tr('Obrolan terenkripsi')}</h3>
-      <p className="muted">{tr('Pesan, stiker, dan catatan keuangan dienkripsi di perangkat kalian. Server tidak bisa membacanya. Satu orang membuat kode, lalu memberikannya ke pasangan; pasangan memasukkannya di sini.')}</p>
-      <button type="button" className="btn primary" id="btn-create-chat-key" onClick={() => void onCreate()}>{tr('Buat kode baru')}</button>
-      <p className="muted">{tr('atau, bila pasangan sudah punya kode:')}</p>
-      <div className="field"><label htmlFor="chat-key-input">{tr('Kode dari pasangan')}</label>
-        <input id="chat-key-input" className="input" autoComplete="off" spellCheck={false} maxLength={32} aria-invalid={bad || undefined} value={entered} onChange={(e) => { setEntered(e.target.value); setBad(false) }} />
-        {bad && <div className="err" role="alert">{tr('Kode tidak valid. Cek lagi (20 huruf/angka).')}</div>}</div>
-      <button type="button" className="btn" id="btn-set-chat-key" onClick={() => { if (!onSet(entered)) setBad(true) }}>{tr('Pakai kode ini')}</button>
+      <h3>{tr('Menyiapkan enkripsi obrolan…')}</h3>
+      <p className="muted">{tr('Kunci obrolan dibagikan otomatis antar HP kalian. Obrolan terbuka begitu HP pasangan online dan aplikasinya dibuka. Pesan, stiker, dan catatan keuangan dienkripsi di HP; server tidak bisa membacanya.')}</p>
+      <button type="button" className="btn quiet" id="btn-chat-manual" aria-expanded={manual} onClick={() => setManual((v) => !v)}>{manual ? tr('Sembunyikan kode manual') : tr('Pakai kode manual')}</button>
+      {manual && <>
+        <button type="button" className="btn primary" id="btn-create-chat-key" onClick={() => void onCreate()}>{tr('Buat kode baru')}</button>
+        <p className="muted">{tr('atau, bila pasangan sudah punya kode:')}</p>
+        <div className="field"><label htmlFor="chat-key-input">{tr('Kode dari pasangan')}</label>
+          <input id="chat-key-input" className="input" autoComplete="off" spellCheck={false} maxLength={32} aria-invalid={bad || undefined} value={entered} onChange={(e) => { setEntered(e.target.value); setBad(false) }} />
+          {bad && <div className="err" role="alert">{tr('Kode tidak valid. Cek lagi (20 huruf/angka).')}</div>}</div>
+        <button type="button" className="btn" id="btn-set-chat-key" onClick={() => { if (!onSet(entered)) setBad(true) }}>{tr('Pakai kode ini')}</button>
+      </>}
     </div>
+  )
+}
+
+/** Kode keamanan (dibandingkan dengan HP pasangan) dan kode cadangan untuk perangkat baru. */
+function SafetyBody({ code }: { code: string }) {
+  const [safety, setSafety] = useState('')
+  useEffect(() => { void safetyCode(code).then(setSafety) }, [code])
+  return (
+    <>
+      <p className="chatcode" data-testid="chat-safety">{safety}</p>
+      <p className="muted">{tr('Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.')}</p>
+      <p className="muted">{tr('Kode cadangan (untuk perangkat baru bila pasangan tidak online)')}</p>
+      <p className="chatcode" data-testid="chat-code">{code}</p>
+    </>
   )
 }
 
@@ -309,7 +328,7 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete, code = '-', o
   if (paired && code === null) return <ChatKeyGate onCreate={onCreateCode} onSet={onSetCode} />
   return (
     <div className="cstack cchat">
-      {code && code !== '-' && <button type="button" className="cchat-lock muted" id="btn-chat-code" onClick={() => setShowCode(true)}>{tr('Terenkripsi ujung-ke-ujung · Lihat kode')}</button>}
+      {code && code !== '-' && <button type="button" className="cchat-lock muted" id="btn-chat-code" onClick={() => setShowCode(true)}>{tr('Terenkripsi ujung-ke-ujung · Kode keamanan')}</button>}
       {perm === 'default' && (
         <div className="cchat-perm"><span className="muted">{tr('Aktifkan notifikasi agar tahu saat pasangan membalas.')}</span>
           <button type="button" className="btn quiet sm" id="btn-chat-notif" onClick={() => void Notification.requestPermission().then(setPerm)}>{tr('Aktifkan')}</button></div>
@@ -371,9 +390,8 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete, code = '-', o
         <button type="submit" className="btn primary" disabled={!text.trim() || busy} id="btn-send-chat">{tr('Kirim')}</button>
       </form>
       {showCode && code && code !== '-' && <Over>
-        <Confirm title={tr('Kode obrolan')} confirmLabel={tr('Salin')} onClose={() => setShowCode(false)} onConfirm={() => { void navigator.clipboard?.writeText(code); setShowCode(false) }} confirmId="btn-copy-chat-code">
-          <p className="chatcode" data-testid="chat-code">{code}</p>
-          <p className="muted">{tr('Isi obrolan hanya terbaca di perangkat kalian berdua; server hanya menyimpan data acak. Berikan kode ini ke pasangan lewat tatap muka atau pesan pribadi, jangan di tempat umum. Kode hilang = pesan lama tidak bisa dibuka.')}</p>
+        <Confirm title={tr('Kode keamanan')} confirmLabel={tr('Salin kode cadangan')} onClose={() => setShowCode(false)} onConfirm={() => { void navigator.clipboard?.writeText(code); setShowCode(false) }} confirmId="btn-copy-chat-code">
+          <SafetyBody code={code} />
         </Confirm>
       </Over>}
       {del && <Over>

@@ -1384,5 +1384,15 @@ const d: Record<string, string> = {
   "Tugas tersimpan": "Task saved",
   "Judul tugas wajib diisi": "Task title is required",
   "Tugas tidak ditemukan": "Task not found",
+  "Terenkripsi ujung-ke-ujung · Kode keamanan": "End-to-end encrypted · Safety code",
+  "Kode keamanan": "Safety code",
+  "Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.": "Compare with your partner's phone (in person or by call). If it matches, only the two of you can read this chat. If not, don't send anything secret.",
+  "Kode cadangan (untuk perangkat baru bila pasangan tidak online)": "Backup code (for a new device when your partner is offline)",
+  "Salin kode cadangan": "Copy backup code",
+  "Menyiapkan enkripsi obrolan…": "Setting up chat encryption…",
+  "Kunci obrolan dibagikan otomatis antar HP kalian. Obrolan terbuka begitu HP pasangan online dan aplikasinya dibuka. Pesan, stiker, dan catatan keuangan dienkripsi di HP; server tidak bisa membacanya.": "The chat key is shared automatically between your phones. The chat opens once your partner's phone is online and the app is open. Messages, stickers, and finance notes are encrypted on the phone; the server can't read them.",
+  "Sembunyikan kode manual": "Hide manual code",
+  "Pakai kode manual": "Use manual code",
+  "Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.": "Chat key isn't ready. Wait for your partner to open the app, or use the manual code.",
 }
 export default d

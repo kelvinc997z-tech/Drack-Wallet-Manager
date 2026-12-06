@@ -180,7 +180,7 @@ fun CoupleChatView(
 
     Column(Modifier.fillMaxSize().imePadding().testTag("couple_tab_chat")) {
         if (keyCode != null) Text(
-            tr("Terenkripsi ujung-ke-ujung · Lihat kode"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            tr("Terenkripsi ujung-ke-ujung · Kode keamanan"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 6.dp).testTag("chat_lock")
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -306,43 +306,51 @@ fun CoupleChatView(
     }
 }
 
-/** Kode obrolan: tampil untuk dibagikan ke pasangan di luar aplikasi. */
+/** Kode keamanan (dibandingkan dengan HP pasangan) dan kode cadangan untuk perangkat baru. */
 @Composable
 private fun ChatCodeDialog(code: String, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
-        title = { DialogTitle(tr("Kode obrolan")) },
+        title = { DialogTitle(tr("Kode keamanan")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(code, color = appTextPrimary(), fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("chat_code"))
-                Text(tr("Isi obrolan hanya terbaca di HP kalian berdua; server hanya menyimpan data acak. Berikan kode ini ke pasangan lewat tatap muka atau pesan pribadi, jangan di tempat umum. Kode hilang = pesan lama tidak bisa dibuka."), color = Dim, fontSize = 13.sp)
+                Text(com.example.security.ChatKeyExchange.safetyCode(code), color = appTextPrimary(), fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("chat_safety"))
+                Text(tr("Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia."), color = Dim, fontSize = 13.sp)
+                Text(tr("Kode cadangan (untuk perangkat baru bila pasangan tidak online)"), color = Dim, fontSize = 12.sp)
+                Text(code, color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("chat_code"))
             }
         },
-        confirmButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(code)) }) { Text(tr("Salin"), color = Sky, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(code)) }) { Text(tr("Salin kode cadangan"), color = Sky, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Tutup"), color = Dim) } }
     )
 }
 
-/** Belum ada kode obrolan di HP ini: buat kode baru atau masukkan kode dari pasangan. */
+/** Kunci obrolan belum ada di HP ini: biasanya terisi otomatis begitu perangkat pasangan online; kode manual tetap tersedia. */
 @Composable
 private fun ChatKeyGate(onCreate: () -> String?, onSet: (String) -> Boolean) {
     var entered by rememberSaveable { mutableStateOf("") }
     var bad by remember { mutableStateOf(false) }
+    var manual by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(AppSpace.screen).verticalScroll(rememberScrollState()).testTag("chat_key_gate"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(tr("Obrolan terenkripsi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        Text(tr("Pesan, stiker, dan catatan keuangan dienkripsi di HP kalian. Server tidak bisa membacanya. Satu orang membuat kode, lalu memberikannya ke pasangan; pasangan memasukkannya di sini."), color = Dim, fontSize = 13.sp)
-        AppPrimaryButton(text = tr("Buat kode baru"), onClick = { onCreate() }, modifier = Modifier.fillMaxWidth().testTag("btn_create_chat_key"))
-        Text(tr("atau, bila pasangan sudah punya kode:"), color = Dim, fontSize = 13.sp)
-        OutlinedTextField(
-            value = entered, onValueChange = { entered = it.take(32); bad = false },
-            label = { Text(tr("Kode dari pasangan")) }, singleLine = true, isError = bad, colors = appFieldColors(), shape = AppFieldShape,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
-            supportingText = { if (bad) Text(tr("Kode tidak valid. Cek lagi (20 huruf/angka).")) },
-            modifier = Modifier.fillMaxWidth().testTag("input_chat_key")
-        )
-        AppPrimaryButton(text = tr("Pakai kode ini"), onClick = { if (!onSet(entered)) bad = true }, modifier = Modifier.fillMaxWidth().testTag("btn_set_chat_key"))
+        Text(tr("Menyiapkan enkripsi obrolan…"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(tr("Kunci obrolan dibagikan otomatis antar HP kalian. Obrolan terbuka begitu HP pasangan online dan aplikasinya dibuka. Pesan, stiker, dan catatan keuangan dienkripsi di HP; server tidak bisa membacanya."), color = Dim, fontSize = 13.sp)
+        TextButton(onClick = { manual = !manual }, modifier = Modifier.testTag("btn_chat_manual")) {
+            Text(if (manual) tr("Sembunyikan kode manual") else tr("Pakai kode manual"), color = Sky)
+        }
+        if (manual) {
+            AppPrimaryButton(text = tr("Buat kode baru"), onClick = { onCreate() }, modifier = Modifier.fillMaxWidth().testTag("btn_create_chat_key"))
+            Text(tr("atau, bila pasangan sudah punya kode:"), color = Dim, fontSize = 13.sp)
+            OutlinedTextField(
+                value = entered, onValueChange = { entered = it.take(32); bad = false },
+                label = { Text(tr("Kode dari pasangan")) }, singleLine = true, isError = bad, colors = appFieldColors(), shape = AppFieldShape,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                supportingText = { if (bad) Text(tr("Kode tidak valid. Cek lagi (20 huruf/angka).")) },
+                modifier = Modifier.fillMaxWidth().testTag("input_chat_key")
+            )
+            AppPrimaryButton(text = tr("Pakai kode ini"), onClick = { if (!onSet(entered)) bad = true }, modifier = Modifier.fillMaxWidth().testTag("btn_set_chat_key"))
+        }
     }
 }
 
