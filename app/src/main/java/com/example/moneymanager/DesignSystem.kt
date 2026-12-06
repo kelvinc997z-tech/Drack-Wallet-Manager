@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -180,12 +181,15 @@ fun appFilterChipBorder(selected: Boolean, accent: Color = Sky) = FilterChipDefa
 /** Tombol kembali bulat 40dp — sama di semua layar. */
 @Composable
 fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDescription: String = "Kembali") {
-    IconButton(
-        onClick = onClick,
+    // Layout tetap 40dp (posisi visual tak bergeser). Area sentuh efektif 48dp: Compose memperluas hit-test
+    // setiap node pointer-input kecil hingga ViewConfiguration.minimumTouchTargetSize (48dp).
+    Box(
         modifier = modifier
             .size(40.dp)
             .clip(CircleShape)
             .background(Hairline.copy(alpha = 0.10f))
+            .clickable(role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
