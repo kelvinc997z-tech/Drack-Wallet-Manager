@@ -64,7 +64,7 @@ val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
 private val SkyNight = Color(0xFFC4B5FD)
 private val SkyDay = Color(0xFF6D4AE8)
 private val DimNight = Color(0xFF9AA3B2)
-private val DimDay = Color(0xFF64748B)
+private val DimDay = Color(0xFF556275)
 private val InkDay = Color(0xFF0F172A)
 
 /** Aksen teks/tautan lavender, sama dengan website (muda di malam, tegas di siang; kontras AA). */
