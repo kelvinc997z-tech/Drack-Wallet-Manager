@@ -1,6 +1,6 @@
 -- Penguatan keamanan Ruang Pasangan. Aman dijalankan ulang.
---  1) Pembatasan tebak kode undangan: join_couple & couple_invite_preview menghitung kode salah per akun;
---     5 kegagalan dalam 15 menit mengunci akun itu dari kedua fungsi selama 15 menit.
+--  1) Pembatasan tebak kode undangan: join_couple menghitung kode salah per akun;
+--     5 kegagalan dalam 15 menit mengunci join_couple akun itu selama 15 menit.
 --  2) couple_messages.sender_name diturunkan di server (nama anggota di couples.data / profiles), bukan input klien.
 -- Catatan: format kode undangan (DW- + 8 karakter) sengaja TIDAK diubah; klien Android/web yang sudah terpasang
 -- memvalidasi tepat 8 karakter. Ruang kode 32^8 (~1,1 triliun) + pembatasan ini cukup untuk menutup tebak-tebakan.
@@ -14,11 +14,14 @@ create table if not exists public.couple_code_attempts (
 alter table public.couple_code_attempts enable row level security;
 revoke all on public.couple_code_attempts from anon, authenticated;
 
+-- Guard atomik: pastikan baris ada lalu kunci (for update) sampai transaksi join_couple selesai, sehingga
+-- request paralel satu akun berjalan berurutan dan semua melihat hitungan terbaru.
 create or replace function public.drack_code_guard() returns void
 language plpgsql security definer set search_path = public as $$
 declare lu timestamptz;
 begin
-  select locked_until into lu from public.couple_code_attempts where user_id = auth.uid();
+  insert into public.couple_code_attempts (user_id) values (auth.uid()) on conflict (user_id) do nothing;
+  select locked_until into lu from public.couple_code_attempts where user_id = auth.uid() for update;
   if lu is not null and lu > now() then
     raise exception 'Terlalu banyak percobaan kode. Coba lagi beberapa menit lagi.';
   end if;
@@ -41,18 +44,12 @@ $$;
 revoke all on function public.drack_code_guard() from public, anon, authenticated;
 revoke all on function public.drack_code_fail() from public, anon, authenticated;
 
--- Pratinjau: kode tak dikenal dihitung sebagai kegagalan (hasil kosong, tidak raise agar hitungan tersimpan)
+-- Pratinjau tidak dihitung ke lockout (klien web memanggilnya otomatis saat mengetik); hanya join_couple yang menghitung.
 create or replace function public.couple_invite_preview(code text)
 returns table (couple_id text, couple_name text, partner1_name text, is_full boolean)
-language plpgsql volatile security definer set search_path = public as $$
-begin
-  if auth.uid() is null then return; end if;
-  perform public.drack_code_guard();
-  return query
-    select c.id, c.data->>'coupleName', c.data->>'partner1Name', c.partner2_uid is not null
-    from public.couples c where c.invite_code = upper(trim(code));
-  if not found then perform public.drack_code_fail(); end if;
-end;
+language sql stable security definer set search_path = public as $$
+  select c.id, c.data->>'coupleName', c.data->>'partner1Name', c.partner2_uid is not null
+  from public.couples c where c.invite_code = upper(trim(code)) and auth.uid() is not null
 $$;
 revoke execute on function public.couple_invite_preview(text) from public, anon;
 grant execute on function public.couple_invite_preview(text) to authenticated;
