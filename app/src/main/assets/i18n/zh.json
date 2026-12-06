@@ -1828,5 +1828,7 @@
 "Isi nominal dulu.": "请先填写金额。",
 "Pilih akun dulu.": "请先选择账户。",
 "Pilih kategori dulu.": "请先选择分类。",
-"Pilih akun tujuan dulu.": "请先选择目标账户。"
+"Pilih akun tujuan dulu.": "请先选择目标账户。",
+"Untung/rugi {0}": "盈亏 {0}",
+"Isi harga beli untuk melihat untung/rugi": "填写买入价即可查看盈亏"
 }

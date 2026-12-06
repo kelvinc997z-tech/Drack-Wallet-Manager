@@ -143,13 +143,19 @@ class WidgetTest {
         assertTrue(expected.investments >= 16_290_000L)
         assertEquals(expected.total.rp().replace('\u00A0', ' '), (light.getValue(DrackWidget.Kind.TOTAL).findViewById<TextView>(R.id.widget_t_total)).text.toString().replace(' ', ' '))
         assertEquals("Investasi", light.getValue(DrackWidget.Kind.MARKET).findViewById<TextView>(R.id.widget_m_title).text.toString())
-        assertEquals("Bank Central Asia", light.getValue(DrackWidget.Kind.MARKET).findViewById<TextView>(R.id.widget_m1_name).text.toString())
+        // Ringkasan total nilai + untung/rugi di atas daftar
+        assertEquals(View.VISIBLE, light.getValue(DrackWidget.Kind.MARKET).findViewById<View>(R.id.widget_m_summary).visibility)
+        assertTrue(light.getValue(DrackWidget.Kind.MARKET).findViewById<TextView>(R.id.widget_m_total).text.toString().isNotBlank())
+        // Daftar aset (collection) berisi semua aset, urut nilai terbesar
+        val rows = DrackWidget.marketItems(app).map { it.apply(app, android.widget.FrameLayout(app)) }
+        assertTrue(rows.isNotEmpty())
+        assertEquals("Bank Central Asia", rows.first().findViewById<TextView>(R.id.widget_mi_name).text.toString())
         save(sheet(light, dark = false), dir, "widgets-terang")
         sizes.forEach { (kind, _) -> save(bitmapOf(light.getValue(kind)), File(dir, "preview"), kind.name.lowercase()) }
 
         RuntimeEnvironment.setQualifiers("+night")
         val dark = renderAll()
-        val chg = dark.getValue(DrackWidget.Kind.MARKET).findViewById<TextView>(R.id.widget_m2_chg)
+        val chg = DrackWidget.marketItems(app).map { it.apply(app, android.widget.FrameLayout(app)) }[1].findViewById<TextView>(R.id.widget_mi_chg)
         assertEquals(app.getColor(R.color.widget_pos), chg.currentTextColor) // BTC +1,84% → hijau versi malam
         save(sheet(dark, dark = true), dir, "widgets-gelap")
         assertTrue(File(dir, "widgets-gelap.png").length() > 0)

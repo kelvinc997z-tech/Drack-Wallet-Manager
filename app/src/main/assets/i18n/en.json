@@ -1820,5 +1820,7 @@
 "Isi nominal dulu.": "Enter an amount first.",
 "Pilih akun dulu.": "Pick an account first.",
 "Pilih kategori dulu.": "Pick a category first.",
-"Pilih akun tujuan dulu.": "Pick a destination account first."
+"Pilih akun tujuan dulu.": "Pick a destination account first.",
+"Untung/rugi {0}": "Profit/loss {0}",
+"Isi harga beli untuk melihat untung/rugi": "Add buy prices to see profit/loss"
 }
