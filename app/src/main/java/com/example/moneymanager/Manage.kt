@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -140,6 +141,22 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
             onSave = { name, init, type, icon -> vm.updateAccount(acc.id, name, init, type, icon); editing = null },
             onArchiveToggle = { vm.setAccountArchived(acc.id, !acc.isArchived); editing = null },
             onDelete = { vm.deleteAccount(acc.id); editing = null }
+        )
+    }
+}
+
+/** Slider dengan jalur bergradien warna sesungguhnya, supaya terlihat hasil geserannya. */
+@Composable
+private fun GradientSlider(value: Float, range: ClosedFloatingPointRange<Float>, stops: List<Color>, tag: String, onChange: (Float) -> Unit) {
+    Box(Modifier.fillMaxWidth().height(32.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.fillMaxWidth().height(14.dp).clip(CircleShape)
+                .background(Brush.horizontalGradient(stops))
+                .border(1.dp, Hairline.copy(alpha = 0.4f), CircleShape)
+        )
+        Slider(
+            value, onChange, valueRange = range, modifier = Modifier.fillMaxWidth().testTag(tag),
+            colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color.Transparent, inactiveTrackColor = Color.Transparent)
         )
     }
 }
@@ -311,10 +328,14 @@ fun AccountDialog(
                     }
                     if (mixing) {
                         fun mix(h: Float = hue, s: Float = sat, b: Float = bri) { hue = h; sat = s; bri = b; cardColor = hsvColor(h, s, b) }
-                        Text(tr("Racik warna sendiri"), color = Dim, fontSize = 11.sp)
-                        Slider(hue, { mix(h = it) }, valueRange = 0f..360f, modifier = Modifier.testTag("mix_hue"))
-                        Slider(sat, { mix(s = it) }, valueRange = 0f..1f, modifier = Modifier.testTag("mix_sat"))
-                        Slider(bri, { mix(b = it) }, valueRange = 0.2f..1f, modifier = Modifier.testTag("mix_bri"))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Box(Modifier.size(40.dp).clip(CircleShape).background(Color(hsvColor(hue, sat, bri))).border(1.dp, Hairline.copy(alpha = 0.4f), CircleShape).testTag("mix_preview"))
+                            Text(tr("Racik warna sendiri"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        fun stops(f: (Float) -> Long) = (0..12).map { Color(f(it / 12f)) }
+                        GradientSlider(hue, 0f..360f, stops { hsvColor(it * 360f, sat, bri) }, "mix_hue") { mix(h = it) }
+                        GradientSlider(sat, 0f..1f, stops { hsvColor(hue, it, bri) }, "mix_sat") { mix(s = it) }
+                        GradientSlider(bri, 0.2f..1f, stops { hsvColor(hue, sat, 0.2f + it * 0.8f) }, "mix_bri") { mix(b = it) }
                     }
                 }
 
