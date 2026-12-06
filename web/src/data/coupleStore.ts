@@ -74,7 +74,13 @@ export function supabaseCoupleStore(sb: SupabaseClient, uid: string): CoupleStor
       ok(await sb.from('profiles').upsert({ user_id: uid, couple_id: s.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }))
     },
     async join(code, name, role) {
-      return ok(await sb.rpc('join_couple', { code, my_name: name, my_role: role })) as string
+      let id: string | null
+      try { id = ok(await sb.rpc('join_couple', { code, my_name: name, my_role: role })) as string | null } catch (e) {
+        if (e instanceof Error && e.message.includes('Terlalu banyak percobaan')) throw new Error('Terlalu banyak percobaan kode. Tunggu 15 menit lalu coba lagi.')
+        throw e
+      }
+      if (!id) throw new Error('Kode undangan tidak ditemukan') // server mengembalikan NULL untuk kode tak dikenal (dihitung untuk pembatasan percobaan)
+      return id
     },
     async preview(code) {
       const rows = ok(await sb.rpc('couple_invite_preview', { code })) as { couple_name: string | null; partner1_name: string | null; is_full: boolean }[] | null

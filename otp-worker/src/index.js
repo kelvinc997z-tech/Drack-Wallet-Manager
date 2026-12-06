@@ -17,6 +17,7 @@ import { klepon } from './klepon.js'
 import { pricesResponse } from './prices.js'
 import { logoResponse } from './logo.js'
 import { saweriaWebhook } from './pro.js'
+import { allow, maskUid } from './ratelimit.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -146,7 +147,7 @@ async function requestOtp(ctx, env, fetchImpl) {
   await ctx.db.set(path, doc, { precondition: prev ? { updateTime: prev.updateTime } : { exists: false } })
   try {
     const id = await sendWithResend(env, ctx.email, code, `otp-${ctx.uid}-${now}`, fetchImpl)
-    console.log('OTP dikirim', ctx.uid, id)
+    console.log('OTP dikirim', maskUid(ctx.uid), id)
   } catch (e) {
     // Email gagal: kembalikan status sebelumnya agar pengguna bisa langsung mencoba lagi
     await ctx.db.set(path, prev?.data ? { ...prev.data } : { ...doc, codeHash: '', lastSentAt: 0, sendsInWindow: Math.max(0, doc.sendsInWindow - 1) }).catch(() => {})
@@ -173,7 +174,7 @@ async function verifyOtp(ctx, body) {
   await ctx.db.set(path, { ...cur.data, used: true, verifiedAt: now }, { precondition: { updateTime: cur.updateTime } })
   await ctx.users.markEmailVerified(ctx.uid)
   await ctx.db.set(`users/${ctx.uid}`, { emailOtpVerified: true, emailOtpVerifiedAt: now }, { mask: ['emailOtpVerified', 'emailOtpVerifiedAt'] }).catch((e) => console.warn('profil tidak diperbarui', e.message))
-  console.log('Email terverifikasi lewat OTP', ctx.uid)
+  console.log('Email terverifikasi lewat OTP', maskUid(ctx.uid))
   return { verified: true }
 }
 
@@ -183,8 +184,13 @@ export async function handle(req, env, fetchImpl = fetch) {
   if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
   if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp', klepon: 2 }, 200, cors)
-  if (req.method === 'GET' && url.pathname === '/logo') return logoResponse(url, fetchImpl, cors)
+  const tooMany = () => json({ error: { code: 'resource-exhausted', message: 'Terlalu banyak permintaan. Coba lagi sebentar.', retryAfterS: 60 } }, 429, { ...cors, 'Retry-After': '60' })
+  if (req.method === 'GET' && url.pathname === '/logo') {
+    if (!allow(req, 'logo', 300)) return tooMany()
+    return logoResponse(url, fetchImpl, cors)
+  }
   if (req.method === 'GET' && url.pathname === '/prices') {
+    if (!allow(req, 'prices', 60)) return tooMany()
     try { return await pricesResponse(url, fetchImpl, cors) } catch (e) {
       if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
       console.error('Harga gagal', e?.stack || e)
