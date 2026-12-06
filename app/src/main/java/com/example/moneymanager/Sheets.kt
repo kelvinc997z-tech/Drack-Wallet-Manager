@@ -141,6 +141,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             when {
                 amt <= 0 -> tr("Isi nominal dulu.")
                 from == null -> tr("Pilih akun dulu.")
+                type == 2 && to == null -> tr("Pilih akun tujuan dulu.")
                 type == 2 -> tr("Akun asal dan tujuan harus berbeda")
                 else -> tr("Pilih kategori dulu.")
             }, color = Dim, fontSize = 12.sp

@@ -61,8 +61,8 @@ fun ManualAddTxScreen(
     var amountString by rememberSaveable { mutableStateOf("") }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
-    var selectedFromAccountId by remember { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
-    var selectedToAccountId by remember { mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id) }
+    var selectedFromAccountId by rememberSaveable { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
+    var selectedToAccountId by rememberSaveable { mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id) }
     LaunchedEffect(s.accounts) {
         val ids = s.accounts.map { it.first.id }
         if (selectedFromAccountId !in ids) selectedFromAccountId = ids.firstOrNull()
