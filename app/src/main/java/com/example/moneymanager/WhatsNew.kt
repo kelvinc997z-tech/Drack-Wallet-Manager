@@ -78,6 +78,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Logo bank dan e-wallet bertambah: bank bjb, OVO, iSaku, Sakuku, dan Mirae Asset.",
         "Lapisan kaca di layar Aset dan Pengingat Pembayaran pada tema berlatar.",
     )),
+    16 to ("1.1.13" to listOf(
+        "Warna kartu rekening bisa diracik sendiri lewat slider warna, saturasi, dan kecerahan.",
+        "Perbaikan: hasil foto nota dari kamera tidak lagi hilang tanpa proses.",
+    )),
 )
 
 private const val PREFS = "drack_update"
