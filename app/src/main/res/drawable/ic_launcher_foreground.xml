@@ -1,33 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DRACK Wallet — monogram "D" dengan lubang berbentuk tetesan cairan, gradien biru → mint.
+<!-- DRACK Wallet — monogram "D" solid (biru primer, tanpa gradien) dengan lubang tetesan;
+     di dalam lubang ada tetesan mint sebagai aksen "nilai/likuiditas".
      Seluruh bentuk berada di dalam zona aman adaptive icon (lingkaran 66dp di tengah). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Huruf D; tetesan di dalamnya dilubangi (evenOdd) -->
     <path
+        android:fillColor="#FF5AA9F0"
         android:fillType="evenOdd"
-        android:pathData="M34,30 H54 C70.5,30 81,41.5 81,54 C81,66.5 70.5,78 54,78 H34 Z M57,41 C57,41 47,52 47,59 A10,10 0 0 0 67,59 C67,52 57,41 57,41 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient
-                android:type="linear"
-                android:startX="34" android:startY="30"
-                android:endX="81" android:endY="78">
-                <item android:offset="0.0" android:color="#FF6E8BFF" />
-                <item android:offset="0.5" android:color="#FF2E9BEA" />
-                <item android:offset="1.0" android:color="#FF5BE6A8" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <!-- Kilau tipis di tepi atas huruf -->
+        android:pathData="M34,30 H54 C70.5,30 81,41.5 81,54 C81,66.5 70.5,78 54,78 H34 Z M57,41 C57,41 47,52 47,59 A10,10 0 0 0 67,59 C67,52 57,41 57,41 Z" />
     <path
-        android:fillColor="#33FFFFFF"
-        android:pathData="M34,30 H54 C62,30 68.5,32.8 73.2,37.4 C68,34.6 61.5,33.4 54,33.4 H34 Z" />
-    <!-- Tetesan kecil yang "terpercik" ke kanan atas -->
-    <path
-        android:fillColor="#FF5BE6A8"
-        android:pathData="M76,22.5 C76,22.5 72.5,26.6 72.5,29 A3.5,3.5 0 0 0 79.5,29 C79.5,26.6 76,22.5 76,22.5 Z" />
+        android:fillColor="#FF34D399"
+        android:pathData="M57,47.5 C57,47.5 51.5,54 51.5,58 A5.5,5.5 0 0 0 62.5,58 C62.5,54 57,47.5 57,47.5 Z" />
 </vector>

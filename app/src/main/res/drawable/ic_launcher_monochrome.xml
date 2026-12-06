@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Versi satu warna untuk ikon bertema (Android 13+); warnanya diatur oleh sistem. -->
+<!-- Versi satu warna untuk ikon bertema (Android 13+); warnanya diatur oleh sistem.
+     Huruf D berlubang tetesan, dengan tetesan kecil di dalamnya (dipisah celah agar tetap terbaca). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -11,5 +12,5 @@
         android:pathData="M34,30 H54 C70.5,30 81,41.5 81,54 C81,66.5 70.5,78 54,78 H34 Z M57,41 C57,41 47,52 47,59 A10,10 0 0 0 67,59 C67,52 57,41 57,41 Z" />
     <path
         android:fillColor="#FF000000"
-        android:pathData="M76,22.5 C76,22.5 72.5,26.6 72.5,29 A3.5,3.5 0 0 0 79.5,29 C79.5,26.6 76,22.5 76,22.5 Z" />
+        android:pathData="M57,47.5 C57,47.5 51.5,54 51.5,58 A5.5,5.5 0 0 0 62.5,58 C62.5,54 57,47.5 57,47.5 Z" />
 </vector>
