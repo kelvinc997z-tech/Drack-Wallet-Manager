@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { findCode, saweriaSignature, saweriaWebhook } from '../src/pro.js'
 
-const env = { SAWERIA_STREAM_KEY: 'stream-key', PRO_WEBHOOK_TOKEN: 't'.repeat(64), SUPABASE_URL: 'https://sb.example', SUPABASE_PUBLISHABLE_KEY: 'pk' }
+const env = { SAWERIA_STREAM_KEY: 'stream-key', PRO_WEBHOOK_TOKEN: 't'.repeat(64), SUPABASE_URL: 'https://sb.example', SUPABASE_PUBLISHABLE_KEY: 'pk', SUPABASE_SERVICE_KEY: 'sk' }
 const donation = { version: '2022.01', created_at: '2026-11-26T10:00:00+00:00', id: 'd-1', type: 'donation', amount_raw: 129000, cut: 6450, donator_name: 'Budi', donator_email: 'b@example.com', message: 'aktivasi drk-1a2b3c4d ya' }
 
 test('findCode: dengan/tanpa tanda hubung, huruf kecil', () => {

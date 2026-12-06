@@ -236,7 +236,7 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
                     put("code", code)
                     put("my_name", partner2Name.ifBlank { "Pasangan 2" }.take(60))
                     put("my_role", partner2Role.ifBlank { "Istri" }.take(40))
-                }).decodeAs<String>()
+                }).decodeAsOrNull<String>() ?: throw IllegalArgumentException("Kode undangan tidak ditemukan")
             } catch (e: Exception) {
                 val m = e.message.orEmpty()
                 throw when {
