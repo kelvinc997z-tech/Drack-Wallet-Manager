@@ -2,6 +2,44 @@
 
 Dibaca dari repo antislop asli (`antislop.md`, Part 1 sampai 3, Delivery Gate), bukan dari ringkasan. `antislop-pixel` tidak relevan (itu untuk mereproduksi UI web dari screenshot); aturan yang dipakai: R-01, R-04, R-11, R-13, R-20, R-22, R-23, R-29, R-30, R-31, R-37, Part 3 (dial, focal point, satu aksen, identity motif) dan Delivery Gate.
 
+## Putaran terbaru: tiga ide dalam satu tanda (dompet, kripto, pasangan)
+
+Preview: `preview-trio-light.png`, `preview-trio-dark.png` (2x; baris: ikon lama, Berdua yang sebelumnya dipush, lalu tiga konstruksi baru). Aturan antislop dibaca ulang dari `antislop.md` (R-01, R-04, R-11 sampai R-13, R-20, R-29 sampai R-31, R-37, Part 3, Delivery Gate). Palet tetap dari DESIGN.md: latar `#14111F`, lavender `#A48BFA`, lavender muda `#D2C6FF`, satu aksen mint `#4ADE9B`. Pertanyaan R-37 yang masih terbuka: DESIGN.md mencadangkan hijau untuk uang masuk; di sini mint dipakai sebagai satu-satunya aksen untuk simpul kripto.
+
+Prinsip: tiga ide tidak ditumpuk, tetapi diberi hierarki. **Dompet** = siluet (wadah). **Pasangan** = wadah itu terbelah dua warna. **Kripto** = satu simpul heksagon mint di titik pertemuan kedua belahan. Satu gerakan: simpul itu sekaligus kancing dompet, titik temu dua orang, dan bentuk blok kripto.
+
+| Konstruksi | Cara membaca ketiga ide dalam satu kalimat |
+|---|---|
+| **1. Dompet Berdua** `trio-1-dompet-berdua.svg` (DIPILIH) | Satu dompet persegi panjang terbelah dua (Anda dan pasangan) dan dikancing oleh sebuah simpul heksagon mint. |
+| 2. Dua Kartu `trio-2-dua-kartu.svg` | Dua kartu dompet bertumpuk miring (dua orang) dengan simpul heksagon mint di area tumpang tindih. |
+| 3. Dua Heksagon `trio-3-dua-heksagon.svg` | Dua blok heksagon yang beririsan (dua orang, rantai blok) dengan simpul mint di irisannya. |
+
+Bahasa bentuk (R-11): sudut luar dompet radius 6, sisi heksagon lurus, celah antarbentuk 4 unit, tanpa pil. Tanpa gradien, glow, kilau, bayangan.
+
+Kontras (WCAG): lavender/latar 6.77, lavender muda/latar 11.74, mint/latar 10.81. Semua bentuk dalam radius 32.2 unit dari pusat (batas 33; sudut dompet paling jauh). Layer monokrom: tiga bentuk hitam dengan celah 4 unit, valid.
+
+### Audit mandiri
+
+| Aturan / uji | 1 Dompet Berdua | 2 Dua Kartu | 3 Dua Heksagon |
+|---|---|---|---|
+| R-01 gradien/glow/orb | PASS | PASS | PASS |
+| R-04 glyph generik (bintang, kilat, berlian, kubus, gembok/perisai, B, koin stok) | PASS: heksagon datar bukan kubus 3D, bukan koin berlogo | PASS | PARTIAL: dua heksagon beririsan dekat ke "logo blockchain generik" |
+| R-11 radius | PASS | PASS | PASS (tanpa radius, lurus) |
+| R-29 2-3 inti + 1 aksen | PASS | PASS | PASS |
+| R-30 tiruan produk populer | PASS: tidak meniru logo yang saya kenal | PARTIAL: dua kartu bertumpuk umum di aplikasi bank | PARTIAL: mirip diagram Venn |
+| R-20 uji tukar logo | PASS bersyarat: belahan dompet + kancing heksagon khas, tetapi saya tidak bisa memeriksa seluruh toko aplikasi | FAIL: terbaca seperti ikon kamera/kartu generik | PARTIAL |
+| Part 3 satu fokus, satu aksen, identity motif | PASS: simpul mint di tengah, berulang jadi motif "dua yang bertemu di satu simpul" | PASS | PASS |
+| Sterile default | PASS | PASS | PASS |
+| Terbaca 48px/32px | PASS: persegi panjang dua warna dan titik mint terlihat di 32px (hex kecil ~3.5px) | PARTIAL: di 32px tumpukan jadi gumpalan | PARTIAL: di 32px dua heksagon menyatu |
+| Ide terlemah | **Kripto**: di 32px simpul hanya titik mint, bisa dibaca sebagai kancing biasa, tidak jelas kripto tanpa konteks. **Dompet**: siluet adalah persegi panjang polos, tanpa lipatan atau saku, sehingga bisa dibaca panel/tombol ganda. Inisial D hilang. | **Dompet** (kartu bukan dompet) | **Dompet** (tidak ada sama sekali) |
+| Delivery Gate scoped | R-23 PASS (perintah eksplisit), R-25 PASS, R-35 PARTIAL (render Chromium dan parse XML; build Android tidak dijalankan), R-37 PASS dengan satu pertanyaan terbuka, R-31 PASS (alasan per bentuk di atas) | R-20 FAIL, tidak dikirim | tidak dikirim |
+
+Catatan jujur: tiga ide penuh tidak bisa terbaca di 32px sebagai tiga hal terpisah. Yang terbaca di 32px hanya "wadah dua warna dengan satu titik hijau". Hierarki yang dipakai: dompet + pasangan di siluet, kripto sebagai satu aksen. Orang yang belum tahu aplikasinya tidak akan menyebut ini "kripto" dari ikon saja; konteks (nama, deskripsi toko) yang menutup itu.
+
+**Rekomendasi: konstruksi 1.** Satu-satunya yang tidak gagal di satu pun aturan dan tetap memuat ketiga ide dalam satu gerakan. Harganya: inisial D (kenali-ulang dari ikon lama) hilang sepenuhnya, jadi ini perubahan besar, bukan "sedikit redesign". Bila D harus dipertahankan, kembali ke Berdua (di bawah), yang tidak memuat dompet dan kripto.
+
+---
+
 ## Koreksi atas putaran sebelumnya
 
 Putaran 1 sampai 3 memakai biru `#5AA9F0` + mint/amber karena saya mengambil palet dari `ui/theme/Color.kt`. Itu salah arah. Arah desain resmi ada di `DESIGN.md` (R-37): satu-satunya warna merek adalah **lavender**; hijau hanya untuk uang masuk, kuning hanya untuk peringatan; `Glass.kt` (`BankBlue` `#A48BFA`, "selaras web") memakai lavender yang sama. Ikon biru + amber melanggar arah itu (amber = peringatan). Putaran ini dibangun ulang dari `DESIGN.md`. File putaran lama tetap ada di folder ini sebagai arsip.
@@ -67,6 +105,6 @@ Bahasa bentuk (satu keputusan, R-11): bentuk besar adalah lengkung D penuh; seti
 
 Delivery Gate (scoped, ikon saja): Hard Gate R-02/R-17/R-18/R-24/R-26/R-28 tidak berlaku (tidak ada teks, statistik, tautan, kontrol); R-23 PASS (perintah eksplisit); R-25 PASS (kontras di atas); R-35 PARTIAL (SVG dirender di Chromium dan XML diparse, build Android tidak dijalankan); R-37 PASS dengan satu pertanyaan terbuka. Block 2 R-01/R-04/R-12/R-13/R-22 PASS untuk konsep 1. Block 3 dial, fokus, satu aksen, motif, Design Read: yes. Block 4 R-11, R-20 (bersyarat), R-29, R-30, R-31: no untuk konsep 1.
 
-## Rekomendasi
+## Rekomendasi putaran sebelumnya (digantikan oleh putaran terbaru di atas)
 
 Konsep 1 (Berdua). Hanya konsep ini yang punya ide milik DRACK (Ruang Pasangan) dan lolos tes "tukar logo". Konsep 3 paling jelas sebagai huruf D tetapi gagal tes identitas. Risikonya nyata: pengguna lama mengenal satu D tunggal; Berdua adalah perubahan besar, bukan "sedikit redesign". Jika pemilik ingin kenali-ulang satu D, konsep 2 adalah jalan tengah.

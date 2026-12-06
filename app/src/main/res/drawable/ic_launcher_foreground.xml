@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- DRACK Wallet: "Berdua": dua huruf D saling berhadapan (milik Anda dan pasangan, lavender muda dan lavender merek)
-     dengan satu garis mint di tengah sebagai ruang bersama (uang masuk ke Ruang Pasangan).
-     Jarak antarbentuk 2 unit, sudut dalam berradius 4. Semua bentuk di dalam zona aman (lingkaran 66dp). -->
+<!-- DRACK Wallet: "Dompet Berdua": satu dompet (persegi panjang bersudut 6) terbelah dua, milik Anda dan pasangan
+     (lavender muda dan lavender merek), dengan kancing heksagon mint di pertemuannya sebagai simpul kripto.
+     Celah antarbentuk 4 unit. Semua bentuk di dalam zona aman (lingkaran 66dp). -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -9,11 +9,11 @@
     android:viewportHeight="108">
     <path
         android:fillColor="#FFD2C6FF"
-        android:pathData="M46,34 H45 C36,34 28,42.5 28,54 C28,65.5 36,74 45,74 H46 A4,4 0 0 0 50,70 V38 A4,4 0 0 0 46,34 Z" />
+        android:pathData="M34,35 H52 V44.15 L44.47,48.5 V59.5 L52,63.85 V73 H34 A6,6 0 0 1 28,67 V41 A6,6 0 0 1 34,35 Z" />
     <path
         android:fillColor="#FFA48BFA"
-        android:pathData="M62,34 H63 C72,34 80,42.5 80,54 C80,65.5 72,74 63,74 H62 A4,4 0 0 1 58,70 V38 A4,4 0 0 1 62,34 Z" />
+        android:pathData="M74,35 H56 V44.15 L63.53,48.5 V59.5 L56,63.85 V73 H74 A6,6 0 0 0 80,67 V41 A6,6 0 0 0 74,35 Z" />
     <path
         android:fillColor="#FF4ADE9B"
-        android:pathData="M52,34 H56 V74 H52 Z" />
+        android:pathData="M54,47 L60.06,50.5 L60.06,57.5 L54,61 L47.94,57.5 L47.94,50.5 Z" />
 </vector>
