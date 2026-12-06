@@ -72,6 +72,12 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                 FilterChip(selected = type == i, onClick = { type = i; cat = null }, label = { Text(l) }, colors = appFilterChipColors(), border = appFilterChipBorder(type == i))
             }
         }
+        if (type != 2) VoiceEntryButton { v ->
+            type = if (v.income) 1 else 0
+            if (v.amount > 0) amount = v.amount.toString()
+            cat = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
+            note = v.title.take(100)
+        }
         if (type == 0) ScanReceiptButton { r ->
             amount = r.total.toString()
             matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { cat = it.id }

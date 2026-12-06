@@ -1803,5 +1803,11 @@
 "Pilih avatar atau unggah foto. Foto disimpan di perangkat ini.": "Pick an avatar or upload a photo. The photo stays on this device.",
 "Unggah foto": "Upload photo",
 "Hapus foto": "Remove photo",
-"Ubah profil": "Edit profile"
+"Ubah profil": "Edit profile",
+"🎤 Catat dengan suara": "🎤 Record by voice",
+"Contoh: beli kopi 25 ribu": "Example: bought coffee 25 thousand",
+"Suara tidak terdengar. Coba lagi.": "Couldn't hear you. Try again.",
+"HP ini tidak punya pengenal suara.": "This phone has no speech recognizer.",
+"Terdengar: {0}": "Heard: {0}",
+"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "Say the amount and what it's for. Check the category before saving."
 }

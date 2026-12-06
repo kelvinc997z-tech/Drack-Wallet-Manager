@@ -234,6 +234,12 @@ fun ManualAddTxScreen(
             }
         }
 
+        if (txTypeIndex != 2) VoiceEntryButton { v ->
+            txTypeIndex = if (v.income) 1 else 0
+            if (v.amount > 0) amountString = v.amount.toString()
+            selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
+            note = v.title.take(100)
+        }
         if (txTypeIndex == 0) ScanReceiptButton { r ->
             amountString = r.total.toString()
             matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
