@@ -5,6 +5,7 @@
 // Bukti asal Saweria: signature (secret SAWERIA_STREAM_KEY) bila diisi; selain itu kunci rahasia di URL webhook
 // /saweria?k=... (secret SAWERIA_HOOK_SECRET, min. 32 karakter) — URL itu hanya diisi pemilik di dasbor Saweria.
 import { HttpError } from './google.js'
+import { maskCode } from './ratelimit.js'
 
 export const PRO_PRICE = 129000
 const enc = new TextEncoder()
@@ -30,7 +31,7 @@ export const findCode = (msg) => {
 
 export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   const hook = env.SAWERIA_HOOK_SECRET && env.SAWERIA_HOOK_SECRET.length >= 32 ? env.SAWERIA_HOOK_SECRET : null
-  if ((!env.SAWERIA_STREAM_KEY && !hook) || !env.PRO_WEBHOOK_TOKEN) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
+  if ((!env.SAWERIA_STREAM_KEY && !hook) || !env.PRO_WEBHOOK_TOKEN || !env.SUPABASE_SERVICE_KEY) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
   const raw = await req.text()
   if (raw.length > 8192) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
   let p
@@ -44,8 +45,8 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   if (p.type !== 'donation') return { result: 'ignored' }
   const code = findCode(p.message)
   if (!code) return { result: 'no_code' }
-  // service_role bila ada (setelah migrasi 0012 fungsi ini tertutup untuk anon); jatuh ke kunci publik agar tetap jalan sebelum migrasi.
-  const key = env.SUPABASE_SERVICE_KEY || env.SUPABASE_PUBLISHABLE_KEY
+  // Gagal tertutup: hanya service_role (fungsi tertutup untuk anon sejak migrasi 0012); tanpa fallback ke kunci publik.
+  const key = env.SUPABASE_SERVICE_KEY
   const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {
     method: 'POST',
     // Kunci baru (sb_secret_/sb_publishable_) bukan JWT: cukup di apikey. Authorization hanya untuk kunci JWT lama.
@@ -57,6 +58,6 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
     throw new HttpError(503, 'unavailable', 'Aktivasi Pro gagal, coba lagi.')
   }
   const result = await res.json()
-  console.log('Saweria', p.id, code, p.amount_raw, result)
+  console.log('Saweria', p.id, maskCode(code), p.amount_raw, result)
   return { result }
 }

@@ -99,6 +99,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Catat transaksi dengan suara, di form pribadi maupun Ruang Pasangan. Ucapkan \"beli kopi 25 ribu\"; nominal, jenis, dan kategori terisi otomatis.",
         "Kategori hasil tebakan suara bisa diganti sebelum disimpan.",
     )),
+    21 to ("1.1.18" to listOf(
+        "Isian transaksi tidak lagi hilang saat kamera atau suara dibuka lalu aplikasi dimuat ulang oleh sistem.",
+        "Tombol Simpan yang mati kini menjelaskan apa yang kurang.",
+        "Terjemahan untuk fitur foto nota dilengkapi, dan teks bantu dibuat lebih kontras.",
     22 to ("1.1.19" to listOf(
         "Widget Investasi kini menampilkan total nilai dan total untung/rugi, dan daftar asetnya bisa di-scroll.",
         "Logo aset di widget dibuat bulat dan seragam.",
