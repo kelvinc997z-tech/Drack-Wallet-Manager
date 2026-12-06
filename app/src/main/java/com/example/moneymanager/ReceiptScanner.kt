@@ -105,7 +105,8 @@ fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var shot by remember { mutableStateOf<java.io.File?>(null) }
+    // Berkas foto selalu sama; tidak disimpan di state karena Activity bisa dibuat ulang saat kamera terbuka (HP RAM kecil)
+    fun shotFile() = java.io.File(context.filesDir, "scans").apply { mkdirs() }.let { java.io.File(it, "nota.jpg") }
     fun read(uri: Uri, cleanup: java.io.File? = null) {
         busy = true; error = null
         scope.launch {
@@ -116,14 +117,14 @@ fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) read(uri) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val f = shot
-        if (ok && f != null) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f) else f?.delete()
+        val f = shotFile()
+        if (ok && f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
+        else { f.delete(); if (ok) error = tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") }
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt"), onClick = {
-                val f = java.io.File(context.filesDir, "scans").apply { mkdirs() }.let { java.io.File(it, "nota.jpg") }
-                shot = f
+                val f = shotFile().apply { delete() }
                 try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
                 catch (e: Exception) { error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
             }) { Text(if (busy) tr("Membaca nota…") else tr("Foto nota")) }
