@@ -18,6 +18,7 @@ import com.example.data.repository.CoupleRepository
 import com.example.moneymanager.AccountUser
 import com.example.moneymanager.GooseyCenter
 import com.example.moneymanager.GooseyNotification
+import com.example.moneymanager.rp
 import com.example.notification.CoupleNotifier
 import com.example.moneymanager.Supa
 import com.example.moneymanager.tr
@@ -243,8 +244,8 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 if (chatVisible) { markChatRead(); return@collect }
                 if (before == null) return@collect
                 list.filter { it.id !in before && it.senderUid != me }.lastOrNull()?.let { m ->
-                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = m.senderName.ifBlank { tr("Pasangan") }, message = m.body.take(120), iconEmoji = "💬"))
-                    else CoupleNotifier.notifyMessage(getApplication(), m.senderName, m.body)
+                    if (GooseyCenter.isForeground) GooseyCenter.show(GooseyNotification(title = m.senderName.ifBlank { tr("Pasangan") }, message = m.text.take(120), iconEmoji = "💬"))
+                    else CoupleNotifier.notifyMessage(getApplication(), m.senderName, m.text)
                 }
             }
         }
@@ -395,7 +396,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     dateMillis = System.currentTimeMillis(),
                     notes = notes
                 )
-            )
+            ).onSuccess {
+                val verb = if (type == "INCOME") tr("mencatat pemasukan") else tr("mencatat pengeluaran")
+                repository.postLog(coupleId, paidByName, "$verb ${amount.toLong().rp()} · $title (${tr(wallet)})")
+            }
         }
     }
 
@@ -429,7 +433,11 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun addGroceryItem(item: String, price: Double, category: String, subCategory: String) {
         val name = myNameInSpace()
-        inSpace("addGroceryItem") { repository.addGroceryItem(it, item, name, price, category, subCategory) }
+        inSpace("addGroceryItem") { id ->
+            repository.addGroceryItem(id, item, name, price, category, subCategory).onSuccess {
+                repository.postLog(id, name, tr("menambah belanjaan") + ": $item" + if (price > 0) " (${price.toLong().rp()})" else "")
+            }
+        }
     }
 
     fun toggleGrocery(itemId: String, isDone: Boolean) {

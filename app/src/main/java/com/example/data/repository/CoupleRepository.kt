@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.content.Context
 import android.util.Log
+import com.example.data.model.CHAT_LOG_PREFIX
 import com.example.data.model.ChatMessage
 import com.example.data.model.CoupleTask
 import com.example.data.model.CoupleSpace
@@ -511,6 +512,11 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         })
         Unit
     }.recoverCatching { throw friendlyError(it) }
+
+    /** Catatan aktivitas di obrolan (transaksi/belanja baru). Gagal diam-diam: tidak boleh menggagalkan penyimpanan aslinya. */
+    suspend fun postLog(coupleId: String, senderName: String, text: String) {
+        sendMessage(coupleId, senderName, CHAT_LOG_PREFIX + text)
+    }
 
     suspend fun deleteMessage(coupleId: String, id: String): Result<Unit> = runCatching {
         sb.from("couple_messages").delete { filter { eq("couple_id", coupleId); eq("id", id) } }

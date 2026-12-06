@@ -27,6 +27,10 @@ export interface Task {
   remindBeforeMin: number | null
   done: boolean; doneByName: string; createdByName: string; createdByUid: string; createdAt: number
 }
+/** Catatan otomatis di obrolan (transaksi/belanja baru); sama dengan CHAT_LOG_PREFIX di Android. */
+export const CHAT_LOG_PREFIX = '::log:: '
+export const isLogMsg = (m: ChatMsg) => m.body.startsWith(CHAT_LOG_PREFIX)
+export const logText = (m: ChatMsg) => (isLogMsg(m) ? m.body.slice(CHAT_LOG_PREFIX.length) : m.body)
 export interface ChatMsg { id: string; senderUid: string; senderName: string; body: string; createdAt: number }
 export const MESSAGE_MAX = 2000
 export const REMIND_OPTIONS: (number | null)[] = [null, 0, 15, 60, 1440]
