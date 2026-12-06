@@ -113,10 +113,10 @@ class CoupleShotsTest {
     private fun screen(sp: CoupleSpace = space) = content {
         CoupleCollaborationScreen(
             coupleSpace = sp, myUid = "u1", sharedTransactions = txs, familyGoals = goals, groceries = groceries,
-            conversationCards = emptyList(), financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
+            financialHealth = SerumaConstants.calculateFinancialHealth(txs, goals),
             onAddSharedTransaction = { _, _, _, _, _, _, _ -> }, onDeleteSharedTransaction = {}, onAddReaction = { _, _ -> },
             onAddGoal = { _, _, _, _ -> }, onDepositGoal = { _, _ -> },
-            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {}, onAnswerCard = {},
+            onAddGrocery = { _, _, _, _ -> }, onToggleGrocery = { _, _ -> }, onDeleteGrocery = {},
             onInvitePartnerClick = {}
         )
     }

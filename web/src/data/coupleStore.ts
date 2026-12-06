@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { DEFAULT_COUPLE_NAME, SEED_CARDS, type Coll, type Doc, type DocRow, type SpaceRow } from './couple'
+import { DEFAULT_COUPLE_NAME, MESSAGE_MAX, parseMessage, type ChatMsg, type Coll, type Doc, type DocRow, type SpaceRow } from './couple'
 
 export interface InvitePreview { coupleName: string; partner1Name: string; isFull: boolean }
 export interface NewSpace { id: string; inviteCode: string; data: Doc }
@@ -20,6 +20,12 @@ export interface CoupleStore {
   deleteUnpaired(cid: string): Promise<void>
   /** `cid` null = hanya memantau profil (menunggu bergabung dari perangkat lain). Mengembalikan fungsi berhenti. */
   subscribe(cid: string | null, onChange: () => void): () => void
+  /** 200 pesan terbaru, lama ke baru. */
+  messages(cid: string): Promise<ChatMsg[]>
+  sendMessage(cid: string, senderName: string, body: string): Promise<void>
+  deleteMessage(cid: string, id: string): Promise<void>
+  /** Panggil [onChange] tiap ada perubahan pesan (dan sekali tiap tersambung). Mengembalikan fungsi berhenti. */
+  subscribeMessages(cid: string, onChange: () => void): () => void
   /** Hanya mode demo: pasangan "bergabung" ke ruang yang sedang menunggu. */
   simulatePartner?(cid: string): Promise<void>
 }
@@ -65,11 +71,6 @@ export function supabaseCoupleStore(sb: SupabaseClient, uid: string): CoupleStor
     },
     async create(s) {
       ok(await sb.from('couples').insert({ id: s.id, invite_code: s.inviteCode, partner1_uid: uid, data: s.data }))
-      // Kartu awal hanya pelengkap: gagal menulisnya tidak membatalkan ruang
-      try {
-        const now = new Date().toISOString()
-        ok(await sb.from('couple_docs').upsert(SEED_CARDS.map((c) => ({ couple_id: s.id, coll: 'cards', doc_id: c.id, data: { question: c.question, category: c.category, answeredBy: [] }, updated_at: now })), { onConflict: 'couple_id,coll,doc_id' }))
-      } catch (e) { console.warn('Kartu awal gagal ditulis', e) }
       ok(await sb.from('profiles').upsert({ user_id: uid, couple_id: s.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }))
     },
     async join(code, name, role) {
@@ -82,6 +83,22 @@ export function supabaseCoupleStore(sb: SupabaseClient, uid: string): CoupleStor
     },
     async deleteUnpaired(cid) {
       ok(await sb.from('couples').delete().eq('id', cid).eq('partner1_uid', uid))
+    },
+    async messages(cid) {
+      const rows = ok(await sb.from('couple_messages').select('id,sender_uid,sender_name,body,created_at').eq('couple_id', cid).order('created_at', { ascending: false }).limit(200)) as Parameters<typeof parseMessage>[0][]
+      return rows.map(parseMessage).reverse()
+    },
+    async sendMessage(cid, senderName, body) {
+      ok(await sb.from('couple_messages').insert({ couple_id: cid, sender_uid: uid, sender_name: senderName.slice(0, 100), body: body.trim().slice(0, MESSAGE_MAX) }))
+    },
+    async deleteMessage(cid, id) {
+      ok(await sb.from('couple_messages').delete().eq('couple_id', cid).eq('id', id))
+    },
+    subscribeMessages(cid, onChange) {
+      const ch = sb.channel(`msgs:${cid}:${uid}:${Math.random().toString(36).slice(2, 8)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'couple_messages', filter: 'couple_id=eq.' + cid }, onChange)
+      ch.subscribe((st) => { if (st === 'SUBSCRIBED') onChange() })
+      return () => { void sb.removeChannel(ch) }
     },
     subscribe(cid, onChange) {
       let ch = sb.channel(`couple:${cid ?? 'none'}:${uid}:${Math.random().toString(36).slice(2, 8)}`)
@@ -105,6 +122,8 @@ export function demoCoupleStore(uid: string, myName: string): CoupleStore {
   const docs = new Map<string, DocRow>()
   let space: SpaceRow | null = null
   const listeners = new Set<() => void>()
+  const msgListeners = new Set<() => void>()
+  let msgs: ChatMsg[] = []
   const emit = () => setTimeout(() => listeners.forEach((l) => l()), 0)
   const key = (c: string, id: string) => c + '/' + id
   const put = (coll: Coll, id: string, data: Doc) => { docs.set(key(coll, id), { coll, doc_id: id, data }) }
@@ -122,7 +141,12 @@ export function demoCoupleStore(uid: string, myName: string): CoupleStore {
     put('groceries', 'b1', { item: 'Beras 5 kg', isDone: false, addedByName: 'Sari', createdAt: now - 3000 })
     put('groceries', 'b2', { item: 'Telur 1 kg', isDone: true, addedByName: myName, createdAt: now - 2000 })
     put('groceries', 'b3', { item: 'Minyak goreng', isDone: false, addedByName: myName, createdAt: now - 1000 })
-    SEED_CARDS.forEach((c) => put('cards', c.id, { question: c.question, category: c.category, answeredBy: [] }))
+    put('tasks', 't1', { title: 'Bayar listrik', notes: 'Token PLN', assigneeUid: uid, dueAt: now + DAY, remindBeforeMin: 60, done: false, doneByName: '', createdByName: 'Sari', createdByUid: 'demo-partner', createdAt: now - 5000 })
+    put('tasks', 't2', { title: 'Beli galon', notes: '', assigneeUid: '', dueAt: null, remindBeforeMin: null, done: true, doneByName: 'Sari', createdByName: myName, createdByUid: uid, createdAt: now - 9000 })
+    msgs = [
+      { id: 'c1', senderUid: 'demo-partner', senderName: 'Sari', body: 'Sayang, jangan lupa belanja mingguan ya', createdAt: now - 3600000 },
+      { id: 'c2', senderUid: uid, senderName: myName, body: 'Siap, nanti sore aku belanja', createdAt: now - 3000000 },
+    ]
   }
   const pair = () => {
     if (!space) return
@@ -144,6 +168,10 @@ export function demoCoupleStore(uid: string, myName: string): CoupleStore {
     },
     async preview(code) { return code === 'DW-AAAAAAAA' ? null : { coupleName: DEFAULT_COUPLE_NAME, partner1Name: 'Sari', isFull: code === 'DW-FULLFULL' } },
     async deleteUnpaired() { /* demo: ruang sendiri diganti oleh join() */ },
+    async messages() { return msgs.map((m) => ({ ...m })) },
+    async sendMessage(_c, name, body) { msgs = [...msgs, { id: uuid(), senderUid: uid, senderName: name, body: body.trim().slice(0, MESSAGE_MAX), createdAt: Date.now() }]; setTimeout(() => msgListeners.forEach((l) => l()), 0) },
+    async deleteMessage(_c, id) { msgs = msgs.filter((m) => m.id !== id); setTimeout(() => msgListeners.forEach((l) => l()), 0) },
+    subscribeMessages(_cid, onChange) { msgListeners.add(onChange); return () => { msgListeners.delete(onChange) } },
     subscribe(_cid, onChange) { listeners.add(onChange); return () => { listeners.delete(onChange) } },
     async simulatePartner() { pair(); emit() },
   }

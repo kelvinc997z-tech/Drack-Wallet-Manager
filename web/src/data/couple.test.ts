@@ -2,9 +2,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  DECK, INVITE_CODE_REGEX, buildDeck, calculateFinancialHealth, defaultWallets, fairSplit, filterTxs, goalDaysLeft, goalDeadlineIn, goalDoc, goalMonthlyNeed,
-  groceryDoc, groupByMonth, guessGrocery, newInviteCode, parseCards, parseGoals, parseInviteCode, parseTxs, parseWallets, renameWalletOnTxs, roundHalfEven, splitOptionOf,
-  txDoc, txPatch, walletNameProblem, type Goal, type SharedTx,
+  INVITE_CODE_REGEX, calculateFinancialHealth, defaultWallets, fairSplit, filterTxs, goalDaysLeft, goalDeadlineIn, goalDoc, goalMonthlyNeed,
+  groceryDoc, groupByMonth, guessGrocery, newInviteCode, parseGoals, parseInviteCode, parseMessage, parseTasks, parseTxs, parseWallets, renameWalletOnTxs, roundHalfEven, splitOptionOf,
+  taskDoc, taskIsMine, taskRemindAt, txDoc, txPatch, walletNameProblem, type Goal, type SharedTx,
 } from './couple.ts'
 
 const tx = (o: Partial<SharedTx>): SharedTx => ({ id: 'x', title: 't', amount: 0, type: 'EXPENSE', category: 'Lainnya', wallet: 'w', paidByUid: '', paidByName: '', splitType: '', dateMillis: 0, notes: '', reactions: {}, createdAt: null, ...o })
@@ -146,20 +146,36 @@ test('baca dokumen: nilai bawaan dan urutan seperti Android', () => {
   const rows = [
     { coll: 'transactions', doc_id: 'old', data: { title: 'lama', amount: 1, dateMillis: 10 } }, { coll: 'transactions', doc_id: 'new', data: { title: 'baru', amount: 2, dateMillis: 20, reactions: { u: '❤️' } } },
     { coll: 'goals', doc_id: 'g1', data: { title: 'a', createdAt: 1 } }, { coll: 'goals', doc_id: 'g2', data: { title: 'b', createdAt: 2, targetDateMillis: 99 } },
-    { coll: 'cards', doc_id: 'card_2', data: { question: 'q2' } }, { coll: 'cards', doc_id: 'card_1', data: { question: 'q1', answeredBy: ['a', 3] } },
   ]
   const t = parseTxs(rows)
   assert.deepEqual(t.map((x) => x.id), ['new', 'old'])
   assert.deepEqual([t[1].type, t[1].category, t[1].wallet, t[1].splitType], ['EXPENSE', 'Kebutuhan Rumah Tangga', 'Kantong Bersama', '50_50'])
   assert.deepEqual(t[0].reactions, { u: '❤️' })
   assert.deepEqual(parseGoals(rows).map((g) => [g.id, g.targetDateMillis]), [['g2', 99], ['g1', null]])
-  const c = parseCards(rows)
-  assert.deepEqual(c.map((x) => [x.id, x.category, x.answeredBy]), [['card_1', 'Cinta & Masa Depan', ['a']], ['card_2', 'Cinta & Masa Depan', []]])
 })
-test('dek kartu: 22 bawaan + kartu tersimpan tanpa duplikat; kode patungan lama', () => {
-  assert.equal(DECK.length, 22); assert.equal(buildDeck([]).length, 22)
-  const extra = [{ id: 'a', question: DECK[0][1], category: 'x', answeredBy: [] }, { id: 'b', question: 'Baru?', category: 'y', answeredBy: [] }, { id: 'c', question: ' ', category: 'y', answeredBy: [] }]
-  assert.equal(buildDeck(extra).length, 23)
+test('tugas: urutan, pengingat, dan dokumen tulis', () => {
+  const rows = [
+    { coll: 'tasks', doc_id: 'done', data: { title: 'selesai', done: true, dueAt: 1, createdAt: 1 } },
+    { coll: 'tasks', doc_id: 'late', data: { title: 'nanti', dueAt: 9000, remindBeforeMin: 60, assigneeUid: 'u2', createdAt: 2 } },
+    { coll: 'tasks', doc_id: 'soon', data: { title: 'segera', dueAt: 5000000, createdAt: 3 } },
+    { coll: 'tasks', doc_id: 'none', data: { title: 'tanpa tenggat', createdAt: 4 } },
+    { coll: 'goals', doc_id: 'g', data: { title: 'bukan tugas' } },
+  ]
+  const t = parseTasks(rows)
+  assert.deepEqual(t.map((x) => x.id), ['late', 'soon', 'none', 'done'])
+  assert.equal(taskRemindAt(t[0]), 9000 - 3600000); assert.equal(taskRemindAt(t[1]), null)
+  assert.equal(taskIsMine(t[0], 'u1'), false); assert.equal(taskIsMine(t[0], 'u2'), true); assert.equal(taskIsMine(t[1], 'u1'), true)
+  const d = taskDoc({ title: '  Bayar   listrik ', notes: ' x ', assigneeUid: 'u1', dueAt: null, remindBeforeMin: 15 }, { uid: 'u1', name: 'Ani' }, 7)
+  assert.deepEqual([d.title, d.notes, d.dueAt, d.remindBeforeMin, d.done, d.createdByUid, d.createdAt], ['Bayar listrik', 'x', null, null, false, 'u1', 7])
+  const e = taskDoc({ title: 'b', notes: '', assigneeUid: '', dueAt: 50, remindBeforeMin: 0 }, { uid: 'u2', name: 'Sari' }, 99, { ...d, done: true, doneByName: 'Ani' })
+  assert.deepEqual([e.done, e.doneByName, e.createdByUid, e.createdAt, e.dueAt, e.remindBeforeMin], [true, 'Ani', 'u1', 7, 50, 0])
+})
+test('pesan: baca baris server', () => {
+  const m = parseMessage({ id: 'a', sender_uid: 'u', sender_name: null, body: 'hai', created_at: '2026-12-06T10:00:00.123456+00:00' })
+  assert.deepEqual([m.senderName, m.body, m.createdAt], ['', 'hai', Date.parse('2026-12-06T10:00:00.123Z')])
+  assert.equal(parseMessage({ id: 'b', sender_uid: 'u', sender_name: 'x', body: 'y', created_at: 'rusak' }).createdAt, 0)
+})
+test('kode patungan lama', () => {
   assert.equal(splitOptionOf('50_50'), 'Patungan Bersama (50% : 50%)'); assert.equal(splitOptionOf('FAIR_SHARE'), 'Proporsional Gaji (Fair Share)')
   assert.equal(splitOptionOf(''), 'Patungan Bersama (50% : 50%)'); assert.equal(splitOptionOf('label baru'), 'label baru')
 })

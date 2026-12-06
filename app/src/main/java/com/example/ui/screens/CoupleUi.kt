@@ -88,6 +88,7 @@ import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPanelShape
 import com.example.moneymanager.AppSpace
 import com.example.moneymanager.AppType
+import com.example.moneymanager.Coral
 import com.example.moneymanager.AppTapChip
 import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
@@ -340,11 +341,11 @@ internal enum class CoupleDest(val icon: ImageVector) {
 
 /** Isi bagian Uang dan Rencana (urutan = indeks sub-pilihan). */
 internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Kesehatan"))
-internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"))
+internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"), tr("Tugas"))
 
 /** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya empat tujuan tetap muat di 360dp. */
 @Composable
-internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier) {
+internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier, badges: Map<CoupleDest, Int> = emptyMap()) {
     val fs = LocalDensity.current.fontScale
     val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
     Row(
@@ -373,7 +374,14 @@ internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, 
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
-                Icon(d.icon, contentDescription = null, tint = if (on) Sky else Dim, modifier = Modifier.size(22.dp))
+                val badge = badges[d] ?: 0
+                Box {
+                    Icon(d.icon, contentDescription = null, tint = if (on) Sky else Dim, modifier = Modifier.size(22.dp))
+                    if (badge > 0) Box(
+                        Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp).size(10.dp).clip(CircleShape).background(Coral)
+                            .semantics { contentDescription = tr("{0} pesan baru", badge) }.testTag("couple_nav_badge")
+                    )
+                }
                 Text(
                     label, color = if (on) Sky else Dim, fontSize = labelSize,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
@@ -486,7 +494,7 @@ internal fun CoupleHome(
                 Triple(Icons.Rounded.Add, tr("Catat transaksi"), "home_qa_add"),
                 Triple(Icons.Rounded.Savings, if (goal != null) tr("Setor ke target") else tr("Buat target"), "home_qa_goal"),
                 Triple(Icons.Rounded.ShoppingCart, tr("Tambah belanja"), "home_qa_shop"),
-                Triple(Icons.Rounded.ChatBubbleOutline, tr("Kartu obrolan"), "home_qa_talk")
+                Triple(Icons.Rounded.ChatBubbleOutline, tr("Obrolan"), "home_qa_talk")
             )
             val run = { tag: String ->
                 when (tag) {

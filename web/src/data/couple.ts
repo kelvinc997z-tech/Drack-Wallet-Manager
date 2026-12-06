@@ -3,7 +3,7 @@
 
 export type Doc = Record<string, unknown>
 export interface DocRow { coll: string; doc_id: string; data: Doc }
-export type Coll = 'transactions' | 'goals' | 'groceries' | 'cards' | 'health' | 'wallets'
+export type Coll = 'transactions' | 'goals' | 'groceries' | 'cards' | 'health' | 'wallets' | 'tasks'
 
 export interface CoupleSpace {
   id: string; inviteCode: string; coupleName: string
@@ -18,7 +18,18 @@ export interface SharedTx {
 }
 export interface Goal { id: string; title: string; targetAmount: number; currentAmount: number; category: string; targetDateMillis: number | null; createdAt: number | null }
 export interface Grocery { id: string; item: string; isDone: boolean; addedByName: string; createdAt: number | null; price: number; category: string; subCategory: string; txId: string }
-export interface ConvCard { id: string; question: string; category: string; answeredBy: string[] }
+export interface Task {
+  id: string; title: string; notes: string
+  /** Kosong = berdua. */
+  assigneeUid: string
+  dueAt: number | null
+  /** Menit sebelum jatuh tempo; null = tanpa pengingat. */
+  remindBeforeMin: number | null
+  done: boolean; doneByName: string; createdByName: string; createdByUid: string; createdAt: number
+}
+export interface ChatMsg { id: string; senderUid: string; senderName: string; body: string; createdAt: number }
+export const MESSAGE_MAX = 2000
+export const REMIND_OPTIONS: (number | null)[] = [null, 0, 15, 60, 1440]
 export interface Wallet { id: string; name: string; icon: string; order: number; note?: string }
 export interface Advice { text: string; p?: number }
 export interface Health { score: number; status: string; savingsRatio: number; expensesTotal: number; incomeTotal: number; balance: number; advice: Advice[] }
@@ -55,38 +66,6 @@ export const DEFAULT_WALLETS: [string, string][] = [
   ['Kantong Bersama (Kas Dapur/Rumah)', '🏠'], ['Tabungan Impian', '🎯'], ['Rekening Darurat', '🛡'], ['Dompet Pribadi', '👛'],
 ]
 export const SPLIT_OPTIONS = ['Patungan Bersama (50% : 50%)', 'Dibayar Penuh oleh Kamu (100%)', 'Dibayar Penuh oleh Pasangan (100%)', 'Proporsional Gaji (Fair Share)']
-export const DECK: [string, string][] = [
-  ['Impian Bersama', 'Kalau kita punya tabungan bebas 50 juta, mau dipakai untuk apa?'],
-  ['Impian Bersama', 'Rumah impian kita lima tahun lagi seperti apa?'],
-  ['Impian Bersama', 'Liburan apa yang ingin kita tabung bareng tahun ini?'],
-  ['Uang & Kebiasaan', 'Pengeluaran kecil apa yang paling sulit kamu kurangi?'],
-  ['Uang & Kebiasaan', 'Bagaimana keluargamu dulu membicarakan uang?'],
-  ['Uang & Kebiasaan', 'Berapa batas belanja yang menurutmu perlu dibicarakan dulu sebelum dibeli?'],
-  ['Uang & Kebiasaan', 'Barang apa yang paling kamu syukuri sudah kita beli?'],
-  ['Uang & Kebiasaan', 'Lebih suka uang dikelola satu orang, berdua, atau dipisah sebagian?'],
-  ['Rencana Keuangan', 'Berapa dana darurat yang membuat kita merasa aman?'],
-  ['Rencana Keuangan', 'Tagihan rutin apa yang bisa kita hemat bulan depan?'],
-  ['Rencana Keuangan', 'Apa satu target keuangan yang ingin kita capai bulan ini?'],
-  ['Rencana Keuangan', 'Kalau penghasilan salah satu dari kita turun, apa rencana kita?'],
-  ['Apresiasi & Kasih Sayang', 'Apa hal kecil yang aku lakukan minggu ini dan membuatmu senang?'],
-  ['Apresiasi & Kasih Sayang', 'Kapan kamu merasa paling didukung olehku?'],
-  ['Apresiasi & Kasih Sayang', 'Hadiah sederhana apa yang paling berkesan untukmu?'],
-  ['Waktu Berkualitas', 'Kencan hemat apa yang ingin kita coba akhir pekan ini?'],
-  ['Waktu Berkualitas', 'Kegiatan apa yang ingin kita lakukan rutin setiap minggu?'],
-  ['Waktu Berkualitas', 'Kenangan liburan bersama mana yang paling kamu suka?'],
-  ['Dukungan Emosional', 'Apa yang paling membuatmu cemas soal uang akhir-akhir ini?'],
-  ['Dukungan Emosional', 'Bagaimana cara terbaik aku menghiburmu saat kamu lelah?'],
-  ['Harmoni Rumah Tangga', 'Pekerjaan rumah mana yang ingin kamu tukar denganku?'],
-  ['Harmoni Rumah Tangga', 'Aturan kecil apa yang bisa membuat rumah kita lebih nyaman?'],
-]
-/** Kartu yang ditulis ke ruang baru (id card_1..5), sama dengan SEED_CONVERSATION_CARDS. */
-export const SEED_CARDS: { id: string; question: string; category: string }[] = [
-  { id: 'card_1', question: 'Momen kebersamaan apa bulan ini yang paling membuatmu bersyukur bersamaku?', category: 'Apresiasi & Kasih Sayang' },
-  { id: 'card_2', question: 'Apa target finansial atau impian terbesar yang ingin kita wujudkan bersama tahun ini?', category: 'Impian Bersama' },
-  { id: 'card_3', question: 'Ide kencan atau liburan sederhana seperti apa yang paling kamu idamkan akhir pekan ini?', category: 'Waktu Berkualitas' },
-  { id: 'card_4', question: 'Bagaimana kita bisa saling mendukung saat salah satu dari kita sedang lelah atau stres?', category: 'Dukungan Emosional' },
-  { id: 'card_5', question: 'Kapan terakhir kali kamu merasa sangat dihargai dan dicintai dalam hal mengurus rumah tangga?', category: 'Harmoni Rumah Tangga' },
-]
 
 // ------------------------------------------------------------------ angka & kode undangan
 
@@ -253,15 +232,19 @@ export const parseGroceries = (rows: DocRow[]): Grocery[] => rows.filter((r) => 
   price: num(d.price), category: str(d.category), subCategory: str(d.subCategory), txId: str(d.txId),
 })).sort((a, b) => (a.createdAt ?? 0) - (b.createdAt ?? 0))
 
-export const parseCards = (rows: DocRow[]): ConvCard[] => rows.filter((r) => r.coll === 'cards').map(({ doc_id: id, data: d }) => ({
-  id, question: str(d.question), category: str(d.category, 'Cinta & Masa Depan'), answeredBy: Array.isArray(d.answeredBy) ? d.answeredBy.filter((x): x is string => typeof x === 'string') : [],
-})).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+export const parseTasks = (rows: DocRow[]): Task[] => rows.filter((r) => r.coll === 'tasks').map(({ doc_id: id, data: d }) => ({
+  id, title: str(d.title), notes: str(d.notes), assigneeUid: str(d.assigneeUid), dueAt: lng(d.dueAt), remindBeforeMin: lng(d.remindBeforeMin),
+  done: d.done === true, doneByName: str(d.doneByName), createdByName: str(d.createdByName), createdByUid: str(d.createdByUid), createdAt: lng(d.createdAt) ?? 0,
+})).sort((a, b) => Number(a.done) - Number(b.done) || (a.dueAt ?? Infinity) - (b.dueAt ?? Infinity) || a.createdAt - b.createdAt)
 
-/** Dek kartu obrolan: pertanyaan bawaan + kartu tersimpan, tanpa duplikat. */
-export const buildDeck = (cards: ConvCard[]) => {
-  const seen = new Set<string>()
-  return [...DECK, ...cards.map((c): [string, string] => [c.category, c.question])].filter(([, q]) => q.trim() && !seen.has(q) && !!seen.add(q))
-}
+/** Saat pengingat berbunyi, atau null bila tanpa jatuh tempo/pengingat. */
+export const taskRemindAt = (t: Task): number | null => (t.dueAt != null && t.remindBeforeMin != null ? t.dueAt - t.remindBeforeMin * 60000 : null)
+export const taskIsMine = (t: Task, uid: string) => !t.assigneeUid || t.assigneeUid === uid
+
+/** Baris couple_messages dari server → pesan. Tanggal tak terbaca jadi 0. */
+export const parseMessage = (r: { id: string; sender_uid: string; sender_name: string | null; body: string; created_at: string }): ChatMsg => ({
+  id: r.id, senderUid: r.sender_uid, senderName: r.sender_name ?? '', body: r.body, createdAt: Number.isFinite(Date.parse(r.created_at)) ? Date.parse(r.created_at) : 0,
+})
 
 // ------------------------------------------------------------------ tulis dokumen (sama dengan putDoc di Android)
 
@@ -281,4 +264,12 @@ export const goalDoc = (title: string, target: number, date: number | null, now:
 export const groceryDoc = (item: string, by: string, now: number, extra?: { price: number; category: string; subCategory: string }): Doc => ({
   item: item.slice(0, 200), isDone: false, addedByName: by.slice(0, 60), createdAt: now,
   ...(extra ? { price: Math.max(0, Math.round(extra.price)), category: extra.category.slice(0, 60), subCategory: extra.subCategory.slice(0, 60) } : {}),
+})
+
+export interface TaskInput { title: string; notes: string; assigneeUid: string; dueAt: number | null; remindBeforeMin: number | null }
+/** Dokumen tugas. Saat mengubah ([old] ada), status selesai dan pembuat tidak berubah. Pengingat tanpa jatuh tempo dibuang. */
+export const taskDoc = (i: TaskInput, who: { uid: string; name: string }, now: number, old?: Doc): Doc => ({
+  done: false, doneByName: '', createdByName: who.name.slice(0, 60), createdByUid: who.uid, createdAt: now, ...old,
+  title: i.title.replace(/\s+/g, ' ').trim().slice(0, 200), notes: i.notes.trim().slice(0, 1000), assigneeUid: i.assigneeUid,
+  dueAt: i.dueAt, remindBeforeMin: i.dueAt != null ? i.remindBeforeMin : null,
 })

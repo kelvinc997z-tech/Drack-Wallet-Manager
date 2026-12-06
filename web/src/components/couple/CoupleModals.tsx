@@ -7,8 +7,8 @@ import { IconPicker } from '../IconPicker'
 import { dateLabel, formatAmountInput, parseAmount, rp } from '../../format'
 import { tr } from '../../i18n'
 import {
-  EXPENSE_CATEGORIES, INCOME_CATEGORIES, SPLIT_OPTIONS, goalDeadlineIn, normalizeWalletName, splitLabel, splitOptionOf, walletNameProblem,
-  type Goal, type SharedTx, type Wallet,
+  EXPENSE_CATEGORIES, INCOME_CATEGORIES, REMIND_OPTIONS, SPLIT_OPTIONS, goalDeadlineIn, normalizeWalletName, splitLabel, splitOptionOf, walletNameProblem,
+  type CoupleSpace, type Goal, type SharedTx, type Task, type TaskInput, type Wallet,
 } from '../../data/couple'
 import type { CoupleActions } from '../../data/useCouple'
 
@@ -196,5 +196,52 @@ function WalletEditor({ wallet, others, onSave, onCancel }: { wallet: Wallet; ot
         <button type="submit" className="btn primary" disabled={!name.trim() || !!problem} id="btn-save-wallet">{tr('Simpan')}</button>
       </div>
     </form>
+  )
+}
+
+const remindLabel = (m: number | null) => (m === null ? tr('Tanpa pengingat') : m === 0 ? tr('Tepat waktu') : m === 15 ? tr('15 menit sebelum') : m === 60 ? tr('1 jam sebelum') : m === 1440 ? tr('1 hari sebelum') : tr('{n} menit sebelum', { n: m }))
+/** "2026-12-06T09:30" untuk <input type="datetime-local"> (zona waktu lokal). */
+const toLocalInput = (ms: number) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60000); return d.toISOString().slice(0, 16) }
+
+export function TaskModal({ initial, space, uid, onSave, onDelete, onClose }: { initial?: Task; space: CoupleSpace; uid: string; onSave: (i: TaskInput) => void; onDelete?: () => void; onClose: () => void }) {
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [notes, setNotes] = useState(initial?.notes ?? '')
+  const [who, setWho] = useState(initial?.assigneeUid ?? '')
+  const [due, setDue] = useState(initial?.dueAt != null ? toLocalInput(initial.dueAt) : '')
+  const [remind, setRemind] = useState<number | null>(initial?.remindBeforeMin ?? null)
+  const [tried, setTried] = useState(false)
+  const dueMs = due ? new Date(due).getTime() : null
+  const save = () => {
+    setTried(true)
+    if (title.trim()) onSave({ title: title.trim(), notes, assigneeUid: who, dueAt: dueMs !== null && Number.isFinite(dueMs) ? dueMs : null, remindBeforeMin: dueMs !== null ? remind : null })
+  }
+  const people = [space.partner1Uid, space.partner2Uid].filter((u): u is string => !!u)
+  const nameOf = (u: string) => ((u === space.partner1Uid ? space.partner1Name : space.partner2Name) || tr('Pasangan')) + (u === uid ? ' ' + tr('(saya)') : '')
+  return (
+    <Modal title={initial ? tr('Ubah tugas') : tr('Tugas baru')} onClose={onClose} small>
+      <form onSubmit={(e) => { e.preventDefault(); save() }}>
+        <div className="field"><label htmlFor="ct-title">{tr('Tugas')}</label>
+          <input id="ct-title" autoFocus maxLength={200} aria-invalid={tried && !title.trim() || undefined} placeholder={tr('Contoh: bayar listrik')} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
+        <div className="field"><label htmlFor="ct-notes">{tr('Catatan (opsional)')}</label>
+          <textarea id="ct-notes" rows={2} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} /></div>
+        <div className="field"><span className="label" id="ct-who">{tr('Siapa yang mengerjakan')}</span>
+          <div className="chiprow" role="group" aria-labelledby="ct-who">
+            <button type="button" className={'fchip' + (who === '' ? ' on' : '')} aria-pressed={who === ''} onClick={() => setWho('')}>{tr('Berdua')}</button>
+            {people.map((u) => <button type="button" key={u} className={'fchip' + (who === u ? ' on' : '')} aria-pressed={who === u} onClick={() => setWho(u)}>{nameOf(u)}</button>)}
+          </div></div>
+        <div className="field"><label htmlFor="ct-due">{tr('Jatuh tempo (opsional)')}</label>
+          <input id="ct-due" type="datetime-local" value={due} onChange={(e) => { setDue(e.target.value); if (!e.target.value) setRemind(null) }} /></div>
+        {due && <div className="field"><span className="label" id="ct-rem">{tr('Pengingat')}</span>
+          <div className="chiprow" role="group" aria-labelledby="ct-rem">
+            {REMIND_OPTIONS.map((m) => <button type="button" key={String(m)} className={'fchip' + (remind === m ? ' on' : '')} aria-pressed={remind === m} onClick={() => setRemind(m)}>{remindLabel(m)}</button>)}
+          </div></div>}
+        {tried && !title.trim() && <div className="err" role="alert">{tr('Isi nama tugas.')}</div>}
+        <div className="mfoot">
+          {onDelete && <button type="button" className="btn danger" onClick={onDelete}>{tr('Hapus tugas')}</button>}
+          <button type="button" className="btn ghost" onClick={onClose}>{tr('Batal')}</button>
+          <button type="submit" className="btn primary" id="btn-save-task">{initial ? tr('Simpan perubahan') : tr('Simpan')}</button>
+        </div>
+      </form>
+    </Modal>
   )
 }

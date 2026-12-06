@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { tr } from '../i18n'
 import {
-  DEFAULT_COUPLE_NAME, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseCards, parseGoals, parseGroceries,
+  DEFAULT_COUPLE_NAME, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
   parseInviteCode, parseSpace, parseTxs, SPLIT_OPTIONS, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
-  type CoupleSpace, type DocRow, type SpaceRow, type TxInput,
+  type ChatMsg, type CoupleSpace, type DocRow, type SpaceRow, type Task, type TaskInput, type TxInput,
 } from './couple'
 import { uuid, type CoupleStore, type InvitePreview } from './coupleStore'
 
@@ -42,6 +42,9 @@ export interface CoupleActions {
   toggleGrocery(id: string, done: boolean): Promise<boolean>
   deleteGrocery(id: string): Promise<boolean>
   clearBought(ids: string[]): Promise<boolean>
+  saveTask(id: string | null, i: TaskInput): Promise<boolean>
+  toggleTask(id: string, done: boolean): Promise<boolean>
+  deleteTask(id: string): Promise<boolean>
   saveWallet(id: string | null, name: string, icon: string, note?: string): Promise<boolean>
   deleteWallet(id: string): Promise<boolean>
   simulatePartner?: () => Promise<boolean>
@@ -93,7 +96,7 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
   const txs = useMemo(() => parseTxs(docs), [docs])
   const goals = useMemo(() => parseGoals(docs), [docs])
   const groceries = useMemo(() => parseGroceries(docs), [docs])
-  const cards = useMemo(() => parseCards(docs), [docs])
+  const tasks = useMemo(() => parseTasks(docs), [docs])
   const wallets = useMemo(() => parseWallets(docs), [docs])
   const health = useMemo(() => calculateFinancialHealth(txs, goals), [txs, goals])
 
@@ -211,6 +214,17 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
       }),
       deleteGrocery: (gid) => run((id) => store.deleteDocs(id, 'groceries', [gid])),
       clearBought: (ids) => run((id) => store.deleteDocs(id, 'groceries', ids)),
+      saveTask: (taskId, i) => run(async (id) => {
+        if (!i.title.trim()) throw new Error(tr('Judul tugas wajib diisi'))
+        const old = taskId ? await store.getDoc(id, 'tasks', taskId) : null
+        await store.putDoc(id, 'tasks', taskId ?? uuid(), taskDoc(i, { uid: user.uid, name: myName() }, Date.now(), old ?? undefined))
+      }),
+      toggleTask: (taskId, done) => run(async (id) => {
+        const old = await store.getDoc(id, 'tasks', taskId)
+        if (!old) throw new Error(tr('Tugas tidak ditemukan'))
+        await store.putDoc(id, 'tasks', taskId, { ...old, done, doneByName: done ? myName().slice(0, 60) : '' })
+      }),
+      deleteTask: (taskId) => run((id) => store.deleteDocs(id, 'tasks', [taskId])),
       saveWallet: (walletId, name, icon, note = '') => run(async (id) => {
         const current = await seedWallets(id)
         const clean = normalizeWalletName(name)
@@ -232,7 +246,81 @@ export function useCouple(store: CoupleStore, user: { uid: string; email: string
   }, [store, user.uid, user.email, user.displayName])
 
   const error_ = status === 'error' ? error : ''
-  return { status, error: error_, space, txs, goals, groceries, cards, wallets, health, actions, uid: user.uid }
+  return { status, error: error_, space, txs, goals, groceries, tasks, wallets, health, actions, uid: user.uid }
 }
 
 export type CoupleData = ReturnType<typeof useCouple>
+
+/** Notifikasi peramban bila diizinkan pengguna. Mengembalikan true bila terkirim. */
+export function notifyBrowser(title: string, body: string): boolean {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false
+  try { new Notification(title, { body, tag: 'drack-couple' }); return true } catch { return false }
+}
+
+const readKey = (cid: string) => 'drack_chat_read_' + cid
+
+/**
+ * Obrolan pasangan: pesan, jumlah belum dibaca, kirim/hapus. [active] = tab Obrolan sedang dilihat
+ * (pesan dianggap terbaca). Pesan baru dari pasangan memunculkan notifikasi peramban bila tab tersembunyi atau di tab lain.
+ */
+export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: string, active: boolean, onError: (m: string) => void) {
+  const [messages, setMessages] = useState<ChatMsg[]>([])
+  const [readAt, setReadAt] = useState(() => Number(localStorage.getItem(readKey(space.id)) || 0))
+  const seen = useRef<Set<string> | null>(null)
+  const activeRef = useRef(active); activeRef.current = active
+  const reloadRef = useRef<() => Promise<void>>(async () => {})
+  const errRef = useRef(onError); errRef.current = onError
+  const cid = space.id
+  const myName = (uid === space.partner1Uid ? space.partner1Name : space.partner2Name)?.trim() || tr('Pasangan')
+
+  useEffect(() => {
+    let closed = false, timer: ReturnType<typeof setTimeout> | undefined
+    seen.current = null
+    setReadAt(Number(localStorage.getItem(readKey(cid)) || 0))
+    const load = async () => {
+      try {
+        const list = await store.messages(cid)
+        if (closed) return
+        const before = seen.current
+        seen.current = new Set(list.map((m) => m.id)); setMessages(list)
+        const last = before ? list.filter((m) => !before.has(m.id) && m.senderUid !== uid).pop() : undefined
+        if (last && (!activeRef.current || document.hidden)) notifyBrowser(last.senderName || tr('Pasangan'), last.body.slice(0, 200))
+      } catch (e) { console.error('Obrolan gagal dimuat', e) }
+    }
+    reloadRef.current = load
+    const schedule = () => { clearTimeout(timer); timer = setTimeout(() => void load(), 100) }
+    const unsub = store.subscribeMessages(cid, schedule)
+    return () => { closed = true; clearTimeout(timer); unsub() }
+  }, [store, cid, uid])
+
+  useEffect(() => {
+    if (!active) return
+    const latest = messages.reduce((m, x) => Math.max(m, x.createdAt), 0)
+    if (latest > readAt) { setReadAt(latest); localStorage.setItem(readKey(cid), String(latest)) }
+  }, [active, messages, readAt, cid])
+
+  const unread = active ? 0 : messages.filter((m) => m.senderUid !== uid && m.createdAt > readAt).length
+  const send = async (body: string) => {
+    if (!body.trim()) return false
+    try { await store.sendMessage(cid, myName, body); await reloadRef.current(); return true } catch (e) { console.error(e); errRef.current(coupleError(e)); return false }
+  }
+  const remove = async (id: string) => {
+    try { await store.deleteMessage(cid, id); await reloadRef.current() } catch (e) { console.error(e); errRef.current(coupleError(e)) }
+  }
+  return { messages, unread, send, remove }
+}
+
+/** Pengingat tugas saya selagi halaman terbuka (setTimeout; tidak berjalan saat tab ditutup). */
+export function useTaskReminders(tasks: Task[], uid: string, onRemind: (t: Task) => void) {
+  const cb = useRef(onRemind); cb.current = onRemind
+  useEffect(() => {
+    const now = Date.now(), timers: ReturnType<typeof setTimeout>[] = []
+    for (const t of tasks) {
+      const at = taskRemindAt(t)
+      // setTimeout maksimal ~24 hari; sisanya terpasang saat daftar dimuat ulang
+      if (t.done || !taskIsMine(t, uid) || at == null || at <= now || at - now > 2_000_000_000) continue
+      timers.push(setTimeout(() => cb.current(t), at - now))
+    }
+    return () => timers.forEach(clearTimeout)
+  }, [tasks, uid])
+}

@@ -2,7 +2,8 @@ package com.example.data.repository
 
 import android.content.Context
 import android.util.Log
-import com.example.data.model.ConversationCard
+import com.example.data.model.ChatMessage
+import com.example.data.model.CoupleTask
 import com.example.data.model.CoupleSpace
 import com.example.data.model.CoupleWallet
 import com.example.data.model.FamilyGoal
@@ -17,6 +18,7 @@ import com.example.moneymanager.tr
 import com.example.moneymanager.toPlainMap
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
@@ -220,11 +222,6 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
                 "partner1Income" to 0.0, "partner2Income" to 0.0,
             ).toJsonObject())
         })
-        runCatching {
-            SerumaConstants.SEED_CONVERSATION_CARDS.forEach { c ->
-                putDoc(coupleId, "cards", c.id, mapOf("question" to c.question, "category" to c.category, "answeredBy" to c.answeredBy))
-            }
-        }.onFailure { Log.w(TAG, "Could not seed cards", it) }
         updateUserCoupleId(coupleId).getOrThrow()
         loadSpace(coupleId) ?: throw IllegalStateException(tr("Data ruang pasangan gagal dimuat."))
     }.recoverCatching { throw friendlyError(it) }.onFailure { Log.e(TAG, "createCoupleSpace", it) }
@@ -483,23 +480,83 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         deleteDoc(coupleId, "wallets", id)
     }
 
-    // ------------------------------------------------------------------ kartu obrolan
+    // ------------------------------------------------------------------ obrolan
 
-    fun observeCards(coupleId: String): Flow<List<ConversationCard>> = live("couple_docs", "couple_id", coupleId) {
-        docs(coupleId, "cards").map { (id, d) ->
-            ConversationCard(id = id, question = d.s("question"), category = d.s("category", "Cinta & Masa Depan"),
-                answeredBy = (d["answeredBy"] as? List<*>)?.mapNotNull { it as? String }.orEmpty())
-        }.sortedBy { it.id }
+    /** 200 pesan terbaru, lama ke baru. Tabel sendiri (bukan couple_docs) agar tiap pesan tidak memuat ulang semua dokumen ruang. */
+    private suspend fun loadMessages(coupleId: String): List<ChatMessage> =
+        sb.from("couple_messages").select {
+            filter { eq("couple_id", coupleId) }
+            order("created_at", Order.DESCENDING)
+            limit(MESSAGE_PAGE.toLong())
+        }.decodeList<JsonObject>().mapNotNull { r ->
+            val id = (r["id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+            val at = (r["created_at"] as? JsonPrimitive)?.contentOrNull
+                ?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: 0L
+            ChatMessage(
+                id = id,
+                senderUid = (r["sender_uid"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                senderName = (r["sender_name"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                body = (r["body"] as? JsonPrimitive)?.contentOrNull.orEmpty(),
+                createdAt = at
+            )
+        }.reversed()
+
+    fun observeMessages(coupleId: String): Flow<List<ChatMessage>> = live("couple_messages", "couple_id", coupleId) { loadMessages(coupleId) }
+
+    suspend fun sendMessage(coupleId: String, senderName: String, body: String): Result<Unit> = runCatching {
+        val text = body.trim()
+        if (text.isEmpty()) throw IllegalArgumentException(tr("Pesan kosong"))
+        sb.from("couple_messages").insert(buildJsonObject {
+            put("couple_id", coupleId); put("sender_name", senderName.take(100)); put("body", text.take(MESSAGE_MAX))
+        })
+    }.recoverCatching { throw friendlyError(it) }
+
+    suspend fun deleteMessage(coupleId: String, id: String): Result<Unit> = runCatching {
+        sb.from("couple_messages").delete { filter { eq("couple_id", coupleId); eq("id", id) } }
+    }.recoverCatching { throw friendlyError(it) }
+
+    // ------------------------------------------------------------------ tugas
+
+    fun observeTasks(coupleId: String): Flow<List<CoupleTask>> = live("couple_docs", "couple_id", coupleId) {
+        docs(coupleId, "tasks").map { (id, d) ->
+            CoupleTask(
+                id = id, title = d.s("title"), notes = d.s("notes"), assigneeUid = d.s("assigneeUid"),
+                dueAt = d.lng("dueAt"), remindBeforeMin = d.lng("remindBeforeMin")?.toInt(),
+                done = d["done"] as? Boolean ?: false, doneByName = d.s("doneByName"),
+                createdByName = d.s("createdByName"), createdByUid = d.s("createdByUid"), createdAt = d.lng("createdAt") ?: 0L
+            )
+        }.sortedWith(compareBy<CoupleTask> { it.done }.thenBy { it.dueAt ?: Long.MAX_VALUE }.thenBy { it.createdAt })
     }
 
-    suspend fun markCardAnswered(coupleId: String, cardId: String, partnerName: String): Result<Unit> = runCatching {
-        val d = getDoc(coupleId, "cards", cardId) ?: throw IllegalStateException("Kartu tidak ditemukan")
-        val answered = ((d["answeredBy"] as? List<*>)?.mapNotNull { it as? String }.orEmpty() + partnerName).distinct()
-        putDoc(coupleId, "cards", cardId, d + ("answeredBy" to answered))
-    }
+    /** Tambah ([id] null) atau ubah tugas. Status selesai dan pembuat tidak berubah saat mengubah. */
+    suspend fun saveTask(
+        coupleId: String, id: String?, title: String, notes: String, assigneeUid: String,
+        dueAt: Long?, remindBeforeMin: Int?, createdByName: String, createdByUid: String
+    ): Result<Unit> = runCatching {
+        val clean = title.replace(Regex("\\s+"), " ").trim()
+        if (clean.isEmpty()) throw IllegalArgumentException(tr("Judul tugas wajib diisi"))
+        val old = id?.let { getDoc(coupleId, "tasks", it) }
+        // Pengingat tanpa jatuh tempo tidak punya arti
+        val remind = if (dueAt != null) remindBeforeMin?.coerceIn(0, 7 * 24 * 60) else null
+        putDoc(coupleId, "tasks", id ?: UUID.randomUUID().toString(), (old ?: mapOf(
+            "done" to false, "doneByName" to "", "createdByName" to createdByName.take(60), "createdByUid" to createdByUid, "createdAt" to System.currentTimeMillis()
+        )) + mapOf(
+            "title" to clean.take(200), "notes" to notes.trim().take(1000), "assigneeUid" to assigneeUid,
+            "dueAt" to dueAt, "remindBeforeMin" to remind
+        ))
+    }.recoverCatching { throw friendlyError(it) }
+
+    suspend fun setTaskDone(coupleId: String, id: String, done: Boolean, byName: String): Result<Unit> = runCatching {
+        val d = getDoc(coupleId, "tasks", id) ?: throw IllegalStateException(tr("Tugas tidak ditemukan"))
+        putDoc(coupleId, "tasks", id, d + mapOf("done" to done, "doneByName" to if (done) byName.take(60) else ""))
+    }.recoverCatching { throw friendlyError(it) }
+
+    suspend fun deleteTask(coupleId: String, id: String): Result<Unit> = runCatching { deleteDoc(coupleId, "tasks", id) }
 
     companion object {
         private const val TAG = "CoupleRepository"
+        private const val MESSAGE_PAGE = 200
+        const val MESSAGE_MAX = 2000
         private const val INVITE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789" // tanpa I, O, 0, 1 (mudah tertukar)
         val INVITE_CODE_REGEX = Regex("^DW-[A-HJ-NP-Z2-9]{8}$")
         private val secureRandom = java.security.SecureRandom()
