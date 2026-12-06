@@ -20,6 +20,7 @@ import com.example.moneymanager.GooseyCenter
 import com.example.moneymanager.GooseyNotification
 import com.example.moneymanager.rp
 import com.example.security.ChatCrypto
+import com.example.security.ChatKeyExchange
 import com.example.security.ChatKeyStore
 import com.example.data.model.CHAT_LOG_PREFIX
 import com.example.notification.CoupleNotifier
@@ -45,6 +46,8 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Keadaan layar Ruang Pasangan. */
@@ -201,6 +204,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     fun setChatVisible(visible: Boolean) {
         chatVisible = visible
         if (visible) markChatRead()
+        if (visible) refreshChatKeys()
     }
 
     private fun markChatRead() {
@@ -258,6 +262,13 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 readAt.value = chatPrefs.getLong(readKey(), 0L)
                 chatCode.value = id?.takeIf { it.isNotBlank() }?.let { ChatKeyStore.load(getApplication(), it) }
             }
+        }
+
+        // Kunci obrolan otomatis: tukar kunci publik dengan perangkat pasangan, tanpa mengetik kode
+        viewModelScope.launch {
+            _activeCoupleId
+                .flatMapLatest { id -> if (id.isNullOrBlank()) flowOf(null) else repository.observeChatKeys(id).map { id to it } }
+                .collect { pair -> if (pair != null) runKeyExchange(pair.first, pair.second) }
         }
 
         // Pesan baru dari pasangan: notifikasi (lewat Goosey bila app terbuka, sistem bila di latar belakang)
@@ -492,6 +503,78 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 
+    /** Periksa pertukaran kunci sekarang (saat layar Obrolan dibuka), bila realtime terlewat. */
+    fun refreshChatKeys() {
+        val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch { runCatching { runKeyExchange(id, withContext(Dispatchers.IO) { repository.loadChatKeys(id) }) } }
+    }
+
+    private val keyExchangeLock = Mutex()
+    private val keyResetTried = mutableSetOf<String>()
+
+    /**
+     * Satu putaran pertukaran kunci. Perangkat tanpa kode menunggu amplop dari perangkat lain; bila baris miliknya
+     * paling awal di ruang dan belum ada amplop sama sekali, ia membuat kode baru. Perangkat dengan kode mengisi amplop
+     * untuk perangkat lain yang belum punya.
+     */
+    private suspend fun runKeyExchange(coupleId: String, initialRows: List<com.example.data.repository.ChatKeyRow>) = keyExchangeLock.withLock {
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val ctx = getApplication<Application>()
+                val device = ChatKeyStore.deviceId(ctx)
+                val me = ChatKeyStore.keyPair(ctx)
+                val myPub = ChatKeyExchange.encodePub(me.pub)
+                var rows = initialRows
+                var mine = rows.firstOrNull { it.deviceId == device }
+                if (mine == null) {
+                    repository.publishChatKey(coupleId, device, myPub)
+                    // Muat ulang sekarang: tidak bergantung pada realtime untuk melihat baris sendiri
+                    rows = repository.loadChatKeys(coupleId)
+                    mine = rows.firstOrNull { it.deviceId == device } ?: return@runCatching
+                }
+                val active = { _activeCoupleId.value == coupleId }
+                // Abaikan baris sampah (kunci publik tidak sah) agar tidak bisa memblokir pembuatan kode
+                rows = rows.filter { it.deviceId == device || ChatKeyExchange.decodePub(it.pub) != null }
+                fun earlier(a: com.example.data.repository.ChatKeyRow, b: com.example.data.repository.ChatKeyRow) =
+                    a.createdAt < b.createdAt || (a.createdAt == b.createdAt && a.id < b.id)
+                // Selalu baca kode tersimpan untuk ruang ini; hanya tampilan (chatCode) yang bergantung pada ruang aktif
+                var code = ChatKeyStore.load(ctx, coupleId)
+                val env = mine.wrapped
+                val sender = mine.wrappedByPub?.let { ChatKeyExchange.decodePub(it) }
+                if (code == null) {
+                    var generated = false
+                    if (env != null) {
+                        code = sender?.let { ChatKeyExchange.unwrap(me, it, coupleId, env) }
+                        if (code == null && keyResetTried.add(device)) {
+                            // Amplop rusak atau bukan untuk kunci ini: hapus baris sendiri, lalu minta ulang (sekali per sesi)
+                            repository.deleteChatKey(mine.id); return@runCatching
+                        }
+                    } else {
+                        val first = rows.minWithOrNull(compareBy({ it.createdAt }, { it.id }))
+                        if (first?.id == mine.id && rows.none { it.wrapped != null }) { code = ChatCrypto.newCode(); generated = true }
+                    }
+                    if (code != null) {
+                        ChatKeyStore.save(ctx, coupleId, code); ChatKeyStore.setAuto(ctx, coupleId, generated)
+                        if (active()) chatCode.value = code
+                    }
+                } else if (ChatKeyStore.isAuto(ctx, coupleId) && env != null && sender != null) {
+                    // Fork (dua perangkat membuat kode bersamaan): kode buatan sendiri diganti kode dari perangkat yang barisnya lebih awal
+                    val from = rows.firstOrNull { it.pub == mine.wrappedByPub }
+                    val adopted = if (from != null && earlier(from, mine)) ChatKeyExchange.unwrap(me, sender, coupleId, env) else null
+                    if (adopted != null && adopted != code) {
+                        ChatKeyStore.save(ctx, coupleId, adopted); ChatKeyStore.setAuto(ctx, coupleId, false)
+                        code = adopted
+                        if (active()) chatCode.value = adopted
+                    }
+                }
+                if (code != null) rows.filter { it.wrapped == null && it.deviceId != device }.forEach { r ->
+                    val pub = ChatKeyExchange.decodePub(r.pub) ?: return@forEach
+                    repository.fulfillChatKey(r.id, ChatKeyExchange.wrap(me, pub, coupleId, code), myPub)
+                }
+            }.onFailure { Log.w(TAG, "Pertukaran kunci obrolan gagal", it) }
+        }
+    }
+
     /** Buat kode obrolan baru (hanya bila belum ada) dan simpan di HP. Berikan kode ini ke pasangan di luar aplikasi. */
     fun createChatCode(): String? {
         val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return null
@@ -526,7 +609,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     private fun sendChat(kind: String, value: String) {
         val name = myNameInSpace()
         inSpace("sendMessage") { id ->
-            val body = sealedBody(id, kind, value) ?: return@inSpace Result.failure(IllegalStateException(if (chatKey.value == null) tr("Pasang kode obrolan dulu.") else tr("Pesan terlalu panjang")))
+            val body = sealedBody(id, kind, value) ?: return@inSpace Result.failure(IllegalStateException(if (chatKey.value == null) tr("Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.") else tr("Pesan terlalu panjang")))
             repository.sendMessage(id, name, body)
         }
     }

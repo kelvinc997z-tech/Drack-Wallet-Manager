@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import type { ChatKeyRow } from './chatKeyExchange'
 import { DEFAULT_COUPLE_NAME, MESSAGE_MAX, parseMessage, type ChatMsg, type Coll, type Doc, type DocRow, type SpaceRow } from './couple'
 
 export interface InvitePreview { coupleName: string; partner1Name: string; isFull: boolean }
@@ -26,6 +27,12 @@ export interface CoupleStore {
   deleteMessage(cid: string, id: string): Promise<void>
   /** Panggil [onChange] tiap ada perubahan pesan (dan sekali tiap tersambung). Mengembalikan fungsi berhenti. */
   subscribeMessages(cid: string, onChange: () => void): () => void
+  /** Pertukaran kunci obrolan otomatis (tabel couple_chat_keys). Mode demo: kosong. */
+  chatKeys(cid: string): Promise<ChatKeyRow[]>
+  publishChatKey(cid: string, deviceId: string, pub: string): Promise<void>
+  fulfillChatKey(rowId: string, wrapped: string, byPub: string): Promise<void>
+  deleteChatKey(rowId: string): Promise<void>
+  subscribeChatKeys(cid: string, onChange: () => void): () => void
   /** Hanya mode demo: pasangan "bergabung" ke ruang yang sedang menunggu. */
   simulatePartner?(cid: string): Promise<void>
 }
@@ -106,6 +113,25 @@ export function supabaseCoupleStore(sb: SupabaseClient, uid: string): CoupleStor
       ch.subscribe((st) => { if (st === 'SUBSCRIBED') onChange() })
       return () => { void sb.removeChannel(ch) }
     },
+    async chatKeys(cid) {
+      const rows = ok(await sb.from('couple_chat_keys').select('id,user_id,device_id,pub,wrapped,wrapped_by_pub,created_at').eq('couple_id', cid).order('created_at', { ascending: true })) as { id: string; user_id: string; device_id: string; pub: string; wrapped: string | null; wrapped_by_pub: string | null; created_at: string }[]
+      return rows.map((r) => ({ id: r.id, userId: r.user_id, deviceId: r.device_id, pub: r.pub, wrapped: r.wrapped, wrappedByPub: r.wrapped_by_pub, createdAt: Date.parse(r.created_at) || 0 }))
+    },
+    async publishChatKey(cid, deviceId, pub) {
+      ok(await sb.from('couple_chat_keys').upsert({ couple_id: cid, device_id: deviceId, pub }, { onConflict: 'couple_id,device_id', ignoreDuplicates: true }))
+    },
+    async fulfillChatKey(rowId, wrapped, byPub) {
+      ok(await sb.from('couple_chat_keys').update({ wrapped, wrapped_by_pub: byPub }).eq('id', rowId))
+    },
+    async deleteChatKey(rowId) {
+      ok(await sb.from('couple_chat_keys').delete().eq('id', rowId))
+    },
+    subscribeChatKeys(cid, onChange) {
+      const ch = sb.channel(`ckeys:${cid}:${uid}:${Math.random().toString(36).slice(2, 8)}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'couple_chat_keys', filter: 'couple_id=eq.' + cid }, onChange)
+      ch.subscribe((st) => { if (st === 'SUBSCRIBED') onChange() })
+      return () => { void sb.removeChannel(ch) }
+    },
     subscribe(cid, onChange) {
       let ch = sb.channel(`couple:${cid ?? 'none'}:${uid}:${Math.random().toString(36).slice(2, 8)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles', filter: 'user_id=eq.' + uid }, onChange)
@@ -178,6 +204,11 @@ export function demoCoupleStore(uid: string, myName: string): CoupleStore {
     async sendMessage(_c, name, body) { msgs = [...msgs, { id: uuid(), senderUid: uid, senderName: name, body: body.trim().slice(0, MESSAGE_MAX), createdAt: Date.now() }]; setTimeout(() => msgListeners.forEach((l) => l()), 0) },
     async deleteMessage(_c, id) { msgs = msgs.filter((m) => m.id !== id); setTimeout(() => msgListeners.forEach((l) => l()), 0) },
     subscribeMessages(_cid, onChange) { msgListeners.add(onChange); return () => { msgListeners.delete(onChange) } },
+    async chatKeys() { return [] },
+    async publishChatKey() {},
+    async fulfillChatKey() {},
+    async deleteChatKey() {},
+    subscribeChatKeys() { return () => {} },
     subscribe(_cid, onChange) { listeners.add(onChange); return () => { listeners.delete(onChange) } },
     async simulatePartner() { pair(); emit() },
   }

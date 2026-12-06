@@ -3,6 +3,7 @@ import { tr } from '../i18n'
 import { rp } from '../format'
 import { chatKeyFor, getChatCode, saveChatCode, sealFor } from './chatKey'
 import { newChatCode, openChat } from './chatCrypto'
+import { deviceId, deviceKeys, runKeyExchange } from './chatKeyExchange'
 import {
   DEFAULT_COUPLE_NAME, MESSAGE_MAX, logText, calculateFinancialHealth, defaultWallets, goalDoc, groceryDoc, newInviteCode, normalizeWalletName, parseGoals, parseGroceries, parseTasks, taskDoc, taskIsMine, taskRemindAt,
   parseInviteCode, parseSpace, parseTxs, SPLIT_OPTIONS, parseWallets, renameWalletOnTxs, txDoc, txPatch, walletNameProblem,
@@ -313,6 +314,29 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
     return () => { closed = true; clearTimeout(timer); unsub() }
   }, [store, cid, uid])
 
+  // Kunci obrolan otomatis: tukar kunci publik dengan perangkat pasangan (tanpa mengetik kode)
+  useEffect(() => {
+    let closed = false
+    const tried = new Set<string>()
+    let chain: Promise<void> = Promise.resolve()
+    const run = () => { chain = chain.then(async () => {
+      try {
+        const me = await deviceKeys()
+        const dev = deviceId()
+        const changed = await runKeyExchange({
+          cid, rows: await store.chatKeys(cid), deviceId: dev, me, resetTried: tried,
+          getCode: () => getChatCode(cid), saveCode: (c) => { saveChatCode(cid, c) },
+          isAuto: () => localStorage.getItem('drack_chat_auto_' + cid) === '1', setAuto: (v) => { try { v ? localStorage.setItem('drack_chat_auto_' + cid, '1') : localStorage.removeItem('drack_chat_auto_' + cid) } catch { /* abaikan */ } },
+          publish: (p) => store.publishChatKey(cid, dev, p), reload: () => store.chatKeys(cid),
+          fulfill: (id, w, by) => store.fulfillChatKey(id, w, by), remove: (id) => store.deleteChatKey(id),
+        })
+        if (changed && !closed) { setCodeState(getChatCode(cid)); void reloadRef.current() }
+      } catch (e) { console.warn('Pertukaran kunci obrolan gagal', e) }
+    }) }
+    const unsub = store.subscribeChatKeys(cid, run)
+    return () => { closed = true; unsub() }
+  }, [store, cid])
+
   useEffect(() => {
     if (!active) return
     const latest = messages.reduce((m, x) => Math.max(m, x.createdAt), 0)
@@ -323,7 +347,7 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
   const sendKind = async (kind: 'text' | 'sticker', value: string) => {
     try {
       const body = await sealFor(cid, kind, value)
-      if (!body) { errRef.current(tr('Pasang kode obrolan dulu.')); return false }
+      if (!body) { errRef.current(tr('Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.')); return false }
       if (body.length > MESSAGE_MAX) { errRef.current(tr('Pesan terlalu panjang')); return false }
       await store.sendMessage(cid, myName, body); await reloadRef.current(); return true
     } catch (e) { console.error(e); errRef.current(coupleError(e)); return false }

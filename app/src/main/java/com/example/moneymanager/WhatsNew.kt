@@ -108,6 +108,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Widget Investasi kini menampilkan total nilai dan total untung/rugi, dan daftar asetnya bisa di-scroll.",
         "Logo aset di widget dibuat bulat dan seragam.",
     )),
+    23 to ("1.1.20" to listOf(
+        "Obrolan pasangan kini terenkripsi otomatis: kunci dibagikan antar HP pasangan, tidak perlu lagi mengetik kode obrolan.",
+        "Ada kode keamanan pendek untuk dibandingkan dengan HP pasangan; kode manual tetap tersedia sebagai cadangan.",
+    )),
 )
 
 private const val PREFS = "drack_update"
