@@ -17,6 +17,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
@@ -96,6 +100,8 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+/** Tinggi bilah navigasi utama (64dp + jarak bawah 8dp) plus tonjolan tombol Menu. */
+private val MainBarClearance = 96.dp
 private val ChatPadding = PaddingValues(start = AppSpace.screen, top = 8.dp, end = AppSpace.screen, bottom = 8.dp)
 private val TaskPadding = PaddingValues(start = AppSpace.screen, top = 4.dp, end = AppSpace.screen, bottom = AppSpace.bottomBar)
 
@@ -178,7 +184,13 @@ fun CoupleChatView(
         return
     }
 
-    Column(Modifier.fillMaxSize().imePadding().testTag("couple_tab_chat")) {
+    // Bilah navigasi utama melayang di atas layar ini: sisakan ruang agar kolom ketik tidak tertutup.
+    // Saat keyboard terbuka, bilah itu sudah di belakang keyboard, jadi ruang tambahan menyusut sampai nol.
+    val density = LocalDensity.current
+    val navBottom = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
+    val imeBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+    val barClearance = (MainBarClearance + navBottom - imeBottom).coerceAtLeast(0.dp)
+    Column(Modifier.fillMaxSize().imePadding().padding(bottom = barClearance).testTag("couple_tab_chat")) {
         if (keyCode != null) Text(
             tr("Terenkripsi ujung-ke-ujung · Kode keamanan"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 6.dp).testTag("chat_lock")
