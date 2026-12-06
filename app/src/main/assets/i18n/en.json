@@ -1809,5 +1809,15 @@
 "Suara tidak terdengar. Coba lagi.": "Couldn't hear you. Try again.",
 "HP ini tidak punya pengenal suara.": "This phone has no speech recognizer.",
 "Terdengar: {0}": "Heard: {0}",
-"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "Say the amount and what it's for. Check the category before saving."
+"Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan.": "Say the amount and what it's for. Check the category before saving.",
+"Foto nota": "Photo receipt",
+"Galeri": "Gallery",
+"Membaca nota…": "Reading receipt…",
+"Nota tidak terbaca.": "Couldn't read the receipt.",
+"Kamera tidak bisa dibuka. Pakai Galeri.": "Couldn't open the camera. Use Gallery.",
+"Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan.": "Klepon reads the photo, then discards it. Check the result before saving.",
+"Foto tidak bisa dibuka.": "The photo couldn't be opened.",
+"Isi nominal dulu.": "Enter an amount first.",
+"Pilih akun dulu.": "Pick an account first.",
+"Pilih kategori dulu.": "Pick a category first."
 }

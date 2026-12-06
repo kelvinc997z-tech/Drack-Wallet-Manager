@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -56,8 +57,8 @@ fun ManualAddTxScreen(
     val scrollState = rememberScrollState()
 
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
-    var txTypeIndex by remember(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
-    var amountString by remember { mutableStateOf("") }
+    var txTypeIndex by rememberSaveable(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
+    var amountString by rememberSaveable { mutableStateOf("") }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
     var selectedFromAccountId by remember { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
@@ -67,11 +68,11 @@ fun ManualAddTxScreen(
         if (selectedFromAccountId !in ids) selectedFromAccountId = ids.firstOrNull()
         if (selectedToAccountId !in ids) selectedToAccountId = ids.getOrNull(1) ?: ids.firstOrNull()
     }
-    var selectedCategoryId by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf("") }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
+    var note by rememberSaveable { mutableStateOf("") }
 
     // Date selection: default to today (current time in millis)
-    var selectedDateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var selectedDateMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
 

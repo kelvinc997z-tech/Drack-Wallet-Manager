@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,13 +48,13 @@ private fun AmountField(amount: String, label: String, onChange: (String) -> Uni
 @Composable
 fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var type by remember { mutableIntStateOf(0) }            // 0 keluar, 1 masuk, 2 transfer
-    var amount by remember { mutableStateOf("") }
-    var from by remember { mutableStateOf(s.accounts.firstOrNull()?.first?.id) }
-    var to by remember { mutableStateOf(s.accounts.getOrNull(1)?.first?.id) }
-    var cat by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf("") }
-    var dateMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var type by rememberSaveable { mutableIntStateOf(0) }            // 0 keluar, 1 masuk, 2 transfer
+    var amount by rememberSaveable { mutableStateOf("") }
+    var from by rememberSaveable { mutableStateOf(s.accounts.firstOrNull()?.first?.id) }
+    var to by rememberSaveable { mutableStateOf(s.accounts.getOrNull(1)?.first?.id) }
+    var cat by rememberSaveable { mutableStateOf<String?>(null) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var dateMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
 
     val amt = amount.toLongOrNull() ?: 0L
     val ok = amt > 0 && from != null && if (type == 2) (to != null && from != to) else cat != null
@@ -136,6 +137,14 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
             }
         }
 
+        if (!ok) Text(
+            when {
+                amt <= 0 -> tr("Isi nominal dulu.")
+                from == null -> tr("Pilih akun dulu.")
+                type == 2 -> tr("Akun asal dan tujuan harus berbeda")
+                else -> tr("Pilih kategori dulu.")
+            }, color = Dim, fontSize = 12.sp
+        )
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
