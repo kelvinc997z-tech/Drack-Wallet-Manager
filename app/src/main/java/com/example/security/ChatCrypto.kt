@@ -212,6 +212,10 @@ object ChatKeyStore {
 
     private fun pairPrefs(c: Context) = c.applicationContext.getSharedPreferences(PAIR_PREFS, Context.MODE_PRIVATE)
 
+    /** Kode ini dibuat otomatis oleh perangkat ini (boleh diganti kode dari perangkat yang barisnya lebih awal bila terjadi fork). */
+    fun isAuto(c: Context, coupleId: String): Boolean = pairPrefs(c).getBoolean("auto_$coupleId", false)
+    fun setAuto(c: Context, coupleId: String, v: Boolean) = pairPrefs(c).edit().putBoolean("auto_$coupleId", v).apply()
+
     /** Pengenal acak perangkat ini (satu baris di tabel kunci per perangkat). */
     fun deviceId(c: Context): String {
         val p = pairPrefs(c)

@@ -533,21 +533,39 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                     mine = rows.firstOrNull { it.deviceId == device } ?: return@runCatching
                 }
                 val active = { _activeCoupleId.value == coupleId }
-                var code = if (active()) chatCode.value else null
+                // Abaikan baris sampah (kunci publik tidak sah) agar tidak bisa memblokir pembuatan kode
+                rows = rows.filter { it.deviceId == device || ChatKeyExchange.decodePub(it.pub) != null }
+                fun earlier(a: com.example.data.repository.ChatKeyRow, b: com.example.data.repository.ChatKeyRow) =
+                    a.createdAt < b.createdAt || (a.createdAt == b.createdAt && a.id < b.id)
+                // Selalu baca kode tersimpan untuk ruang ini; hanya tampilan (chatCode) yang bergantung pada ruang aktif
+                var code = ChatKeyStore.load(ctx, coupleId)
+                val env = mine.wrapped
+                val sender = mine.wrappedByPub?.let { ChatKeyExchange.decodePub(it) }
                 if (code == null) {
-                    val env = mine.wrapped
-                    val sender = mine.wrappedByPub?.let { ChatKeyExchange.decodePub(it) }
+                    var generated = false
                     if (env != null) {
                         code = sender?.let { ChatKeyExchange.unwrap(me, it, coupleId, env) }
-                        if (code == null && keyResetTried.add(mine.id)) {
-                            // Amplop rusak atau bukan untuk kunci ini: hapus baris sendiri, lalu minta ulang
+                        if (code == null && keyResetTried.add(device)) {
+                            // Amplop rusak atau bukan untuk kunci ini: hapus baris sendiri, lalu minta ulang (sekali per sesi)
                             repository.deleteChatKey(mine.id); return@runCatching
                         }
                     } else {
                         val first = rows.minWithOrNull(compareBy({ it.createdAt }, { it.id }))
-                        if (first?.id == mine.id && rows.none { it.wrapped != null }) code = ChatCrypto.newCode()
+                        if (first?.id == mine.id && rows.none { it.wrapped != null }) { code = ChatCrypto.newCode(); generated = true }
                     }
-                    if (code != null && active()) { ChatKeyStore.save(ctx, coupleId, code); chatCode.value = code }
+                    if (code != null) {
+                        ChatKeyStore.save(ctx, coupleId, code); ChatKeyStore.setAuto(ctx, coupleId, generated)
+                        if (active()) chatCode.value = code
+                    }
+                } else if (ChatKeyStore.isAuto(ctx, coupleId) && env != null && sender != null) {
+                    // Fork (dua perangkat membuat kode bersamaan): kode buatan sendiri diganti kode dari perangkat yang barisnya lebih awal
+                    val from = rows.firstOrNull { it.pub == mine.wrappedByPub }
+                    val adopted = if (from != null && earlier(from, mine)) ChatKeyExchange.unwrap(me, sender, coupleId, env) else null
+                    if (adopted != null && adopted != code) {
+                        ChatKeyStore.save(ctx, coupleId, adopted); ChatKeyStore.setAuto(ctx, coupleId, false)
+                        code = adopted
+                        if (active()) chatCode.value = adopted
+                    }
                 }
                 if (code != null) rows.filter { it.wrapped == null && it.deviceId != device }.forEach { r ->
                     val pub = ChatKeyExchange.decodePub(r.pub) ?: return@forEach

@@ -47,17 +47,18 @@ test('pertukaran kunci: dua perangkat bertukar otomatis tanpa mengetik kode', as
   let clock = 1
   const mk = async (device: string, d: string, pub: string) => {
     let code: string | null = null
+    let auto = false
     const me = await keys(d, pub)
     const tried = new Set<string>()
     const run = () => runKeyExchange({
       cid, rows: table.map((r) => ({ ...r })), deviceId: device, me, resetTried: tried,
-      getCode: () => code, saveCode: (c) => { code = c },
+      getCode: () => code, saveCode: (c) => { code = c }, isAuto: () => auto, setAuto: (v) => { auto = v },
       publish: async (p) => { if (!table.some((r) => r.deviceId === device)) table.push({ id: 'row-' + device, userId: device, deviceId: device, pub: p, wrapped: null, wrappedByPub: null, createdAt: clock++ }) },
       reload: async () => table.map((r) => ({ ...r })),
       fulfill: async (id, w, by) => { const r = table.find((x) => x.id === id)!; r.wrapped = w; r.wrappedByPub = by },
       remove: async (id) => { table.splice(table.findIndex((x) => x.id === id), 1) },
     })
-    return { run, code: () => code }
+    return { run, code: () => code, isAuto: () => auto }
   }
   const A = await mk('devA', dA, pubA), B = await mk('devB', dB, pubB)
   await A.run()                          // A paling awal: membuat kode
@@ -68,4 +69,38 @@ test('pertukaran kunci: dua perangkat bertukar otomatis tanpa mengetik kode', as
   await B.run()                          // B membuka amplop
   assert.equal(B.code(), A.code())
   assert.notEqual(normalizeChatCode(B.code()!), null)
+})
+
+test('pertukaran kunci: fork (dua perangkat membuat kode bersamaan) pulih ke kode perangkat paling awal', async () => {
+  const cid = 'couple-fork'
+  let table: ChatKeyRow[] = []
+  const row = (device: string, pub: string, at: number): ChatKeyRow => ({ id: 'row-' + device, userId: device, deviceId: device, pub, wrapped: null, wrappedByPub: null, createdAt: at })
+  const mk = async (device: string, d: string, pub: string) => {
+    let code: string | null = null
+    let auto = false
+    const me = await keys(d, pub)
+    const run = () => runKeyExchange({
+      cid, rows: table.map((r) => ({ ...r })), deviceId: device, me, resetTried: new Set(),
+      getCode: () => code, saveCode: (c) => { code = c }, isAuto: () => auto, setAuto: (v) => { auto = v },
+      publish: async () => {}, reload: async () => table.map((r) => ({ ...r })),
+      fulfill: async (id, w, by) => { const r = table.find((x) => x.id === id)!; if (!r.wrapped) { r.wrapped = w; r.wrappedByPub = by } },
+      remove: async (id) => { table = table.filter((x) => x.id !== id) },
+    })
+    return { run, code: () => code }
+  }
+  const A = await mk('devA', dA, pubA), B = await mk('devB', dB, pubB)
+  const rowA = row('devA', pubA, 1), rowB = row('devB', pubB, 2)
+  table = [{ ...rowA }]; await A.run()        // A melihat hanya barisnya sendiri: membuat kode
+  table = [{ ...rowB }]; await B.run()        // B juga, karena belum melihat baris A: fork
+  assert.notEqual(A.code(), null)
+  assert.notEqual(B.code(), null)
+  assert.notEqual(A.code(), B.code())
+  const codeA = A.code()
+  table = [{ ...rowA }, { ...rowB }]
+  await A.run()                               // A mengisi amplop untuk B
+  await B.run()                               // B (kode buatan sendiri, baris lebih akhir) mengadopsi kode A
+  await B.run()                               // B mengisi amplop untuk A dengan kode yang sama
+  await A.run()                               // A tidak mengganti kodenya (baris pengirim lebih akhir)
+  assert.equal(B.code(), codeA)
+  assert.equal(A.code(), codeA)
 })

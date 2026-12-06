@@ -80,7 +80,10 @@ export type ExchangeDeps = {
   reload: () => Promise<ChatKeyRow[]>
   fulfill: (rowId: string, wrapped: string, byPub: string) => Promise<void>
   remove: (rowId: string) => Promise<void>
-  /** Sudah pernah menghapus baris yang amplopnya rusak (sekali per baris). */
+  /** Kode ini dibuat otomatis oleh perangkat ini (boleh diganti kode dari perangkat yang barisnya lebih awal bila terjadi fork). */
+  isAuto: () => boolean
+  setAuto: (v: boolean) => void
+  /** Sudah pernah menghapus baris yang amplopnya rusak (sekali per sesi). */
   resetTried: Set<string>
 }
 
@@ -90,26 +93,39 @@ export type ExchangeDeps = {
  */
 export async function runKeyExchange(d: ExchangeDeps): Promise<boolean> {
   const myPub = b64u(d.me.pub)
-  let rows = d.rows
+  const clean = async (list: ChatKeyRow[]) => {
+    // Abaikan baris sampah (kunci publik tidak sah) agar tidak bisa memblokir pembuatan kode
+    const ok = await Promise.all(list.map(async (r) => r.deviceId === d.deviceId || (await decodePub(r.pub)) !== null))
+    return list.filter((_, i) => ok[i])
+  }
+  const earlier = (a: ChatKeyRow, b: ChatKeyRow) => a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id)
+  let rows = await clean(d.rows)
   let mine = rows.find((r) => r.deviceId === d.deviceId)
   if (!mine) {
     await d.publish(myPub)
-    rows = await d.reload()
+    rows = await clean(await d.reload())
     mine = rows.find((r) => r.deviceId === d.deviceId)
     if (!mine) return false
   }
   let code = d.getCode()
   let changed = false
+  const env = mine.wrapped
+  const sender = mine.wrappedByPub ? await decodePub(mine.wrappedByPub) : null
   if (!code) {
-    if (mine.wrapped) {
-      const sender = mine.wrappedByPub ? await decodePub(mine.wrappedByPub) : null
-      code = sender ? await unwrapChatCode(d.me, sender, d.cid, mine.wrapped) : null
-      if (!code && !d.resetTried.has(mine.id)) { d.resetTried.add(mine.id); await d.remove(mine.id); return false }
+    let generated = false
+    if (env) {
+      code = sender ? await unwrapChatCode(d.me, sender, d.cid, env) : null
+      if (!code && !d.resetTried.has(d.deviceId)) { d.resetTried.add(d.deviceId); await d.remove(mine.id); return false }
     } else {
-      const first = [...rows].sort((a, b) => a.createdAt - b.createdAt || (a.id < b.id ? -1 : 1))[0]
-      if (first.id === mine.id && !rows.some((r) => r.wrapped)) code = newChatCode()
+      const first = [...rows].sort((a, b) => (earlier(a, b) ? -1 : 1))[0]
+      if (first.id === mine.id && !rows.some((r) => r.wrapped)) { code = newChatCode(); generated = true }
     }
-    if (code) { d.saveCode(code); changed = true }
+    if (code) { d.saveCode(code); d.setAuto(generated); changed = true }
+  } else if (d.isAuto() && env && sender) {
+    // Fork (dua perangkat membuat kode bersamaan): kode buatan sendiri diganti kode dari perangkat yang barisnya lebih awal
+    const from = rows.find((r) => r.pub === mine!.wrappedByPub)
+    const adopted = from && earlier(from, mine) ? await unwrapChatCode(d.me, sender, d.cid, env) : null
+    if (adopted && adopted !== code) { d.saveCode(adopted); d.setAuto(false); code = adopted; changed = true }
   }
   if (code) for (const r of rows) {
     if (r.wrapped || r.deviceId === d.deviceId) continue
@@ -146,5 +162,7 @@ export const deviceId = (): string => {
     let id = localStorage.getItem(k)
     if (!id) { id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, id) }
     return id
-  } catch { return 'web-' + Math.random().toString(16).slice(2, 18) }
+  } catch { return memoryDeviceId }
 }
+// localStorage tidak tersedia: satu id per sesi (bukan id baru tiap panggilan, supaya tabel tidak dibanjiri baris)
+const memoryDeviceId = 'web-' + [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join('')

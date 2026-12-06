@@ -326,6 +326,7 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
         const changed = await runKeyExchange({
           cid, rows: await store.chatKeys(cid), deviceId: dev, me, resetTried: tried,
           getCode: () => getChatCode(cid), saveCode: (c) => { saveChatCode(cid, c) },
+          isAuto: () => localStorage.getItem('drack_chat_auto_' + cid) === '1', setAuto: (v) => { try { v ? localStorage.setItem('drack_chat_auto_' + cid, '1') : localStorage.removeItem('drack_chat_auto_' + cid) } catch { /* abaikan */ } },
           publish: (p) => store.publishChatKey(cid, dev, p), reload: () => store.chatKeys(cid),
           fulfill: (id, w, by) => store.fulfillChatKey(id, w, by), remove: (id) => store.deleteChatKey(id),
         })
