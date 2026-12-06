@@ -25,7 +25,7 @@ export function CashflowCard({ income, expense, ratio, changeLabel, note }: { in
   const reduce = useReducedMotion()
   const pct = ratio == null ? 0 : Math.min(100, Math.round(ratio * 100))
   return (
-    <motion.div whileHover={reduce ? undefined : { y: -5 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="glass-card stats-card cashflow">
+    <motion.div whileHover={reduce ? undefined : { y: -2 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="glass-card stats-card cashflow">
       <div className="cashflow-row">
         <Half kind="in" title={tr('Pemasukan')} side={income} changeLabel={changeLabel} />
         <i className="cashflow-sep" aria-hidden="true" />
@@ -33,7 +33,7 @@ export function CashflowCard({ income, expense, ratio, changeLabel, note }: { in
       </div>
       {ratio != null && (
         <div className="stats-card-foot">
-          <div className="bar" role="img" aria-label={tr('Pengeluaran {p}% dari pemasukan', { p: Math.round(ratio * 100) })}><i style={{ width: pct + '%', background: ratio > 1 ? 'var(--coral)' : ratio >= 0.85 ? 'linear-gradient(90deg,var(--amber),var(--coral))' : 'linear-gradient(90deg,var(--mint),var(--amber))' }} /></div>
+          <div className="bar" role="img" aria-label={tr('Pengeluaran {p}% dari pemasukan', { p: Math.round(ratio * 100) })}><i style={{ width: pct + '%', background: ratio > 1 ? 'var(--coral)' : ratio >= 0.85 ? 'var(--amber)' : 'var(--accent)' }} /></div>
           {note}
         </div>
       )}

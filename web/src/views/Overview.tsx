@@ -42,21 +42,6 @@ const GRAD = {
   amber: 'linear-gradient(135deg,#FCD34D,#F59E0B)', sky: 'linear-gradient(135deg,#7DD3FC,#3B82F6)', pink: 'linear-gradient(135deg,#F9A8D4,#DB2777)',
 }
 
-/** Hiasan hero: bunga berpilin dari kelopak SVG (tanpa gambar eksternal). */
-function HeroShape() {
-  const petals = Array.from({ length: 18 }, (_, i) => i)
-  return (
-    <svg className="bhero-shape" viewBox="-120 -120 240 240" aria-hidden="true">
-      <defs>
-        <linearGradient id="bh-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#F5F0FF" stopOpacity=".95" /><stop offset=".55" stopColor="#B49CF5" stopOpacity=".9" /><stop offset="1" stopColor="#7C5CE0" stopOpacity=".95" /></linearGradient>
-        <radialGradient id="bh-c"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#E9C7FF" stopOpacity="0" /></radialGradient>
-      </defs>
-      {petals.map((i) => <path key={i} d="M0 0C26 -58 92 -62 112 -18C96 22 40 34 0 0Z" fill="url(#bh-p)" stroke="rgba(255,255,255,.55)" strokeWidth=".8" transform={`rotate(${i * 20}) scale(${1 - (i % 3) * 0.06})`} />)}
-      <circle r="26" fill="url(#bh-c)" />
-    </svg>
-  )
-}
-
 /** Daftar ringkas transaksi (kolom kanan): dua baris per transaksi, tombol pil "Ubah" + hapus. */
 function RecentList({ txs }: { txs: Tx[] }) {
   const { data, categoryOf, openTx, confirmDelete } = useApp()
@@ -72,17 +57,16 @@ function RecentList({ txs }: { txs: Tx[] }) {
         const { sub, rest } = isMove ? { sub: null, rest: t.note } : splitSubNote(t, data.subcategories)
         const title = rest || (isMove ? kind : sub ? sub.name : c.name)
         return (
-          <li className="feed-item" key={t.id}>
-            <div className="feed-top">
-              <div className="tile" style={{ background: hex + '26' }}>{isMove ? <Icon name={t.pocketId != null ? 'savings' : 'swap'} color={hex} size={19} /> : <EmojiIcon emoji={sub ? subIcon(sub, categoryOf) : c.icon} color={hex} size={19} />}</div>
-              <b title={title}>{title}</b>
-              <button className={'pillbtn' + (isMove ? ' faded' : '')} onClick={() => openTx({ edit: t })} aria-label={tr('Ubah transaksi')} title={isMove ? tr('Transfer/kantong tidak bisa diubah') : tr('Ubah')}><Icon name="edit" size={13} />{tr('Ubah')}</button>
-              <button className="feed-del" onClick={() => confirmDelete(t)} aria-label={tr('Hapus transaksi')} title={tr('Hapus')}><Icon name="trash" size={15} /></button>
-            </div>
-            <div className="feed-meta">
-              <span>{isMove ? kind : sub ? `${c.name} › ${sub.name}` : c.name} · {dateLabel(t.date)}</span>
+          <li className={'feed-item' + (isMove ? ' move' : '')} key={t.id}>
+            <button className="feed-main" onClick={() => openTx({ edit: t })} aria-label={`${tr('Ubah transaksi')}: ${title}`} title={isMove ? tr('Transfer/kantong tidak bisa diubah') : tr('Ubah')}>
+              <span className="tile" style={{ background: hex + '26' }}>{isMove ? <Icon name={t.pocketId != null ? 'savings' : 'swap'} color={hex} size={19} /> : <EmojiIcon emoji={sub ? subIcon(sub, categoryOf) : c.icon} color={hex} size={19} />}</span>
+              <span className="feed-txt">
+                <b>{title}</b>
+                <small>{isMove ? kind : sub ? `${c.name} › ${sub.name}` : c.name} · {dateLabel(t.date)}</small>
+              </span>
               <b className={'amt' + (isMove ? '' : t.type === 'IN' ? ' pos' : ' neg')}>{isMove ? '' : t.type === 'IN' ? '+ ' : '- '}{rp(t.amount)}</b>
-            </div>
+            </button>
+            <button className="feed-del" onClick={() => confirmDelete(t)} aria-label={tr('Hapus transaksi')} title={tr('Hapus')}><Icon name="trash" size={15} /></button>
           </li>
         )
       })}
@@ -155,23 +139,25 @@ export function Overview() {
     <div className="bento">
       <div className="bento-main">
         <section className="bhero" aria-label={tr('Ringkasan aset')}>
-          {mascot ? <Mascot id={mascot} size={132} className="bhero-masc" /> : <HeroShape />}
+          {mascot && <Mascot id={mascot} size={132} className="bhero-masc" />}
           <div className="bhero-body">
             <h1>{greeting()}, {name}</h1>
             <p className="bhero-sub">{tr('Ringkasan keuangan')} {monthName} · {tr(data.walletName)}</p>
             <div className="bhero-bal">
-              <div>
-                <span className="lbl">{tr('Total Nilai Aset')}</span>
-                <div className="bal" data-testid="wealth">{rp(wealth.total + market)}</div>
-              </div>
+              <span className="lbl">{tr('Total Nilai Aset')}</span>
+              <div className="bal" data-testid="wealth">{rp(wealth.total + market)}</div>
               <span className="chip"><Icon name={net >= 0 ? 'trend' : 'trenddown'} size={14} />{net >= 0 ? '+ ' : '- '}{rp(Math.abs(net))} {tr('bulan ini')}</span>
             </div>
-            <div className="lbl">{tr('Rekening:')} {rp(wealth.accounts)} {tr('· Kantong:')} {rp(wealth.pockets)}{market > 0 && <> {tr('· Investasi:')} {rp(market)}</>}</div>
+            <dl className="bhero-split">
+              <div><dt>{tr('Rekening')}</dt><dd>{rp(wealth.accounts)}</dd></div>
+              <div><dt>{tr('Kantong')}</dt><dd>{rp(wealth.pockets)}</dd></div>
+              {market > 0 && <div><dt>{tr('Investasi')}</dt><dd>{rp(market)}</dd></div>}
+            </dl>
             <div className="acts">
-              <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={18} />{tr('Catat Transaksi')}</button>
-              <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={18} color="currentColor" />{tr('Transfer')}</button>
-              <button className="act" onClick={() => setView('pie')}><Icon name="chart" size={18} />{tr('Analisis')}</button>
-              <button className="act" onClick={() => openExport()} id="btn-export"><Icon name="download" size={18} />{tr('Ekspor')}</button>
+              <button className="act cta" onClick={() => openTx()} id="btn-add"><Icon name="add" size={20} /><span>{tr('Catat Transaksi')}</span></button>
+              <button className="act" onClick={() => openTx({ type: 'TF' })}><TxIcon kind="swap" size={20} color="currentColor" /><span>{tr('Transfer')}</span></button>
+              <button className="act" onClick={() => setView('pie')}><Icon name="chart" size={20} /><span>{tr('Analisis')}</span></button>
+              <button className="act" onClick={() => openExport()} id="btn-export"><Icon name="download" size={20} /><span>{tr('Ekspor')}</span></button>
             </div>
           </div>
         </section>
@@ -184,7 +170,7 @@ export function Overview() {
           </StatsCard>
           {limit ? (
             <StatsCard title={tr('Batas pengeluaran')} value={usage + '%'} valueClass={usage > 100 ? 'neg' : undefined} icon={Gauge} gradient={GRAD.amber}>
-              <div className="bar"><i style={{ width: Math.min(100, usage) + '%', background: usage > 100 ? '#FF9B9B' : usage >= 85 ? 'linear-gradient(90deg,#FFD166,#FF9B9B)' : 'linear-gradient(90deg,#5BE6A8,#FFD166)' }} /></div>
+              <div className="bar"><i style={{ width: Math.min(100, usage) + '%', background: usage > 100 ? 'var(--coral)' : usage >= 85 ? 'var(--amber)' : 'var(--accent)' }} /></div>
               {rpShort(exp)} {tr('dari')} {rpShort(limit.monthlyLimit)}
             </StatsCard>
           ) : (
@@ -297,7 +283,7 @@ export function Overview() {
           </section>
         )}
 
-        <section className="side-sec">
+        <section className="side-sec recent">
           <div className="side-hd"><h2>{tr('Transaksi Terbaru')}</h2><button className="btn ghost sm" onClick={() => setView('list')}>{tr('Lihat semua')}<Icon name="chevron" size={16} /></button></div>
           <div className="muted side-sub">{tr('Tersinkron dengan aplikasi HP')}</div>
           {data.txs.length ? <RecentList txs={data.txs.slice(0, 7)} /> : <div className="card"><Empty compact icon="list" title={tr('Belum ada transaksi')} text={tr('Catat transaksi pertama Anda di sini atau di HP.')}><button className="btn primary" onClick={() => openTx()}><Icon name="add" />{tr('Catat Transaksi')}</button></Empty></div>}

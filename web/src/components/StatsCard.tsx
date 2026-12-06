@@ -27,7 +27,7 @@ export function StatsCard({ title, value, change, changeLabel, invert, icon: Ico
   const good = invert ? !up : up
   const Arrow = up ? ArrowUpRight : ArrowDownRight
   return (
-    <motion.div whileHover={reduce ? undefined : { y: -5 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="glass-card stats-card">
+    <motion.div whileHover={reduce ? undefined : { y: -2 }} transition={{ type: 'spring', stiffness: 380, damping: 26 }} className="glass-card stats-card">
       <div className="stats-card-row">
         <div className="stats-card-text">
           <p className="stats-card-title">{title}</p>
