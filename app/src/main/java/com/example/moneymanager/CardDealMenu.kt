@@ -130,7 +130,8 @@ fun CardDealMenu(
                                     }
                                 }
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(if (dark) Color(0xFF241B27) else DialogSurface)
+                                .background(if (dark) Color(0xFF241B27).copy(alpha = 0.78f) else DialogSurface.copy(alpha = 0.80f))
+                                .glassSurface(RoundedCornerShape(22.dp), tint = item.accent, tintAlpha = 0.08f)
                                 .border(
                                     1.dp,
                                     if (selected) item.accent.copy(alpha = 0.8f) else if (dark) Color.White.copy(alpha = 0.14f) else Hairline.copy(alpha = 0.14f),

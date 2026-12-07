@@ -342,8 +342,8 @@ fun GlassIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit)
     val bg = if (isDark) Color.White.copy(alpha = if (enabled) 0.12f else 0.05f) else Color(0xFFE2E8F0).copy(alpha = if (enabled) 0.85f else 0.40f)
     val fg = if (isDark) (if (enabled) Color.White else Dim) else (if (enabled) Color(0xFF0F172A) else Color(0xFF94A3B8))
     Box(
-        Modifier.size(40.dp).clip(CircleShape)
-            .background(bg)
+        Modifier.size(40.dp)
+            .glassSurface(CircleShape)
             .pressScale(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { androidx.compose.material3.Text(label, color = fg) }
@@ -357,4 +357,31 @@ private fun frostBg(isDark: Boolean): Int {
     val hour = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(java.time.LocalTime.now().hour) }
     androidx.compose.runtime.LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(60_000); hour.value = java.time.LocalTime.now().hour } }
     return when (hour.value) { in 5..9 -> R.drawable.frost_pagi; in 10..14 -> R.drawable.frost_siang; in 15..17 -> R.drawable.frost_light; else -> R.drawable.frost_dark }
+}
+
+/**
+ * Permukaan kaca kecil (chip, tombol, tab, kartu menu): memakai backdrop global bila ada
+ * (blur + lensa tipis), jika tidak jatuh ke isian tembus pandang. [tint] mewarnai kaca, [rim] garis tepi.
+ */
+@Composable
+fun Modifier.glassSurface(
+    shape: androidx.compose.ui.graphics.Shape,
+    tint: Color? = null,
+    tintAlpha: Float = 0.18f,
+    rimAlpha: Float = 0.55f
+): Modifier {
+    val dark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
+    val base = tint ?: if (dark) Color.White else Color.White
+    val fillA = if (tint != null) tintAlpha else if (dark) 0.10f else 0.28f
+    val rim = Brush.linearGradient(
+        listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
+    )
+    val lg = LocalGlassBackdrop.current
+    val surface = if (lg != null) this.drawBackdrop(
+        backdrop = lg,
+        shape = { shape },
+        effects = { vibrancy(); backdropBlur(2f.dp.toPx()); lens(6f.dp.toPx(), 12f.dp.toPx()) },
+        onDrawSurface = { drawRect(base.copy(alpha = fillA)) }
+    ) else this.clip(shape).background(base.copy(alpha = fillA + 0.08f))
+    return surface.border(1.dp, rim, shape)
 }

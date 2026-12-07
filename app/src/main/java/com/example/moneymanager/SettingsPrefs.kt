@@ -58,7 +58,7 @@ private fun PrefRow(icon: String, accent: Color, title: String, subtitle: String
 /** Pilihan bersegmen kecil (Indonesia/English, Bergeser/Diam, …). */
 @Composable
 fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Hairline.copy(alpha = 0.06f)).padding(4.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             Box(

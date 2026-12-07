@@ -115,8 +115,7 @@ fun OkxSegmentedTabs(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(Hairline.copy(alpha = 0.07f))
+            .glassSurface(RoundedCornerShape(50))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {

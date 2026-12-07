@@ -245,8 +245,7 @@ fun ScreenHeader(
 fun HeaderActionChip(text: String, icon: String, modifier: Modifier = Modifier, accent: Color = Sky, onClick: () -> Unit) {
     Row(
         modifier
-            .clip(AppTileShape)
-            .background(accent.copy(alpha = 0.15f))
+            .glassSurface(AppTileShape, tint = accent, tintAlpha = 0.22f)
             .border(1.dp, accent.copy(alpha = 0.4f), AppTileShape)
             .pressScale(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 7.dp),
@@ -406,8 +405,7 @@ fun AppChip(
 ) {
     Box(
         modifier
-            .clip(AppChipShape)
-            .background(if (selected) accent.copy(alpha = 0.18f) else appSubtleFill())
+            .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
             .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
             .pressScale(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
@@ -442,8 +440,7 @@ fun AppTapChip(
     ) {
         Box(
             Modifier
-                .clip(AppChipShape)
-                .background(if (selected) accent.copy(alpha = 0.18f) else appSubtleFill())
+                .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
                 .border(1.dp, if (selected) accent else Color.Transparent, AppChipShape)
                 .padding(horizontal = 12.dp, vertical = 7.dp)
         ) {

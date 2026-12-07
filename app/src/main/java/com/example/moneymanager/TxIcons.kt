@@ -89,9 +89,8 @@ fun TxActionTile(
         // Semua tema: tombol aksi memakai gaya kaca yang sama dengan GlassActionButton (turunan warna teks hero), jadi selalu selaras dengan kartu.
         val shape = RoundedCornerShape(tileSize * 0.32f)
         Box(
-            Modifier.size(tileSize).clip(shape)
-                .background(labelColor.copy(alpha = 0.18f))
-                .border(1.dp, labelColor.copy(alpha = 0.28f), shape),
+            Modifier.size(tileSize)
+                .glassSurface(shape, tint = labelColor, tintAlpha = 0.16f),
             contentAlignment = Alignment.Center
         ) { TxGlyph(kind, labelColor, size = tileSize * 0.46f) }
         Text(label, color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
