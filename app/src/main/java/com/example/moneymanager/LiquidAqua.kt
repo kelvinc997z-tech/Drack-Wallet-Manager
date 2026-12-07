@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.ui.draw.alpha
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,35 +77,14 @@ fun AppSwitch(
     enabled: Boolean = true,
     colors: SwitchColors? = null
 ) {
-    val theme = ThemeState.theme
-    if (theme?.fx != "liquid") {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, colors = colors ?: SwitchDefaults.colors())
-        return
-    }
-    val accent = if (theme.isAqua) Color(0xFF2E9BEA) else theme.accent
-    val x by animateDpAsState(if (checked) 22.dp else 0.dp, label = "glassSwitchX")
-    val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.6f)))
-    Box(
-        modifier
-            .size(width = 54.dp, height = 32.dp)
-            .clip(CircleShape)
-            .background(if (checked) Brush.horizontalGradient(listOf(accent.copy(alpha = 0.95f), accent.copy(alpha = 0.62f))) else SolidColor(Color.White.copy(alpha = 0.30f)))
-            .border(1.dp, rim, CircleShape)
-            .then(if (onCheckedChange != null) Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange) else Modifier)
-            .padding(3.dp)
-    ) {
-        // Kilau tipis di separuh atas kapsul
-        Box(Modifier.size(width = 40.dp, height = 8.dp).offset(x = 6.dp, y = 0.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)))
-        Box(
-            Modifier
-                .offset(x = x)
-                .size(26.dp)
-                .shadow(5.dp, CircleShape, ambientColor = accent.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.25f))
-                .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFDCEBFF))))
-                .border(1.dp, Color.White, CircleShape)
-        ) {
-            Box(Modifier.offset(x = 5.dp, y = 3.dp).size(width = 12.dp, height = 6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)))
-        }
-    }
+    // Semua toggle memakai Liquid Glass (kapsul kaca dengan bias cahaya saat ditekan/digeser).
+    val accent = ThemeState.theme?.accent ?: if (LocalIsDark.current) Color(0xFF5BE6A8) else Color(0xFF2E9BEA)
+    com.example.moneymanager.lg.LiquidToggle(
+        selected = { checked },
+        onSelect = { v -> onCheckedChange?.invoke(v) },
+        backdrop = com.kyant.backdrop.backdrops.emptyBackdrop(),
+        modifier = modifier.alpha(if (enabled) 1f else 0.4f),
+        accent = accent,
+        isLightTheme = !LocalIsDark.current
+    )
 }

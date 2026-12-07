@@ -1,6 +1,7 @@
 package com.example.moneymanager
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -61,6 +62,15 @@ class AquaShotsTest {
     @Test fun welcome1() = shot("gate-welcome-1", glass = false) { _, _ -> WelcomeScreen(onGetStarted = {}, onSkip = {}, startPage = 0) }
     @Test fun welcome2() = shot("gate-welcome-2", glass = false) { _, _ -> WelcomeScreen(onGetStarted = {}, onSkip = {}, startPage = 1) }
     @Test fun signin() = shot("gate-signin", glass = false) { _, vm -> SignInScreen(vm = vm, onBack = {}, onSignUp = {}) }
+
+    @Test fun picker() = shot("tema-picker", glass = false) { _, _ ->
+        var c by remember { mutableStateOf(androidx.compose.ui.graphics.Color(0xFFA12B3C)) }
+        Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.White).padding(20.dp)) { ColorPicker(c) { c = it } }
+    }
+
+    @Test fun settingsThemes() = shot("tema-pengaturan", glass = false) { _, _ ->
+        Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFF2F2F7)).padding(12.dp)) { PreferencesSection(onPickLanguage = {}) }
+    }
 
     private fun shot(file: String, glass: Boolean = true, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
         ThemeState.init(app)

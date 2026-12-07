@@ -157,6 +157,7 @@ fun ProRows(st: Triple<Boolean, String?, String>?, failed: Boolean, onRetry: () 
 fun PreferencesSection(onPickLanguage: () -> Unit) {
     val ctx = LocalContext.current
     var pickCurrency by remember { mutableStateOf(false) }
+    var pickCustom by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     SettingsSection(tr("Tampilan & preferensi"), Modifier.testTag("prefs_section")) {
         val mode = ThemeState.mode
@@ -169,16 +170,19 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                 }
             }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
-            listOf("Lucu", "Karakter", "Alam", "Profesional", "Kaca", "Gradasi").forEach { g ->
+            listOf("Lucu", "Karakter").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 // Satu baris geser per grup (lebih ringkas); Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    THEMES.filter { it.group == g && it.id != "thumbelinamalam" }.forEach { t ->
+                    THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id != "thumbelinamalam" }.forEach { t ->
                         val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam")
                         CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
                     }
                 }
             }
+            Text(tr("Kustom"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+            val cust = remember(CustomThemeState.accent, CustomThemeState.bg) { buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) }
+            CustomThemeCard(cust, custom?.id == CUSTOM_THEME_ID, !Pro.isPro, Modifier.width(84.dp)) { if (Pro.allow("Tema kustom")) pickCustom = true }
           }
         })
         SettingsDivider()
@@ -211,6 +215,10 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
             PrefSegmented(listOf("off" to tr("Mati"), "fast" to tr("Cepat"), "full" to tr("Penuh")), AppPrefs.animation, "anim") { AppPrefs.chooseAnimation(it) }
         })
     }
+    if (pickCustom) CustomThemeDialog(
+        onDismiss = { pickCustom = false },
+        onApply = { a, b -> CustomThemeState.save(ctx, a, b); ThemeState.setCustom(ctx, buildCustomTheme(a, b)); pickCustom = false }
+    )
     if (pickCurrency) {
         AlertDialog(
             onDismissRequest = { pickCurrency = false },
