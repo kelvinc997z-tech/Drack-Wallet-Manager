@@ -1387,6 +1387,7 @@ const d: Record<string, string> = {
   "Terenkripsi ujung-ke-ujung · Kode keamanan": "End-to-end encrypted · Safety code",
   "Kode keamanan": "Safety code",
   "Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.": "Compare with your partner's phone (in person or by call). If it matches, only the two of you can read this chat. If not, don't send anything secret.",
+  "Pesan pasangan terkunci? Tempel kode cadangan dari HP pasangan di sini.": "Partner messages locked? Paste your partner's backup code here.",
   "Kode cadangan (untuk perangkat baru bila pasangan tidak online)": "Backup code (for a new device when your partner is offline)",
   "Salin kode cadangan": "Copy backup code",
   "Menyiapkan enkripsi obrolan…": "Setting up chat encryption…",

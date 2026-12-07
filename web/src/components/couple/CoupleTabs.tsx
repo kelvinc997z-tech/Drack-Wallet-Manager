@@ -290,8 +290,10 @@ function ChatKeyGate({ onCreate, onSet }: { onCreate: () => string | null; onSet
 }
 
 /** Kode keamanan (dibandingkan dengan HP pasangan) dan kode cadangan untuk perangkat baru. */
-function SafetyBody({ code }: { code: string }) {
+function SafetyBody({ code, onSet, onDone }: { code: string; onSet?: (code: string) => boolean; onDone?: () => void }) {
   const [safety, setSafety] = useState('')
+  const [entered, setEntered] = useState('')
+  const [bad, setBad] = useState(false)
   useEffect(() => { void safetyCode(code).then(setSafety) }, [code])
   return (
     <>
@@ -299,6 +301,13 @@ function SafetyBody({ code }: { code: string }) {
       <p className="muted">{tr('Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.')}</p>
       <p className="muted">{tr('Kode cadangan (untuk perangkat baru bila pasangan tidak online)')}</p>
       <p className="chatcode" data-testid="chat-code">{code}</p>
+      {onSet && <>
+        <p className="muted">{tr('Pesan pasangan terkunci? Tempel kode cadangan dari HP pasangan di sini.')}</p>
+        <div className="field"><label htmlFor="chat-key-replace">{tr('Kode dari pasangan')}</label>
+          <input id="chat-key-replace" className="input" autoComplete="off" spellCheck={false} maxLength={32} aria-invalid={bad || undefined} value={entered} onChange={(e) => { setEntered(e.target.value); setBad(false) }} />
+          {bad && <div className="err" role="alert">{tr('Kode tidak valid. Cek lagi (20 huruf/angka).')}</div>}</div>
+        <button type="button" className="btn" id="btn-replace-chat-key" disabled={!entered.trim()} onClick={() => { if (onSet(entered)) onDone?.(); else setBad(true) }}>{tr('Pakai kode ini')}</button>
+      </>}
     </>
   )
 }
@@ -341,7 +350,7 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete, code = '-', o
           if (m.kind === 'locked') return (
             <div key={m.id}>
               {newDay && <div className="cmsg-day muted">{day(m.createdAt)}</div>}
-              <div className="cmsg-log muted" data-testid="chat-locked">{tr('Pesan terenkripsi, kode obrolan berbeda')} · {timeLabel(m.createdAt)}</div>
+              <div className="cmsg-log muted" data-testid="chat-locked" role="button" tabIndex={0} style={{ cursor: 'pointer' }} onClick={() => setShowCode(true)} onKeyDown={(e) => { if (e.key === 'Enter') setShowCode(true) }}>{tr('Pesan terenkripsi, kode obrolan berbeda')} · {timeLabel(m.createdAt)}</div>
             </div>
           )
           if (m.kind === 'sticker') return (
@@ -391,7 +400,7 @@ export function ChatTab({ messages, uid, paired, onSend, onDelete, code = '-', o
       </form>
       {showCode && code && code !== '-' && <Over>
         <Confirm title={tr('Kode keamanan')} confirmLabel={tr('Salin kode cadangan')} onClose={() => setShowCode(false)} onConfirm={() => { void navigator.clipboard?.writeText(code); setShowCode(false) }} confirmId="btn-copy-chat-code">
-          <SafetyBody code={code} />
+          <SafetyBody code={code} onSet={onSetCode} onDone={() => setShowCode(false)} />
         </Confirm>
       </Over>}
       {del && <Over>
