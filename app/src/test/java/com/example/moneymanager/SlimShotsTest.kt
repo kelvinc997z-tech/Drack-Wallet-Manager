@@ -36,6 +36,15 @@ class SlimShotsTest {
             MonthNav(s, vm, compact = true)
         }
     }
+    @Test fun iconSheet() = shot(false, "ikon-kategori-terang") { _, _ ->
+        GlassCard(Modifier.fillMaxWidth()) {
+            DEFAULT_CATEGORIES.chunked(3).forEach { row ->
+                androidx.compose.foundation.layout.Row(Modifier.padding(8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
+                    row.forEach { c -> AppIcon(c.icon, tint = c.color, size = 48.dp) }
+                }
+            }
+        }
+    }
     @Test fun addFormDark() = shot(true, "form-catat-gelap") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
     @Test fun addFormLight() = shot(false, "form-catat-terang") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
 

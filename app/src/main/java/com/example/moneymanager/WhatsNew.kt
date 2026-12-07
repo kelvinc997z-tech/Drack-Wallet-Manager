@@ -122,6 +122,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Kartu ringkasan bulan di Beranda lebih ramping.",
         "Pilih kategori lebih mudah: tampil 6 kategori teratas, sisanya lewat \"Lihat semua\", plus kolom cari.",
         "Tanggal (ketuk untuk pilih) dan sakelar Berulang kini berdampingan dalam satu baris.",
+        "Ikon kategori bawaan (Makan, Transport, Belanja, Tagihan, Hiburan, Kesehatan, Gaji, Bonus, Lainnya) kini gambar sendiri.",
         "Tampilan lebih bersih ala Apple: kartu datar tanpa kilau, latar abu lembut, judul lebih besar.",
     )),
 )
