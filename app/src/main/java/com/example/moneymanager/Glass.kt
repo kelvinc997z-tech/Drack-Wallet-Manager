@@ -169,15 +169,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "flowers") return@drawBehind // foto bunga digambar oleh Image di bawah
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
-                if (fx == "lgfull") {
-                    // Liquid Glass Penuh: bola warna jenuh di balik kaca agar pembiasan terlihat
-                    val orbs = listOf(Triple(0.15f, 0.08f, Color(0xFF6FB6FF)), Triple(0.92f, 0.30f, Color(0xFFC59BFF)), Triple(0.10f, 0.58f, Color(0xFF7BE8C4)), Triple(0.85f, 0.82f, Color(0xFFFFC38A)), Triple(0.40f, 0.95f, Color(0xFFFF9EC8)))
-                    orbs.forEach { (x, y, c) ->
-                        val o = Offset(size.width * x, size.height * y)
-                        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.85f), Color.Transparent), o, size.width * 0.7f), size.width * 0.7f, o)
-                    }
-                    return@drawBehind
-                }
+                if (fx == "lgfull") return@drawBehind // wallpaper gaya Apple digambar oleh Image di bawah
                 if (fx == "nature") return@drawBehind // lanskap digambar NatureBackdrop di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
@@ -236,6 +228,11 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             androidx.compose.runtime.LaunchedEffect(NatureWeather.night) { ThemeState.isDark = NatureWeather.night }
             NatureBackdrop(Modifier.matchParentSize())
         }
+        // Liquid Glass Penuh: wallpaper berlapis gelombang warna (gaya iOS/macOS) supaya pembiasan kaca terlihat jelas
+        if (ThemeState.theme?.fx == "lgfull") androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.lg_wallpaper),
+            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+        )
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
