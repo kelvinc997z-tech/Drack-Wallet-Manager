@@ -442,7 +442,7 @@ fun AppRoot(
                             onBack = { goBack() }
                         )
                         7 -> if (Pro.isPro) CoupleSpaceRootScreen(
-                            onBack = { goBack() },
+                            onBack = { go(0) }, // Back dari Ruang Pasangan selalu ke Beranda, tidak keluar aplikasi
                             onLogin = { go(5) }
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(

@@ -156,6 +156,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     35 to ("1.1.32" to listOf(
         "Kartu menu (Analisis, Utang & Piutang, dan lainnya) kini ikut mode gelap.",
     )),
+    36 to ("1.1.33" to listOf(
+        "Tombol Kembali dari Ruang Pasangan kini selalu ke Beranda. Kartu Pasangan di menu punya gambar baru yang lebih ramah.",
+    )),
 )
 
 private const val PREFS = "drack_update"
