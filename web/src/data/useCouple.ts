@@ -323,6 +323,15 @@ export function useCoupleChat(store: CoupleStore, space: CoupleSpace, uid: strin
       try {
         const me = await deviceKeys()
         const dev = deviceId()
+        // Id lama (tanpa awalan web-) tak bisa dibedakan dari HP: hapus barisnya, baris baru diterbitkan dengan id baru
+        try {
+          const legacy = localStorage.getItem('drack_chat_device')
+          if (legacy) {
+            const old = (await store.chatKeys(cid)).find((r) => r.deviceId === legacy)
+            if (old) await store.deleteChatKey(old.id)
+            localStorage.removeItem('drack_chat_device')
+          }
+        } catch { /* abaikan */ }
         const changed = await runKeyExchange({
           cid, rows: await store.chatKeys(cid), deviceId: dev, me, resetTried: tried,
           getCode: () => getChatCode(cid), saveCode: (c) => { saveChatCode(cid, c) },
