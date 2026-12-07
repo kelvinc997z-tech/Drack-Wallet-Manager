@@ -691,7 +691,7 @@ fun ManualAddTxScreen(
                 modifier = Modifier.weight(1f).fillMaxHeight().testTag("date_card"),
                 onClick = { showDatePickerDialog = true }
             ) {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
                     Icon(
                         imageVector = Icons.Default.DateRange,
                         contentDescription = tr("Pilih Tanggal Kalender"),
