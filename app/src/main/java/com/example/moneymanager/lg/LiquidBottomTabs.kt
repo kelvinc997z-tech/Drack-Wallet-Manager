@@ -165,7 +165,7 @@ fun LiquidBottomTabs(
                     shape = { CircleShape },
                     effects = {
                         vibrancy()
-                        blur(8f.dp.toPx())
+                        blur(3f.dp.toPx())
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     layerBlock = {
@@ -239,7 +239,8 @@ fun LiquidBottomTabs(
                     backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
                     shape = { CircleShape },
                     effects = {
-                        val progress = dampedDragAnimation.pressProgress
+                        // Lensa tetap tampak saat diam (seperti di referensi), makin kuat saat ditekan.
+                        val progress = maxOf(dampedDragAnimation.pressProgress, 0.55f)
                         lens(
                             10f.dp.toPx() * progress,
                             14f.dp.toPx() * progress,
@@ -247,15 +248,13 @@ fun LiquidBottomTabs(
                         )
                     },
                     highlight = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Highlight.Default.copy(alpha = progress)
+                        Highlight.Default.copy(alpha = maxOf(dampedDragAnimation.pressProgress, 0.95f))
                     },
                     shadow = {
-                        val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = progress)
+                        Shadow(alpha = maxOf(dampedDragAnimation.pressProgress, 0.35f))
                     },
                     innerShadow = {
-                        val progress = dampedDragAnimation.pressProgress
+                        val progress = maxOf(dampedDragAnimation.pressProgress, 0.5f)
                         InnerShadow(
                             radius = 8f.dp * progress,
                             alpha = progress
@@ -273,12 +272,7 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
-                        drawRect(
-                            if (isLightTheme) Color.Black.copy(0.1f)
-                            else Color.White.copy(0.1f),
-                            alpha = 1f - progress
-                        )
-                        drawRect(Color.Black.copy(alpha = 0.03f * progress))
+                        drawRect(Color.White.copy(alpha = 0.16f * (1f - progress)))
                     }
                 )
                 .height(56f.dp)

@@ -51,12 +51,18 @@ fun LiquidGlassNav(
     val isDark = LocalIsDark.current
     val gold = if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
     val inactive = if (isDark) Color(0xFFD8DEE9) else Color(0xFF475569)
-    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.42f)
+    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.14f)
 
+    // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
+    val selectedState = rememberUpdatedState(selected)
+    val onTab = rememberUpdatedState(onTabSelected)
+    val onMenu = rememberUpdatedState(onMenuClick)
+    val selectedIndexProvider = remember { { selectedState.value } }
+    val pick = remember { { i: Int -> if (i != selectedState.value) { val t = items[i].target; if (t == NAV_MENU_TAB) onMenu.value() else onTab.value(t) } } }
     LiquidBottomTabs(
-        selectedTabIndex = { selected },
+        selectedTabIndex = selectedIndexProvider,
         // Dipanggil juga saat pilihan berubah dari luar; abaikan bila sama agar tombol Menu tidak menutup dirinya sendiri.
-        onTabSelected = { i -> if (i != selected) { val t = items[i].target; if (t == NAV_MENU_TAB) onMenuClick() else onTabSelected(t) } },
+        onTabSelected = pick,
         backdrop = backdrop,
         tabsCount = items.size,
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag("liquid_glass_nav"),
@@ -65,7 +71,7 @@ fun LiquidGlassNav(
         isLightTheme = !isDark
     ) {
         items.forEachIndexed { i, it ->
-            LiquidBottomTab(onClick = { if (i != selected) { if (it.target == NAV_MENU_TAB) onMenuClick() else onTabSelected(it.target) } }) {
+            LiquidBottomTab(onClick = { pick(i) }) {
                 Icon(it.icon, contentDescription = tr(it.label), tint = inactive, modifier = Modifier.size(24.dp))
                 Text(tr(it.label), color = inactive, fontSize = 11.sp)
             }

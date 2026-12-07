@@ -3,7 +3,7 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient android:angle="315" android:startColor="#FF1E1650" android:centerColor="#FF3B2A8C" android:endColor="#FF6D4AE8" />
+            <gradient android:angle="315" android:startColor="#E01E1650" android:centerColor="#E03B2A8C" android:endColor="#E06D4AE8" />
             <corners android:radius="@dimen/widget_radius" />
         </shape>
     </item>
@@ -15,7 +15,13 @@
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="@dimen/widget_radius" />
-            <stroke android:width="1dp" android:color="#29FFFFFF" />
+            <stroke android:width="1dp" android:color="#8CFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="270" android:startColor="#38FFFFFF" android:centerColor="#0DFFFFFF" android:endColor="#00FFFFFF" />
+            <corners android:radius="@dimen/widget_radius" />
         </shape>
     </item>
 </layer-list>

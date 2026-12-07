@@ -149,14 +149,17 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     )
     // Mode malam: latar hitam polos tanpa cahaya warna.
     // Mode siang: cahaya warna lembut agar kartu kaca tetap terasa.
-    val aquaBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val blob1 = Color(0xFFBAE6FD).copy(alpha = 0.75f)
     val blob2 = Color(0xFFE0F2FE).copy(alpha = 0.90f)
     val blob3 = Color(0xFFE9D5FF).copy(alpha = 0.55f)
 
+    // Latar direkam sebagai "backdrop" agar semua kartu kaca bisa membiaskan dan mengaburkannya (Liquid Glass).
+    val glassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+    Box(Modifier.fillMaxSize()) {
     Box(
         Modifier
-            .fillMaxSize()
+            .matchParentSize()
+            .layerBackdrop(glassBackdrop)
             .background(bgColor)
             .drawBehind {
                 val fx = ThemeState.theme?.fx
@@ -173,7 +176,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                if (true || isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind // latar bawaan datar (gaya Apple)
+                if (isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind // gelap/bertema: latar polos; terang bawaan: cahaya pastel lembut
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
                     size.width * 0.85f,
@@ -188,6 +191,12 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     Brush.radialGradient(listOf(blob3, Color.Transparent), Offset(size.width * 0.30f, size.height * 0.92f), size.width * 0.85f),
                     size.width * 0.85f,
                     Offset(size.width * 0.30f, size.height * 0.92f)
+                )
+                // Sentuhan emas lembut
+                drawCircle(
+                    Brush.radialGradient(listOf(Color(0xFFF6DFA4).copy(alpha = 0.55f), Color.Transparent), Offset(size.width * 0.92f, size.height * 0.72f), size.width * 0.7f),
+                    size.width * 0.7f,
+                    Offset(size.width * 0.92f, size.height * 0.72f)
                 )
             }
     ) {
@@ -206,7 +215,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
         )
-        if (ThemeState.theme.isAqua) Box(Modifier.matchParentSize().layerBackdrop(aquaBackdrop).drawBehind { drawAquaLandscape() })
+        if (ThemeState.theme.isAqua) Box(Modifier.matchParentSize().drawBehind { drawAquaLandscape() })
         else if (ThemeState.theme?.fx == "liquid") Box(
             // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
             // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
@@ -226,7 +235,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 }
             }
         )
-        androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme.isAqua) aquaBackdrop else null)) { content() }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) { content() }
     }
 }
 
@@ -292,14 +302,14 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
 
     val lg = LocalGlassBackdrop.current
-    if (lg != null && ThemeState.theme.isAqua) {
+    if (lg != null) {
         Column(
             base
                 .drawBackdrop(
                     backdrop = lg,
                     shape = { shape },
                     effects = { vibrancy(); backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) },
-                    onDrawSurface = { drawRect(cardBg) }
+                    onDrawSurface = { drawRect(cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.55f else 0.62f))) }
                 )
                 .padding(16.dp),
             content = content
