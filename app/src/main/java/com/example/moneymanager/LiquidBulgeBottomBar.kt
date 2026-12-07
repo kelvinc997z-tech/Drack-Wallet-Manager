@@ -170,9 +170,10 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (isDark) Color(0xFF161B24) else Color.White
+    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEFFFFA) else if (isDark) Color(0xFF161B24) else Color.White
     val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
-    val liquid = if (isDark) BankBlue else Color(0xFF6D4AE8)
+    val aqua = ThemeState.theme.isAqua
+    val liquid = if (aqua) Color(0xFF14B57F) else if (isDark) BankBlue else Color(0xFF6D4AE8)
     val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)
 
     val topInset = 18.dp
@@ -215,6 +216,7 @@ fun LiquidBulgeBottomBar(
             val canBlur = glass && haze != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
             val glassBorder = if (!glass) Brush.linearGradient(listOf(borderColor, borderColor)) else Brush.linearGradient(
                 if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
+                else if (aqua) listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.65f))
                 else listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.6f))
             )
             Box(
@@ -229,7 +231,7 @@ fun LiquidBulgeBottomBar(
                                 blurRadius = 24.dp,
                                 tint = HazeTint(barBg.copy(alpha = if (isDark) 0.60f else 0.68f))
                             )
-                        ) else Modifier.background(if (glass) barBg.copy(alpha = if (isDark) 0.88f else 0.90f) else barBg)
+                        ) else Modifier.background(if (aqua) barBg.copy(alpha = 0.42f) else if (glass) barBg.copy(alpha = if (isDark) 0.88f else 0.90f) else barBg)
                     )
                     .border(1.dp, glassBorder, shape)
                     .testTag("liquid_bulge_glass")

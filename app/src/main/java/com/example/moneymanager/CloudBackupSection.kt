@@ -189,7 +189,7 @@ fun CloudBackupSection(
                         Text(tr("Backup otomatis harian"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text(tr("Saat aplikasi ditutup, paling sering sekali sehari"), color = appTextDim(), fontSize = 11.sp)
                     }
-                    Switch(
+                    AppSwitch(
                         checked = auto,
                         onCheckedChange = { auto = it; CloudBackup.setAutoEnabled(context, it) },
                         modifier = Modifier.testTag("switch_auto_cloud"),

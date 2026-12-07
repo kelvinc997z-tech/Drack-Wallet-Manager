@@ -197,7 +197,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
         )
-        if (ThemeState.theme?.fx == "liquid") Box(
+        if (ThemeState.theme.isAqua) Box(Modifier.matchParentSize().blur(6.dp).drawBehind { drawAquaLandscape() })
+        else if (ThemeState.theme?.fx == "liquid") Box(
             // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
             // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
             Modifier.matchParentSize().blur(18.dp).drawBehind {
@@ -252,7 +253,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1C1B26).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.97f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1C1B26).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.97f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )

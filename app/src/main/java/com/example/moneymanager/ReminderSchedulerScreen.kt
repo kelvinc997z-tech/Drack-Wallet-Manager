@@ -577,7 +577,7 @@ fun ReminderItemCard(
                 }
 
                 // Switch Toggle
-                Switch(
+                AppSwitch(
                     checked = reminder.isEnabled,
                     onCheckedChange = { onToggle() },
                     colors = SwitchDefaults.colors(

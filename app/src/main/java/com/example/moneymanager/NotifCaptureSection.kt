@@ -97,7 +97,7 @@ private fun SwitchLine(label: String, checked: Boolean, tag: String, onChange: (
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = Ink, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = null, colors = appSwitchColors())
+        AppSwitch(checked = checked, onCheckedChange = null, colors = appSwitchColors())
     }
 }
 

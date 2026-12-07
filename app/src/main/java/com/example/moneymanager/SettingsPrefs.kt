@@ -197,7 +197,7 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
             trailing = { Text(cur, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("  ›", color = Dim, fontSize = 22.sp) })
         SettingsDivider()
         PrefRow("📈", Amber, tr("Pita harga pasar"), tr("Harga kripto, emas, kurs, dan aset Anda di Beranda"), "pref_ticker",
-            trailing = { Switch(checked = AppPrefs.tickerOn, onCheckedChange = { AppPrefs.chooseTickerOn(it) }, modifier = Modifier.testTag("pref_ticker_switch")) })
+            trailing = { AppSwitch(checked = AppPrefs.tickerOn, onCheckedChange = { AppPrefs.chooseTickerOn(it) }, modifier = Modifier.testTag("pref_ticker_switch")) })
         SettingsDivider()
         PrefRow("↔", Amber, tr("Gerak pita"), if (AppPrefs.tickerMove) tr("Pita harga bergeser perlahan") else tr("Pita harga diam, bisa digeser manual"), "pref_ticker_motion", below = {
             PrefSegmented(listOf("move" to tr("Bergeser"), "still" to tr("Diam")), if (AppPrefs.tickerMove) "move" else "still", "ticker_motion") { AppPrefs.chooseTickerMove(it == "move") }
