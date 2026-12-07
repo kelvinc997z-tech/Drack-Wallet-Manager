@@ -153,6 +153,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     34 to ("1.1.31" to listOf(
         "Liquid Glass di seluruh aplikasi: kartu kini berkaca dengan tepi terang dan latar pastel lembut. Lensa di bilah navigasi kini ikut bergeser saat pindah tab. Widget juga bergaya kaca.",
     )),
+    35 to ("1.1.32" to listOf(
+        "Kartu menu (Analisis, Utang & Piutang, dan lainnya) kini ikut mode gelap.",
+    )),
 )
 
 private const val PREFS = "drack_update"

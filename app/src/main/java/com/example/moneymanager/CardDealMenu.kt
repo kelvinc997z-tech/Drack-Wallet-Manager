@@ -66,6 +66,7 @@ fun CardDealMenu(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val dark = LocalIsDark.current
     val items = DEAL_MENU_ITEMS
     val n = items.size
     val reduce = rememberReduceMotion()
@@ -129,10 +130,10 @@ fun CardDealMenu(
                                     }
                                 }
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(DialogSurface)
+                                .background(if (dark) Color(0xFF241B27) else DialogSurface)
                                 .border(
                                     1.dp,
-                                    if (selected) item.accent.copy(alpha = 0.8f) else Hairline.copy(alpha = 0.14f),
+                                    if (selected) item.accent.copy(alpha = 0.8f) else if (dark) Color.White.copy(alpha = 0.14f) else Hairline.copy(alpha = 0.14f),
                                     RoundedCornerShape(22.dp)
                                 )
                                 .pressScale(targetScale = 0.96f, enabled = visible) { onSelect(item.tab) }
@@ -147,8 +148,8 @@ fun CardDealMenu(
                                 contentAlignment = Alignment.Center
                             ) { AppIcon(item.icon, tint = item.accent, size = 22.dp) }
                             Spacer(Modifier.height(10.dp))
-                            Text(item.label, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(item.hint, color = Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(item.label, color = if (dark) Color(0xFFF4EEF3) else Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(item.hint, color = if (dark) Color(0xFFB9AFBB) else Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (rowItems.size == 1) Spacer(Modifier.weight(1f))
