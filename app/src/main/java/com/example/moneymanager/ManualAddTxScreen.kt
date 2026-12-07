@@ -522,35 +522,42 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.height(8.dp))
 
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                androidx.compose.foundation.layout.FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    visibleCategories.forEach { cat ->
-                        val isSelected = selectedCategoryId == cat.id
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(50))
-                                .background(if (isSelected) cat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
-                                .border(1.dp, if (isSelected) cat.color else Color.Transparent, RoundedCornerShape(50))
-                                .combinedClickable(
-                                    onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
-                                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
-                                )
-                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 16.dp)
-                            Text(
-                                text = cat.name,
-                                color = if (isSelected) Ink else Dim,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                // Dua kolom sama lebar agar rata dan rapi
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    visibleCategories.chunked(2).forEach { rowCats ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            rowCats.forEach { cat ->
+                                val isSelected = selectedCategoryId == cat.id
+                                Row(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (isSelected) cat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
+                                        .border(1.dp, if (isSelected) cat.color else Color.Transparent, RoundedCornerShape(16.dp))
+                                        .combinedClickable(
+                                            onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
+                                            onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
+                                        )
+                                        .padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                                        if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 20.dp)
+                                        else Text(cat.name.take(1), color = cat.color, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    }
+                                    Text(
+                                        text = cat.name,
+                                        color = if (isSelected) Ink else Dim,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (rowCats.size < 2) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
