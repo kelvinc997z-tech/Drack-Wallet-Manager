@@ -134,6 +134,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     28 to ("1.1.25" to listOf(
         "Obrolan pasangan: kalau pesan pasangan terkunci (kode obrolan berbeda), ketuk pesan terkunci atau \"Kode keamanan\", lalu tempel kode cadangan dari HP pasangan.",
     )),
+    29 to ("1.1.26" to listOf(
+        "Obrolan pasangan: kunci dari HP kini otomatis dipakai peramban (drack.site), jadi pesan tidak lagi terkunci di web.",
+    )),
 )
 
 private const val PREFS = "drack_update"
