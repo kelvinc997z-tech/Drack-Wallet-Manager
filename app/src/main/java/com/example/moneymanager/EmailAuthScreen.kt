@@ -1110,14 +1110,23 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         return@Button
                     }
                     if (!Pro.allow("Ekspor")) return@Button
-                    val result = TransactionExportHelper.exportTransactions(
-                        context = context,
-                        txs = allTxs,
-                        accounts = state.accounts.map { it.first },
-                        format = selectedFormat,
-                        filter = currentFilter
-                    )
-                    GooseyCenter.toast(tr("Berhasil disimpan ke Unduhan: {0}", result.fileName))
+                    val result = try {
+                        TransactionExportHelper.exportTransactions(
+                            context = context,
+                            txs = allTxs,
+                            accounts = state.accounts.map { it.first },
+                            format = selectedFormat,
+                            filter = currentFilter
+                        )
+                    } catch (e: Throwable) {
+                        GooseyCenter.toast(tr("Ekspor gagal: {0}", e.message ?: e.javaClass.simpleName))
+                        return@Button
+                    }
+                    if (result.isSavedToDownloads) GooseyCenter.toast(tr("Berhasil disimpan ke Unduhan: {0}", result.fileName))
+                    else {
+                        GooseyCenter.toast(tr("Tidak bisa menyimpan ke Unduhan, memilih tujuan lewat Bagikan"))
+                        TransactionExportHelper.shareExportFile(context, result)
+                    }
                 },
                 enabled = filteredList.isNotEmpty(),
                 shape = AppButtonShape,
@@ -1139,13 +1148,18 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                         return@OutlinedButton
                     }
                     if (!Pro.allow("Ekspor")) return@OutlinedButton
-                    val result = TransactionExportHelper.exportTransactions(
-                        context = context,
-                        txs = allTxs,
-                        accounts = state.accounts.map { it.first },
-                        format = selectedFormat,
-                        filter = currentFilter
-                    )
+                    val result = try {
+                        TransactionExportHelper.exportTransactions(
+                            context = context,
+                            txs = allTxs,
+                            accounts = state.accounts.map { it.first },
+                            format = selectedFormat,
+                            filter = currentFilter
+                        )
+                    } catch (e: Throwable) {
+                        GooseyCenter.toast(tr("Ekspor gagal: {0}", e.message ?: e.javaClass.simpleName))
+                        return@OutlinedButton
+                    }
                     TransactionExportHelper.shareExportFile(context, result)
                 },
                 enabled = filteredList.isNotEmpty(),
