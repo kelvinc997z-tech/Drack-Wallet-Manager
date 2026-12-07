@@ -181,63 +181,37 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 1. Transaction Type Toggle
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = tr("Jenis Transaksi"),
-                color = Dim,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Hairline.copy(alpha = 0.06f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val types = listOf(
-                    Triple(0, tr("Pengeluaran"), Coral),
-                    Triple(1, tr("Pemasukan"), Mint),
-                    Triple(2, tr("Transfer"), Sky)
-                )
-                types.forEach { (index, title, color) ->
-                    val isSelected = txTypeIndex == index
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) color.copy(alpha = 0.22f) else Color.Transparent)
-                            .border(
-                                width = if (isSelected) 1.dp else 0.dp,
-                                color = if (isSelected) color.copy(alpha = 0.7f) else Color.Transparent,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                txTypeIndex = index
-                            }
-                            .padding(vertical = 10.dp)
-                            .testTag("type_toggle_$index"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TxGlyph(
-                                kind = when (index) { 0 -> TxKind.EXPENSE; 1 -> TxKind.INCOME; else -> TxKind.TRANSFER },
-                                tint = if (isSelected) color else Dim,
-                                size = 15.dp
-                            )
-                            Text(
-                                text = title,
-                                color = if (isSelected) color else Dim,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+        // 1. Jenis transaksi: segmented pil bersih, pilihan aktif hitam (Ink) seperti referensi desain
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(Hairline.copy(alpha = 0.07f))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val types = listOf(0 to tr("Pengeluaran"), 1 to tr("Pemasukan"), 2 to tr("Transfer"))
+            val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+            types.forEach { (index, title) ->
+                val isSelected = txTypeIndex == index
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isSelected) Ink else Color.Transparent)
+                        .clickable { txTypeIndex = index }
+                        .padding(vertical = 12.dp)
+                        .testTag("type_toggle_$index"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        color = if (isSelected) onInk else Dim,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
