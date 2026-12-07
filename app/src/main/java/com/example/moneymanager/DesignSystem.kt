@@ -72,14 +72,14 @@ object AppSpace {
 
 /** Radius sudut baku. */
 object AppRadius {
-    val badge = 8.dp
-    val chip = 10.dp
-    val tile = 12.dp
-    val field = 14.dp
-    val button = 14.dp
-    val panel = 16.dp
-    val card = 22.dp
-    val dialog = 24.dp
+    val badge = 10.dp
+    val chip = 14.dp
+    val tile = 16.dp
+    val field = 18.dp
+    val button = 18.dp
+    val panel = 22.dp
+    val card = 28.dp
+    val dialog = 32.dp
 }
 
 /** Ukuran teks baku. */
@@ -96,12 +96,12 @@ object AppType {
 }
 
 /** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
-val AppButtonShape = RoundedCornerShape(14.dp)
-val AppFieldShape = RoundedCornerShape(14.dp)
-val AppChipShape = RoundedCornerShape(10.dp)
-val AppBadgeShape = RoundedCornerShape(8.dp)
-val AppTileShape = RoundedCornerShape(12.dp)
-val AppPanelShape = RoundedCornerShape(16.dp)
+val AppButtonShape = RoundedCornerShape(18.dp)
+val AppFieldShape = RoundedCornerShape(18.dp)
+val AppChipShape = RoundedCornerShape(14.dp)
+val AppBadgeShape = RoundedCornerShape(10.dp)
+val AppTileShape = RoundedCornerShape(16.dp)
+val AppPanelShape = RoundedCornerShape(22.dp)
 
 /** Tinggi tombol utama/sekunder. */
 val AppButtonHeight = 48.dp
