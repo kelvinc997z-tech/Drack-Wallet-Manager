@@ -1269,6 +1269,7 @@ const d: Record<string, string> = {
   "Terenkripsi ujung-ke-ujung · Kode keamanan": "Disulitkan hujung ke hujung · Kod keselamatan",
   "Kode keamanan": "Kod keselamatan",
   "Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.": "Bandingkan dengan telefon pasangan (bersemuka atau panggilan). Jika sama, hanya anda berdua boleh membaca sembang ini. Jika berbeza, jangan hantar perkara rahsia.",
+  "Pesan pasangan terkunci? Tempel kode cadangan dari HP pasangan di sini.": "Mesej pasangan terkunci? Tampal kod sandaran pasangan di sini.",
   "Kode cadangan (untuk perangkat baru bila pasangan tidak online)": "Kod sandaran (untuk peranti baharu jika pasangan tidak dalam talian)",
   "Salin kode cadangan": "Salin kod sandaran",
   "Menyiapkan enkripsi obrolan…": "Menyediakan penyulitan sembang…",
