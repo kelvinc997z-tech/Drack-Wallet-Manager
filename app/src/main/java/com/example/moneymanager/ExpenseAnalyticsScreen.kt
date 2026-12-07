@@ -139,21 +139,22 @@ fun ExpenseAnalyticsScreen(
             MonthNav(s, vm)
         }
 
-        // Ringkasan bulan: satu kartu, tiga baris (label kiri, nominal kanan) agar nominal panjang tidak terpotong
+        // Ringkasan bulan: tiga kartu sebaris; ukuran huruf nominal mengecil otomatis agar tidak terpotong
         item {
             val net = s.income - s.expense
-            GlassCard(modifier = Modifier.fillMaxWidth().testTag("analytics_month_summary")) {
-                @Composable
-                fun SummaryRow(label: String, value: String, color: androidx.compose.ui.graphics.Color, big: Boolean = false) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(label, color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = if (big) 18.sp else 15.sp, maxLines = 1)
-                    }
+            Row(Modifier.fillMaxWidth().testTag("analytics_month_summary"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassCard(modifier = Modifier.weight(1f)) {
+                    Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount("+ " + s.income.rp(), appIncomeColor())
                 }
-                SummaryRow(tr("Pemasukan"), "+ " + s.income.rp(), appIncomeColor())
-                SummaryRow(tr("Pengeluaran"), "- " + s.expense.rp(), appExpenseColor())
-                Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline.copy(alpha = 0.08f)))
-                SummaryRow(tr("Arus Kas"), (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(), if (net >= 0) appIncomeColor() else appExpenseColor(), big = true)
+                GlassCard(modifier = Modifier.weight(1f)) {
+                    Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount("- " + s.expense.rp(), appExpenseColor())
+                }
+                GlassCard(modifier = Modifier.weight(1f)) {
+                    Text(tr("Arus Kas"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount((if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(), if (net >= 0) appIncomeColor() else appExpenseColor())
+                }
             }
         }
 
@@ -1217,4 +1218,14 @@ private fun KleponV2Sections(v: KleponV2Ui) {
             v.pockets.filter { it.third > 0 }.forEach { (n, b, g) -> Line(n, "${b.rpShort()} / ${g.rpShort()}") }
         }
     }
+}
+
+/** Nominal satu baris: mulai 14sp lalu mengecil sampai muat (minimal 8sp). */
+@Composable
+private fun FitAmount(text: String, color: androidx.compose.ui.graphics.Color) {
+    var size by remember(text) { mutableStateOf(14f) }
+    Text(
+        text, color = color, fontWeight = FontWeight.Bold, fontSize = size.sp, maxLines = 1, softWrap = false,
+        onTextLayout = { if (it.hasVisualOverflow && size > 8f) size -= 0.5f }
+    )
 }
