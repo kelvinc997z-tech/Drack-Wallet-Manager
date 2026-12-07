@@ -434,7 +434,8 @@ fun AppRoot(
                             onNavigateToSignUp = { go(8) },
                             onGooseyNotify = notify,
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
-                            onOpenDebts = { go(10) }
+                            onOpenDebts = { go(10) },
+                            onOpenCouple = { go(7) }
                         )
                         6 -> ReminderSchedulerScreen(
                             s = s,

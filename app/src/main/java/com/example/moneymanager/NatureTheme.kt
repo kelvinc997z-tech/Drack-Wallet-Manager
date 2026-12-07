@@ -18,6 +18,17 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.imageResource
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -138,16 +149,16 @@ object NatureWeather {
 }
 
 private val skyKeys = listOf(
-    0f to (Color(0xFF060C22) to Color(0xFF1A2A55)),
-    5f to (Color(0xFF0B1636) to Color(0xFF2A3B73)),
-    6.25f to (Color(0xFF3D4F8F) to Color(0xFFF2A07B)),
-    8f to (Color(0xFF4A93DD) to Color(0xFFBCE3F7)),
-    12f to (Color(0xFF3A86DA) to Color(0xFFA5D8F6)),
-    16f to (Color(0xFF4A92DD) to Color(0xFFB9E0F6)),
-    17.75f to (Color(0xFF4B4E9E) to Color(0xFFF59A5B)),
-    19f to (Color(0xFF111A3C) to Color(0xFF3A3C78)),
-    20.5f to (Color(0xFF060C22) to Color(0xFF1A2A55)),
-    24f to (Color(0xFF060C22) to Color(0xFF1A2A55))
+    0f to (Color(0xFF071A5C) to Color(0xFF123C8C)),
+    5f to (Color(0xFF0A2066) to Color(0xFF1A4A98)),
+    6.25f to (Color(0xFF5B5688) to Color(0xFFE6A07E)),
+    8f to (Color(0xFF34A4F2) to Color(0xFFBFE4F8)),
+    12f to (Color(0xFF2E9CF0) to Color(0xFFB4E0F8)),
+    16f to (Color(0xFF38A2F0) to Color(0xFFBFE4F8)),
+    17.75f to (Color(0xFF7A6488) to Color(0xFFEAA27A)),
+    19f to (Color(0xFF0E2670) to Color(0xFF254D9C)),
+    20.5f to (Color(0xFF071A5C) to Color(0xFF123C8C)),
+    24f to (Color(0xFF071A5C) to Color(0xFF123C8C))
 )
 
 private fun skyAt(h: Float): Pair<Color, Color> {
@@ -172,15 +183,46 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     val night = NatureWeather.night
     val over = NatureWeather.overcast
     val rain = NatureWeather.isRain(); val snow = NatureWeather.isSnow(); val fog = NatureWeather.isFog(); val storm = NatureWeather.isStorm()
+    // Kedalaman 3D: tiap lapisan bergeser berbeda mengikuti kemiringan HP (paralaks); tanpa sensor, bergoyang pelan.
+    val ctx = LocalContext.current
+    var tiltX by remember { mutableFloatStateOf(0f) }
+    var tiltY by remember { mutableFloatStateOf(0f) }
+    var hasSensor by remember { mutableStateOf(true) }
+    DisposableEffect(Unit) {
+        val sm = ctx.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val acc = sm?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (sm == null || acc == null) { hasSensor = false; onDispose { } } else {
+            val l = object : SensorEventListener {
+                override fun onSensorChanged(e: SensorEvent) {
+                    val x = (-e.values[0] / 6f).coerceIn(-1f, 1f)
+                    val y = (e.values[1] / 9.8f - 0.55f).coerceIn(-1f, 1f)
+                    tiltX += (x - tiltX) * 0.08f; tiltY += (y - tiltY) * 0.08f
+                }
+                override fun onAccuracyChanged(s: Sensor?, a: Int) {}
+            }
+            sm.registerListener(l, acc, SensorManager.SENSOR_DELAY_UI)
+            onDispose { sm.unregisterListener(l) }
+        }
+    }
+    val imgFar = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_far)
+    val imgMid = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_mid)
+    val imgGround = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_ground)
+    val imgNear = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_near)
+    val imgGlow = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_glow)
     Canvas(modifier) {
         val w = size.width; val h = size.height
         if (w < 1f) return@Canvas
+        val tx = if (hasSensor) tiltX else sin(t * 0.12f) * 0.45f
+        val ty = if (hasSensor) tiltY else 0f
+        fun DrawScope.layer(depth: Float, block: DrawScope.() -> Unit) = translate(tx * depth * w * 0.04f, ty * depth * h * 0.02f) { block() }
+        scale(1.16f, Offset(w / 2f, h / 2f)) {
         val (top0, bot0) = skyAt(hour)
         val gray = if (night) Color(0xFF1B2233) else Color(0xFF8D98A8)
         val top = lerp(top0, gray, over * 0.65f); val bot = lerp(bot0, lerp(gray, Color.White, if (night) 0f else 0.25f), over * 0.6f)
         drawRect(Brush.verticalGradient(listOf(top, bot), 0f, h * 0.75f))
 
         // Bintang
+        layer(0.2f) {
         if (night) {
             val vis = (1f - over).coerceIn(0f, 1f)
             for (i in 0 until 70) {
@@ -201,6 +243,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
             drawCircle(Brush.radialGradient(listOf(warm.copy(alpha = 0.55f * vis), Color.Transparent), Offset(cx, cy), w * 0.45f), w * 0.45f, Offset(cx, cy))
             drawCircle(warm.copy(alpha = vis), w * 0.07f, Offset(cx, cy))
         }
+        }
 
         // Awan melayang
         val clouds = (2 + (over * 7).toInt() + if (NatureWeather.code in 1..3) 1 else 0).coerceAtMost(10)
@@ -211,36 +254,54 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
             val y = h * (0.07f + rnd(i, 7) * 0.30f)
             val s = w * (0.12f + rnd(i, 8) * 0.12f)
             val a = (if (night) 0.55f else 0.78f) * (0.5f + 0.5f * (0.4f + over))
+            layer(0.4f + s / w * 3f) {
             for ((dx, dy, r) in listOf(Triple(0f, 0f, 1f), Triple(0.8f, 0.1f, 0.8f), Triple(-0.8f, 0.15f, 0.7f), Triple(0.3f, -0.45f, 0.75f)))
                 drawCircle(cloudCol.copy(alpha = a.coerceIn(0f, 1f)), s * r * 0.55f, Offset(x + dx * s * 0.6f, y + dy * s * 0.4f))
+            }
         }
 
-        // Bukit berlapis
-        val dayF = if (night) 0.45f else 1f
-        val dim = lerp(Color.White, Color(0xFF7F8A99), over * 0.35f)
-        fun hill(base: Float, amp: Float, ph: Float, c: Color) {
-            val path = Path().apply {
-                moveTo(0f, h)
-                var x = 0f
-                lineTo(0f, h * base)
-                while (x <= w + 8f) { lineTo(x, h * base + sin(x / w * 5.2f + ph) * h * amp + sin(x / w * 11f + ph * 2f) * h * amp * 0.25f); x += 8f }
-                lineTo(w, h); close()
+        // Lembah 3D hasil render Blender: empat lapisan kedalaman dengan paralaks, diwarnai sesuai jam/cuaca.
+        val nightF = when {
+            hour < 5f || hour >= 20f -> 1f
+            hour < 7f -> (7f - hour) / 2f
+            hour >= 17.5f -> (hour - 17.5f) / 2.5f
+            else -> 0f
+        }.coerceIn(0f, 1f).let { if (night && it < 0.6f) 0.6f else it }
+        val duskF = (if (hour in 5.5f..7.5f) 1f - kotlin.math.abs(hour - 6.5f) else if (hour in 17f..19.5f) 1f - kotlin.math.abs(hour - 18.2f) / 1.3f else 0f).coerceIn(0f, 1f)
+        var tint = lerp(Color.White, Color(0xFFFFC7A0), duskF * 0.8f)
+        tint = lerp(tint, Color(0xFF5368C4), nightF * 0.85f)
+        tint = lerp(tint, Color(0xFFB8C0CC), over * 0.45f)
+        val cover = maxOf(w / 720f, h / 1560f)
+        val dw = (720f * cover).toInt(); val dh = (1560f * cover).toInt()
+        val dx0 = ((w - dw) / 2f).toInt(); val dy0 = (h - dh).toInt()
+        fun DrawScope.img(b: androidx.compose.ui.graphics.ImageBitmap, depth: Float, tintC: Color?, alpha: Float = 1f) =
+            layer(depth) {
+                drawImage(b, dstOffset = androidx.compose.ui.unit.IntOffset(dx0, dy0), dstSize = androidx.compose.ui.unit.IntSize(dw, dh), alpha = alpha,
+                    colorFilter = tintC?.let { androidx.compose.ui.graphics.ColorFilter.tint(it, androidx.compose.ui.graphics.BlendMode.Modulate) })
             }
-            drawPath(path, c)
+        img(imgFar, 0.3f, lerp(tint, top0, 0.25f))
+        img(imgMid, 0.6f, tint)
+        img(imgGround, 1.0f, tint)
+        // Sinar matahari tipis (siang cerah)
+        if (!night && over < 0.5f) layer(0.5f) {
+            val p0 = ((hour - 6f) / 12f).coerceIn(0f, 1f)
+            val sx0 = w * (0.1f + 0.8f * p0); val sy0 = h * (0.46f - 0.36f * sin(PI.toFloat() * p0))
+            for (k in 0 until 4) {
+                val ang = -0.5f + k * 0.3f + sin(t * 0.08f + k) * 0.04f
+                val ray = Path().apply { moveTo(sx0, sy0); lineTo(sx0 + h * sin(ang - 0.04f), sy0 + h * kotlin.math.cos(ang - 0.04f)); lineTo(sx0 + h * sin(ang + 0.04f), sy0 + h * kotlin.math.cos(ang + 0.04f)); close() }
+                drawPath(ray, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.14f * (1f - over)), Color.Transparent), Offset(sx0, sy0), Offset(sx0, sy0 + h * 0.7f)))
+            }
         }
-        fun tint(c: Color) = lerp(Color.Black, c, dayF).let { lerp(it, dim, 0f) }
-        hill(0.66f, 0.022f, 0.5f, tint(Color(0xFF6FA58C)).copy(alpha = 0.9f))
-        hill(0.73f, 0.026f, 2.1f, tint(Color(0xFF4E9168)))
-        hill(0.81f, 0.02f, 4.0f, tint(Color(0xFF2F7549)))
-        // Pohon cemara di bukit depan
-        for (i in 0 until 9) {
-            val x = w * (0.04f + i * 0.115f + rnd(i, 9) * 0.04f)
-            val base = h * (0.81f + sin(x / w * 5.2f + 4.0f) * 0.02f + sin(x / w * 11f + 8f) * 0.005f) + 6f
-            val s = w * (0.05f + rnd(i, 10) * 0.035f)
-            val c = tint(Color(0xFF1F5C38))
-            val path = Path().apply { moveTo(x, base - s * 2.4f); lineTo(x - s * 0.6f, base); lineTo(x + s * 0.6f, base); close() }
-            drawPath(path, c)
-            drawRect(tint(Color(0xFF4A3524)), Offset(x - s * 0.06f, base), Size(s * 0.12f, s * 0.2f))
+        img(imgNear, 1.8f, tint)
+        if (nightF > 0.3f) img(imgGlow, 1.8f, Color(0xFFFFC857), alpha = nightF)
+        // Kelopak melayang di depan (paling dekat)
+        layer(2.6f) {
+            val pc = if (nightF > 0.5f) Color(0xFFB9A6F0) else Color(0xFFFFC2DE)
+            for (i in 0 until 16) {
+                val y = ((rnd(i, 31) * h * 1.2f + t * h * (0.012f + rnd(i, 32) * 0.02f) * 6f) % (h * 1.2f)) - h * 0.1f
+                val x = ((rnd(i, 33) * w + sin(t * 0.7f + i) * 22f + t * 8f) % (w * 1.2f)) - w * 0.1f
+                drawCircle(pc.copy(alpha = 0.55f), 2.5f + rnd(i, 34) * 4f, Offset(x, y))
+            }
         }
 
         // Kabut
@@ -249,6 +310,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
             drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (night) 0.14f else 0.32f), Color.Transparent), y - h * 0.09f, y + h * 0.09f), Offset(0f, y - h * 0.09f), Size(w, h * 0.18f))
         }
         // Hujan
+        layer(3.2f) {
         if (rain) {
             val n = if (storm) 140 else 100
             val col = Color(0xFFCFE3FF).copy(alpha = if (night) 0.4f else 0.5f)
@@ -270,6 +332,8 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         if (storm) {
             val ph = (t * 0.45f) % 5f
             if (ph < 0.18f) drawRect(Color.White.copy(alpha = 0.35f * (1f - ph / 0.18f)))
+        }
+        }
         }
     }
 }

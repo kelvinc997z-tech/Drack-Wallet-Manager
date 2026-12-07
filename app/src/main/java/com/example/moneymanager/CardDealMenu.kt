@@ -46,9 +46,7 @@ val DEAL_MENU_ITEMS: List<DealMenuItem>
         DealMenuItem("Analisis", tr("Kategori, tren & Klepon AI"), "📊", Sky, 2),
         DealMenuItem(tr("Utang & Piutang"), tr("Cicilan & jatuh tempo"), "🤝", Color(0xFFA78BFA), 10),
         DealMenuItem(tr("DeFi Wallet"), tr("Kripto: terima & kirim"), "👛", Color(0xFF7C3AED), 9),
-        DealMenuItem(tr("Pasangan"), tr("Kelola keuangan berdua"), "❤", Coral, 7),
-        DealMenuItem(tr("Pengingat"), tr("Tagihan & jadwal bayar"), "🔔", Amber, 6),
-        DealMenuItem(tr("Akun"), tr("Pengaturan & kategori"), "👤", Mint, 5)
+        DealMenuItem(tr("Pengingat"), tr("Tagihan & jadwal bayar"), "🔔", Amber, 6)
     )
 
 private val DealOvershoot = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)

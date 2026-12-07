@@ -167,6 +167,8 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     )),
     39 to ("1.1.36" to listOf(
         "Tema baru Alam Live: langit, matahari/bulan, awan, hujan, salju, dan kabut mengikuti jam serta cuaca di lokasimu.",
+        "Tema baru Liquid Glass Penuh: kartu dan tombol berupa kaca bening dengan pembiasan seperti bilah navigasi.",
+        "Menu lebih ringkas: Akun dibuka dari pojok kanan atas, Pasangan pindah ke layar Akun.",
     )),
 )
 

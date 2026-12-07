@@ -170,7 +170,7 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                 }
             }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
-            listOf("Lucu", "Karakter", "Alam").forEach { g ->
+            listOf("Lucu", "Karakter", "Alam", "Kaca").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 // Satu baris geser per grup (lebih ringkas); Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
