@@ -144,7 +144,7 @@ fun NotifCaptureSection() {
         )
 
         SwitchLine(tr("Tawarkan catat dari notifikasi"), NotifPrefs.enabled, "notif_enable_switch") { on ->
-            NotifPrefs.setEnabled(on)
+            NotifPrefs.updateEnabled(on)
             if (on && !granted) openListenerSettings()
         }
 

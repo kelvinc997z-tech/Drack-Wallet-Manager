@@ -86,7 +86,7 @@ class NotifCaptureShotsTest {
     @Test fun offByDefaultAndEnableTurnsOnWithWarningWhenAccessMissing() {
         setListenerAccess(false)
         NotifPrefs.init(app)
-        NotifPrefs.setEnabled(false)
+        NotifPrefs.updateEnabled(false)
         install("com.bca")
         render("light")
         rule.onNodeWithTag("notif_status").assertTextEquals("Akses notifikasi: belum diberikan")
@@ -94,13 +94,13 @@ class NotifCaptureShotsTest {
         save("notif-belum-diberikan-terang")
         rule.onNodeWithTag("notif_enable_switch").performClick()
         assertTrue(NotifPrefs.enabled)
-        NotifPrefs.setEnabled(false)
+        NotifPrefs.updateEnabled(false)
     }
 
     @Test fun grantedStatusAndPerAppToggles() {
         setListenerAccess(true)
         NotifPrefs.init(app)
-        NotifPrefs.setEnabled(true)
+        NotifPrefs.updateEnabled(true)
         install("com.bca")
         install("id.dana")
         install("com.gojek.app")
@@ -114,7 +114,7 @@ class NotifCaptureShotsTest {
         save("notif-diberikan-gelap")
         rule.onNodeWithTag("notif_app_com.bca").performClick()
         assertTrue(NotifPrefs.isMonitored("com.bca"))
-        NotifPrefs.setEnabled(false)
+        NotifPrefs.updateEnabled(false)
     }
 
     @Test fun extraAppsCanBeRemoved() {

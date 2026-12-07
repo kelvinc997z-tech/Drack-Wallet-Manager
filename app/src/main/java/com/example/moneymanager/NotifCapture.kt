@@ -43,7 +43,7 @@ object NotifPrefs {
         sp = p
     }
 
-    fun setEnabled(v: Boolean) { enabled = v; sp?.edit()?.putBoolean("enabled", v)?.apply() }
+    fun updateEnabled(v: Boolean) { enabled = v; sp?.edit()?.putBoolean("enabled", v)?.apply() }
 
     fun isMonitored(pkg: String): Boolean =
         pkg in extras || (NotifSources.find(pkg) != null && pkg !in disabledDefaults)
