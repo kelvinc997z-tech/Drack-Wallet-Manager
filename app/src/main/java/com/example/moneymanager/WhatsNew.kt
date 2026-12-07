@@ -131,6 +131,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Gelembung obrolan dan tombol kirim ikut gaya bersih.",
         "Angka pemasukan, pengeluaran, dan selisih di Analisis tidak lagi terpotong.",
     )),
+    28 to ("1.1.25" to listOf(
+        "Obrolan pasangan: kalau pesan pasangan terkunci (kode obrolan berbeda), ketuk pesan terkunci atau \"Kode keamanan\", lalu tempel kode cadangan dari HP pasangan.",
+    )),
 )
 
 private const val PREFS = "drack_update"

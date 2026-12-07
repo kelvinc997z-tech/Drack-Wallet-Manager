@@ -178,7 +178,7 @@ fun CoupleChatView(
         )
     }
 
-    if (showCode && keyCode != null) ChatCodeDialog(keyCode) { showCode = false }
+    if (showCode && keyCode != null) ChatCodeDialog(keyCode, onSetKey) { showCode = false }
     if (paired && !hasKey) {
         ChatKeyGate(onCreateKey, onSetKey)
         return
@@ -216,7 +216,7 @@ fun CoupleChatView(
                         if (m.isLocked) {
                             Text(
                                 tr("Pesan terenkripsi, kode obrolan berbeda") + " · ${timeLabel(m.createdAt)}", color = Dim, fontSize = AppType.label,
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp, horizontal = 12.dp).testTag("chat_locked"),
+                                modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 4.dp, horizontal = 12.dp).testTag("chat_locked"),
                                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
                             )
                             return@items
@@ -320,8 +320,10 @@ fun CoupleChatView(
 
 /** Kode keamanan (dibandingkan dengan HP pasangan) dan kode cadangan untuk perangkat baru. */
 @Composable
-private fun ChatCodeDialog(code: String, onDismiss: () -> Unit) {
+private fun ChatCodeDialog(code: String, onSet: (String) -> Boolean, onDismiss: () -> Unit) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+    var entered by rememberSaveable { mutableStateOf("") }
+    var bad by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = DialogSurface,
@@ -332,6 +334,18 @@ private fun ChatCodeDialog(code: String, onDismiss: () -> Unit) {
                 Text(tr("Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia."), color = Dim, fontSize = 13.sp)
                 Text(tr("Kode cadangan (untuk perangkat baru bila pasangan tidak online)"), color = Dim, fontSize = 12.sp)
                 Text(code, color = appTextPrimary(), fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("chat_code"))
+                Text(tr("Pesan pasangan terkunci? Tempel kode cadangan dari HP pasangan di sini."), color = Dim, fontSize = 12.sp)
+                OutlinedTextField(
+                    value = entered, onValueChange = { entered = it.take(32); bad = false },
+                    label = { Text(tr("Kode dari pasangan")) }, singleLine = true, isError = bad, colors = appFieldColors(), shape = AppFieldShape,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, imeAction = ImeAction.Done),
+                    supportingText = { if (bad) Text(tr("Kode tidak valid. Cek lagi (20 huruf/angka).")) },
+                    modifier = Modifier.fillMaxWidth().testTag("input_chat_key_replace")
+                )
+                TextButton(
+                    onClick = { if (onSet(entered)) onDismiss() else bad = true },
+                    enabled = entered.isNotBlank(), modifier = Modifier.testTag("btn_replace_chat_key")
+                ) { Text(tr("Pakai kode ini"), color = Sky, fontWeight = FontWeight.Bold) }
             }
         },
         confirmButton = { TextButton(onClick = { clipboard.setText(androidx.compose.ui.text.AnnotatedString(code)) }) { Text(tr("Salin kode cadangan"), color = Sky, fontWeight = FontWeight.Bold) } },

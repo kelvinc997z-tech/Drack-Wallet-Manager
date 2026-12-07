@@ -590,6 +590,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return false
         val code = ChatCrypto.normalize(input)?.let { ChatCrypto.format(it) } ?: return false
         ChatKeyStore.save(getApplication(), id, code)
+        ChatKeyStore.setAuto(getApplication(), id, false)
         chatCode.value = code
         return true
     }
