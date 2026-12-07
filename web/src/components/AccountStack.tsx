@@ -42,8 +42,9 @@ export function AccountStack({ accounts, onEdit, onArchive }: { accounts: Accoun
         const slot = open ? others.length : others.findIndex((o) => o.id === a.id)
         const bal = wealth.balances.get(a.id) ?? 0
         const st = open ? cardStats(a.id, bal, data.txs, now) : null
+        const brand = findBrand(a.icon)
         return (
-          <div key={a.id} className={'acard' + (open ? ' open' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, '--acc': typeAccent(a.type) } as React.CSSProperties}>
+          <div key={a.id} className={'acard' + (open ? ' open' : '') + (brand ? ' brand' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, '--acc': typeAccent(a.type), ...(brand ? { '--bc': brand.bg, '--bfg': brand.fg } : {}) } as React.CSSProperties}>
             {open ? (
               <div className="acard-top">
                 <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color="currentColor" /></span>
