@@ -178,11 +178,13 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                         val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam")
                         CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
                     }
+                    // Tema kustom (pemilih warna sendiri) di sebelah Thumbelina
+                    if (g == "Karakter") {
+                        val cust = remember(CustomThemeState.accent, CustomThemeState.bg) { buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) }
+                        CustomThemeCard(cust, custom?.id == CUSTOM_THEME_ID, !Pro.isPro, Modifier.width(84.dp)) { if (Pro.allow("Tema kustom")) pickCustom = true }
+                    }
                 }
             }
-            Text(tr("Kustom"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-            val cust = remember(CustomThemeState.accent, CustomThemeState.bg) { buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) }
-            CustomThemeCard(cust, custom?.id == CUSTOM_THEME_ID, !Pro.isPro, Modifier.width(84.dp)) { if (Pro.allow("Tema kustom")) pickCustom = true }
           }
         })
         SettingsDivider()

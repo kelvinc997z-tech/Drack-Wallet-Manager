@@ -143,6 +143,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     31 to ("1.1.28" to listOf(
         "Obrolan pasangan kini punya tanda status pesan: jam = mengirim, satu centang = terkirim, dua centang hijau = dibaca pasangan. Tanda \"dibaca\" butuh pembaruan server (migrasi 0016).",
     )),
+    32 to ("1.1.29" to listOf(
+        "Tema disederhanakan: tersisa tema Lucu dan Thumbelina, ditambah Tema Kustom (Pro) yang warnanya bisa Anda pilih sendiri dengan pemilih warna.",
+        "Semua tombol geser kini bergaya Liquid Glass. Pengguna baru melihat layar sambutan dan masuk akun lebih dulu.",
+    )),
 )
 
 private const val PREFS = "drack_update"
