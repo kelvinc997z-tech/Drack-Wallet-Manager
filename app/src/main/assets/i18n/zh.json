@@ -1254,6 +1254,8 @@
 "Terjadi kesalahan saat masuk": "登录时出错",
 "Terjadi kesalahan.": "出错了。",
 "Terjadi kesalahan: {0}": "出错了：{0}",
+"Mengirim": "发送中",
+"Dibaca": "已读",
 "Terkirim": "已发送",
 "Terkumpul": "已存",
 "Terkumpul {0} dari {1}": "已存 {0} / {1}",

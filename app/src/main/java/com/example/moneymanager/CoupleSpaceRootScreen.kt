@@ -95,7 +95,7 @@ fun CoupleSpaceRootScreen(
     val sharedTxs by coupleVm.sharedTransactions.collectAsState()
     val familyGoals by coupleVm.familyGoals.collectAsState()
     val groceries by coupleVm.groceries.collectAsState()
-    val messages by coupleVm.messages.collectAsState()
+    val messages by coupleVm.chatMessages.collectAsState()
     val unreadChat by coupleVm.unreadChat.collectAsState()
     val chatCode by coupleVm.chatCodeState.collectAsState()
     val tasks by coupleVm.tasks.collectAsState()

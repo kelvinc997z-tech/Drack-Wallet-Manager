@@ -39,6 +39,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.rounded.Done
+import androidx.compose.material.icons.rounded.DoneAll
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -240,7 +243,10 @@ fun CoupleChatView(
                                 ) {
                                     if (st != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(st.res), contentDescription = st.label, modifier = Modifier.size(112.dp))
                                     else Text(tr("Stiker tidak dikenal"), color = Dim, fontSize = AppType.label)
-                                    Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+                                        if (mine) DeliveryTick(m.delivery, Dim)
+                                    }
                                 }
                                 return@Column
                             }
@@ -254,10 +260,10 @@ fun CoupleChatView(
                                     .testTag("chat_msg")
                             ) {
                                 Text(m.body, color = if (mine) onInkColor() else appTextPrimary(), fontSize = 15.sp, lineHeight = 21.sp)
-                                Text(
-                                    timeLabel(m.createdAt), color = (if (mine) onInkColor() else Dim).copy(alpha = 0.7f), fontSize = 10.sp,
-                                    modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
-                                )
+                                Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(timeLabel(m.createdAt), color = (if (mine) onInkColor() else Dim).copy(alpha = 0.7f), fontSize = 10.sp)
+                                    if (mine) DeliveryTick(m.delivery, onInkColor())
+                                }
                             }
                         }
                     }
@@ -569,3 +575,18 @@ private fun TaskSheet(
 @androidx.compose.runtime.Composable
 private fun onInkColor(): androidx.compose.ui.graphics.Color =
     if (com.example.moneymanager.LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
+
+/** Status pesan saya: jam = belum sampai server, satu centang = terkirim, dua centang hijau = dibaca pasangan. */
+@androidx.compose.runtime.Composable
+private fun DeliveryTick(delivery: String, tint: androidx.compose.ui.graphics.Color) {
+    val (icon, color, desc) = when (delivery) {
+        "pending" -> Triple(androidx.compose.material.icons.Icons.Rounded.Schedule, tint.copy(alpha = 0.7f), tr("Mengirim"))
+        "read" -> Triple(androidx.compose.material.icons.Icons.Rounded.DoneAll, com.example.moneymanager.appIncomeColor(), tr("Dibaca"))
+        "sent" -> Triple(androidx.compose.material.icons.Icons.Rounded.Done, tint.copy(alpha = 0.7f), tr("Terkirim"))
+        else -> return
+    }
+    Icon(
+        icon, contentDescription = desc, tint = color,
+        modifier = Modifier.padding(start = 4.dp).size(14.dp).testTag("chat_tick_$delivery")
+    )
+}

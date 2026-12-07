@@ -188,6 +188,25 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
             }
         }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    /** Waktu terakhir tiap anggota membuka obrolan; dipakai untuk tanda "dibaca". */
+    private val chatReads: StateFlow<Map<String, Long>> = eagerPerCouple(emptyMap(), "chatReads") { repository.observeChatReads(it) }
+    /** Pesan yang sedang dikirim (belum muncul dari server). */
+    private val outbox = MutableStateFlow<List<ChatMessage>>(emptyList())
+
+    /** Pesan untuk layar Obrolan: pesan saya diberi status pending / sent / read. */
+    val chatMessages: StateFlow<List<ChatMessage>> = combine(messages, outbox, chatReads, _currentUser) { msgs, out, reads, user ->
+        val me = user?.uid.orEmpty()
+        val partnerRead = reads.filterKeys { it != me }.values.maxOrNull() ?: 0L
+        val marked = msgs.map { m ->
+            if (m.senderUid == me && !m.isLog && !m.isLocked) m.copy(delivery = if (m.createdAt <= partnerRead) "read" else "sent") else m
+        }
+        val now = System.currentTimeMillis()
+        val pending = out.filter { o ->
+            now - o.createdAt < 120_000 && marked.none { m -> m.senderUid == me && m.kind == o.kind && m.body == o.body && m.createdAt >= o.createdAt - 60_000 }
+        }
+        marked + pending
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val tasks: StateFlow<List<CoupleTask>> = eagerPerCouple(emptyList(), "tasks") { repository.observeTasks(it) }
 
     private val chatPrefs = application.getSharedPreferences("couple_ui", android.content.Context.MODE_PRIVATE)
@@ -212,6 +231,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         if (latest <= readAt.value) return
         readAt.value = latest
         chatPrefs.edit().putLong(readKey(), latest).apply()
+        // Beri tahu pasangan bahwa pesannya sudah dibuka (gagal diam-diam, mis. migrasi belum dijalankan)
+        val coupleId = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return
+        val uid = _currentUser.value?.uid ?: return
+        viewModelScope.launch(Dispatchers.IO) { runCatching { repository.markChatRead(coupleId, uid, latest) } }
     }
 
     val financialHealth: StateFlow<FinancialHealthReport> = combine(sharedTransactions, familyGoals) { txs, goals ->
@@ -386,12 +409,13 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     /** Jalankan aksi data di ruang aktif; galat ditampilkan sebagai notifikasi singkat. */
-    private fun inSpace(what: String, block: suspend (coupleId: String) -> Result<Unit>) {
+    private fun inSpace(what: String, onFailure: (() -> Unit)? = null, block: suspend (coupleId: String) -> Result<Unit>) {
         val coupleId = _activeCoupleId.value ?: return
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) { runCatching { block(coupleId).getOrThrow() } }
             result.onFailure { e ->
                 Log.e(TAG, "Error: $what", e)
+                onFailure?.invoke()
                 GooseyCenter.toast(messageOf(e, tr("Gagal menyimpan. Coba lagi.")))
             }
         }
@@ -611,7 +635,13 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun sendChat(kind: String, value: String) {
         val name = myNameInSpace()
-        inSpace("sendMessage") { id ->
+        if (_activeCoupleId.value.isNullOrBlank() || value.isBlank()) return
+        val local = ChatMessage(
+            id = "local-" + System.nanoTime(), senderUid = _currentUser.value?.uid.orEmpty(), senderName = name,
+            body = value, createdAt = System.currentTimeMillis(), kind = kind, delivery = "pending"
+        )
+        outbox.value = outbox.value + local
+        inSpace("sendMessage", onFailure = { outbox.value = outbox.value.filter { it.id != local.id } }) { id ->
             val body = sealedBody(id, kind, value) ?: return@inSpace Result.failure(IllegalStateException(if (chatKey.value == null) tr("Kunci obrolan belum siap. Tunggu pasangan membuka aplikasi, atau pakai kode manual.") else tr("Pesan terlalu panjang")))
             repository.sendMessage(id, name, body)
         }

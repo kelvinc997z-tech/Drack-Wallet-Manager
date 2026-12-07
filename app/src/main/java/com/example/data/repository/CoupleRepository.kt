@@ -516,6 +516,24 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         Unit
     }.recoverCatching { throw friendlyError(it) }
 
+    /** Waktu terakhir tiap anggota membuka obrolan (uid -> epoch ms). Kosong bila tabel belum ada. */
+    private suspend fun loadChatReads(coupleId: String): Map<String, Long> = runCatching {
+        sb.from("couple_chat_reads").select { filter { eq("couple_id", coupleId) } }.decodeList<JsonObject>().mapNotNull { r ->
+            val uid = (r["user_id"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+            val at = (r["read_at"] as? JsonPrimitive)?.contentOrNull
+                ?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() } ?: return@mapNotNull null
+            uid to at
+        }.toMap()
+    }.getOrDefault(emptyMap())
+
+    fun observeChatReads(coupleId: String): Flow<Map<String, Long>> = live("couple_chat_reads", "couple_id", coupleId) { loadChatReads(coupleId) }
+
+    suspend fun markChatRead(coupleId: String, uid: String, readAtMillis: Long) {
+        sb.from("couple_chat_reads").upsert(buildJsonObject {
+            put("couple_id", coupleId); put("user_id", uid); put("read_at", java.time.Instant.ofEpochMilli(readAtMillis).toString())
+        }) { onConflict = "couple_id,user_id" }
+    }
+
     suspend fun deleteMessage(coupleId: String, id: String): Result<Unit> = runCatching {
         sb.from("couple_messages").delete { filter { eq("couple_id", coupleId); eq("id", id) } }
         Unit
