@@ -147,6 +147,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema disederhanakan: tersisa tema Lucu dan Thumbelina, ditambah Tema Kustom (Pro) yang warnanya bisa Anda pilih sendiri dengan pemilih warna.",
         "Semua tombol geser kini bergaya Liquid Glass. Pengguna baru melihat layar sambutan dan masuk akun lebih dulu.",
     )),
+    33 to ("1.1.30" to listOf(
+        "Bilah navigasi bawah bergaya Liquid Glass: kapsul kaca dengan lensa yang bergeser dan membiaskan ikon, aksen emas. Bisa dikembalikan ke gaya Bawaan di Pengaturan.",
+    )),
 )
 
 private const val PREFS = "drack_update"
