@@ -679,8 +679,8 @@ fun ManualAddTxScreen(
         val isToday = currentLocalDate == today
         val isYesterday = currentLocalDate == today.minusDays(1)
         val displayDateText = when {
-            isToday -> tr("Hari ini ({0})", selectedDateMillis.fmtDate())
-            isYesterday -> tr("Kemarin ({0})", selectedDateMillis.fmtDate())
+            isToday -> tr("Hari ini")
+            isYesterday -> tr("Kemarin")
             else -> selectedDateMillis.fmtDate()
         }
         Row(
@@ -688,65 +688,30 @@ fun ManualAddTxScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             GlassCard(
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("date_card"),
                 onClick = { showDatePickerDialog = true }
             ) {
-                Text(tr("Tanggal Transaksi"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(
-                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Sky.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = tr("Pilih Tanggal Kalender"),
-                            tint = Sky,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Text(displayDateText, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Hairline.copy(alpha = 0.08f))
-                            .clickable {
-                                val prev = currentLocalDate.minusDays(1)
-                                selectedDateMillis = prev.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                            }
-                            .padding(horizontal = 10.dp, vertical = 8.dp)
-                    ) { Text(tr("-1 hari"), color = Dim, fontSize = 11.sp) }
-                    if (!isToday) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Sky.copy(alpha = 0.15f))
-                                .clickable { selectedDateMillis = System.currentTimeMillis() }
-                                .padding(horizontal = 10.dp, vertical = 8.dp)
-                        ) { Text(tr("Hari ini"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
-                    }
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = tr("Pilih Tanggal Kalender"),
+                        tint = Sky,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(displayDateText, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (txTypeIndex != 2) {
                 GlassCard(modifier = Modifier.weight(1f).fillMaxHeight().testTag("recurring_tx_card")) {
-                    Text(tr("Transaksi Berulang"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = if (isRecurring) tr("Rutin") else tr("Tandai untuk pengeluaran/pemasukan rutin"),
-                        color = if (isRecurring) Sky else Dim,
-                        fontSize = 11.sp,
-                        fontWeight = if (isRecurring) FontWeight.Bold else FontWeight.Normal
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Switch(
-                        checked = isRecurring,
-                        onCheckedChange = { isRecurring = it },
-                        modifier = Modifier.testTag("recurring_switch"),
-                        colors = appSwitchColors(Sky)
-                    )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(tr("Berulang"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = isRecurring,
+                            onCheckedChange = { isRecurring = it },
+                            modifier = Modifier.testTag("recurring_switch"),
+                            colors = appSwitchColors(Sky)
+                        )
+                    }
                 }
             }
         }

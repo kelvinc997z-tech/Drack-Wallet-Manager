@@ -121,7 +121,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     26 to ("1.1.23" to listOf(
         "Kartu ringkasan bulan di Beranda lebih ramping.",
         "Pilih kategori lebih mudah: tampil 6 kategori teratas, sisanya lewat \"Lihat semua\", plus kolom cari.",
-        "Tanggal dan Transaksi Berulang kini berdampingan dalam satu baris.",
+        "Tanggal (ketuk untuk pilih) dan sakelar Berulang kini berdampingan dalam satu baris.",
     )),
 )
 
