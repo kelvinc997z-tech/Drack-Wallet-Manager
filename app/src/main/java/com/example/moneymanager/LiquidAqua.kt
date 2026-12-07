@@ -33,7 +33,7 @@ val ThemeDef?.isAqua: Boolean get() = this?.id == "aqua"
 fun DrawScope.drawAquaLandscape() {
     val w = size.width; val h = size.height
     if (w < 1f || h < 1f) return
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF9FDDF5), Color(0xFFB7EBE0), Color(0xFF8FE0BE)), 0f, h))
+    drawRect(Brush.verticalGradient(listOf(Color(0xFFB9CEFF), Color(0xFFCFE6FA), Color(0xFFB4F0D6)), 0f, h))
     // Matahari berpendar
     val sun = Offset(w * 0.78f, h * 0.13f)
     drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.25f), Color.Transparent), sun, w * 0.55f), w * 0.55f, sun)
@@ -54,9 +54,9 @@ fun DrawScope.drawAquaLandscape() {
         }
         drawPath(p, Brush.verticalGradient(listOf(c1, c2), y - amp, h))
     }
-    hill(h * 0.60f, h * 0.05f, 0f, Color(0xFF7FD6C6).copy(alpha = 0.85f), Color(0xFF58C7AE))
-    hill(h * 0.71f, h * 0.06f, h * 0.02f, Color(0xFF45BE8F), Color(0xFF2FA67C))
-    hill(h * 0.83f, h * 0.05f, -h * 0.015f, Color(0xFF2AA37A), Color(0xFF168A68))
+    hill(h * 0.60f, h * 0.05f, 0f, Color(0xFF9DB6F5).copy(alpha = 0.85f), Color(0xFF7BA2EE))
+    hill(h * 0.71f, h * 0.06f, h * 0.02f, Color(0xFF4F98E6), Color(0xFF3A84D6))
+    hill(h * 0.83f, h * 0.05f, -h * 0.015f, Color(0xFF3B86D8), Color(0xFF2468B8))
     // Cahaya sekitar: biru di kiri atas, hijau di kanan bawah
     val b = Offset(w * 0.05f, h * 0.18f)
     drawCircle(Brush.radialGradient(listOf(Color(0xFF4FB6F5).copy(alpha = 0.40f), Color.Transparent), b, w * 0.6f), w * 0.6f, b)
@@ -81,7 +81,7 @@ fun AppSwitch(
         Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled, colors = colors ?: SwitchDefaults.colors())
         return
     }
-    val accent = if (theme.isAqua) Color(0xFF14B57F) else theme.accent
+    val accent = if (theme.isAqua) Color(0xFF2E9BEA) else theme.accent
     val x by animateDpAsState(if (checked) 22.dp else 0.dp, label = "glassSwitchX")
     val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.6f)))
     Box(
@@ -101,7 +101,7 @@ fun AppSwitch(
                 .size(26.dp)
                 .shadow(5.dp, CircleShape, ambientColor = accent.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.25f))
                 .clip(CircleShape)
-                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFDDF3EE))))
+                .background(Brush.verticalGradient(listOf(Color.White, Color(0xFFDCEBFF))))
                 .border(1.dp, Color.White, CircleShape)
         ) {
             Box(Modifier.offset(x = 5.dp, y = 3.dp).size(width = 12.dp, height = 6.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.95f)))

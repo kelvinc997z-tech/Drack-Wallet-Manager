@@ -46,8 +46,8 @@ import androidx.compose.ui.unit.sp
  */
 const val REQUIRE_ACCOUNT_GATE = true
 
-private val GateGreen = Color(0xFF1F5C3E)
-private val GateGreenDeep = Color(0xFF16452D)
+private val GateGreen = Color(0xFF1F7FD0)
+private val GateGreenDeep = Color(0xFF1666B0)
 
 /** Perkenalan (3 halaman) lalu layar masuk. */
 @Composable
@@ -105,13 +105,13 @@ fun WelcomeScreen(onGetStarted: () -> Unit, onSkip: () -> Unit, startPage: Int =
 @Composable
 private fun WelcomeCard(page: Int) {
     Box(Modifier.fillMaxWidth().height(250.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(220.dp).offset(x = 50.dp, y = (-10).dp).clip(CircleShape).background(Color(0xFFEFF3F1)))
+        Box(Modifier.size(220.dp).offset(x = 50.dp, y = (-10).dp).clip(CircleShape).background(Color(0xFFEAF3FC)))
         Box(
             Modifier.size(width = 260.dp, height = 164.dp)
                 .graphicsLayer { rotationZ = if (page == 1) 8f else if (page == 2) -4f else -14f }
                 .shadow(22.dp, RoundedCornerShape(22.dp), ambientColor = GateGreen.copy(alpha = 0.35f), spotColor = GateGreen.copy(alpha = 0.45f))
                 .clip(RoundedCornerShape(22.dp))
-                .background(Brush.linearGradient(listOf(Color(0xFF2C7A52), GateGreenDeep)))
+                .background(Brush.linearGradient(listOf(Color(0xFF6E8BFF), Color(0xFF2E9BEA), Color(0xFF5BE6A8))))
                 .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.05f))), RoundedCornerShape(22.dp))
                 .padding(18.dp)
         ) {
