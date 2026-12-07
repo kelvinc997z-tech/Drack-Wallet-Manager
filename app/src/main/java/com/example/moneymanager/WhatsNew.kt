@@ -118,6 +118,14 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     25 to ("1.1.22" to listOf(
         "Memilih rekening di form catat transaksi kini lewat satu baris dropdown, lebih ringkas. Tombol rekening baru ada di dalam menu.",
     )),
+    26 to ("1.1.23" to listOf(
+        "Kartu ringkasan bulan di Beranda lebih ramping.",
+        "Pilih kategori lebih mudah: tampil 6 kategori teratas, sisanya lewat \"Lihat semua\", plus kolom cari.",
+        "Tanggal (ketuk untuk pilih) dan sakelar Berulang kini berdampingan dalam satu baris.",
+        "Kartu rekening bank dan dompet digital kini berwarna sesuai merek (BCA biru, GoPay hijau tosca, dst). Warna pilihan sendiri tetap diutamakan.",
+        "Ikon kategori bawaan (Makan, Transport, Belanja, Tagihan, Hiburan, Kesehatan, Gaji, Bonus, Lainnya) kini gambar sendiri.",
+        "Tampilan lebih bersih ala Apple: kartu datar tanpa kilau, latar abu lembut, judul lebih besar.",
+    )),
 )
 
 private const val PREFS = "drack_update"

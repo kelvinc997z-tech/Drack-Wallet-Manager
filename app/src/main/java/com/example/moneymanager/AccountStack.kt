@@ -104,10 +104,12 @@ private fun AccountCard(
     acc: AccountEntity, bal: Long, st: CardStats?, open: Boolean, modifier: Modifier,
     onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit
 ) {
-    val (top, bottom) = AccountCards.gradient(acc.type, open, AppPrefs.cardColors[acc.id])
+    // Warna pilihan pengguna dulu; bila belum ada dan rekening memakai logo bank/dompet digital, kartu berwarna merek itu
+    val cardColor = AppPrefs.cardColors[acc.id] ?: BrandLogos.find(acc.icon)?.bg
+    val (top, bottom) = AccountCards.gradient(acc.type, open, cardColor)
     val fg = Color(AccountCards.textOn(top))
     // Warna latar tombol terisi (kontras dengan teks fg)
-    val bg = Color(if (AppPrefs.cardColors[acc.id] != null) top else AccountCards.CARD_BASE)
+    val bg = Color(if (cardColor != null) top else AccountCards.CARD_BASE)
     val shape = RoundedCornerShape(24.dp)
     Column(
         modifier.fillMaxWidth().height(CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape)

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
  */
 fun appIconFor(emoji: String): ImageVector? {
     val key = emoji.replace("️", "").replace("‍", "").trim()
+    drackIconFor(key)?.let { return it }
     return when (key) {
         // Makanan & minuman
         "🍔" -> Icons.Rounded.Fastfood

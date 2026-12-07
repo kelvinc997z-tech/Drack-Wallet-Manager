@@ -20,3 +20,9 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: dropdown-shots, path: app/build/dropdown-shots, if-no-files-found: ignore, retention-days: 7 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: slim-shots, path: app/build/slim-shots, if-no-files-found: ignore, retention-days: 7 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: accounts-shots, path: app/build/accounts-shots, if-no-files-found: ignore, retention-days: 7 }

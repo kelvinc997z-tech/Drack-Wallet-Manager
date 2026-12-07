@@ -29,7 +29,7 @@ Gradasi hanya di satu tempat per layar: kartu saldo utama (banner Ringkasan web,
 
 ## Bentuk
 
-- **Radius:** kartu 22 dp/px, kontrol (field, ubin ikon) 14, lencana 8. Bentuk pil hanya untuk tombol, chip filter, dan tab bar.
+- **Radius:** kartu 28 dp/px, kontrol (field, ubin ikon) 18, lencana 10 (lebih bulat sejak gaya Apple). Bentuk pil hanya untuk tombol, chip filter, dan tab bar.
 - **Bayangan:** satu tingkat lembut untuk kartu, satu tingkat lebih kuat untuk yang melayang (tab bar, menu kartu, dialog).
 - **Ikon:** satu set per platform (lucide di web, Material di Android), garis seragam. Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
 

@@ -6,7 +6,12 @@ import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedButton
@@ -68,7 +73,7 @@ fun <T> matchVoiceCategory(parsed: String, options: List<T>, nameOf: (T) -> Stri
  * Hasil hanya mengisi form; pengguna tetap bisa mengubah kategori dan nominal sebelum menyimpan.
  */
 @Composable
-fun VoiceEntryButton(onResult: (VoiceDraft) -> Unit) {
+fun VoiceEntryButton(modifier: Modifier = Modifier, onResult: (VoiceDraft) -> Unit) {
     var heard by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -80,9 +85,9 @@ fun VoiceEntryButton(onResult: (VoiceDraft) -> Unit) {
             onResult(parseVoiceDraft(text))
         } else if (res.resultCode == Activity.RESULT_OK) error = tr("Suara tidak terdengar. Coba lagi.")
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(modifier = Modifier.testTag("btn_voice_entry"), onClick = {
+            CapsuleAction(text = tr("🎤 Suara"), modifier = Modifier.weight(1f).testTag("btn_voice_entry"), onClick = {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
@@ -91,10 +96,25 @@ fun VoiceEntryButton(onResult: (VoiceDraft) -> Unit) {
                 }
                 try { launcher.launch(intent) }
                 catch (e: ActivityNotFoundException) { error = tr("HP ini tidak punya pengenal suara.") }
-            }) { Text(tr("🎤 Catat dengan suara")) }
+            })
         }
         heard?.let { Text(tr("Terdengar: {0}", it), color = Dim, fontSize = 11.sp) }
         error?.let { Text(it, color = Coral, fontSize = 12.sp) }
-        if (heard == null && error == null) Text(tr("Ucapkan nominal dan keperluan. Periksa kategori sebelum menyimpan."), color = Dim, fontSize = 11.sp)
+    }
+}
+
+/** Tombol kapsul tonal untuk aksi cepat di form catat (suara, foto nota, galeri). */
+@Composable
+fun CapsuleAction(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    androidx.compose.foundation.layout.Box(
+        modifier
+            .height(44.dp)
+            .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+            .background(Hairline.copy(alpha = if (enabled) 0.07f else 0.04f))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        Text(text, color = if (enabled) appTextPrimary() else Dim, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
     }
 }

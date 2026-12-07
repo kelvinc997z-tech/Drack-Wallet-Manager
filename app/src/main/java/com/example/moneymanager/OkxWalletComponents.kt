@@ -109,24 +109,26 @@ fun OkxSegmentedTabs(
     modifier: Modifier = Modifier
 ) {
     val isDark = LocalIsDark.current
+    // Gaya bersih: kapsul abu lembut, pilihan aktif kapsul hitam (Ink)
+    val onInk = if (isDark) Color(0xFF14111F) else Color.White
 
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isDark) Color(0xFF0E1218).copy(alpha = 0.8f) else Color(0xFFE2E8F0))
+            .clip(RoundedCornerShape(50))
+            .background(Hairline.copy(alpha = 0.07f))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         tabs.forEachIndexed { index, title ->
             val isSelected = selectedTab == index
             val bgColor by animateColorAsState(
-                targetValue = if (isSelected) (if (isDark) BankSurface else Color.White) else Color.Transparent,
+                targetValue = if (isSelected) appTextPrimary() else Color.Transparent,
                 animationSpec = tween(180, easing = EaseInOutMove),
                 label = "tabBg"
             )
             val textColor by animateColorAsState(
-                targetValue = if (isSelected) (if (isDark) Sky else Color(0xFF6D4AE8)) else (if (isDark) Dim else Color(0xFF64748B)),
+                targetValue = if (isSelected) onInk else appTextDim(),
                 animationSpec = tween(180),
                 label = "tabText"
             )
@@ -134,23 +136,18 @@ fun OkxSegmentedTabs(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(50))
                     .background(bgColor)
-                    .border(
-                        width = if (isSelected) 1.dp else 0.dp,
-                        color = if (isSelected) (if (isDark) Sky.copy(alpha = 0.5f) else Color(0xFFCBD5E1)) else Color.Transparent,
-                        shape = RoundedCornerShape(12.dp)
-                    )
                     .clickable { onTabSelected(index) }
-                    .padding(vertical = 8.dp)
+                    .padding(vertical = 10.dp)
                     .testTag("okx_tab_$index"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = title,
                     color = textColor,
-                    fontSize = 11.sp,
-                    fontWeight = if (isSelected) FontWeight.ExtraBold else FontWeight.Medium,
+                    fontSize = 12.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
