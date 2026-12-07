@@ -191,22 +191,19 @@ fun AssetsScreen(
                 }
             }
             item {
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(36.dp).clip(CircleShape).background(Mint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                            AppIcon("🐖", tint = Mint, size = 19.dp)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(tr("Total semua kantong"), color = appTextDim(), fontSize = 12.sp)
-                            Text(s.pocketTotal.rp(), color = appTextPrimary(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                        }
+                // Kartu total: satu blok warna aksi (lavender), angka besar
+                val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
+                val heroFg = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+                Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(heroBg).padding(20.dp).testTag("pocket_total_card")
+                ) {
+                    Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 34.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+                    Spacer(Modifier.height(8.dp))
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)),
-                        color = if (s.pocketMonthMove >= 0) appIncomeColor() else appExpenseColor(), fontSize = 12.sp
-                    )
                 }
             }
             if (s.pockets.isEmpty()) {
@@ -253,17 +250,15 @@ private fun PocketCard(p: PocketUi, month: String, sg: (Long) -> String, onMove:
                 Text(if (p.p.goal > 0) tr("Target {0}", p.p.goal.rp()) else tr("Tanpa target"), color = appTextDim(), fontSize = 11.sp)
             }
             if (p.p.goal > 0) {
-                Box(
-                    Modifier.clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 3.dp)
-                ) { Text("${(pct * 100).toInt()}%", color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                Text("${(pct * 100).toInt()}%", color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(10.dp))
         Text(p.balance.rp(), color = appTextPrimary(), fontSize = 22.sp, fontWeight = FontWeight.Bold)
         if (p.p.goal > 0) {
             Spacer(Modifier.height(8.dp))
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.08f))) {
-                Box(Modifier.fillMaxWidth(fill.value).fillMaxHeight().clip(CircleShape).background(Brush.horizontalGradient(listOf(color.copy(alpha = 0.7f), color))))
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.08f))) {
+                Box(Modifier.fillMaxWidth(fill.value).fillMaxHeight().clip(CircleShape).background(appTextPrimary()))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -280,16 +275,15 @@ private fun AssetPillButton(text: String, icon: String, color: Color, modifier: 
     Row(
         modifier
             .height(42.dp)
-            .clip(AppButtonShape)
-            .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.3f), AppButtonShape)
+            .clip(RoundedCornerShape(50))
+            .background(Hairline.copy(alpha = 0.07f))
             .pressScale(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
         AppIcon(icon, tint = color, size = 16.dp)
         Spacer(Modifier.width(6.dp))
-        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -299,18 +293,17 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
         Modifier
             .fillMaxWidth()
             .height(AppButtonHeight)
-            .clip(AppButtonShape)
-            .background(ThemeState.theme?.card?.copy(alpha = 0.62f) ?: Color.Transparent)
-            .background(Sky.copy(alpha = 0.10f))
-            .border(1.dp, Sky.copy(alpha = 0.25f), AppButtonShape)
+            .clip(RoundedCornerShape(50))
+            .background(appTextPrimary())
             .pressScale(onClick = onClick)
             .testTag(testTag),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(icon, tint = Sky, size = 16.dp)
+        val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+        AppIcon(icon, tint = onInk, size = 16.dp)
         Spacer(Modifier.width(8.dp))
-        Text("+ $text", color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text("+ $text", color = onInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)
     }
 }
 
