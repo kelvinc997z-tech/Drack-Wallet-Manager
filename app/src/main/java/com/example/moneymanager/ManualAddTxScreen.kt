@@ -522,68 +522,35 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.height(8.dp))
 
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    visibleCategories.chunked(3).forEach { rowCats ->
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    visibleCategories.forEach { cat ->
+                        val isSelected = selectedCategoryId == cat.id
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .background(if (isSelected) cat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
+                                .border(1.dp, if (isSelected) cat.color else Color.Transparent, RoundedCornerShape(50))
+                                .combinedClickable(
+                                    onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
+                                    onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
+                                )
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            rowCats.forEach { cat ->
-                                val isSelected = selectedCategoryId == cat.id
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) cat.color.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.05f))
-                                        .border(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = if (isSelected) cat.color else Hairline.copy(alpha = 0.10f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
-                                        .combinedClickable(
-                                            onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
-                                            onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
-                                        )
-                                        .padding(vertical = 10.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .background(cat.color.copy(alpha = 0.25f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (cat.icon.isNotBlank()) {
-                                                AppIcon(cat.icon, tint = cat.color, size = 16.dp)
-                                            } else {
-                                                Text(
-                                                    text = cat.name.take(1),
-                                                    color = cat.color,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            text = cat.name,
-                                            color = if (isSelected) Ink else Dim,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                            // Fill remaining slots if chunk < 3
-                            repeat(3 - rowCats.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
+                            if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 16.dp)
+                            Text(
+                                text = cat.name,
+                                color = if (isSelected) Ink else Dim,
+                                fontSize = 13.sp,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
@@ -625,7 +592,7 @@ fun ManualAddTxScreen(
                 ) {
                     Column(modifier = Modifier.padding(top = 10.dp)) {
                         Text(
-                            text = tr("Pilih Subkategori (Efek Fold-Down):"),
+                            text = tr("Subkategori"),
                             color = Dim,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
