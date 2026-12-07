@@ -39,15 +39,16 @@ class ThumbelinaHomeShotTest {
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
     @Test fun home() = shot("thumbelina-beranda") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+    @Test fun homeDark() = shot("thumbelina-beranda-malam", id = "thumbelinamalam", dark = true) { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = true) }
 
-    private fun shot(file: String, glass: Boolean = true, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
+    private fun shot(file: String, glass: Boolean = true, id: String = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
         ThemeState.init(app)
-        ThemeState.setCustom(app, THEMES.first { it.id == "thumbelina" })
+        ThemeState.setCustom(app, THEMES.first { it.id == id })
         try {
             val vm = MainViewModel(app)
             rule.setContent {
                 val s by vm.state.collectAsState()
-                CompositionLocalProvider(LocalIsDark provides false) {
+                CompositionLocalProvider(LocalIsDark provides dark) {
                     MaterialTheme(colorScheme = lightColorScheme()) {
                         if (glass) GlassBackground { body(s, vm) } else body(s, vm)
                     }

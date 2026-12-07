@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -448,3 +450,10 @@ internal object GlassFrost {
 
 /** Tema yang memakai Liquid Glass penuh (kaca bening berlensa seperti bilah navigasi) di semua kartu dan kontrol. */
 fun isFullGlassTheme(): Boolean = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }
+
+/** Tombol aksi di kartu hero. Tema Thumbelina: isi solid seragam agar keempat tombol sewarna (kaca biasa ikut warna bunga di belakangnya). */
+@Composable
+fun Modifier.heroActionSurface(shape: androidx.compose.ui.graphics.Shape, ink: Color): Modifier =
+    if (ThemeState.theme?.fx == "flowers")
+        this.clip(shape).background(Color.White.copy(alpha = 0.55f)).border(1.dp, Color.White.copy(alpha = 0.8f), shape)
+    else glassSurface(shape, tint = ink, tintAlpha = 0.16f)

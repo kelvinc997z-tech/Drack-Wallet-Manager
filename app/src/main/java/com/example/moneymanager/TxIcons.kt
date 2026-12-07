@@ -90,7 +90,7 @@ fun TxActionTile(
         val shape = RoundedCornerShape(tileSize * 0.32f)
         Box(
             Modifier.size(tileSize)
-                .glassSurface(shape, tint = labelColor, tintAlpha = 0.16f),
+                .heroActionSurface(shape, labelColor),
             contentAlignment = Alignment.Center
         ) { TxGlyph(kind, labelColor, size = tileSize * 0.46f) }
         Text(label, color = labelColor, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
