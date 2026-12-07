@@ -133,7 +133,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t.note.ifBlank { c.name }, color = appTextPrimary(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t.note.ifBlank { c.name }, color = appTextPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (t.isRecurring) {
                         Spacer(Modifier.width(6.dp))
                         Box(
@@ -154,7 +154,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
                     }
                 }
                 val accLabel = if (!accountName.isNullOrBlank()) " · 💳 $accountName" else ""
-                Text("${c.name}$accLabel · ${t.date.fmtDate()}", color = appTextDim(), fontSize = 12.sp)
+                Text("${c.name}$accLabel · ${t.date.fmtDate()}", color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontWeight = FontWeight.SemiBold)
         }

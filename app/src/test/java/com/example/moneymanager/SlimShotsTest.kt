@@ -26,7 +26,7 @@ import java.io.File
 /** Kartu bulan ramping, form catat transaksi (kategori ringkas, tanggal + berulang dua kolom). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [36], qualifiers = "w390dp-h1500dp-xhdpi")
+@Config(sdk = [36], qualifiers = "w390dp-h2200dp-xhdpi")
 class SlimShotsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
