@@ -181,6 +181,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema Thumbelina: kartu Total Nilai Aset kini pink polos seperti di website.",
         "Perbaikan: widget di tema Alam dan Liquid Glass Penuh tidak lagi tembus pandang tanpa latar.",
     )),
+    41 to ("1.1.38" to listOf(
+        "Tema Thumbelina: tombol Pengeluaran, Pemasukan, Transfer, dan Analisis kini satu warna, di mode terang maupun gelap.",
+    )),
 )
 
 private const val PREFS = "drack_update"
