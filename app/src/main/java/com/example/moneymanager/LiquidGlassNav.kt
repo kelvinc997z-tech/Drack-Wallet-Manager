@@ -50,8 +50,8 @@ fun LiquidGlassNav(
     val selected = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
     val isDark = LocalIsDark.current
     val gold = if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
-    val inactive = if (isDark) Color(0xFFD8DEE9) else Color(0xFF475569)
-    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.22f) else Color.White.copy(alpha = 0.14f)
+    val inactive = if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
+    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
 
     // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
     val selectedState = rememberUpdatedState(selected)

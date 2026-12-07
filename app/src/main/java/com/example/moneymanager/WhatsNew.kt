@@ -162,6 +162,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     37 to ("1.1.34" to listOf(
         "Ekspor lebih andal: bila gagal kini muncul pesan jelas, dan bila tidak bisa masuk ke Unduhan, file langsung ditawarkan lewat Bagikan.",
     )),
+    38 to ("1.1.35" to listOf(
+        "Liquid Glass kini juga di chip, tab, tombol aksi, tombol bulan, dan kartu menu.",
+    )),
 )
 
 private const val PREFS = "drack_update"

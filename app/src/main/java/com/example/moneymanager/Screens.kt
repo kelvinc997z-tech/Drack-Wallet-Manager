@@ -89,7 +89,7 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
 @Composable
 private fun MonthArrow(glyph: String, onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).clip(CircleShape).background(appControlFill()).clickable(onClick = onClick),
+        Modifier.size(32.dp).glassSurface(CircleShape).clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(glyph, color = appTextPrimary(), fontSize = 18.sp) }
 }

@@ -232,9 +232,7 @@ fun GlassActionButton(
         Box(
             Modifier
                 .size(50.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .background(ink.copy(alpha = 0.18f))
-                .border(1.dp, ink.copy(alpha = 0.28f), RoundedCornerShape(16.dp)),
+                .glassSurface(RoundedCornerShape(16.dp), tint = ink, tintAlpha = 0.16f),
             contentAlignment = Alignment.Center
         ) {
             AppIcon(icon, tint = ink, size = 22.dp)
