@@ -165,6 +165,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     38 to ("1.1.35" to listOf(
         "Liquid Glass kini juga di chip, tab, tombol aksi, tombol bulan, dan kartu menu.",
     )),
+    39 to ("1.1.36" to listOf(
+        "Tema baru Alam Live: langit, matahari/bulan, awan, hujan, salju, dan kabut mengikuti jam serta cuaca di lokasimu.",
+    )),
 )
 
 private const val PREFS = "drack_update"

@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /** Tema yang masih ditawarkan di aplikasi: grup "Lucu" dan Thumbelina, ditambah tema kustom buatan pengguna. */
-val KEPT_THEME_IDS = setOf("stroberi", "matcha", "boba", "kapas", "rainbow", "thumbelina", "thumbelinamalam")
+val KEPT_THEME_IDS = setOf("stroberi", "matcha", "boba", "kapas", "rainbow", "thumbelina", "thumbelinamalam", NATURE_DAY_ID, NATURE_NIGHT_ID)
 const val CUSTOM_THEME_ID = "custom"
 
 /** Dua warna pilihan pengguna: warna utama (aksen) dan warna latar. Sisanya diturunkan otomatis. */

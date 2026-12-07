@@ -69,7 +69,10 @@ object ThemeState {
     /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
     val theme: ThemeDef? get() =
         if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
-        else THEMES.firstOrNull { it.id == customId && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
+        else THEMES.firstOrNull { it.id == natureResolve(customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
+
+    /** Alam Live memilih versi siang/malam dari jam dan cuaca. */
+    private fun natureResolve(id: String) = if (id == NATURE_DAY_ID || id == NATURE_NIGHT_ID) (if (NatureWeather.night) NATURE_NIGHT_ID else NATURE_DAY_ID) else id
 
     fun init(context: Context) {
         val p = ThemePreference(context)

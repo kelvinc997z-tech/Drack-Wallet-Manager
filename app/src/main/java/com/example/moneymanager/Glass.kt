@@ -166,6 +166,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "flowers") return@drawBehind // foto bunga digambar oleh Image di bawah
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
+                if (fx == "nature") return@drawBehind // lanskap digambar NatureBackdrop di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -210,6 +211,18 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.14f)))
             // Thumbelina Malam: hanya latar yang digelapkan; kartu dan warna lain tetap seperti Thumbelina.
             if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.6f)))
+        }
+        if (ThemeState.theme?.fx == "nature") {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                while (true) { NatureWeather.refresh(ctx); kotlinx.coroutines.delay(15 * 60_000L) }
+            }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                while (true) { NatureWeather.tick(); kotlinx.coroutines.delay(30_000L) }
+            }
+            // Mode gelap/terang mengikuti siang-malam di lokasi
+            androidx.compose.runtime.LaunchedEffect(NatureWeather.night) { ThemeState.isDark = NatureWeather.night }
+            NatureBackdrop(Modifier.matchParentSize())
         }
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
@@ -272,7 +285,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1C1B26).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.97f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1C1B26).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.97f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
