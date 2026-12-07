@@ -1,0 +1,68 @@
+package com.example.moneymanager
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import com.kyant.backdrop.backdrops.layerBackdrop
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Tangkapan lokal beranda tema Thumbelina (kartu Total Aset pink polos). Hanya untuk dicek mata. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class ThumbelinaHomeShotTest {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    @Test fun home() = shot("thumbelina-beranda") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+
+    private fun shot(file: String, glass: Boolean = true, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
+        ThemeState.init(app)
+        ThemeState.setCustom(app, THEMES.first { it.id == "thumbelina" })
+        try {
+            val vm = MainViewModel(app)
+            rule.setContent {
+                val s by vm.state.collectAsState()
+                CompositionLocalProvider(LocalIsDark provides false) {
+                    MaterialTheme(colorScheme = lightColorScheme()) {
+                        if (glass) GlassBackground { body(s, vm) } else body(s, vm)
+                    }
+                }
+            }
+            rule.waitForIdle()
+            val v = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            var copied = -1
+            android.view.PixelCopy.request(rule.activity.window, bmp, { copied = it }, android.os.Handler(android.os.Looper.getMainLooper()))
+            var n = 0
+            while (copied == -1 && n++ < 400) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) }
+            println("PIXELCOPY result=$copied")
+            val dir = File(System.getProperty("thumb.shots.dir") ?: "build/shots").apply { mkdirs() }
+            File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+}

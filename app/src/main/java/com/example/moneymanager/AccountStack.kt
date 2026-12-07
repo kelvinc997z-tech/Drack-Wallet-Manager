@@ -108,9 +108,9 @@ private fun AccountCard(
 ) {
     // Warna pilihan pengguna dulu; bila belum ada dan rekening memakai logo bank/dompet digital, kartu berwarna merek itu
     val brand = BrandLogos.find(acc.icon)
-    // Kartu bank: rekening berlogo bank/dompet digital tanpa warna pilihan pengguna memakai desain kartu bank itu
-    val skin = if (AppPrefs.cardColors[acc.id] == null) BankSkins.of(brand) else null
-    val cardColor = AppPrefs.cardColors[acc.id] ?: brand?.bg
+    // Kartu bank: rekening berlogo bank/dompet digital selalu memakai desain kartu bank itu; warna pilihan untuk rekening lain
+    val skin = BankSkins.of(brand)
+    val cardColor = if (skin != null) brand?.bg else AppPrefs.cardColors[acc.id]
     val (top0, bottom) = AccountCards.gradient(acc.type, open, cardColor)
     val top = skin?.colors?.get(1)?.let { it.toArgb().toLong() and 0xFFFFFFFFL } ?: top0
     val fg = Color(AccountCards.textOn(top))

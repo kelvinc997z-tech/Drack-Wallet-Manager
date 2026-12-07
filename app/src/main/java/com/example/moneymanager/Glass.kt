@@ -169,15 +169,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 if (fx == "liquid") return@drawBehind // bunga digambar di lapisan blur di bawah
                 if (fx == "flowers") return@drawBehind // foto bunga digambar oleh Image di bawah
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
-                if (fx == "lgfull") {
-                    // Liquid Glass Penuh: bola warna jenuh di balik kaca agar pembiasan terlihat
-                    val orbs = listOf(Triple(0.15f, 0.08f, Color(0xFF6FB6FF)), Triple(0.92f, 0.30f, Color(0xFFC59BFF)), Triple(0.10f, 0.58f, Color(0xFF7BE8C4)), Triple(0.85f, 0.82f, Color(0xFFFFC38A)), Triple(0.40f, 0.95f, Color(0xFFFF9EC8)))
-                    orbs.forEach { (x, y, c) ->
-                        val o = Offset(size.width * x, size.height * y)
-                        drawCircle(Brush.radialGradient(listOf(c.copy(alpha = 0.85f), Color.Transparent), o, size.width * 0.7f), size.width * 0.7f, o)
-                    }
-                    return@drawBehind
-                }
+                if (fx == "lgfull") return@drawBehind // wallpaper gaya Apple digambar oleh Image di bawah
                 if (fx == "nature") return@drawBehind // lanskap digambar NatureBackdrop di bawah
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
@@ -236,6 +228,11 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             androidx.compose.runtime.LaunchedEffect(NatureWeather.night) { ThemeState.isDark = NatureWeather.night }
             NatureBackdrop(Modifier.matchParentSize())
         }
+        // Liquid Glass Penuh: wallpaper berlapis gelombang warna (gaya iOS/macOS) supaya pembiasan kaca terlihat jelas
+        if (ThemeState.theme?.fx == "lgfull") androidx.compose.foundation.Image(
+            painter = androidx.compose.ui.res.painterResource(R.drawable.lg_wallpaper),
+            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+        )
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
@@ -336,13 +333,13 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
                     shape = { shape },
                     effects = {
                         vibrancy()
-                        if (full) { backdropBlur(8f.dp.toPx()); lens(24f.dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
+                        if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
                         else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
                     },
                     highlight = { if (full) Highlight.Default.copy(alpha = 0.95f) else Highlight.Default },
                     shadow = { if (full) Shadow(alpha = 0.22f) else Shadow.Default },
                     innerShadow = { if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
-                    onDrawSurface = { drawRect(cardBg.copy(alpha = minOf(cardBg.alpha, if (full) (if (isDark) 0.36f else 0.30f) else if (isDark) 0.55f else 0.62f))) }
+                    onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.55f else 0.62f))) }
                 )
                 .padding(16.dp),
             content = content
@@ -416,17 +413,38 @@ fun Modifier.glassSurface(
         shape = { shape },
         effects = {
             vibrancy()
-            if (full) { backdropBlur(5f.dp.toPx()); lens(10f.dp.toPx(), 14f.dp.toPx(), chromaticAberration = true) }
+            if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx() * 0.5f, 14f.dp.toPx(), chromaticAberration = true) }
             else { backdropBlur(2f.dp.toPx()); lens(6f.dp.toPx(), 12f.dp.toPx()) }
         },
         highlight = { if (full) Highlight.Default.copy(alpha = 0.9f) else Highlight.Default },
         shadow = { if (full) Shadow(alpha = 0.18f) else Shadow.Default },
         innerShadow = { if (full) InnerShadow(radius = 4f.dp, alpha = 0.4f) else InnerShadow.Default },
-        onDrawSurface = { drawRect(base.copy(alpha = fillA)) }
+        onDrawSurface = {
+            // tema kaca penuh: lapisan buram dulu supaya teks tetap terbaca di atas latar yang ramai
+            if (full) drawRect(GlassFrost.fill(dark, small = true))
+            drawRect(base.copy(alpha = fillA))
+        }
     ) else this.clip(shape).background(base.copy(alpha = fillA + 0.08f))
     return surface.border(1.dp, rim, shape)
 }
 
+
+/** Tingkat buram kaca untuk tema kaca penuh. Alam memakai foto pemandangan yang ramai, jadi kacanya lebih pekat. */
+internal object GlassFrost {
+    private val nature get() = ThemeState.theme?.fx == "nature"
+    fun blur(): Float = if (nature) 16f else 10f
+    fun lens(): Float = if (nature) 10f else 20f
+    fun fill(dark: Boolean, small: Boolean = false): Color {
+        val card = ThemeState.theme?.card ?: if (dark) Color(0xFF16223C) else Color.White
+        val a = when {
+            nature && dark -> if (small) 0.55f else 0.66f
+            nature -> if (small) 0.6f else 0.72f
+            dark -> if (small) 0.42f else 0.52f
+            else -> if (small) 0.45f else 0.55f
+        }
+        return card.copy(alpha = a)
+    }
+}
 
 /** Tema yang memakai Liquid Glass penuh (kaca bening berlensa seperti bilah navigasi) di semua kartu dan kontrol. */
 fun isFullGlassTheme(): Boolean = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }

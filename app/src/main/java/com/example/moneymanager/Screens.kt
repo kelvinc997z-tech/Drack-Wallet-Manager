@@ -386,7 +386,7 @@ fun HomeScreen(
                         "glass" -> listOf(t.hero.copy(alpha = 0.8f), t.hero.copy(alpha = 0.66f))
                         // Tanpa blur latar: sisi bawah sedikit digelapkan agar teks putih tetap terbaca di atas bunga
                         // Thumbelina: kaca mawar tembus pandang di atas taman bunga
-                        "flowers" -> listOf(t.hero.copy(alpha = 0.72f), t.hero.copy(alpha = 0.88f))
+                        "flowers" -> listOf(t.hero, t.hero) // pink solid #F5C7C9, sama dengan kartu di website
                         "liquid" -> listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))
                         "frost" -> listOf(t.hero.copy(alpha = 0.46f), t.hero.copy(alpha = 0.32f))
                         "gradient" -> t.grad!!

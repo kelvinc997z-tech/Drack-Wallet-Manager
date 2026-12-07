@@ -72,6 +72,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   let scrollY = 0
   let raf = 0, last = 0, running = true, slow = false
   let flash = 0
+  let frozen = false
 
   const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c }
 
@@ -82,7 +83,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     H = Math.round(W / aspect)
     HZ = Math.round(H * (aspect >= 1 ? 0.6 : 0.52))
     canvas.width = W; canvas.height = H
-    key = ''
+    key = ''; frozen = false
   }
 
   /* warna pencahayaan pemandangan per waktu dan cuaca */
@@ -297,8 +298,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
 
   function frame(now: number) {
     raf = requestAnimationFrame(frame)
-    const minDt = slow ? 1000 / 8 : 1000 / 30
+    const minDt = 1000 / 30
     if (!running || now - last < minDt) return
+    if (slow && frozen) return
     last = now
     const t = now / 1000
     const h = opts.hour(), wx = opts.weather()
@@ -408,6 +410,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       if (flash <= 0 && Math.random() < 0.004) flash = 1
       if (flash > 0) { ctx.fillStyle = `rgba(235,240,255,${flash * 0.55})`; ctx.fillRect(0, 0, W, H); flash -= 0.12 }
     }
+    if (slow) frozen = true
   }
   function disc(cx: number, cy: number, r: number) {
     for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); ctx.fillRect(cx - w, cy + y, w * 2 + 1, 1) }
@@ -424,7 +427,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   addEventListener('scroll', onScroll, { passive: true }); document.addEventListener('visibilitychange', onVis)
   raf = requestAnimationFrame(frame)
   return {
-    setSlow(v: boolean) { slow = v },
+    setSlow(v: boolean) { if (!v) frozen = false; slow = v },
     stop() { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('pointermove', onMove); removeEventListener('deviceorientation', onTilt); removeEventListener('scroll', onScroll); document.removeEventListener('visibilitychange', onVis) },
   }
 }

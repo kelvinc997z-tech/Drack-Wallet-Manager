@@ -28,9 +28,16 @@ async function fetchWeather(lat: number, lon: number, place: string): Promise<We
 function useLocalWeather() {
   const [wx, setWx] = useState<Weather>(forcedCode != null ? { ...WX_CLEAR, code: forcedCode, cloud: forcedCode > 2 ? 90 : 10 } : WX_CLEAR)
   const [usingGps, setUsingGps] = useState(false)
+  const [gpsMsg, setGpsMsg] = useState('')
   const load = (lat: number, lon: number, place: string) => fetchWeather(lat, lon, place).then((w) => { if (forcedCode == null) setWx(w) }).catch(() => {})
-  const askGps = () => navigator.geolocation?.getCurrentPosition(
-    (p) => { setUsingGps(true); load(p.coords.latitude, p.coords.longitude, tr('Lokasi Anda')) }, () => {}, { maximumAge: 30 * 60_000, timeout: 8000 })
+  const askGps = () => {
+    if (!navigator.geolocation) { setGpsMsg(tr('Browser tidak mendukung lokasi')); return }
+    setGpsMsg(tr('Mencari lokasi…'))
+    navigator.geolocation.getCurrentPosition(
+      (p) => { setUsingGps(true); setGpsMsg(''); load(p.coords.latitude, p.coords.longitude, tr('Lokasi Anda')) },
+      (e) => setGpsMsg(e.code === 1 ? tr('Izin lokasi ditolak') : tr('Lokasi tidak ditemukan')),
+      { maximumAge: 30 * 60_000, timeout: 10000 })
+  }
   useEffect(() => {
     if (forcedCode != null) return
     load(-6.2, 106.8, 'Jakarta')
@@ -39,14 +46,14 @@ function useLocalWeather() {
     const id = setInterval(() => load(-6.2, 106.8, 'Jakarta'), 20 * 60_000)
     return () => clearInterval(id)
   }, [])
-  return { wx, usingGps, askGps }
+  return { wx, usingGps, askGps, gpsMsg }
 }
 
 /** Hero layar penuh: lanskap pixel yang mengikuti jam dan cuaca lokal, dengan panel Liquid Glass. */
 export function AdaptiveHero({ dark, onToggleTheme }: { dark: boolean; onToggleTheme: (e?: { clientX: number; clientY: number }) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const [shown, setShown] = useState(false)
-  const { wx, usingGps, askGps } = useLocalWeather()
+  const { wx, usingGps, askGps, gpsMsg } = useLocalWeather()
   const wxRef = useRef(wx); wxRef.current = wx
   const [hour, setHour] = useState(nowHour())
   const night = phase(hour).night > 0.5
@@ -100,7 +107,7 @@ export function AdaptiveHero({ dark, onToggleTheme }: { dark: boolean; onToggleT
           <span>{clock}</span><i aria-hidden="true" />
           {wx.temp != null && <><span>{Math.round(wx.temp)}°C</span><i aria-hidden="true" /></>}
           <span>{tr(wxLabel(wx.code, wx.cloud))}</span>
-          {!usingGps && forcedCode == null && <button type="button" onClick={askGps}>{tr('Pakai lokasi saya')}</button>}
+          {!usingGps && forcedCode == null && (gpsMsg ? <em>{gpsMsg}</em> : <button type="button" onClick={askGps}>{tr('Pakai lokasi saya')}</button>)}
         </div>
       </div>
 

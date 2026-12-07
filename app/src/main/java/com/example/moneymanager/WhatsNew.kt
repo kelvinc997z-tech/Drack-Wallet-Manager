@@ -173,6 +173,14 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema Alam kini bergaya pixel art dengan sawah, sungai berkilau, burung, dan kunang-kunang di malam hari.",
         "Perbaikan: akun yang sudah masuk tidak lagi sesekali terbuka ke halaman mulai saat aplikasi dibuka.",
     )),
+    40 to ("1.1.37" to listOf(
+        "Pasangan kembali ada di Menu (tetap bisa dibuka juga dari layar Akun).",
+        "Tema Alam dan Liquid Glass Penuh: kaca kini lebih buram sehingga tulisan di kartu dan menu jelas terbaca.",
+        "Tema Liquid Glass Penuh kini memakai wallpaper gelombang warna, jadi kaca dan pembiasannya terlihat jelas.",
+        "Kartu akun bank kini selalu bergaya kartu banknya, termasuk rekening yang dulu diberi warna sendiri.",
+        "Tema Thumbelina: kartu Total Nilai Aset kini pink polos seperti di website.",
+        "Perbaikan: widget di tema Alam dan Liquid Glass Penuh tidak lagi tembus pandang tanpa latar.",
+    )),
 )
 
 private const val PREFS = "drack_update"

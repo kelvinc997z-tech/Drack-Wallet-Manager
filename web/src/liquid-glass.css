@@ -64,7 +64,7 @@ html.lg-past .ah-sky { filter: blur(16px) saturate(1.15); }
 .mm.lgp > nav.mm-nav-float { position: fixed; z-index: 30; }
 
 /* ---------- elemen landing jadi kaca ---------- */
-.mm.lgp .mm-feat.card, .mm.lgp .mm-toast, .mm.lgp .mm-tema-card, .mm.lgp .mm-cta-in, .mm.lgp .mm-nav, .mm.lgp .mm-theme, .mm.lgp .mm-tema-chips button, .mm.lgp .mm-badge {
+.mm.lgp .mm-feat.card, .mm.lgp .mm-toast, .mm.lgp .mm-tema-card, .mm.lgp .mm-cta-in, .mm.lgp .mm-nav, .mm.lgp .mm-theme, .mm.lgp .mm-badge {
   --lg-fill: rgba(255,255,255,.42); --lg-rim: rgba(255,255,255,.9); --lg-rim2: rgba(255,255,255,.6); --lg-shadow: 0 24px 50px -30px rgba(16,32,80,.35);
   position: relative; isolation: isolate;
   background: linear-gradient(160deg, rgba(255,255,255,.5), rgba(255,255,255,.12) 45%, rgba(255,255,255,.28)), var(--lg-fill) !important;
@@ -72,7 +72,7 @@ html.lg-past .ah-sky { filter: blur(16px) saturate(1.15); }
   -webkit-backdrop-filter: blur(16px) saturate(180%); backdrop-filter: blur(16px) saturate(180%);
   box-shadow: inset 0 1px 0 0 var(--lg-rim), inset 1.5px 0 0 0 rgba(120,200,255,.25), inset -1.5px 0 0 0 rgba(255,140,200,.22), inset 0 0 20px 0 rgba(255,255,255,.18), var(--lg-shadow) !important;
 }
-.mm.lgp.dark .mm-feat.card, .mm.lgp.dark .mm-toast, .mm.lgp.dark .mm-tema-card, .mm.lgp.dark .mm-cta-in, .mm.lgp.dark .mm-nav, .mm.lgp.dark .mm-theme, .mm.lgp.dark .mm-tema-chips button, .mm.lgp.dark .mm-badge {
+.mm.lgp.dark .mm-feat.card, .mm.lgp.dark .mm-toast, .mm.lgp.dark .mm-tema-card, .mm.lgp.dark .mm-cta-in, .mm.lgp.dark .mm-nav, .mm.lgp.dark .mm-theme, .mm.lgp.dark .mm-badge {
   --lg-fill: rgba(20,26,48,.42); --lg-rim: rgba(255,255,255,.22); --lg-rim2: rgba(255,255,255,.1); --lg-shadow: 0 24px 50px -30px rgba(0,0,0,.6);
   background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.02) 45%, rgba(255,255,255,.05)), var(--lg-fill) !important;
 }
@@ -92,3 +92,11 @@ html.lg-past .ah-sky { filter: blur(16px) saturate(1.15); }
 @media (max-width:640px) { .fs.ah .fs-center { padding: 0 2px; } }
 /* menu kaca ikut alur flex supaya tidak menabrak tombol kanan di bahasa yang lebih panjang */
 @media (min-width:1024px) { .fs.ah .fs-links, .fs.ah.in .fs-links, .fs.ah .fs-nav.fs-rv .fs-links { position: static; transform: none; margin: 0 calc(var(--u)*1); } }
+.ah-wx em { font-style: normal; font-size: 12px; opacity: .85; padding-right: 8px; }
+
+/* teks section lebih tebal dan lebih kontras di atas latar kaca */
+.mm.lgp { --body:#262c38; --dim:#465063; }
+.mm.lgp.dark { --body:#d6dce8; --dim:#aab4c6; }
+.mm.lgp p, .mm.lgp .mm-p, .mm.lgp .mm-lead, .mm.lgp li, .mm.lgp small { font-weight: 500; }
+.mm.lgp h2, .mm.lgp h3 { font-weight: 800; }
+.mm.lgp .mm-links a { font-weight: 600; }

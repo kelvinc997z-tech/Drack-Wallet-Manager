@@ -197,7 +197,7 @@ export default function Landing() {
   // Scroll halus (Lenis) + nav menempel muncul setelah melewati hero
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const lenis = reduce ? null : new Lenis({ smoothWheel: true, anchors: true })
+    const lenis = reduce ? null : new Lenis({ smoothWheel: true, anchors: true, lerp: 0.07, wheelMultiplier: 0.9, touchMultiplier: 1.2 })
     let raf = 0
     const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop) }
     if (lenis) raf = requestAnimationFrame(loop)

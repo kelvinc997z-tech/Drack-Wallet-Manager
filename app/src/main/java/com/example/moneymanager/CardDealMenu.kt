@@ -46,7 +46,8 @@ val DEAL_MENU_ITEMS: List<DealMenuItem>
         DealMenuItem("Analisis", tr("Kategori, tren & Klepon AI"), "📊", Sky, 2),
         DealMenuItem(tr("Utang & Piutang"), tr("Cicilan & jatuh tempo"), "🤝", Color(0xFFA78BFA), 10),
         DealMenuItem(tr("DeFi Wallet"), tr("Kripto: terima & kirim"), "👛", Color(0xFF7C3AED), 9),
-        DealMenuItem(tr("Pengingat"), tr("Tagihan & jadwal bayar"), "🔔", Amber, 6)
+        DealMenuItem(tr("Pengingat"), tr("Tagihan & jadwal bayar"), "🔔", Amber, 6),
+        DealMenuItem(tr("Pasangan"), tr("Kelola keuangan berdua"), "❤", Coral, 7)
     )
 
 private val DealOvershoot = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
@@ -105,8 +106,11 @@ fun CardDealMenu(
             val rows = items.chunked(2)
             rows.forEachIndexed { r, rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rowItems.forEachIndexed { c, item ->
-                        val i = r * 2 + c
+                    // baris ganjil terakhir: kartu di kanan, dekat tombol Menu
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                    rowItems.forEachIndexed { c0, item ->
+                        val c = if (rowItems.size == 1) 1 else c0
+                        val i = r * 2 + c0
                         val p = progress[i]
                         val selected = item.tab == currentTab
                         Column(
@@ -151,7 +155,6 @@ fun CardDealMenu(
                             Text(item.hint, color = if (dark) Color(0xFFB9AFBB) else Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
