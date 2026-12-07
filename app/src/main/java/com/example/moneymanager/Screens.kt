@@ -327,6 +327,22 @@ fun HomeScreen(
             val isSurplus = s.income >= s.expense
             val cashflowDiff = s.income - s.expense
             // Teks kartu saldo: putih, kecuali hero terang (Thumbelina) memakai ink tema
+            if (ThemeState.theme == null) {
+                CleanBalanceCard(
+                    total = h(s.wealth + market),
+                    breakdown = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
+                                else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
+                    cashflowText = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
+                    isSurplus = isSurplus,
+                    hidden = hide,
+                    onToggleHide = { hide = !hide },
+                    onExpense = { onNavigateToAddTxType(0) },
+                    onIncome = { onNavigateToAddTxType(1) },
+                    onTransfer = { onNavigateToAddTxType(2) },
+                    onAnalytics = { onNavigateToAnalytics() }
+                )
+                return@item
+            }
             val heroInk = ThemeState.theme?.let { if (it.hero.luminance() > 0.5f) it.ink else null } ?: Color.White
             TiltParallaxCard(
                 modifier = Modifier

@@ -1,0 +1,100 @@
+package com.example.moneymanager
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/**
+ * Kartu saldo Beranda gaya bersih (tema bawaan): kartu datar, angka besar, empat aksi di satu baris.
+ * Semua nilai dan aksi sama dengan kartu 3D untuk tema khusus; hanya tampilannya yang beda.
+ */
+@Composable
+fun CleanBalanceCard(
+    total: String,
+    breakdown: String,
+    cashflowText: String,
+    isSurplus: Boolean,
+    hidden: Boolean,
+    onToggleHide: () -> Unit,
+    onExpense: () -> Unit,
+    onIncome: () -> Unit,
+    onTransfer: () -> Unit,
+    onAnalytics: () -> Unit
+) {
+    GlassCard(Modifier.fillMaxWidth().testTag("okx_balance_hero")) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(tr("Total Nilai Aset"), color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                AppIcon(
+                    emoji = if (hidden) "🙈" else "👁",
+                    tint = appTextDim(),
+                    size = 16.dp,
+                    contentDescription = if (hidden) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
+                    modifier = Modifier.clip(CircleShape).clickable { onToggleHide() }
+                )
+            }
+            Box(
+                Modifier.clip(RoundedCornerShape(50))
+                    .background((if (isSurplus) appIncomeColor() else appExpenseColor()).copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(cashflowText, color = if (isSurplus) appIncomeColor() else appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(total, color = appTextPrimary(), fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+        Spacer(Modifier.height(2.dp))
+        Text(breakdown, color = appTextDim(), fontSize = 12.sp)
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { TxGlyph(TxKind.EXPENSE, it, 20.dp) }
+            CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { TxGlyph(TxKind.INCOME, it, 20.dp) }
+            CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { TxGlyph(TxKind.TRANSFER, it, 20.dp) }
+            CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { AppIcon("📊", tint = it, size = 20.dp) }
+        }
+    }
+}
+
+@Composable
+private fun CleanActionTile(
+    modifier: Modifier,
+    label: String,
+    tag: String,
+    filled: Boolean = false,
+    onClick: () -> Unit,
+    icon: @Composable (Color) -> Unit
+) {
+    val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp))
+            .background(if (filled) appTextPrimary() else Hairline.copy(alpha = 0.07f))
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon(if (filled) onInk else appTextPrimary()) }
+        Text(label, color = if (filled) onInk else appTextPrimary(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    }
+}
