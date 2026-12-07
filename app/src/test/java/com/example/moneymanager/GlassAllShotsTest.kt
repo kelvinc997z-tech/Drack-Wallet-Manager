@@ -44,6 +44,7 @@ class GlassAllShotsTest {
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(3000)
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)
@@ -76,6 +77,7 @@ class GlassAllShotsTest {
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(3000)
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)
@@ -112,6 +114,7 @@ class GlassAllShotsTest {
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(3000)
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)
@@ -148,6 +151,7 @@ class GlassAllShotsTest {
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(3000)
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)
@@ -184,6 +188,7 @@ class GlassAllShotsTest {
                 }
             }
         }
+        rule.mainClock.advanceTimeBy(3000)
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)

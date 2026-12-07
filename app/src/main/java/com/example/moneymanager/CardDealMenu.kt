@@ -106,8 +106,11 @@ fun CardDealMenu(
             val rows = items.chunked(2)
             rows.forEachIndexed { r, rowItems ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    rowItems.forEachIndexed { c, item ->
-                        val i = r * 2 + c
+                    // baris ganjil terakhir: kartu di kanan, dekat tombol Menu
+                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
+                    rowItems.forEachIndexed { c0, item ->
+                        val c = if (rowItems.size == 1) 1 else c0
+                        val i = r * 2 + c0
                         val p = progress[i]
                         val selected = item.tab == currentTab
                         Column(
@@ -152,7 +155,6 @@ fun CardDealMenu(
                             Text(item.hint, color = if (dark) Color(0xFFB9AFBB) else Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
-                    if (rowItems.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }

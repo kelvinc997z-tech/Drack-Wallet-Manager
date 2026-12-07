@@ -92,3 +92,4 @@ html.lg-past .ah-sky { filter: blur(16px) saturate(1.15); }
 @media (max-width:640px) { .fs.ah .fs-center { padding: 0 2px; } }
 /* menu kaca ikut alur flex supaya tidak menabrak tombol kanan di bahasa yang lebih panjang */
 @media (min-width:1024px) { .fs.ah .fs-links, .fs.ah.in .fs-links, .fs.ah .fs-nav.fs-rv .fs-links { position: static; transform: none; margin: 0 calc(var(--u)*1); } }
+.ah-wx em { font-style: normal; font-size: 12px; opacity: .85; padding-right: 8px; }
