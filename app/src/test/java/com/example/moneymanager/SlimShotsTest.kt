@@ -45,6 +45,8 @@ class SlimShotsTest {
             }
         }
     }
+    @Test fun homeLight() = shot(false, "beranda-terang") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+    @Test fun homeDark() = shot(true, "beranda-gelap") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = true) }
     @Test fun addFormDark() = shot(true, "form-catat-gelap") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
     @Test fun addFormLight() = shot(false, "form-catat-terang") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
 
