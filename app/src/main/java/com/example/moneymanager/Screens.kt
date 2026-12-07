@@ -724,21 +724,22 @@ fun HomeScreen(
                             AppIcon("🔄", size = 18.dp)
                         }
                         Column {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(tr("Tagihan Rutin Otomatis"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                Box(
-                                    modifier = Modifier
-                                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                                        .background(if (recurringList.isNotEmpty()) Mint.copy(alpha = 0.2f) else appControlFill())
-                                        .padding(horizontal = 6.dp, vertical = 1.dp)
-                                ) {
-                                    Text(
-                                        text = "${recurringList.size} aktif",
-                                        color = if (recurringList.isNotEmpty()) Mint else Dim,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
+                            Text(tr("Tagihan Rutin Otomatis"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Box(
+                                modifier = Modifier
+                                    .padding(vertical = 3.dp)
+                                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(50))
+                                    .background(if (recurringList.isNotEmpty()) Mint.copy(alpha = 0.2f) else appControlFill())
+                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${recurringList.size} aktif",
+                                    color = if (recurringList.isNotEmpty()) appIncomeColor() else Dim,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                             Text(
                                 text = tr("Otomatis mencatat pengeluaran berkala (Harian, Mingguan, Bulanan) saat jatuh tempo"),
@@ -758,7 +759,7 @@ fun HomeScreen(
                             .testTag("btn_process_recurring_now"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("🔄 Proses", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("🔄 Proses", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
 
