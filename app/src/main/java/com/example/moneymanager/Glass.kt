@@ -135,7 +135,7 @@ fun appExpenseColor(): Color = if (LocalIsDark.current) Coral else Color(0xFFDC2
 fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
-        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFF1F5F9),
+        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFF2F2F7),
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
@@ -164,7 +164,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                if (isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind
+                if (true || isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind // latar bawaan datar (gaya Apple)
                 drawCircle(
                     Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
                     size.width * 0.85f,
@@ -247,19 +247,25 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
     val shape = RoundedCornerShape(22.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
+    // Gaya Apple: tema bawaan memakai permukaan solid datar (tanpa kilau, garis cahaya, atau tepi bergradien); tema bergaya kaca tetap
+    val flat = ThemeState.theme == null
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1A2130).copy(alpha = 0.55f) else Color.White.copy(alpha = 0.66f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; else -> 0.94f }) } ?: if (isDark) Color(0xFF1C1B26).copy(alpha = 0.94f) else Color.White.copy(alpha = 0.97f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
-    val sheen = if (isDark) {
+    val sheen = if (flat) {
+        Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
+    } else if (isDark) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.07f), Color.White.copy(alpha = 0.01f), Color.White.copy(alpha = 0.03f)))
     } else {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.55f), Color.White.copy(alpha = 0.15f)))
     }
-    val borderBrush = if (ThemeState.theme?.fx == "flowers") {
+    val borderBrush = if (flat) {
+        Brush.linearGradient(listOf(Color.Gray.copy(alpha = if (isDark) 0.22f else 0.18f), Color.Gray.copy(alpha = if (isDark) 0.22f else 0.18f)))
+    } else if (ThemeState.theme?.fx == "flowers") {
         // Thumbelina: kaca terang, tepi putih berkilau di kiri atas
         if (isDark) Brush.linearGradient(listOf(Color.White.copy(alpha = 0.4f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.2f)))
         else Brush.linearGradient(listOf(Color.White, Color.White.copy(alpha = 0.35f), Color.White.copy(alpha = 0.7f)))
@@ -277,11 +283,12 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = 0.35f)))
+            .then(if (isDark) Modifier else Modifier.shadow(if (flat) 3.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = 0.35f)))
             .clip(shape)
             .background(cardBg)
             .background(sheen)
             .drawBehind {
+                if (flat) return@drawBehind
                 // Garis cahaya tipis di tepi atas, seperti pantulan pada kaca
                 drawLine(
                     Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = if (isDark) 0.35f else 0.9f), Color.Transparent)),

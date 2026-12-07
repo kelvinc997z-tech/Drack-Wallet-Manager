@@ -84,9 +84,9 @@ object AppRadius {
 
 /** Ukuran teks baku. */
 object AppType {
-    val screenTitle = 20.sp
+    val screenTitle = 24.sp
     val screenSubtitle = 12.sp
-    val sectionTitle = 15.sp
+    val sectionTitle = 17.sp
     val body = 14.sp
     val label = 12.sp
     val caption = 11.sp
