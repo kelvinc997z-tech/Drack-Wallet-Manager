@@ -595,7 +595,7 @@ fun HomeScreen(
                             .fillMaxWidth()
                             .height(7.dp)
                             .clip(RoundedCornerShape(3.5.dp)),
-                        color = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint,
+                        color = if (isOverLimit) Coral else if (isNearLimit) Warn else appTextPrimary(),
                         trackColor = appTrackColor()
                     )
                     Spacer(Modifier.height(8.dp))

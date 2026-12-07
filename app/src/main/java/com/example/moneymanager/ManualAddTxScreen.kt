@@ -367,7 +367,7 @@ fun ManualAddTxScreen(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint,
+                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else appTextPrimary(),
                     trackColor = Hairline.copy(alpha = 0.1f)
                 )
 
