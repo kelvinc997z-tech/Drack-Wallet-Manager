@@ -91,7 +91,7 @@ class CleanCoupleShotsTest {
             rule.waitForIdle()
             val v = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-            v.draw(android.graphics.Canvas(bmp))
+            captureWindow(rule.activity.window, bmp)
             val dir = File(System.getProperty("slim.shots.dir") ?: "build/slim-shots").apply { mkdirs() }
             File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
             assertTrue(File(dir, "$file.png").length() > 0)

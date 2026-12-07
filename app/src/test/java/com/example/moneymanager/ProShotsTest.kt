@@ -49,7 +49,7 @@ class ProShotsTest {
         rule.waitForIdle()
         val v = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(android.graphics.Canvas(bmp))
+        captureWindow(rule.activity.window, bmp)
         val dir = File(System.getenv("PRO_SHOTS_DIR") ?: "build/pro-shots").apply { mkdirs() }
         File(dir, "pro-hp.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -70,7 +70,7 @@ class ProShotsTest {
         rule.waitForIdle()
         val v = rule.activity.window.decorView
         val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        v.draw(android.graphics.Canvas(bmp))
+        captureWindow(rule.activity.window, bmp)
         val dir = File(System.getenv("PRO_SHOTS_DIR") ?: "build/pro-shots").apply { mkdirs() }
         File(dir, "pro-locked-hp.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
