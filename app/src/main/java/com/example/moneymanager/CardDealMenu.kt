@@ -146,7 +146,7 @@ fun CardDealMenu(
                                     .clip(RoundedCornerShape(14.dp))
                                     .background(item.accent.copy(alpha = if (selected) 0.30f else 0.16f)),
                                 contentAlignment = Alignment.Center
-                            ) { AppIcon(item.icon, tint = item.accent, size = 22.dp) }
+                            ) { if (item.tab == 7) CoupleThumb(Modifier.size(30.dp)) else AppIcon(item.icon, tint = item.accent, size = 22.dp) }
                             Spacer(Modifier.height(10.dp))
                             Text(item.label, color = if (dark) Color(0xFFF4EEF3) else Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(item.hint, color = if (dark) Color(0xFFB9AFBB) else Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -156,5 +156,35 @@ fun CardDealMenu(
                 }
             }
         }
+    }
+}
+
+
+/** Gambar mungil Ruang Pasangan: dua wajah ramah yang bersebelahan dengan hati kecil di atasnya. */
+@Composable
+fun CoupleThumb(modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val w = size.width; val h = size.height
+        fun face(cx: Float, skin: Color, hair: Color) {
+            val r = w * 0.27f; val c = androidx.compose.ui.geometry.Offset(cx, h * 0.62f)
+            drawCircle(hair, r * 1.08f, androidx.compose.ui.geometry.Offset(c.x, c.y - r * 0.12f))
+            drawCircle(skin, r, c)
+            drawCircle(Color(0xFF3A2A33), r * 0.09f, androidx.compose.ui.geometry.Offset(c.x - r * 0.34f, c.y - r * 0.05f))
+            drawCircle(Color(0xFF3A2A33), r * 0.09f, androidx.compose.ui.geometry.Offset(c.x + r * 0.34f, c.y - r * 0.05f))
+            drawArc(Color(0xFF3A2A33), 20f, 140f, false, androidx.compose.ui.geometry.Offset(c.x - r * 0.3f, c.y + r * 0.02f),
+                androidx.compose.ui.geometry.Size(r * 0.6f, r * 0.45f), style = androidx.compose.ui.graphics.drawscope.Stroke(r * 0.1f, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            drawCircle(Color(0xFFFF9EB5).copy(alpha = 0.7f), r * 0.14f, androidx.compose.ui.geometry.Offset(c.x - r * 0.62f, c.y + r * 0.3f))
+            drawCircle(Color(0xFFFF9EB5).copy(alpha = 0.7f), r * 0.14f, androidx.compose.ui.geometry.Offset(c.x + r * 0.62f, c.y + r * 0.3f))
+        }
+        face(w * 0.33f, Color(0xFFFFD9B8), Color(0xFF6B4A3A))
+        face(w * 0.67f, Color(0xFFF6C9A6), Color(0xFFE08A4F))
+        // hati kecil di tengah atas
+        val hc = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.2f); val hr = w * 0.09f
+        drawCircle(Color(0xFFFF5C7C), hr, androidx.compose.ui.geometry.Offset(hc.x - hr * 0.8f, hc.y))
+        drawCircle(Color(0xFFFF5C7C), hr, androidx.compose.ui.geometry.Offset(hc.x + hr * 0.8f, hc.y))
+        val tri = androidx.compose.ui.graphics.Path().apply {
+            moveTo(hc.x - hr * 1.7f, hc.y + hr * 0.25f); lineTo(hc.x + hr * 1.7f, hc.y + hr * 0.25f); lineTo(hc.x, hc.y + hr * 2.1f); close()
+        }
+        drawPath(tri, Color(0xFFFF5C7C))
     }
 }
