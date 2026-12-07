@@ -118,6 +118,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     25 to ("1.1.22" to listOf(
         "Memilih rekening di form catat transaksi kini lewat satu baris dropdown, lebih ringkas. Tombol rekening baru ada di dalam menu.",
     )),
+    26 to ("1.1.23" to listOf(
+        "Kartu ringkasan bulan di Beranda lebih ramping.",
+        "Pilih kategori lebih mudah: tampil 6 kategori teratas, sisanya lewat \"Lihat semua\", plus kolom cari.",
+        "Tanggal dan Transaksi Berulang kini berdampingan dalam satu baris.",
+    )),
 )
 
 private const val PREFS = "drack_update"

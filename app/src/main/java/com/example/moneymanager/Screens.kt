@@ -38,7 +38,7 @@ fun Title(t: String) = Text(
 )
 
 @Composable
-fun MonthNav(s: UiState, vm: MainViewModel) {
+fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
     val label = s.month.month.getDisplayName(TextStyle.FULL, I18n.locale)
         .replaceFirstChar { it.uppercase() } + " " + s.month.year
     val isFuture = s.offset > 0
@@ -49,7 +49,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        GlassIconButton("‹") { vm.shift(-1) }
+        if (compact) MonthArrow("‹") { vm.shift(-1) } else GlassIconButton("‹") { vm.shift(-1) }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -57,7 +57,7 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
                 .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label, color = appTextPrimary(), fontWeight = FontWeight.SemiBold)
+                Text(label, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 16.sp)
                 if (isFuture) {
                     Box(
                         modifier = Modifier
@@ -82,8 +82,16 @@ fun MonthNav(s: UiState, vm: MainViewModel) {
                 Text(tr("Ketuk untuk kembali ke bulan ini"), color = Sky, fontSize = 10.sp)
             }
         }
-        GlassIconButton("›") { vm.shift(1) }
+        if (compact) MonthArrow("›") { vm.shift(1) } else GlassIconButton("›") { vm.shift(1) }
     }
+}
+
+@Composable
+private fun MonthArrow(glyph: String, onClick: () -> Unit) {
+    Box(
+        Modifier.size(32.dp).clip(CircleShape).background(appControlFill()).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) { Text(glyph, color = appTextPrimary(), fontSize = 18.sp) }
 }
 
 @Composable
@@ -423,25 +431,17 @@ fun HomeScreen(
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
             GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {
-                MonthNav(s, vm)
-                Spacer(Modifier.height(12.dp))
+                MonthNav(s, vm, compact = true)
+                Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon("↙", tint = appIncomeColor(), size = 14.dp)
-                            Spacer(Modifier.width(4.dp))
-                            Text(tr("Pemasukan"), color = appTextDim(), fontSize = 12.sp)
-                        }
-                        Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
+                        Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
-                    Box(Modifier.width(1.dp).height(34.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon("↗", tint = appExpenseColor(), size = 14.dp)
-                            Spacer(Modifier.width(4.dp))
-                            Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 12.sp)
-                        }
-                        Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
+                        Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }

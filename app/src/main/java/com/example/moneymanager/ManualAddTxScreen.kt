@@ -116,6 +116,13 @@ fun ManualAddTxScreen(
     val shownCategories = if (typedName.isEmpty()) availableCategories
         else availableCategories.filter { it.name.contains(typedName, ignoreCase = true) }
     val exactMatch = availableCategories.firstOrNull { it.name.equals(typedName, ignoreCase = true) }
+    var showAllCategories by remember(txTypeIndex) { mutableStateOf(false) }
+    val collapsedLimit = 6
+    val visibleCategories = if (typedName.isNotEmpty() || showAllCategories || shownCategories.size <= collapsedLimit) shownCategories
+    else (shownCategories.take(collapsedLimit).let { top ->
+        val sel = shownCategories.firstOrNull { it.id == selectedCategoryId }
+        if (sel != null && top.none { it.id == sel.id }) top.dropLast(1) + sel else top
+    })
     fun useTypedCategory() {
         if (typedName.isEmpty()) return
         if (exactMatch != null) { selectedCategoryId = exactMatch.id; categoryQuery = ""; return }
@@ -482,7 +489,7 @@ fun ManualAddTxScreen(
                     onValueChange = { categoryQuery = it.take(60) },
                     singleLine = true,
                     placeholder = {
-                        Text(if (txTypeIndex == 1) tr("Ketik kategori, mis. Gaji, Bonus, Jualan…") else tr("Ketik kategori, mis. Kopi, Bensin, Parkir…"), color = Dim, fontSize = 13.sp)
+                        Text(if (txTypeIndex == 1) tr("Cari atau ketik kategori baru") else tr("Cari atau ketik kategori baru"), color = Dim, fontSize = 13.sp)
                     },
                     leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -516,7 +523,7 @@ fun ManualAddTxScreen(
                 Spacer(Modifier.height(8.dp))
 
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    shownCategories.chunked(3).forEach { rowCats ->
+                    visibleCategories.chunked(3).forEach { rowCats ->
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -593,7 +600,17 @@ fun ManualAddTxScreen(
                         }
                     )
                 }
-                Text(tr("Tekan lama kategori untuk menghapus atau mengarsipkan."), color = Dim.copy(alpha = 0.8f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                if (typedName.isEmpty() && shownCategories.size > collapsedLimit) {
+                    Text(
+                        text = if (showAllCategories) tr("Tampilkan lebih sedikit") else tr("Lihat semua kategori ({0})", shownCategories.size.toString()),
+                        color = typeColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { showAllCategories = !showAllCategories }
+                            .padding(vertical = 8.dp, horizontal = 4.dp)
+                            .testTag("btn_toggle_categories")
+                    )
+                }
 
                 // Subkategori Fold-Down Effect
                 val allSubs by vm.subcategories.collectAsState()
@@ -654,59 +671,31 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 5. Date Selection with real DatePickerDialog
-        GlassCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showDatePickerDialog = true }
+        // 5-6. Tanggal dan Transaksi Berulang: dua kolom dalam satu baris (kolom kanan hilang untuk Transfer)
+        val currentLocalDate = remember(selectedDateMillis) {
+            Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        }
+        val today = remember { LocalDate.now() }
+        val isToday = currentLocalDate == today
+        val isYesterday = currentLocalDate == today.minusDays(1)
+        val displayDateText = when {
+            isToday -> tr("Hari ini ({0})", selectedDateMillis.fmtDate())
+            isYesterday -> tr("Kemarin ({0})", selectedDateMillis.fmtDate())
+            else -> selectedDateMillis.fmtDate()
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            GlassCard(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                onClick = { showDatePickerDialog = true }
             ) {
-                Text(
-                    text = tr("Tanggal Transaksi"),
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = tr("Pilih dari Kalender 📅"),
-                    color = Sky,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-
-            val currentLocalDate = remember(selectedDateMillis) {
-                Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-            }
-            val today = remember { LocalDate.now() }
-            val isToday = currentLocalDate == today
-            val isYesterday = currentLocalDate == today.minusDays(1)
-
-            val displayDateText = when {
-                isToday -> tr("Hari ini ({0})", selectedDateMillis.fmtDate())
-                isYesterday -> tr("Kemarin ({0})", selectedDateMillis.fmtDate())
-                else -> selectedDateMillis.fmtDate()
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { showDatePickerDialog = true }
-                ) {
+                Text(tr("Tanggal Transaksi"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Sky.copy(alpha = 0.18f)),
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(Sky.copy(alpha = 0.18f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
@@ -716,24 +705,10 @@ fun ManualAddTxScreen(
                             modifier = Modifier.size(18.dp)
                         )
                     }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = displayDateText,
-                            color = Ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = tr("Ketuk untuk membuka kalender"),
-                            color = Dim,
-                            fontSize = 10.sp
-                        )
-                    }
+                    Text(displayDateText, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // -1 day button
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -742,62 +717,41 @@ fun ManualAddTxScreen(
                                 val prev = currentLocalDate.minusDays(1)
                                 selectedDateMillis = prev.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(tr("-1 hari"), color = Dim, fontSize = 11.sp)
-                    }
-
-                    // Reset to today
+                            .padding(horizontal = 10.dp, vertical = 8.dp)
+                    ) { Text(tr("-1 hari"), color = Dim, fontSize = 11.sp) }
                     if (!isToday) {
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .background(Sky.copy(alpha = 0.15f))
-                                .clickable {
-                                    selectedDateMillis = System.currentTimeMillis()
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(tr("Hari ini"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
+                                .clickable { selectedDateMillis = System.currentTimeMillis() }
+                                .padding(horizontal = 10.dp, vertical = 8.dp)
+                        ) { Text(tr("Hari ini"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
+            if (txTypeIndex != 2) {
+                GlassCard(modifier = Modifier.weight(1f).fillMaxHeight().testTag("recurring_tx_card")) {
+                    Text(tr("Transaksi Berulang"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = if (isRecurring) tr("Rutin") else tr("Tandai untuk pengeluaran/pemasukan rutin"),
+                        color = if (isRecurring) Sky else Dim,
+                        fontSize = 11.sp,
+                        fontWeight = if (isRecurring) FontWeight.Bold else FontWeight.Normal
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Switch(
+                        checked = isRecurring,
+                        onCheckedChange = { isRecurring = it },
+                        modifier = Modifier.testTag("recurring_switch"),
+                        colors = appSwitchColors(Sky)
+                    )
+                }
+            }
         }
-
-        // 6. Recurring Transaction Setting (Transaksi Berulang)
-        if (txTypeIndex != 2) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("recurring_tx_card")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (isRecurring) Sky.copy(alpha = 0.2f) else Hairline.copy(alpha = 0.08f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(if (isRecurring) "🔄" else "⏱️", fontSize = 16.sp)
-                        }
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(tr("Transaksi Berulang"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                if (isRecurring) {
+        if (txTypeIndex != 2 && isRecurring) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                                     Box(
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(6.dp))
@@ -825,7 +779,6 @@ fun ManualAddTxScreen(
                 }
 
                 if (isRecurring) {
-                    Spacer(Modifier.height(12.dp))
                     Text(
                         text = tr("Frekuensi Pengulangan"),
                         color = Dim,
@@ -929,7 +882,6 @@ fun ManualAddTxScreen(
                             colors = appSwitchColors(Mint, OnBright)
                         )
                     }
-                }
             }
         }
 
