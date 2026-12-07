@@ -327,7 +327,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
 
     val lg = LocalGlassBackdrop.current
-    val full = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }
+    val full = isFullGlassTheme()
     if (lg != null) {
         Column(
             base
@@ -405,7 +405,7 @@ fun Modifier.glassSurface(
 ): Modifier {
     val dark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
     val base = tint ?: if (dark) Color.White else Color.White
-    val full = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }
+    val full = isFullGlassTheme()
     val fillA = if (tint != null) tintAlpha else if (dark) 0.10f else if (full) 0.20f else 0.28f
     val rim = Brush.linearGradient(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
@@ -426,3 +426,7 @@ fun Modifier.glassSurface(
     ) else this.clip(shape).background(base.copy(alpha = fillA + 0.08f))
     return surface.border(1.dp, rim, shape)
 }
+
+
+/** Tema yang memakai Liquid Glass penuh (kaca bening berlensa seperti bilah navigasi) di semua kartu dan kontrol. */
+fun isFullGlassTheme(): Boolean = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }

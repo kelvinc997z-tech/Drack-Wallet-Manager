@@ -170,9 +170,11 @@ fun TiltParallaxCard(
                     rotationX = -t.y * maxTiltDegrees
                     cameraDistance = 14f * density
                 }
-                .shadow(18.dp, shape, ambientColor = glowColor.copy(alpha = 0.35f), spotColor = glowColor.copy(alpha = 0.55f))
-                .clip(shape)
-                .background(background)
+                .then(
+                    // Tema kaca penuh (Liquid Glass Penuh, Alam Live): kartu hero ikut jadi kaca cair
+                    if (isFullGlassTheme()) Modifier.glassSurface(shape, rimAlpha = 0.7f).clip(shape)
+                    else Modifier.shadow(18.dp, shape, ambientColor = glowColor.copy(alpha = 0.35f), spotColor = glowColor.copy(alpha = 0.55f)).clip(shape).background(background)
+                )
                 // Liquid Glass & Thumbelina: tepi berkilau, terang di kiri atas dan redup di kanan bawah
                 .then(if (ThemeState.theme?.fx == "liquid" || ThemeState.theme?.fx == "flowers") Modifier.border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.08f), Color.White.copy(alpha = 0.28f))), shape) else Modifier)
                 .pointerInput(reduceMotion) {

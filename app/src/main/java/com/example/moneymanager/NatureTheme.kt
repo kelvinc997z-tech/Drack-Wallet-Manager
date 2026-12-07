@@ -209,9 +209,29 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     val imgGround = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_ground)
     val imgNear = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_near)
     val imgGlow = androidx.compose.ui.graphics.ImageBitmap.imageResource(com.example.R.drawable.nature_glow)
+    // Piksel sungai (dari lapisan tanah) untuk kilau air yang berkelip
+    val riverPx = remember(imgGround) {
+        val iw = imgGround.width; val ih = imgGround.height
+        val buf = IntArray(iw * ih); imgGround.readPixels(buf, 0, 0, iw, ih)
+        val pts = ArrayList<Int>()
+        for (i in buf.indices) {
+            val c = buf[i]; val a = c ushr 24; val r = (c shr 16) and 255; val g = (c shr 8) and 255; val b = c and 255
+            if (a > 200 && b > r + 40 && b > g && b > 150) pts += i
+        }
+        pts.shuffle(java.util.Random(5)); pts.take(260).toIntArray()
+    }
+    val pixHolder = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
+    val drawer = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(modifier) {
+        val sw0 = size.width; val sh0 = size.height
+        if (sw0 < 1f) return@Canvas
+        // Seluruh adegan digambar di kanvas kecil (lebar 288 piksel, seperti pixel art) lalu diperbesar tanpa penghalusan.
+        val pw = 288; val ph = (288f * sh0 / sw0).toInt().coerceAtLeast(1)
+        val pix = pixHolder[0]?.takeIf { it.width == pw && it.height == ph } ?: androidx.compose.ui.graphics.ImageBitmap(pw, ph).also { pixHolder[0] = it }
+        val pc = androidx.compose.ui.graphics.Canvas(pix)
+        drawer.draw(this, layoutDirection, pc, Size(pw.toFloat(), ph.toFloat())) {
+        drawRect(Color.Transparent, blendMode = androidx.compose.ui.graphics.BlendMode.Clear)
         val w = size.width; val h = size.height
-        if (w < 1f) return@Canvas
         val tx = if (hasSensor) tiltX else sin(t * 0.12f) * 0.45f
         val ty = if (hasSensor) tiltY else 0f
         fun DrawScope.layer(depth: Float, block: DrawScope.() -> Unit) = translate(tx * depth * w * 0.04f, ty * depth * h * 0.02f) { block() }
@@ -219,7 +239,13 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         val (top0, bot0) = skyAt(hour)
         val gray = if (night) Color(0xFF1B2233) else Color(0xFF8D98A8)
         val top = lerp(top0, gray, over * 0.65f); val bot = lerp(bot0, lerp(gray, Color.White, if (night) 0f else 0.25f), over * 0.6f)
-        drawRect(Brush.verticalGradient(listOf(top, bot), 0f, h * 0.75f))
+        // Langit berpita (gaya piksel)
+        val bands = 18
+        for (i in 0 until bands) {
+            val f = i / (bands - 1f)
+            drawRect(lerp(top, bot, f), Offset(0f, h * 0.75f * i / bands), Size(w, h * 0.75f / bands + 1f))
+        }
+        drawRect(bot, Offset(0f, h * 0.75f), Size(w, h * 0.25f))
 
         // Bintang
         layer(0.2f) {
@@ -271,8 +297,8 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         var tint = lerp(Color.White, Color(0xFFFFC7A0), duskF * 0.8f)
         tint = lerp(tint, Color(0xFF5368C4), nightF * 0.85f)
         tint = lerp(tint, Color(0xFFB8C0CC), over * 0.45f)
-        val cover = maxOf(w / 720f, h / 1560f)
-        val dw = (720f * cover).toInt(); val dh = (1560f * cover).toInt()
+        val cover = maxOf(w / imgGround.width, h / imgGround.height.toFloat())
+        val dw = (imgGround.width * cover).toInt(); val dh = (imgGround.height * cover).toInt()
         val dx0 = ((w - dw) / 2f).toInt(); val dy0 = (h - dh).toInt()
         fun DrawScope.img(b: androidx.compose.ui.graphics.ImageBitmap, depth: Float, tintC: Color?, alpha: Float = 1f) =
             layer(depth) {
@@ -294,6 +320,35 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
         img(imgNear, 1.8f, tint)
         if (nightF > 0.3f) img(imgGlow, 1.8f, Color(0xFFFFC857), alpha = nightF)
+        // Kilau sungai berkelip
+        layer(1.0f) {
+            val iw = imgGround.width
+            for ((k, idx) in riverPx.withIndex()) {
+                val ph2 = (t * 1.3f + rnd(k, 40) * 6.28f)
+                val on = sin(ph2) > 0.82f
+                if (!on) continue
+                val x = dx0 + (idx % iw) * cover; val y = dy0 + (idx / iw) * cover
+                drawRect(Color.White.copy(alpha = 0.85f * (1f - nightF * 0.5f)), Offset(x, y), Size(2f * cover, cover))
+            }
+        }
+        // Burung (siang cerah) dan kunang-kunang (malam)
+        if (nightF < 0.4f && over < 0.6f) layer(0.5f) {
+            for (b in 0 until 4) {
+                val bx = ((rnd(b, 41) + t * 0.006f * (1f + b * 0.2f)) % 1.2f - 0.1f) * w
+                val by = h * (0.18f + rnd(b, 42) * 0.18f) + sin(t * 2f + b) * 2f
+                val flap = if (sin(t * 6f + b * 2f) > 0f) 1f else 0f
+                val c = Color(0xFF2B2F3A)
+                drawRect(c, Offset(bx - 2f, by - flap), Size(2f, 1f)); drawRect(c, Offset(bx + 1f, by - flap), Size(2f, 1f)); drawRect(c, Offset(bx, by), Size(1f, 1f))
+            }
+        }
+        if (nightF > 0.5f) layer(1.6f) {
+            for (f in 0 until 22) {
+                val fx = rnd(f, 43) * w + sin(t * 0.6f + f) * 6f
+                val fy = h * (0.62f + rnd(f, 44) * 0.34f) + kotlin.math.cos(t * 0.5f + f) * 4f
+                val a = (0.5f + 0.5f * sin(t * 2.2f + f * 1.7f)).coerceIn(0f, 1f)
+                drawRect(Color(0xFFFFF27A).copy(alpha = a), Offset(fx, fy), Size(1.5f, 1.5f))
+            }
+        }
         // Kelopak melayang di depan (paling dekat)
         layer(2.6f) {
             val pc = if (nightF > 0.5f) Color(0xFFB9A6F0) else Color(0xFFFFC2DE)
@@ -335,5 +390,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
         }
         }
+        }
+        drawImage(pix, dstOffset = androidx.compose.ui.unit.IntOffset.Zero, dstSize = androidx.compose.ui.unit.IntSize(sw0.toInt(), sh0.toInt()), filterQuality = androidx.compose.ui.graphics.FilterQuality.None)
     }
 }

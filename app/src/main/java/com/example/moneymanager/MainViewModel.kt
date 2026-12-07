@@ -185,11 +185,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val pendingVerifyEmail: StateFlow<String?> = _pendingVerifyEmail.asStateFlow()
     fun clearPendingVerify() { _pendingVerifyEmail.value = null }
 
+    /** True setelah status sesi pasti (sesi tersimpan selesai dimuat). Gate "Mulai" hanya boleh tampil setelah ini. */
+    private val _authReady = MutableStateFlow(Supa.currentUser() != null)
+    val authReady: StateFlow<Boolean> = _authReady.asStateFlow()
+
     init {
         viewModelScope.launch {
-            runCatching { Supa.user.collect { _user.value = it } }
-                .onFailure { android.util.Log.w("MainViewModel", "Status akun tidak terbaca", it) }
+            runCatching {
+                Supa.client.auth.sessionStatus.collect { st ->
+                    when (st) {
+                        is io.github.jan.supabase.auth.status.SessionStatus.Initializing -> Unit
+                        is io.github.jan.supabase.auth.status.SessionStatus.Authenticated -> {
+                            val u = st.session.user?.let { with(Supa) { it.toAccount() } } ?: Supa.currentUser()
+                            if (u != null && u != _user.value) _user.value = u
+                            _authReady.value = true
+                        }
+                        // Refresh token gagal (mis. jaringan): akun tetap dianggap masuk, jangan lempar ke halaman Mulai
+                        is io.github.jan.supabase.auth.status.SessionStatus.RefreshFailure -> _authReady.value = true
+                        is io.github.jan.supabase.auth.status.SessionStatus.NotAuthenticated -> { _user.value = null; _authReady.value = true }
+                    }
+                }
+            }.onFailure { android.util.Log.w("MainViewModel", "Status akun tidak terbaca", it); _authReady.value = true }
         }
+        // Pengaman: jangan menunggu selamanya bila status sesi tidak pernah keluar dari Initializing
+        viewModelScope.launch { kotlinx.coroutines.delay(5000); _authReady.value = true }
     }
 
     // Sinkronisasi cloud (Room ⇄ Supabase) — data yang sama dipakai website & perangkat lain
