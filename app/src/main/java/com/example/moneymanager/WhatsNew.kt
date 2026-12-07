@@ -178,7 +178,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema Alam dan Liquid Glass Penuh: kaca kini lebih buram sehingga tulisan di kartu dan menu jelas terbaca.",
         "Tema Liquid Glass Penuh kini memakai wallpaper gelombang warna, jadi kaca dan pembiasannya terlihat jelas.",
         "Kartu akun bank kini selalu bergaya kartu banknya, termasuk rekening yang dulu diberi warna sendiri.",
-        "Tema Thumbelina: kartu kini berwarna lavender keabuan seperti di website.",
+        "Tema Thumbelina: kartu Total Nilai Aset kini pink polos seperti di website.",
         "Perbaikan: widget di tema Alam dan Liquid Glass Penuh tidak lagi tembus pandang tanpa latar.",
     )),
 )
