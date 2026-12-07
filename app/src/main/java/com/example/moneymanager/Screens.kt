@@ -200,6 +200,7 @@ fun HomeScreen(
     var hide by remember { mutableStateOf(false) }
     val h: (Long) -> String = { if (hide) "Rp ••••••" else it.rp() }
     val user by vm.user.collectAsState()
+    val reminderList by vm.reminders.collectAsState()
     val spendLimit by vm.spendLimit.collectAsState()
     // Aset investasi (Crypto & ETF, harga live) ikut Total Nilai Aset
     val holdings by vm.holdings.collectAsState()
@@ -293,7 +294,17 @@ fun HomeScreen(
                             .testTag("btn_top_reminders"),
                         contentAlignment = Alignment.Center
                     ) {
-                        AppIcon("⏰", size = 16.dp)
+                        AppIcon("🔔", tint = appTextPrimary(), size = 18.dp)
+                        // Lencana: jumlah pengingat aktif
+                        val activeReminders = reminderList.count { it.isEnabled }
+                        if (activeReminders > 0) {
+                            Box(
+                                Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp)
+                                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
+                                    .clip(CircleShape).background(Coral).padding(horizontal = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) { Text(activeReminders.coerceAtMost(9).toString() + if (activeReminders > 9) "+" else "", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                        }
                     }
 
                     val activeUser = user
