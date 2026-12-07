@@ -172,6 +172,7 @@ fun SwipeDeleteHint(modifier: Modifier = Modifier) {
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     s: UiState,
@@ -230,41 +231,27 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // OKX Wallet Selector Pill
+                // Pemilih dompet: kapsul polos (nama + panah). Tekan lama untuk ubah nama.
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(if (isDarkMode) Color(0xFF1B212C) else Color(0xFFE2E8F0))
-                        .border(1.dp, if (isDarkMode) Sky.copy(alpha = 0.4f) else Color(0xFFCBD5E1), RoundedCornerShape(20.dp))
-                        .clickable { onOpenManageAccounts() }
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Hairline.copy(alpha = 0.08f))
+                        .combinedClickable(onClick = { onOpenManageAccounts() }, onLongClick = { showRenameWallet = true })
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .semantics { contentDescription = tr("Dompet. Tekan lama untuk ubah nama") }
                         .testTag("okx_wallet_selector"),
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Box(Modifier.size(8.dp).clip(CircleShape).background(Mint))
                         Text(
                             WalletProfile.name,
                             color = appTextPrimary(),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 130.dp)
+                            modifier = Modifier.widthIn(max = 150.dp)
                         )
-                        // Tombol ubah nama dompet (pill sendiri tetap membuka Kelola Rekening)
-                        Box(
-                            modifier = Modifier
-                                .size(22.dp)
-                                .clip(CircleShape)
-                                .background(Hairline.copy(alpha = 0.08f))
-                                .clickable { showRenameWallet = true }
-                                .semantics { contentDescription = tr("Ubah nama dompet") }
-                                .testTag("btn_edit_wallet_name"),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AppIcon("✎", tint = appTextDim(), size = 13.dp)
-                        }
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
                     }
                 }

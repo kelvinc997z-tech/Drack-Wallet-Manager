@@ -216,18 +216,20 @@ fun ManualAddTxScreen(
             }
         }
 
-        if (txTypeIndex != 2) VoiceEntryButton { v ->
-            txTypeIndex = if (v.income) 1 else 0
-            if (v.amount > 0) amountString = v.amount.toString()
-            selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
-            note = v.title.take(100)
-        }
-        if (txTypeIndex == 0) ScanReceiptButton { r ->
-            amountString = r.total.toString()
-            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
-            note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
-            runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
-                .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+        if (txTypeIndex != 2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            VoiceEntryButton(Modifier.weight(if (txTypeIndex == 0) 1f else 3f)) { v ->
+                txTypeIndex = if (v.income) 1 else 0
+                if (v.amount > 0) amountString = v.amount.toString()
+                selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
+                note = v.title.take(100)
+            }
+            if (txTypeIndex == 0) ScanReceiptButton(Modifier.weight(2f)) { r ->
+                amountString = r.total.toString()
+                matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
+                note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
+                runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                    .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+            }
         }
 
         // 2. Amount Input & Realtime Formatted Preview
