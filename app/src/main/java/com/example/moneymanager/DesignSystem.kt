@@ -104,7 +104,7 @@ val AppTileShape = RoundedCornerShape(16.dp)
 val AppPanelShape = RoundedCornerShape(22.dp)
 
 /** Tinggi tombol utama/sekunder. */
-val AppButtonHeight = 48.dp
+val AppButtonHeight = 42.dp
 
 // ---------------------------------------------------------------------------------------------
 // Warna adaptif Day/Night (membaca ThemeState seperti Sky/Ink/Hairline, aman dipanggil di mana saja)
