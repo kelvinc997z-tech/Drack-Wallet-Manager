@@ -95,16 +95,16 @@ private fun MonthArrow(glyph: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun TxRow(t: TxEntity, accountName: String? = null, onEdit: (() -> Unit)? = null, onDelete: () -> Unit) {
+fun TxRow(t: TxEntity, accountName: String? = null, route: Pair<String, String>? = null, onEdit: (() -> Unit)? = null, onDelete: () -> Unit) {
     // key(t.id): state animasi Liquid Delete melekat pada transaksi, bukan pada posisi baris.
     // Tanpa ini, setelah satu baris terhapus, baris berikutnya mewarisi state "terhapus" dan ikut hilang.
     key(t.id) {
-        TxRowContent(t = t, accountName = accountName, onEdit = onEdit, onDelete = onDelete)
+        TxRowContent(t = t, accountName = accountName, route = route, onEdit = onEdit, onDelete = onDelete)
     }
 }
 
 @Composable
-private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
+private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, String>?, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
     var isDeleting by remember { mutableStateOf(false) }
     val c = categoryOf(t.categoryId)
     val out = t.type == TxType.OUT
@@ -122,7 +122,26 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
           onEditRequest = onEdit,
           modifier = Modifier.testTag("tx_row_${t.id}")
       ) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (route != null) {
+            // Transfer antar rekening: Transfer / asal → tujuan di kiri, jumlah / jam di kanan
+            val title = t.note.takeIf { it.isNotBlank() && it != tr("Transfer keluar") && it != tr("Transfer masuk") } ?: tr("Transfer")
+            val time = java.time.Instant.ofEpochMilli(t.date).atZone(java.time.ZoneId.systemDefault()).toLocalTime().let { "%02d:%02d".format(it.hour, it.minute) }
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(38.dp).clip(CircleShape).background(appControlFill()), contentAlignment = Alignment.Center) {
+                    TxGlyph(TxKind.TRANSFER, appTextPrimary(), 18.dp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(title, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(route.first + " → " + route.second, color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(t.amount.rp(), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(time, color = appTextDim(), fontSize = 12.sp)
+                }
+            }
+        } else Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(38.dp).clip(CircleShape).background(c.color.copy(alpha = if (isDark) .22f else .15f)), contentAlignment = Alignment.Center) {
                 if (c.icon.isNotBlank()) {
                     AppIcon(c.icon, tint = c.color, size = 20.dp)
@@ -160,6 +179,19 @@ private fun TxRowContent(t: TxEntity, accountName: String?, onEdit: (() -> Unit)
         }
       }
     }
+}
+
+/** Sisi masuk transfer disembunyikan bila sisi keluarnya sudah tampil di daftar yang sama (satu baris per transfer). */
+fun mergeTransferRows(list: List<TxEntity>): List<TxEntity> =
+    list.filterNot { t -> t.isTransfer && t.transferId != null && t.type == TxType.IN && list.any { o -> o.transferId == t.transferId && o.type == TxType.OUT } }
+
+/** Rute transfer (asal, tujuan) dari kedua sisi di [pool]; null bila transaksi bukan transfer berpasangan atau pasangannya tidak ada. */
+fun transferRoute(t: TxEntity, pool: List<TxEntity>, accountName: (Long) -> String?): Pair<String, String>? {
+    val id = t.transferId ?: return null
+    if (!t.isTransfer) return null
+    val other = pool.firstOrNull { it.transferId == id && it.id != t.id } ?: return null
+    val (src, dst) = if (t.type == TxType.OUT) t to other else other to t
+    return (accountName(src.accountId) ?: "?") to (accountName(dst.accountId) ?: "?")
 }
 
 /** Petunjuk kecil di atas daftar transaksi. */
@@ -478,9 +510,11 @@ fun HomeScreen(
                     } else {
                         SwipeDeleteHint()
                     }
-                    s.recent.forEach { t ->
-                        val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
-                        TxRow(t = t, accountName = accName, onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                    val txPool = s.recent + s.monthTx
+                    val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
+                    mergeTransferRows(s.recent).forEach { t ->
+                        val accName = nameOf(t.accountId)
+                        TxRow(t = t, accountName = accName, route = transferRoute(t, txPool, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
                     }
                     Box(
                         modifier = Modifier
@@ -1421,9 +1455,10 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
             item { Title(date) }
             item {
                 GlassCard(Modifier.fillMaxWidth()) {
-                    list.forEach { t ->
-                        val accName = s.accounts.firstOrNull { it.first.id == t.accountId }?.first?.name
-                        TxRow(t = t, accountName = accName, onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                    val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
+                    mergeTransferRows(list).forEach { t ->
+                        val accName = nameOf(t.accountId)
+                        TxRow(t = t, accountName = accName, route = transferRoute(t, s.monthTx + s.recent, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
                     }
                 }
             }
