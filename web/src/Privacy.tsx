@@ -3,7 +3,7 @@
  * Isi harus sesuai praktik nyata aplikasi (Supabase, Cloudflare, Resend, Gemini, node blockchain publik).
  * Ubah halaman ini setiap kali ada layanan pihak ketiga baru atau data baru yang dikumpulkan.
  */
-const UPDATED = '5 Desember 2026'
+const UPDATED = '7 Desember 2026'
 const COMPANY = 'PT DRACK THINGS INDONESIA'
 const CONTACT_EMAIL = 'support@drack.site'
 
@@ -35,6 +35,7 @@ export default function Privacy() {
           <li style={S.li}>Frasa pemulihan dan kunci privat dompet kripto, dienkripsi dengan Android Keystore. Kami tidak bisa memulihkannya bila hilang, jadi simpan frasa pemulihan Anda secara offline.</li>
           <li style={S.li}>PIN aplikasi dan data sidik jari. Sidik jari diperiksa oleh sistem Android dan tidak pernah sampai ke aplikasi maupun ke kami.</li>
           <li style={S.li}>Hasil pemindaian kode QR (misalnya QRIS) dibaca di perangkat dan hanya ditampilkan, tidak dikirim ke kami.</li>
+          <li style={S.li}>Tawaran catat dari notifikasi (opsional, mati secara bawaan): bila Anda mengaktifkannya dan memberi akses notifikasi di Pengaturan Android, aplikasi membaca notifikasi hanya dari aplikasi bank atau e-wallet yang Anda pilih, untuk menawarkan pencatatan transaksi. Pembacaan dan penguraian terjadi di perangkat tanpa koneksi internet. Teks notifikasi tidak disimpan, tidak dicatat ke log, dan tidak dikirim ke kami; yang tersimpan hanya pilihan aplikasi dan penanda nominal sementara untuk mencegah tawaran ganda. Transaksi baru tersimpan bila Anda menekan Simpan.</li>
         </ul>
 
         <h2 style={S.h2}>3. Pihak yang ikut memproses data</h2>

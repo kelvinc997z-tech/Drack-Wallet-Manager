@@ -51,14 +51,17 @@ fun ManualAddTxScreen(
     /** Tipe awal: 0 = Pengeluaran, 1 = Pemasukan, 2 = Transfer. */
     initialType: Int = 0,
     /** Rekening asal yang langsung terpilih (dari kartu rekening). */
-    initialAccountId: Long? = null
+    initialAccountId: Long? = null,
+    /** Nominal dan catatan awal (dari tawaran catat notifikasi); 0 / kosong = tidak ada. Tidak menyimpan apa pun. */
+    prefillAmount: Long = 0L,
+    prefillNote: String = ""
 ) {
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
     var txTypeIndex by rememberSaveable(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
-    var amountString by rememberSaveable { mutableStateOf("") }
+    var amountString by rememberSaveable { mutableStateOf(if (prefillAmount > 0L) prefillAmount.toString() else "") }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
     var selectedFromAccountId by rememberSaveable { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
@@ -69,7 +72,7 @@ fun ManualAddTxScreen(
         if (selectedToAccountId !in ids) selectedToAccountId = ids.getOrNull(1) ?: ids.firstOrNull()
     }
     var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var note by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf(prefillNote.take(100)) }
 
     // Date selection: default to today (current time in millis)
     var selectedDateMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }

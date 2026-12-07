@@ -35,6 +35,8 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -293,7 +295,27 @@ fun AppRoot(
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
     var addTxAccount by rememberSaveable { mutableStateOf<Long?>(null) }
     // Rekening terpilih hanya berlaku untuk satu kali buka layar catat dari kartu rekening
-    LaunchedEffect(tab) { if (tab != 4) addTxAccount = null }
+    // Isian awal dari "Tawaran catat dari notifikasi" (nominal + catatan), juga hanya untuk satu kali buka layar
+    var addTxPrefill by remember { mutableStateOf<NotifOffer.Prefill?>(null) }
+    var addTxNonce by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tab) { if (tab != 4) { addTxAccount = null; addTxPrefill = null } }
+    // Pengguna mengetuk "Catat" pada tawaran dari notifikasi bank/e-wallet: buka layar Catat yang sudah terisi.
+    // Tidak ada yang tersimpan sebelum pengguna menekan Simpan (kunci aplikasi tetap berlaku).
+    val notifOffer = NotifOffer.pending
+    LaunchedEffect(notifOffer) {
+        val o = notifOffer ?: return@LaunchedEffect
+        // Saat aplikasi baru dibuka, daftar rekening bisa belum dimuat: tunggu sebentar agar rekening cocok terpilih
+        withTimeoutOrNull(1500) { snapshotFlow { s.accounts.isNotEmpty() }.first { it } }
+        addTxType = if (o.isExpense) 0 else 1
+        addTxAccount = NotifSources.pickAccount(
+            s.accounts.map { it.first.id to it.first.name },
+            NotifSources.hintsFor(o.packageName, o.sourceLabel)
+        )
+        addTxPrefill = o
+        addTxNonce++
+        NotifOffer.pending = null
+        go(4)
+    }
     // Accent bar dari tombol + di Beranda (berisi menu DeFi Wallet)
     var quickBarOpen by remember { mutableStateOf(false) }
     // Menu kartu (efek card deal) dari tombol Menu di tab bawah
@@ -382,15 +404,19 @@ fun AppRoot(
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
                             onAddTx = { type, accId -> addTxType = type; addTxAccount = accId; go(4) }
                         )
-                        4 -> ManualAddTxScreen(
-                            s = s,
-                            vm = vm,
-                            onBack = { goBack() },
-                            onSuccessSaved = { goBack() },
-                            onManageCategories = { sheet = Sheet.ManageCategories },
-                            initialType = addTxType,
-                            initialAccountId = addTxAccount
-                        )
+                        4 -> key(addTxNonce) {
+                            ManualAddTxScreen(
+                                s = s,
+                                vm = vm,
+                                onBack = { goBack() },
+                                onSuccessSaved = { goBack() },
+                                onManageCategories = { sheet = Sheet.ManageCategories },
+                                initialType = addTxType,
+                                initialAccountId = addTxAccount,
+                                prefillAmount = addTxPrefill?.amount ?: 0L,
+                                prefillNote = addTxPrefill?.note.orEmpty()
+                            )
+                        }
                         5 -> EmailAuthScreen(
                             vm = vm,
                             onBack = { goBack() },
