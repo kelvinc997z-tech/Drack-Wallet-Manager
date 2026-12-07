@@ -752,33 +752,6 @@ fun ManualAddTxScreen(
         }
         if (txTypeIndex != 2 && isRecurring) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(Sky.copy(alpha = 0.2f))
-                                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                                    ) {
-                                        Text(tr("Rutin"), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                            Text(
-                                text = if (isRecurring) tr("Disimpan sebagai transaksi berulang terstruktur") else tr("Tandai untuk pengeluaran/pemasukan rutin"),
-                                color = Dim,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    Switch(
-                        checked = isRecurring,
-                        onCheckedChange = { isRecurring = it },
-                        modifier = Modifier.testTag("recurring_switch"),
-                        colors = appSwitchColors(Sky)
-                    )
-                }
-
-                if (isRecurring) {
                     Text(
                         text = tr("Frekuensi Pengulangan"),
                         color = Dim,
