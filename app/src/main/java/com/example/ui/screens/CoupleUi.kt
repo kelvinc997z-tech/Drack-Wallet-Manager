@@ -402,7 +402,22 @@ internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) 
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEachIndexed { i, label ->
-            AppTapChip(text = label, selected = selected == i, role = Role.Tab, onClick = { onSelect(i) })
+            val on = selected == i
+            val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
+            Box(
+                Modifier.defaultMinSize(minHeight = 48.dp)
+                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .semantics { this.selected = on },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label, color = if (on) onInk else Dim, fontSize = AppType.label,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (on) Ink else appSubtleFill())
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
         }
     }
 }
@@ -630,7 +645,7 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val p2 = space.partner2Name.orEmpty()
                 val meSlot = ids.mySlot
                 Text(

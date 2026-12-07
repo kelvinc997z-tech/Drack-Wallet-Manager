@@ -126,6 +126,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Ikon kategori bawaan (Makan, Transport, Belanja, Tagihan, Hiburan, Kesehatan, Gaji, Bonus, Lainnya) kini gambar sendiri.",
         "Tampilan lebih bersih ala Apple: kartu datar tanpa kilau, latar abu lembut, judul lebih besar.",
     )),
+    27 to ("1.1.24" to listOf(
+        "Ruang Pasangan tampil bersih: tab kapsul hitam, tombol aksi kapsul, saldo lebih besar, progres target tipis.",
+        "Gelembung obrolan dan tombol kirim ikut gaya bersih.",
+        "Angka pemasukan, pengeluaran, dan selisih di Analisis tidak lagi terpotong.",
+    )),
 )
 
 private const val PREFS = "drack_update"
