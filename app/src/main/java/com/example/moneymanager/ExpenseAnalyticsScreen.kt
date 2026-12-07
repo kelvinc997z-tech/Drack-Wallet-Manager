@@ -139,46 +139,21 @@ fun ExpenseAnalyticsScreen(
             MonthNav(s, vm)
         }
 
-        // Monthly Financial Snapshot (Income vs Expense vs Savings)
+        // Ringkasan bulan: satu kartu, tiga baris (label kiri, nominal kanan) agar nominal panjang tidak terpotong
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        "+ " + s.income.rp(),
-                        color = appIncomeColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+            val net = s.income - s.expense
+            GlassCard(modifier = Modifier.fillMaxWidth().testTag("analytics_month_summary")) {
+                @Composable
+                fun SummaryRow(label: String, value: String, color: androidx.compose.ui.graphics.Color, big: Boolean = false) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(value, color = color, fontWeight = FontWeight.Bold, fontSize = if (big) 18.sp else 15.sp, maxLines = 1)
+                    }
                 }
-                GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        "- " + s.expense.rp(),
-                        color = appExpenseColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                GlassCard(modifier = Modifier.weight(1f)) {
-                    val net = s.income - s.expense
-                    Text(tr("Arus Kas"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(),
-                        color = if (net >= 0) appIncomeColor() else appExpenseColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+                SummaryRow(tr("Pemasukan"), "+ " + s.income.rp(), appIncomeColor())
+                SummaryRow(tr("Pengeluaran"), "- " + s.expense.rp(), appExpenseColor())
+                Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline.copy(alpha = 0.08f)))
+                SummaryRow(tr("Arus Kas"), (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(), if (net >= 0) appIncomeColor() else appExpenseColor(), big = true)
             }
         }
 

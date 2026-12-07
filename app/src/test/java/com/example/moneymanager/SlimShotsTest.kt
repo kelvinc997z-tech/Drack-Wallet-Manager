@@ -49,6 +49,8 @@ class SlimShotsTest {
     @Test fun homeDark() = shot(true, "beranda-gelap") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = true) }
     @Test fun assetsLight() = shot(false, "aset-terang") { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
     @Test fun mutasiLight() = shot(false, "mutasi-terang") { s, vm -> MutasiScreen(s = s, vm = vm) }
+    @Test fun analyticsLight() = shot(false, "analisis-terang") { s, vm -> ExpenseAnalyticsScreen(s = s, vm = vm) }
+    @Test fun themesLight() = shot(false, "tema-terang") { _, _ -> PreferencesSection(onPickLanguage = {}) }
     @Test fun addFormDark() = shot(true, "form-catat-gelap") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
     @Test fun addFormLight() = shot(false, "form-catat-terang") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
 
