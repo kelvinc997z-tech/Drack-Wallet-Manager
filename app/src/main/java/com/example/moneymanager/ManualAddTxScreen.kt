@@ -433,98 +433,26 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 3. Account Selection
+        // 3. Pilih rekening: satu baris dropdown (bukan deretan chip), tombol "+ Rekening Baru" ada di dalam menu
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             val accountTitle = when (txTypeIndex) {
                 1 -> tr("Rekening Tujuan (Penerima Pemasukan)")
                 2 -> tr("Dari Rekening (Sumber)")
                 else -> tr("Rekening Sumber (Keluar dari)")
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = accountTitle,
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = tr("+ Rekening Baru"),
-                    color = Sky,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { showAddAccountDialog = true }
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            if (txTypeIndex == 1) {
-                Text(
-                    text = tr("✓ Pemasukan akan menambah (+) saldo rekening yang dipilih"),
-                    color = Mint,
-                    fontSize = 11.sp
-                )
-            } else if (txTypeIndex == 0) {
-                Text(
-                    text = tr("Pengeluaran akan memotong (-) saldo rekening yang dipilih"),
-                    color = Coral.copy(alpha = 0.9f),
-                    fontSize = 11.sp
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                s.accounts.forEach { (acc, bal) ->
-                    val isSelected = selectedFromAccountId == acc.id
-                    val accType = AccountType.from(acc.type)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { selectedFromAccountId = acc.id },
-                        label = {
-                            Text("${acc.name} (${bal.rp()})")
-                        },
-                        leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim) },
-                        colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
-                        border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
-                    )
-                }
-            }
-
+            val accent = if (txTypeIndex == 1) Mint else Sky
+            AccountDropdown(
+                label = accountTitle, accounts = s.accounts, selectedId = selectedFromAccountId, accent = accent,
+                onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                tag = "dd_account_from"
+            )
             if (txTypeIndex == 2) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = tr("Ke Rekening (Tujuan)"),
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                Spacer(Modifier.height(12.dp))
+                AccountDropdown(
+                    label = tr("Ke Rekening (Tujuan)"), accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
+                    onSelect = { selectedToAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                    tag = "dd_account_to"
                 )
-                Spacer(Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    s.accounts.forEach { (acc, bal) ->
-                        val isSelected = selectedToAccountId == acc.id
-                        val accType = AccountType.from(acc.type)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedToAccountId = acc.id },
-                            label = {
-                                Text("${acc.name} (${bal.rp()})")
-                            },
-                            leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) Mint else Dim) },
-                            colors = appFilterChipColors(Mint),
-                            border = appFilterChipBorder(isSelected, Mint)
-                        )
-                    }
-                }
-
                 if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
                     Text(
                         text = tr("Rekening asal dan tujuan tidak boleh sama"),
@@ -1298,5 +1226,75 @@ fun ManualAddTxScreen(
                 }
             }
         )
+    }
+}
+
+
+/** Pilih rekening lewat satu baris dropdown: logo, nama, dan saldo; daftar lengkap dibuka saat diketuk. */
+@Composable
+internal fun AccountDropdown(
+    label: String,
+    accounts: List<Pair<AccountEntity, Long>>,
+    selectedId: Long?,
+    accent: Color,
+    onSelect: (Long) -> Unit,
+    onAddAccount: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    val selected = accounts.firstOrNull { it.first.id == selectedId }
+    Column(modifier.fillMaxWidth()) {
+        Text(label, color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(6.dp))
+        Box {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(AppFieldShape)
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .border(1.dp, Hairline.copy(alpha = 0.15f), AppFieldShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label) { open = true }
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .testTag(tag),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (selected != null) AccountLogo(selected.first, size = 22.dp, tint = accent)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        selected?.first?.name ?: tr("+ Rekening Baru"),
+                        color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    if (selected != null) Text(selected.second.rp(), color = Dim, fontSize = 12.sp, maxLines = 1)
+                }
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 260.dp)) {
+                accounts.forEach { (acc, bal) ->
+                    val isSelected = acc.id == selectedId
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(acc.name, color = Ink, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
+                                Text(bal.rp(), color = Dim, fontSize = 12.sp)
+                            }
+                        },
+                        leadingIcon = { AccountLogo(acc, size = 20.dp, tint = if (isSelected) accent else Dim) },
+                        trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = accent) },
+                        onClick = { onSelect(acc.id); open = false },
+                        modifier = Modifier.heightIn(min = 52.dp)
+                    )
+                }
+                Divider(color = Hairline.copy(alpha = 0.12f))
+                DropdownMenuItem(
+                    text = { Text(tr("+ Rekening Baru"), color = Sky, fontWeight = FontWeight.SemiBold) },
+                    onClick = { open = false; onAddAccount() },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                )
+            }
+        }
     }
 }

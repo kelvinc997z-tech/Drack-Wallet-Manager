@@ -112,6 +112,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Obrolan pasangan kini terenkripsi otomatis: kunci dibagikan antar HP pasangan, tidak perlu lagi mengetik kode obrolan.",
         "Ada kode keamanan pendek untuk dibandingkan dengan HP pasangan; kode manual tetap tersedia sebagai cadangan.",
     )),
+    24 to ("1.1.21" to listOf(
+        "Kolom ketik di obrolan Ruang Pasangan tidak lagi tertutup bilah menu bawah.",
+    )),
+    25 to ("1.1.22" to listOf(
+        "Memilih rekening di form catat transaksi kini lewat satu baris dropdown, lebih ringkas. Tombol rekening baru ada di dalam menu.",
+    )),
 )
 
 private const val PREFS = "drack_update"
