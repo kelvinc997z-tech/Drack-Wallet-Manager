@@ -196,8 +196,8 @@ fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () 
 private fun HeaderBtn(text: String, strong: Boolean, onClick: () -> Unit, tag: String, minH: Dp = 40.dp) {
     val shape = RoundedCornerShape(20.dp)
     Box(
-        Modifier.heightIn(min = minH).clip(shape).background(if (strong) appTextPrimary() else Color.Transparent)
-            .border(1.dp, appTextPrimary().copy(alpha = 0.4f), shape).clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
+        Modifier.heightIn(min = minH).glassSurface(shape, tint = if (strong) appTextPrimary() else null, tintAlpha = 0.82f)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
         contentAlignment = Alignment.Center
     ) { Text(text, color = if (strong) (if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }

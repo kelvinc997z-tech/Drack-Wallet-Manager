@@ -188,7 +188,7 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
     // Diam bila "kurangi gerakan" atau Pengaturan → Gerak pita: Diam
     val reduce = rememberReduceMotion() || !AppPrefs.tickerMove
     Row(
-        Modifier.fillMaxWidth().themeScrim(0.dp, 0.dp).clip(RoundedCornerShape(12.dp)).background(Hairline.copy(alpha = 0.06f))
+        Modifier.fillMaxWidth().themeScrim(0.dp, 0.dp).glassSurface(RoundedCornerShape(12.dp))
             .then(if (reduce) Modifier.horizontalScroll(rememberScrollState()) else Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
             .padding(vertical = 8.dp).testTag("price_ticker")
             .semantics { contentDescription = tr("Harga live") }
