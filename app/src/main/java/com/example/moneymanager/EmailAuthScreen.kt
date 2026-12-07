@@ -566,7 +566,7 @@ fun EmailAuthScreen(
                 subtitle = if (isBioEnabled) tr("Aplikasi dikunci dengan sidik jari / PIN perangkat")
                            else tr("Aktifkan untuk mengunci akses ke DRACK Wallet"),
                 trailing = {
-                    Switch(
+                    AppSwitch(
                         checked = isBioEnabled,
                         onCheckedChange = { newState ->
                             isBioEnabled = newState

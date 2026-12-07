@@ -32,7 +32,6 @@ class LiquidShotsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
-    @Test fun liquidHome() = shot("liquid", "liquid", true, "beranda-liquid")
 
     @Test fun thumbelinaHome() = shot("thumbelina", "flowers", false, "beranda-thumbelina")
 

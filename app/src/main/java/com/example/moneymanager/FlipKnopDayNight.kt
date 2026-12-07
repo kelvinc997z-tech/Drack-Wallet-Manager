@@ -67,13 +67,16 @@ object ThemeState {
     var customId by mutableStateOf("")
 
     /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
-    val theme: ThemeDef? get() = THEMES.firstOrNull { it.id == customId && (it.free || Pro.isPro) }
+    val theme: ThemeDef? get() =
+        if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
+        else THEMES.firstOrNull { it.id == customId && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
 
     fun init(context: Context) {
         val p = ThemePreference(context)
         isDark = p.isDark
         twoTone = p.twoTone && !p.isDark
         customId = p.custom
+        CustomThemeState.init(context)
         AppPrefs.init(context)
     }
 

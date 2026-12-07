@@ -57,6 +57,7 @@ class KeyboardFocusTest {
     @Test
     fun fullAppKeepsFocusWhileDataSyncs() {
         val app = ApplicationProvider.getApplicationContext<Application>()
+        AccountGate.required = false
         val vm = MainViewModel(app)
         rule.setContent { DrackWalletApp(vm) }
         rule.waitForIdle()

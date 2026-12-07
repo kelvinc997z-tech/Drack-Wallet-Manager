@@ -658,7 +658,7 @@ fun ManualAddTxScreen(
                 GlassCard(modifier = Modifier.weight(1f).fillMaxHeight().testTag("recurring_tx_card")) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(tr("Berulang"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        Switch(
+                        AppSwitch(
                             checked = isRecurring,
                             onCheckedChange = { isRecurring = it },
                             modifier = Modifier.testTag("recurring_switch"),
@@ -767,7 +767,7 @@ fun ManualAddTxScreen(
                                 Text(tr("Otomatis ditambahkan setiap periode tanpa batas"), color = Dim, fontSize = 10.sp)
                             }
                         }
-                        Switch(
+                        AppSwitch(
                             checked = isUnlimitedRecurring,
                             onCheckedChange = { isUnlimitedRecurring = it },
                             colors = appSwitchColors(Mint, OnBright)

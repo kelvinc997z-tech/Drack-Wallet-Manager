@@ -527,7 +527,8 @@ internal class WidgetTheme private constructor(private val ctx: Context, private
         /** Tema kustom yang berlaku untuk widget (null bila memakai mode terang/gelap biasa). Sama dengan ThemeState.theme, tanpa memuat UI. */
         fun current(ctx: Context, pro: Boolean): WidgetTheme? {
             val id = ThemePreference(ctx).custom
-            val t = THEMES.firstOrNull { it.id == id && (it.free || pro) } ?: return null
+            val t = if (id == CUSTOM_THEME_ID) { if (!pro) return null; CustomThemeState.read(ctx).let { (a, b) -> buildCustomTheme(a, b) } }
+                else THEMES.firstOrNull { it.id == id && it.id in KEPT_THEME_IDS && (it.free || pro) } ?: return null
             return WidgetTheme(ctx, t)
         }
     }

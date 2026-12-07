@@ -453,7 +453,7 @@ fun BiometricSettingsDialog(
                             }
                         }
 
-                        Switch(
+                        com.example.moneymanager.AppSwitch(
                             checked = pendingToggleValue,
                             onCheckedChange = { shouldEnable ->
                                 if (shouldEnable) {
