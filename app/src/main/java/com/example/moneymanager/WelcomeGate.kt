@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.sp
  * Pengguna yang belum punya akun (belum masuk) melihat perkenalan dan layar masuk lebih dulu; aplikasi baru terbuka
  * setelah masuk atau daftar. Satu sakelar supaya mudah dimatikan.
  */
-const val REQUIRE_ACCOUNT_GATE = true
+/** Layar sambutan + masuk akun sebelum aplikasi. Bisa dimatikan (mis. di tes) lewat AccountGate.required. */
+object AccountGate { @Volatile var required = true }
 
 private val GateGreen = Color(0xFF1F7FD0)
 private val GateGreenDeep = Color(0xFF1666B0)

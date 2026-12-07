@@ -342,7 +342,7 @@ fun AppRoot(
     GlassBackground {
         val gateUser by vm.user.collectAsState()
         // Belum punya akun: perkenalan dan layar masuk dulu (layar Daftar, tab 8, tetap bisa dibuka dari sana)
-        val needGate = REQUIRE_ACCOUNT_GATE && gateUser == null && tab != 8 && !isAppLocked
+        val needGate = AccountGate.required && gateUser == null && tab != 8 && !isAppLocked
         if (needGate) {
             WelcomeGate(vm = vm, onSignUp = { go(8) })
         } else if (isAppLocked) {
