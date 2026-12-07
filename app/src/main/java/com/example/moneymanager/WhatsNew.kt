@@ -140,6 +140,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     30 to ("1.1.27" to listOf(
         "Baru (opsional): tawaran catat otomatis dari notifikasi m-banking dan e-wallet. Aktifkan di Pengaturan; tidak ada yang tersimpan sebelum Anda menekan Simpan.",
     )),
+    31 to ("1.1.28" to listOf(
+        "Obrolan pasangan kini punya tanda status pesan: jam = mengirim, satu centang = terkirim, dua centang hijau = dibaca pasangan. Tanda \"dibaca\" butuh pembaruan server (migrasi 0016).",
+    )),
 )
 
 private const val PREFS = "drack_update"

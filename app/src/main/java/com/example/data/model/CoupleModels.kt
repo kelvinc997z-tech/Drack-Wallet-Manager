@@ -110,7 +110,9 @@ data class ChatMessage(
     val body: String,
     val createdAt: Long,
     /** text | sticker | log (catatan otomatis transaksi/belanja) | locked (terenkripsi, kunci belum ada atau berbeda). */
-    val kind: String = "text"
+    val kind: String = "text",
+    /** Hanya pesan saya: pending (belum sampai server) | sent | read. Kosong untuk pesan pasangan. */
+    val delivery: String = ""
 ) {
     val isLog: Boolean get() = kind == "log"
     val isSticker: Boolean get() = kind == "sticker"
