@@ -690,17 +690,25 @@ fun EmailAuthScreen(
         val appVersion = remember {
             try { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "" } catch (_: Exception) { "" }
         }
-        Text(
-            tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else "") + "\n© PT DRACK THINGS INDONESIA",
-            color = Dim.copy(alpha = 0.7f), fontSize = 11.sp,
-            modifier = Modifier.padding(top = 4.dp)
-        )
         val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
-        Text(
-            tr("Kebijakan Privasi"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { runCatching { uriHandler.openUri("https://drack.site/privasi") } }
-                .padding(horizontal = 8.dp, vertical = 10.dp).testTag("btn_privacy_policy")
-        )
+        // Lapisan: teks tetap terbaca di atas wallpaper tema (bunga dsb.)
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(DialogSurface.copy(alpha = 0.88f))
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                tr("DRACK Wallet") + (if (appVersion.isNotBlank()) " · v$appVersion" else "") + "\n© PT DRACK THINGS INDONESIA",
+                color = appTextDim(), fontSize = 11.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            Text(
+                tr("Kebijakan Privasi"), color = appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { runCatching { uriHandler.openUri("https://drack.site/privasi") } }
+                    .padding(horizontal = 8.dp, vertical = 10.dp).testTag("btn_privacy_policy")
+            )
+        }
     }
 
     if (showRenameWallet) {

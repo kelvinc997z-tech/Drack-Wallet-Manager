@@ -741,8 +741,8 @@ fun FinancialHealthView(health: FinancialHealthReport) {
                         CircularProgressIndicator(
                             progress = { animScore },
                             modifier = Modifier.size(92.dp),
-                            color = if (good) Sky else Warn,
-                            strokeWidth = 9.dp,
+                            color = if (good) Ink else Warn,
+                            strokeWidth = 7.dp,
                             trackColor = appTrackColor()
                         )
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -794,7 +794,7 @@ fun FinancialHealthView(health: FinancialHealthReport) {
 private fun StatTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
     GlassCard(modifier) {
         Text(label, color = appTextDim(), fontSize = AppType.caption)
-        Text(value, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = color, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -871,9 +871,9 @@ private fun GoalCard(goal: FamilyGoal, onDepositClick: () -> Unit, onEditClick: 
         Spacer(Modifier.height(10.dp))
         LinearProgressIndicator(
             progress = { animated },
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
                 .semantics { contentDescription = tr("Progres {0} persen", pct) },
-            color = barColor,
+            color = if (barColor == Sky) Ink else barColor,
             trackColor = appTrackColor(),
             drawStopIndicator = {}
         )

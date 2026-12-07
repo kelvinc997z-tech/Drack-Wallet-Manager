@@ -248,14 +248,14 @@ fun CoupleChatView(
                                 Modifier
                                     .widthIn(max = 300.dp)
                                     .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
-                                    .background(if (mine) Sky else Hairline.copy(alpha = 0.14f))
+                                    .background(if (mine) Ink else Hairline.copy(alpha = 0.14f))
                                     .then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = { deleting = m }) else Modifier)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("chat_msg")
                             ) {
-                                Text(m.body, color = if (mine) OnSky else appTextPrimary(), fontSize = 15.sp, lineHeight = 21.sp)
+                                Text(m.body, color = if (mine) onInkColor() else appTextPrimary(), fontSize = 15.sp, lineHeight = 21.sp)
                                 Text(
-                                    timeLabel(m.createdAt), color = (if (mine) OnSky else Dim).copy(alpha = 0.7f), fontSize = 10.sp,
+                                    timeLabel(m.createdAt), color = (if (mine) onInkColor() else Dim).copy(alpha = 0.7f), fontSize = 10.sp,
                                     modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
                                 )
                             }
@@ -307,12 +307,12 @@ fun CoupleChatView(
                 Modifier
                     .size(56.dp)
                     .clip(AppFieldShape)
-                    .background(if (canSend) Sky else Hairline.copy(alpha = 0.10f))
+                    .background(if (canSend) Ink else Hairline.copy(alpha = 0.10f))
                     .clickable(enabled = canSend, role = Role.Button) { send() }
                     .testTag("btn_send_chat"),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Send, contentDescription = tr("Kirim"), tint = if (canSend) OnSky else Dim)
+                Icon(Icons.Default.Send, contentDescription = tr("Kirim"), tint = if (canSend) onInkColor() else Dim)
             }
         }
     }
@@ -551,3 +551,7 @@ private fun TaskSheet(
         }
     }
 }
+
+@androidx.compose.runtime.Composable
+private fun onInkColor(): androidx.compose.ui.graphics.Color =
+    if (com.example.moneymanager.LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White

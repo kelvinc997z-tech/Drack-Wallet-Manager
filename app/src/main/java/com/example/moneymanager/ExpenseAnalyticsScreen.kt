@@ -139,45 +139,21 @@ fun ExpenseAnalyticsScreen(
             MonthNav(s, vm)
         }
 
-        // Monthly Financial Snapshot (Income vs Expense vs Savings)
+        // Ringkasan bulan: tiga kartu sebaris; ukuran huruf nominal mengecil otomatis agar tidak terpotong
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            val net = s.income - s.expense
+            Row(Modifier.fillMaxWidth().testTag("analytics_month_summary"), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        "+ " + s.income.rp(),
-                        color = appIncomeColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount("+ " + s.income.rp(), appIncomeColor())
                 }
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        "- " + s.expense.rp(),
-                        color = appExpenseColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount("- " + s.expense.rp(), appExpenseColor())
                 }
                 GlassCard(modifier = Modifier.weight(1f)) {
-                    val net = s.income - s.expense
-                    Text(tr("Arus Kas"), color = appTextDim(), fontSize = 11.sp)
-                    Text(
-                        (if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(),
-                        color = if (net >= 0) appIncomeColor() else appExpenseColor(),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Text(tr("Arus Kas"), color = appTextDim(), fontSize = 11.sp, maxLines = 1)
+                    FitAmount((if (net >= 0) "+ " else "- ") + kotlin.math.abs(net).rp(), if (net >= 0) appIncomeColor() else appExpenseColor())
                 }
             }
         }
@@ -1242,4 +1218,14 @@ private fun KleponV2Sections(v: KleponV2Ui) {
             v.pockets.filter { it.third > 0 }.forEach { (n, b, g) -> Line(n, "${b.rpShort()} / ${g.rpShort()}") }
         }
     }
+}
+
+/** Nominal satu baris: mulai 14sp lalu mengecil sampai muat (minimal 8sp). */
+@Composable
+private fun FitAmount(text: String, color: androidx.compose.ui.graphics.Color) {
+    var size by remember(text) { mutableStateOf(14f) }
+    Text(
+        text, color = color, fontWeight = FontWeight.Bold, fontSize = size.sp, maxLines = 1, softWrap = false,
+        onTextLayout = { if (it.hasVisualOverflow && size > 8f) size -= 0.5f }
+    )
 }

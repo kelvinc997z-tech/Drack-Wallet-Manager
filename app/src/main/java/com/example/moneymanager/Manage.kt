@@ -369,8 +369,8 @@ fun AccountDialog(
                 }
             }
         },
-        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan")) } },
-        dismissButton = { TextButton(onDismiss) { Text(tr("Batal")) } }
+        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan"), color = if (err == null) appTextPrimary() else Dim, fontWeight = FontWeight.Bold) } },
+        dismissButton = { TextButton(onDismiss) { Text(tr("Batal"), color = appTextDim(), fontWeight = FontWeight.SemiBold) } }
     )
     if (confirmDelete && existing != null) AlertDialog(
         onDismissRequest = { confirmDelete = false },
