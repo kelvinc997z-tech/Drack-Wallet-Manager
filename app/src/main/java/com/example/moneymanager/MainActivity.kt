@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.chrisbanes.haze.hazeSource
+import com.kyant.backdrop.backdrops.layerBackdrop
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
@@ -162,6 +163,7 @@ fun AppRoot(
     val reduceMotion = rememberReduceMotion()
     // Sumber blur untuk efek kaca buram (glassmorphism) pada tab bar
     val hazeState = remember { dev.chrisbanes.haze.HazeState() }
+    val navBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     // Blur hanya dipakai di Android 12+, bila diaktifkan, dan tidak dalam mode aman (setelah crash)
     val useBlur = ENABLE_BACKDROP_BLUR && !SafeMode.enabled &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S
@@ -367,7 +369,7 @@ fun AppRoot(
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
                 AnimatedContent(
                     targetState = tab,
-                    modifier = Modifier.fillMaxSize().then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
+                    modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
                         else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
@@ -471,6 +473,14 @@ fun AppRoot(
                         onDismiss = { navMenuOpen = false },
                         onSelect = { navMenuOpen = false; go(it) }
                     )
+                    if (AppPrefs.navGlass) LiquidGlassNav(
+                        currentTab = tab,
+                        onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    ) else
                     LiquidBulgeBottomBar(
                         currentTab = tab,
                         onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },

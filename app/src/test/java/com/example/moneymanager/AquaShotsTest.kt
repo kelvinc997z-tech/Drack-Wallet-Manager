@@ -2,6 +2,7 @@ package com.example.moneymanager
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
+import com.kyant.backdrop.backdrops.layerBackdrop
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,6 +71,20 @@ class AquaShotsTest {
 
     @Test fun settingsThemes() = shot("tema-pengaturan", glass = false) { _, _ ->
         Column(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFFF2F2F7)).padding(12.dp)) { PreferencesSection(onPickLanguage = {}) }
+    }
+
+    @Test fun navGlass() = shot("nav-glass", glass = false) { _, _ ->
+        val bd = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().layerBackdrop(bd).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(androidx.compose.ui.graphics.Color(0xFFE6ECF7), androidx.compose.ui.graphics.Color(0xFFF4F1EA))))) {
+                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text("Beranda", fontSize = 26.sp, color = androidx.compose.ui.graphics.Color(0xFF1B2433))
+                    repeat(6) { i -> Box(Modifier.fillMaxWidth().height(96.dp).background(if (i % 2 == 0) androidx.compose.ui.graphics.Color(0xFFD9A441).copy(alpha = 0.55f) else androidx.compose.ui.graphics.Color(0xFF9DB4E8).copy(alpha = 0.6f), androidx.compose.foundation.shape.RoundedCornerShape(20.dp))) }
+                }
+            }
+            var sel by remember { mutableStateOf(0) }
+            Box(Modifier.align(Alignment.BottomCenter)) { LiquidGlassNav(currentTab = if (sel == 0) 0 else 1, onTabSelected = { sel = it }, menuOpen = false, onMenuClick = {}, backdrop = bd) }
+        }
     }
 
     private fun shot(file: String, glass: Boolean = true, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {

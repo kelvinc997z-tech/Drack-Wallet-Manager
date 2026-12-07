@@ -1,0 +1,74 @@
+package com.example.moneymanager
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.filled.AccountBalanceWallet
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.moneymanager.lg.LiquidBottomTab
+import com.example.moneymanager.lg.LiquidBottomTabs
+import com.kyant.backdrop.Backdrop
+
+/**
+ * Bilah navigasi bawah gaya Liquid Glass: kapsul kaca buram dengan "lensa" kaca yang bergeser
+ * dan membiaskan ikon/label di bawahnya. Palet pastel dengan sentuhan emas.
+ */
+@Composable
+fun LiquidGlassNav(
+    currentTab: Int,
+    onTabSelected: (Int) -> Unit,
+    menuOpen: Boolean,
+    onMenuClick: () -> Unit,
+    backdrop: Backdrop,
+    modifier: Modifier = Modifier
+) {
+    data class Item(val label: String, val icon: ImageVector, val target: Int)
+    val items = remember {
+        listOf(
+            Item("Beranda", Icons.Filled.Home, 0),
+            Item("Mutasi", Icons.AutoMirrored.Filled.ReceiptLong, 1),
+            Item("Aset", Icons.Filled.AccountBalanceWallet, 3),
+            Item("Menu", Icons.Filled.Menu, NAV_MENU_TAB)
+        )
+    }
+    val menuIndex = items.lastIndex
+    val tabIndex = items.indexOfFirst { it.target == currentTab }
+    val selected = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
+    val isDark = LocalIsDark.current
+    val gold = if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+    val inactive = if (isDark) Color(0xFFD8DEE9) else Color(0xFF475569)
+    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.45f) else Color.White.copy(alpha = 0.42f)
+
+    LiquidBottomTabs(
+        selectedTabIndex = { selected },
+        // Dipanggil juga saat pilihan berubah dari luar; abaikan bila sama agar tombol Menu tidak menutup dirinya sendiri.
+        onTabSelected = { i -> if (i != selected) { val t = items[i].target; if (t == NAV_MENU_TAB) onMenuClick() else onTabSelected(t) } },
+        backdrop = backdrop,
+        tabsCount = items.size,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag("liquid_glass_nav"),
+        accentColor = gold,
+        containerColor = container,
+        isLightTheme = !isDark
+    ) {
+        items.forEachIndexed { i, it ->
+            LiquidBottomTab(onClick = { if (i != selected) { if (it.target == NAV_MENU_TAB) onMenuClick() else onTabSelected(it.target) } }) {
+                Icon(it.icon, contentDescription = tr(it.label), tint = inactive, modifier = Modifier.size(24.dp))
+                Text(tr(it.label), color = inactive, fontSize = 11.sp)
+            }
+        }
+    }
+}
