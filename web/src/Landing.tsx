@@ -2,7 +2,7 @@ import { switchTheme } from './themeTransition'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import './landing.css'
 import { initLandingMotion } from './landingMotion'
-import { FluidHero } from './FluidHero'
+import { AdaptiveHero } from './AdaptiveHero'
 import Lenis from 'lenis'
 import { tr } from './i18n'
 import { THEMES, THEME_GROUPS, RAINBOW, heroInk } from './data/themes'
@@ -217,7 +217,7 @@ export default function Landing() {
   const toggleTheme = (e?: { clientX: number; clientY: number }) => switchTheme(() => { const d = !dark; setDark(d); localStorage.setItem('drack_theme', d ? 'dark' : 'light') }, e)
 
   return (
-    <div className={'mm' + (dark ? ' dark' : '')} ref={root}>
+    <div className={'mm lgp' + (dark ? ' dark' : '')} ref={root}>
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
@@ -229,8 +229,8 @@ export default function Landing() {
         </div>
       </nav>
 
-      {/* HERO: simulasi fluida WebGL */}
-      <FluidHero dark={dark} onToggleTheme={toggleTheme} />
+      {/* HERO: lanskap pixel adaptif (jam + cuaca) dengan Liquid Glass */}
+      <AdaptiveHero dark={dark} onToggleTheme={toggleTheme} />
 
       {/* CATAT */}
       <section className="mm-sec mm-split">

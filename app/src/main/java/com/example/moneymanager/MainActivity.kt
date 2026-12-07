@@ -344,9 +344,13 @@ fun AppRoot(
     GlassBackground {
         val gateUser by vm.user.collectAsState()
         // Belum punya akun: perkenalan dan layar masuk dulu (layar Daftar, tab 8, tetap bisa dibuka dari sana)
-        val needGate = AccountGate.required && gateUser == null && tab != 8 && !isAppLocked
+        val authReady by vm.authReady.collectAsState()
+        val needGate = AccountGate.required && authReady && gateUser == null && tab != 8 && !isAppLocked
         if (needGate) {
             WelcomeGate(vm = vm, onSignUp = { go(8) })
+        } else if (AccountGate.required && !authReady && gateUser == null && tab != 8 && !isAppLocked) {
+            // Sesi tersimpan sedang dimuat: tampilkan latar saja, jangan sekilas membuka halaman Mulai atau Beranda kosong
+            Box(Modifier.fillMaxSize())
         } else if (isAppLocked) {
             AppLockScreen(
                 pinEnabled = AppLockState.pin,
@@ -434,7 +438,8 @@ fun AppRoot(
                             onNavigateToSignUp = { go(8) },
                             onGooseyNotify = notify,
                             onOpenManageCategories = { sheet = Sheet.ManageCategories },
-                            onOpenDebts = { go(10) }
+                            onOpenDebts = { go(10) },
+                            onOpenCouple = { go(7) }
                         )
                         6 -> ReminderSchedulerScreen(
                             s = s,

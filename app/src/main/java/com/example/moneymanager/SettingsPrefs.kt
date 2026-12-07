@@ -170,13 +170,13 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                 }
             }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
-            listOf("Lucu", "Karakter").forEach { g ->
+            listOf("Lucu", "Karakter", "Alam", "Kaca").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 // Satu baris geser per grup (lebih ringkas); Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id != "thumbelinamalam" }.forEach { t ->
-                        val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam")
-                        CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
+                    THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id != "thumbelinamalam" && it.id != NATURE_NIGHT_ID }.forEach { t ->
+                        val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam") || (t.id == NATURE_DAY_ID && custom?.id == NATURE_NIGHT_ID)
+                        CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) { ThemeState.setCustom(ctx, t); if (t.id == NATURE_DAY_ID) (ctx as? android.app.Activity)?.let { a -> if (a.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 7711) } } }
                     }
                     // Tema kustom (pemilih warna sendiri) di sebelah Thumbelina
                     if (g == "Karakter") {

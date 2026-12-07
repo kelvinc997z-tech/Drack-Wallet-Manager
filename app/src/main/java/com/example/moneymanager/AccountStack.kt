@@ -20,11 +20,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -105,15 +107,20 @@ private fun AccountCard(
     onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit
 ) {
     // Warna pilihan pengguna dulu; bila belum ada dan rekening memakai logo bank/dompet digital, kartu berwarna merek itu
-    val cardColor = AppPrefs.cardColors[acc.id] ?: BrandLogos.find(acc.icon)?.bg
-    val (top, bottom) = AccountCards.gradient(acc.type, open, cardColor)
+    val brand = BrandLogos.find(acc.icon)
+    // Kartu bank: rekening berlogo bank/dompet digital tanpa warna pilihan pengguna memakai desain kartu bank itu
+    val skin = if (AppPrefs.cardColors[acc.id] == null) BankSkins.of(brand) else null
+    val cardColor = AppPrefs.cardColors[acc.id] ?: brand?.bg
+    val (top0, bottom) = AccountCards.gradient(acc.type, open, cardColor)
+    val top = skin?.colors?.get(1)?.let { it.toArgb().toLong() and 0xFFFFFFFFL } ?: top0
     val fg = Color(AccountCards.textOn(top))
     // Warna latar tombol terisi (kontras dengan teks fg)
     val bg = Color(if (cardColor != null) top else AccountCards.CARD_BASE)
     val shape = RoundedCornerShape(24.dp)
     Column(
         modifier.fillMaxWidth().height(CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(top), Color(bottom))))
+            .background(if (skin != null) Brush.linearGradient(skin.colors) else Brush.verticalGradient(listOf(Color(top), Color(bottom))))
+            .then(if (skin != null) Modifier.drawBehind { drawBankPattern(skin) } else Modifier)
             .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
             .then(if (open) Modifier else Modifier.clickable(onClickLabel = tr("Buka kartu"), onClick = onSelect))
             .padding(horizontal = 18.dp, vertical = 14.dp)
@@ -130,11 +137,19 @@ private fun AccountCard(
                 if (open) Text(tr(AccountType.from(acc.type).title), color = fg, fontSize = 11.sp, maxLines = 1)
             }
             if (!open) Text(bal.rp(), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+            else if (skin != null) ContactlessMark(fg)
         }
         if (open) {
             Spacer(Modifier.height(14.dp))
             Text(tr("Saldo"), color = fg, fontSize = 11.sp)
             RpSplit(bal, fg, 28.sp)
+            if (skin != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                CardChip()
+                Spacer(Modifier.width(10.dp))
+                Text("•••• •••• •••• " + BankSkins.last4(acc.id), color = fg.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
+                Spacer(Modifier.weight(1f))
+                Text("GPN", color = fg.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.ExtraBold, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
+            }
             Text(tr("Keluar minggu ini {0}", (st?.weekOut ?: 0L).rp()), color = fg, fontSize = 12.sp)
             Box(Modifier.fillMaxWidth().weight(1f).padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
                 val pts = st?.spark.orEmpty()
@@ -196,8 +211,8 @@ fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () 
 private fun HeaderBtn(text: String, strong: Boolean, onClick: () -> Unit, tag: String, minH: Dp = 40.dp) {
     val shape = RoundedCornerShape(20.dp)
     Box(
-        Modifier.heightIn(min = minH).clip(shape).background(if (strong) appTextPrimary() else Color.Transparent)
-            .border(1.dp, appTextPrimary().copy(alpha = 0.4f), shape).clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
+        Modifier.heightIn(min = minH).glassSurface(shape, tint = if (strong) appTextPrimary() else null, tintAlpha = 0.82f)
+            .clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
         contentAlignment = Alignment.Center
     ) { Text(text, color = if (strong) (if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }

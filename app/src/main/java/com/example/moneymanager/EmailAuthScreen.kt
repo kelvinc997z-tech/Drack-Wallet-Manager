@@ -45,7 +45,9 @@ fun EmailAuthScreen(
     /** Buka Kategori & Subkategori (nama + ikon). */
     onOpenManageCategories: (() -> Unit)? = null,
     /** Buka layar Utang & Piutang. */
-    onOpenDebts: (() -> Unit)? = null
+    onOpenDebts: (() -> Unit)? = null,
+    /** Buka Ruang Pasangan. */
+    onOpenCouple: (() -> Unit)? = null
 ) {
     val coroutineScope = rememberCoroutineScope()
     val currentUser by vm.user.collectAsState()
@@ -524,7 +526,7 @@ fun EmailAuthScreen(
             }
         }
 
-        if (onOpenManageCategories != null || onOpenDebts != null) {
+        if (onOpenManageCategories != null || onOpenDebts != null || onOpenCouple != null) {
             val subCount by vm.subcategories.collectAsState()
             val debtList by vm.debts.collectAsState()
             SettingsSection(tr("Keuangan"), Modifier.testTag("finance_settings_card")) {
@@ -553,6 +555,18 @@ fun EmailAuthScreen(
                             if (activeCount > 0) SettingsValueChip(tr("{0} aktif", activeCount), Warn)
                             else Text("›", color = Dim, fontSize = 22.sp)
                         }
+                    )
+                }
+                if (onOpenCouple != null) {
+                    if (onOpenManageCategories != null || onOpenDebts != null) SettingsDivider()
+                    SettingsRow(
+                        icon = "❤",
+                        accent = Coral,
+                        title = tr("Pasangan"),
+                        subtitle = tr("Kelola keuangan berdua"),
+                        onClick = onOpenCouple,
+                        modifier = Modifier.testTag("btn_settings_couple"),
+                        trailing = { Text("›", color = Dim, fontSize = 22.sp) }
                     )
                 }
             }

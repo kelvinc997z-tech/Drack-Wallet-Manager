@@ -373,7 +373,7 @@ fun HomeScreen(
                 )
                 return@item
             }
-            val heroInk = ThemeState.theme?.let { if (it.hero.luminance() > 0.5f) it.ink else null } ?: Color.White
+            val heroInk = ThemeState.theme?.let { if (isFullGlassTheme() || it.hero.luminance() > 0.5f) it.ink else null } ?: Color.White
             TiltParallaxCard(
                 modifier = Modifier
                     .fillMaxWidth()
