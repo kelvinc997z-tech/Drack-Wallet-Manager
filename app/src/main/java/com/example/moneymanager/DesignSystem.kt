@@ -76,7 +76,7 @@ object AppRadius {
     val chip = 14.dp
     val tile = 16.dp
     val field = 18.dp
-    val button = 18.dp
+    val button = 14.dp
     val panel = 22.dp
     val card = 28.dp
     val dialog = 32.dp
@@ -96,7 +96,7 @@ object AppType {
 }
 
 /** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
-val AppButtonShape = RoundedCornerShape(18.dp)
+val AppButtonShape = RoundedCornerShape(14.dp)
 val AppFieldShape = RoundedCornerShape(18.dp)
 val AppChipShape = RoundedCornerShape(14.dp)
 val AppBadgeShape = RoundedCornerShape(10.dp)
