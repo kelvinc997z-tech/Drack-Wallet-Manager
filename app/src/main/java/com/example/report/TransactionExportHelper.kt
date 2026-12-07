@@ -197,9 +197,10 @@ object TransactionExportHelper {
                 putExtra(Intent.EXTRA_TEXT, "Berikut terlampir ekspor data transaksi (${result.format.label}) dari DRACK Wallet. Total ${result.rowCount} data.")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(shareIntent, "Bagikan Laporan DRACK Wallet"))
+            context.startActivity(Intent.createChooser(shareIntent, "Bagikan Laporan DRACK Wallet").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
             e.printStackTrace()
+            com.example.moneymanager.GooseyCenter.toast("Tidak bisa membagikan file: ${e.message ?: e.javaClass.simpleName}")
         }
     }
 
