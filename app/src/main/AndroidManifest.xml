@@ -17,6 +17,54 @@
         <intent>
             <action android:name="android.speech.RecognitionService" />
         </intent>
+        <!-- Pemilih aplikasi di Pengaturan Tawaran catat: aplikasi peluncur yang terlihat (tanpa izin membaca semua aplikasi) -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Aplikasi bank/e-wallet bawaan (NotifSources.kt); harus sama dengan daftar di kode, dijaga NotifSourcesTest -->
+        <package android:name="com.bca" />
+        <package android:name="com.bca.mybca.omni.android" />
+        <package android:name="com.bcadigital.blu" />
+        <package android:name="id.co.bri.brimo" />
+        <package android:name="id.bmri.livin" />
+        <package android:name="com.bankmandiri.mandirionline" />
+        <package android:name="src.com.bni" />
+        <package android:name="id.bni.wondr" />
+        <package android:name="com.btpn.dc" />
+        <package android:name="com.jago.digitalBanking" />
+        <package android:name="id.co.seabank.mobile" />
+        <package android:name="com.seabank.seabank.id" />
+        <package android:name="com.bnc.finance" />
+        <package android:name="id.co.cimbniaga.mobile.android" />
+        <package android:name="net.myinfosys.PermataMobile" />
+        <package android:name="net.myinfosys.PermataMobileX" />
+        <package android:name="id.co.danamon.mobile" />
+        <package android:name="id.co.bankmega.mmobile" />
+        <package android:name="id.co.btn.mobilebanking.android" />
+        <package android:name="com.bsm.activity2" />
+        <package android:name="com.muamalat.din" />
+        <package android:name="com.ocbc.mobile.id" />
+        <package android:name="com.maybank.id.m2u" />
+        <package android:name="com.uob.tmrw.id" />
+        <package android:name="id.co.panin.mobilebanking" />
+        <package android:name="com.allobank.mobile" />
+        <package android:name="id.co.bankraya.apps" />
+        <package android:name="com.aladin.mobile" />
+        <package android:name="id.co.bankdki.jakone" />
+        <package android:name="id.co.bjb.digicash" />
+        <package android:name="com.sinarmas.simobi" />
+        <package android:name="id.dana" />
+        <package android:name="com.gojek.app" />
+        <package android:name="com.gojek.gopay" />
+        <package android:name="ovo.id" />
+        <package android:name="com.shopee.id" />
+        <package android:name="com.telkom.mwallet" />
+        <package android:name="id.flip" />
+        <package android:name="com.bca.sakuku" />
+        <package android:name="id.co.indomaret.isaku" />
+        <package android:name="com.indosat.isaku" />
+        <package android:name="com.doku.wallet" />
     </queries>
 
     <application
@@ -174,6 +222,21 @@
         <receiver
             android:name="com.example.notification.PaymentReminderReceiver"
             android:enabled="true"
+            android:exported="false" />
+
+        <!-- Tawaran catat dari notifikasi bank/e-wallet (opt-in; akses notifikasi diberikan pengguna di Pengaturan Android) -->
+        <service
+            android:name="com.example.moneymanager.NotifCaptureService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <receiver
+            android:name="com.example.moneymanager.NotifOfferDismissReceiver"
             android:exported="false" />
 
         <receiver

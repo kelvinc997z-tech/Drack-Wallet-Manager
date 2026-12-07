@@ -137,6 +137,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     29 to ("1.1.26" to listOf(
         "Obrolan pasangan: kunci dari HP kini otomatis dipakai peramban (drack.site), jadi pesan tidak lagi terkunci di web.",
     )),
+    30 to ("1.1.27" to listOf(
+        "Baru (opsional): tawaran catat otomatis dari notifikasi m-banking dan e-wallet. Aktifkan di Pengaturan; tidak ada yang tersimpan sebelum Anda menekan Simpan.",
+    )),
 )
 
 private const val PREFS = "drack_update"

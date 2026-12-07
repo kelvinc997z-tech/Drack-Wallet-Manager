@@ -32,7 +32,10 @@ class MainActivity : FragmentActivity() {
         SafeMode.enabled = CrashReporter.shouldUseSafeMode(this)
 
         // Tombol cepat dari widget layar utama (Pemasukan / Pengeluaran)
-        if (savedInstanceState == null) com.example.moneymanager.DrackWidget.handleIntent(intent)
+        if (savedInstanceState == null) {
+            com.example.moneymanager.DrackWidget.handleIntent(intent)
+            com.example.moneymanager.NotifOffer.handleIntent(this, intent)
+        }
         enableEdgeToEdge()
 
         // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik / PIN aktif
@@ -65,5 +68,6 @@ class MainActivity : FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         com.example.moneymanager.DrackWidget.handleIntent(intent)
+        com.example.moneymanager.NotifOffer.handleIntent(this, intent)
     }
 }
