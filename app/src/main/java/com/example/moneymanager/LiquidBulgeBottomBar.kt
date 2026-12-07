@@ -170,10 +170,10 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEFFFFA) else if (isDark) Color(0xFF161B24) else Color.White
+    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF161B24) else Color.White
     val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF0F172A).copy(alpha = 0.08f)
     val aqua = ThemeState.theme.isAqua
-    val liquid = if (aqua) Color(0xFF14B57F) else if (isDark) BankBlue else Color(0xFF6D4AE8)
+    val liquid = if (aqua) Color(0xFF2E9BEA) else if (isDark) BankBlue else Color(0xFF6D4AE8)
     val inactive = if (isDark) Color(0xFF8A9BB4) else Color(0xFF94A3B8)
 
     val topInset = 18.dp

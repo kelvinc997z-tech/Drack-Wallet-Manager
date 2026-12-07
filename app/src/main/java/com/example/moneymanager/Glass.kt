@@ -1,6 +1,11 @@
 package com.example.moneymanager
 
 import com.example.R
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur as backdropBlur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.effects.vibrancy
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -131,6 +136,9 @@ fun appExpenseColor(): Color = if (LocalIsDark.current) Coral else Color(0xFFDC2
  * High-performance background optimized for 60Hz silky smooth scrolling.
  * Uses cached static gradients based on Day/Night theme without per-frame animation allocations.
  */
+/** Latar yang direkam untuk efek Liquid Glass (bias cahaya di tepi kaca); null bila tema bukan Aqua. */
+val LocalGlassBackdrop = androidx.compose.runtime.staticCompositionLocalOf<com.kyant.backdrop.backdrops.LayerBackdrop?> { null }
+
 @Composable
 fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
@@ -141,6 +149,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     )
     // Mode malam: latar hitam polos tanpa cahaya warna.
     // Mode siang: cahaya warna lembut agar kartu kaca tetap terasa.
+    val aquaBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
     val blob1 = Color(0xFFBAE6FD).copy(alpha = 0.75f)
     val blob2 = Color(0xFFE0F2FE).copy(alpha = 0.90f)
     val blob3 = Color(0xFFE9D5FF).copy(alpha = 0.55f)
@@ -197,7 +206,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
             contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
         )
-        if (ThemeState.theme.isAqua) Box(Modifier.matchParentSize().blur(6.dp).drawBehind { drawAquaLandscape() })
+        if (ThemeState.theme.isAqua) Box(Modifier.matchParentSize().layerBackdrop(aquaBackdrop).drawBehind { drawAquaLandscape() })
         else if (ThemeState.theme?.fx == "liquid") Box(
             // Bunga brand DRACK di balik kaca, dibuat buram (Android 12+) agar kartu terasa seperti kaca beku;
             // Compose tidak bisa mem-blur latar tepat di bawah kartu saja seperti backdrop-filter web.
@@ -217,7 +226,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 }
             }
         )
-        content()
+        androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme.isAqua) aquaBackdrop else null)) { content() }
     }
 }
 
@@ -282,6 +291,21 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
         Brush.linearGradient(listOf(Color.White, Color(0xFFCBD5E1).copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))
     }
 
+    val lg = LocalGlassBackdrop.current
+    if (lg != null && ThemeState.theme.isAqua) {
+        Column(
+            base
+                .drawBackdrop(
+                    backdrop = lg,
+                    shape = { shape },
+                    effects = { vibrancy(); backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) },
+                    onDrawSurface = { drawRect(cardBg) }
+                )
+                .padding(16.dp),
+            content = content
+        )
+        return
+    }
     Column(
         base
             .then(if (isDark) Modifier else Modifier.shadow(if (flat) 3.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = 0.35f)))

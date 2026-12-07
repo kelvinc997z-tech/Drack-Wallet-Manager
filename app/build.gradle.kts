@@ -102,6 +102,7 @@ dependencies {
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.biometric)
   implementation(libs.haze)
+  implementation(libs.kyant.backdrop)
   // DeFi Wallet: BIP39/BIP32/secp256k1/EIP-1559 (web3j crypto) + QR alamat
   implementation(libs.web3j.crypto) {
     exclude(group = "org.bouncycastle", module = "bcprov-jdk15on") // diganti BouncyCastle terbaru di bawah
