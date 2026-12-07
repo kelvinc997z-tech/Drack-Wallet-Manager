@@ -66,11 +66,15 @@ fun CleanBalanceCard(
         Spacer(Modifier.height(2.dp))
         Text(breakdown, color = appTextDim(), fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { TxGlyph(TxKind.EXPENSE, it, 20.dp) }
-            CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { TxGlyph(TxKind.INCOME, it, 20.dp) }
-            CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { TxGlyph(TxKind.TRANSFER, it, 20.dp) }
-            CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { AppIcon("📊", tint = it, size = 20.dp) }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { TxGlyph(TxKind.EXPENSE, it, 18.dp) }
+                CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { TxGlyph(TxKind.INCOME, it, 18.dp) }
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { TxGlyph(TxKind.TRANSFER, it, 18.dp) }
+                CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { AppIcon("📊", tint = it, size = 18.dp) }
+            }
         }
     }
 }
@@ -85,16 +89,16 @@ private fun CleanActionTile(
     icon: @Composable (Color) -> Unit
 ) {
     val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
-    Column(
-        modifier.clip(RoundedCornerShape(20.dp))
+    Row(
+        modifier.height(48.dp).clip(RoundedCornerShape(50))
             .background(if (filled) appTextPrimary() else Hairline.copy(alpha = 0.07f))
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp)
+            .padding(horizontal = 16.dp)
             .testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
-        Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) { icon(if (filled) onInk else appTextPrimary()) }
-        Text(label, color = if (filled) onInk else appTextPrimary(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { icon(if (filled) onInk else appTextPrimary()) }
+        Text(label, color = if (filled) onInk else appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
