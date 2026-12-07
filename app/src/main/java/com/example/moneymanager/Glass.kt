@@ -336,13 +336,13 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
                     shape = { shape },
                     effects = {
                         vibrancy()
-                        if (full) { backdropBlur(8f.dp.toPx()); lens(24f.dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
+                        if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
                         else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
                     },
                     highlight = { if (full) Highlight.Default.copy(alpha = 0.95f) else Highlight.Default },
                     shadow = { if (full) Shadow(alpha = 0.22f) else Shadow.Default },
                     innerShadow = { if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
-                    onDrawSurface = { drawRect(cardBg.copy(alpha = minOf(cardBg.alpha, if (full) (if (isDark) 0.36f else 0.30f) else if (isDark) 0.55f else 0.62f))) }
+                    onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.55f else 0.62f))) }
                 )
                 .padding(16.dp),
             content = content
@@ -416,17 +416,38 @@ fun Modifier.glassSurface(
         shape = { shape },
         effects = {
             vibrancy()
-            if (full) { backdropBlur(5f.dp.toPx()); lens(10f.dp.toPx(), 14f.dp.toPx(), chromaticAberration = true) }
+            if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx() * 0.5f, 14f.dp.toPx(), chromaticAberration = true) }
             else { backdropBlur(2f.dp.toPx()); lens(6f.dp.toPx(), 12f.dp.toPx()) }
         },
         highlight = { if (full) Highlight.Default.copy(alpha = 0.9f) else Highlight.Default },
         shadow = { if (full) Shadow(alpha = 0.18f) else Shadow.Default },
         innerShadow = { if (full) InnerShadow(radius = 4f.dp, alpha = 0.4f) else InnerShadow.Default },
-        onDrawSurface = { drawRect(base.copy(alpha = fillA)) }
+        onDrawSurface = {
+            // tema kaca penuh: lapisan buram dulu supaya teks tetap terbaca di atas latar yang ramai
+            if (full) drawRect(GlassFrost.fill(dark, small = true))
+            drawRect(base.copy(alpha = fillA))
+        }
     ) else this.clip(shape).background(base.copy(alpha = fillA + 0.08f))
     return surface.border(1.dp, rim, shape)
 }
 
+
+/** Tingkat buram kaca untuk tema kaca penuh. Alam memakai foto pemandangan yang ramai, jadi kacanya lebih pekat. */
+internal object GlassFrost {
+    private val nature get() = ThemeState.theme?.fx == "nature"
+    fun blur(): Float = if (nature) 16f else 10f
+    fun lens(): Float = if (nature) 10f else 20f
+    fun fill(dark: Boolean, small: Boolean = false): Color {
+        val card = ThemeState.theme?.card ?: if (dark) Color(0xFF16223C) else Color.White
+        val a = when {
+            nature && dark -> if (small) 0.55f else 0.66f
+            nature -> if (small) 0.6f else 0.72f
+            dark -> if (small) 0.42f else 0.52f
+            else -> if (small) 0.45f else 0.55f
+        }
+        return card.copy(alpha = a)
+    }
+}
 
 /** Tema yang memakai Liquid Glass penuh (kaca bening berlensa seperti bilah navigasi) di semua kartu dan kontrol. */
 fun isFullGlassTheme(): Boolean = ThemeState.theme?.fx.let { it == "lgfull" || it == "nature" }

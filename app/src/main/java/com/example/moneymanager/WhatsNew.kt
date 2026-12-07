@@ -173,6 +173,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema Alam kini bergaya pixel art dengan sawah, sungai berkilau, burung, dan kunang-kunang di malam hari.",
         "Perbaikan: akun yang sudah masuk tidak lagi sesekali terbuka ke halaman mulai saat aplikasi dibuka.",
     )),
+    40 to ("1.1.37" to listOf(
+        "Pasangan kembali ada di Menu (tetap bisa dibuka juga dari layar Akun).",
+        "Tema Alam dan Liquid Glass Penuh: kaca kini lebih buram sehingga tulisan di kartu dan menu jelas terbaca.",
+        "Perbaikan: widget di tema Alam dan Liquid Glass Penuh tidak lagi tembus pandang tanpa latar.",
+    )),
 )
 
 private const val PREFS = "drack_update"
