@@ -348,11 +348,12 @@ internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"), tr("
 internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier, badges: Map<CoupleDest, Int> = emptyMap()) {
     val fs = LocalDensity.current.fontScale
     val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
+    val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
     Row(
         modifier
             .padding(horizontal = AppSpace.screen, vertical = 6.dp)
             .fillMaxWidth()
-            .clip(AppPanelShape)
+            .clip(RoundedCornerShape(50))
             .background(appSubtleFill())
             .padding(4.dp)
             .semantics { },
@@ -365,8 +366,8 @@ internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, 
                 Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (on) Sky.copy(alpha = 0.18f) else Color.Transparent)
+                    .clip(RoundedCornerShape(50))
+                    .background(if (on) Ink else Color.Transparent)
                     .clickable(role = Role.Tab) { onSelect(d) }
                     .semantics { this.selected = on }
                     .padding(vertical = 6.dp, horizontal = 2.dp)
@@ -376,14 +377,14 @@ internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, 
             ) {
                 val badge = badges[d] ?: 0
                 Box {
-                    Icon(d.icon, contentDescription = null, tint = if (on) Sky else Dim, modifier = Modifier.size(22.dp))
+                    Icon(d.icon, contentDescription = null, tint = if (on) onInk else Dim, modifier = Modifier.size(22.dp))
                     if (badge > 0) Box(
                         Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp).size(10.dp).clip(CircleShape).background(Coral)
                             .semantics { contentDescription = tr("{0} pesan baru", badge) }.testTag("couple_nav_badge")
                     )
                 }
                 Text(
-                    label, color = if (on) Sky else Dim, fontSize = labelSize,
+                    label, color = if (on) onInk else Dim, fontSize = labelSize,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
                 )
@@ -401,7 +402,22 @@ internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) 
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         options.forEachIndexed { i, label ->
-            AppTapChip(text = label, selected = selected == i, role = Role.Tab, onClick = { onSelect(i) })
+            val on = selected == i
+            val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
+            Box(
+                Modifier.defaultMinSize(minHeight = 48.dp)
+                    .clickable(role = Role.Tab) { onSelect(i) }
+                    .semantics { this.selected = on },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label, color = if (on) onInk else Dim, fontSize = AppType.label,
+                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
+                    modifier = Modifier.clip(RoundedCornerShape(50))
+                        .background(if (on) Ink else appSubtleFill())
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
         }
     }
 }
@@ -427,17 +443,16 @@ internal fun Double.idr(): String = kotlin.math.round(this).toLong().rp()
 private fun QuickAction(icon: ImageVector, label: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(
         modifier
-            .defaultMinSize(minHeight = 56.dp)
-            .clip(AppPanelShape)
-            .background(Sky.copy(alpha = 0.12f))
-            .border(1.dp, Sky.copy(alpha = 0.30f), AppPanelShape)
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(RoundedCornerShape(50))
+            .background(appSubtleFill())
             .pressScale(onClick = onClick)
             .semantics { role = Role.Button }
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = Sky, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
@@ -482,9 +497,9 @@ internal fun CoupleHome(
                 Text(
                     (if (balance < 0) "- " else "") + kotlin.math.abs(balance).idr(),
                     color = if (balance < 0) appExpenseColor() else appTextPrimary(),
-                    fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
+                    fontSize = 34.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(12.dp))
                 IncomeExpenseRow(income, expense)
             }
         }
@@ -630,7 +645,7 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 val p2 = space.partner2Name.orEmpty()
                 val meSlot = ids.mySlot
                 Text(
@@ -665,9 +680,9 @@ internal fun GoalSummaryCard(goal: FamilyGoal, modifier: Modifier = Modifier, on
         val pct = (progress * 100).toInt()
         LinearProgressIndicator(
             progress = { animated },
-            modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp))
                 .semantics { contentDescription = tr("Progres {0} persen", pct) },
-            color = color, trackColor = appTrackColor(), drawStopIndicator = {}
+            color = if (color == Sky) Ink else color, trackColor = appTrackColor(), drawStopIndicator = {}
         )
         Spacer(Modifier.height(8.dp))
         Text(

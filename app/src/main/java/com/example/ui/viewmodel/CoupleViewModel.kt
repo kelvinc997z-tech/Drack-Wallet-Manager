@@ -535,8 +535,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                 val active = { _activeCoupleId.value == coupleId }
                 // Abaikan baris sampah (kunci publik tidak sah) agar tidak bisa memblokir pembuatan kode
                 rows = rows.filter { it.deviceId == device || ChatKeyExchange.decodePub(it.pub) != null }
+                // HP (id tanpa awalan "web-") selalu menang atas peramban; selebihnya baris paling awal
+                fun rank(r: com.example.data.repository.ChatKeyRow) = if (r.deviceId.startsWith("web-")) 1 else 0
                 fun earlier(a: com.example.data.repository.ChatKeyRow, b: com.example.data.repository.ChatKeyRow) =
-                    a.createdAt < b.createdAt || (a.createdAt == b.createdAt && a.id < b.id)
+                    if (rank(a) != rank(b)) rank(a) < rank(b) else a.createdAt < b.createdAt || (a.createdAt == b.createdAt && a.id < b.id)
                 // Selalu baca kode tersimpan untuk ruang ini; hanya tampilan (chatCode) yang bergantung pada ruang aktif
                 var code = ChatKeyStore.load(ctx, coupleId)
                 val env = mine.wrapped
@@ -550,7 +552,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
                             repository.deleteChatKey(mine.id); return@runCatching
                         }
                     } else {
-                        val first = rows.minWithOrNull(compareBy({ it.createdAt }, { it.id }))
+                        val first = rows.minWithOrNull(compareBy({ rank(it) }, { it.createdAt }, { it.id }))
                         if (first?.id == mine.id && rows.none { it.wrapped != null }) { code = ChatCrypto.newCode(); generated = true }
                     }
                     if (code != null) {
@@ -590,6 +592,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         val id = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return false
         val code = ChatCrypto.normalize(input)?.let { ChatCrypto.format(it) } ?: return false
         ChatKeyStore.save(getApplication(), id, code)
+        ChatKeyStore.setAuto(getApplication(), id, false)
         chatCode.value = code
         return true
     }

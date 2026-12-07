@@ -1834,6 +1834,7 @@
 "Terenkripsi ujung-ke-ujung · Kode keamanan": "端到端加密 · 安全码",
 "Kode keamanan": "安全码",
 "Bandingkan dengan HP pasangan (tatap muka atau telepon). Kalau sama, obrolan benar-benar hanya terbaca kalian berdua. Kalau beda, jangan kirim hal rahasia.": "与伴侣的手机核对（当面或通话）。一致则只有你们两人能读到聊天内容；不一致请勿发送机密信息。",
+"Pesan pasangan terkunci? Tempel kode cadangan dari HP pasangan di sini.": "伴侣的消息被锁定？请在此粘贴伴侣的备用码。",
 "Kode cadangan (untuk perangkat baru bila pasangan tidak online)": "备用码（伴侣不在线时用于新设备）",
 "Salin kode cadangan": "复制备用码",
 "Menyiapkan enkripsi obrolan…": "正在准备聊天加密…",

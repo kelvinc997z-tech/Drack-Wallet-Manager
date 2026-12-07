@@ -98,7 +98,9 @@ export async function runKeyExchange(d: ExchangeDeps): Promise<boolean> {
     const ok = await Promise.all(list.map(async (r) => r.deviceId === d.deviceId || (await decodePub(r.pub)) !== null))
     return list.filter((_, i) => ok[i])
   }
-  const earlier = (a: ChatKeyRow, b: ChatKeyRow) => a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id)
+  // Peringkat: HP (id tanpa awalan "web-") selalu menang atas peramban; selebihnya baris paling awal
+  const rank = (r: ChatKeyRow) => (r.deviceId.startsWith('web-') ? 1 : 0)
+  const earlier = (a: ChatKeyRow, b: ChatKeyRow) => rank(a) !== rank(b) ? rank(a) < rank(b) : a.createdAt < b.createdAt || (a.createdAt === b.createdAt && a.id < b.id)
   let rows = await clean(d.rows)
   let mine = rows.find((r) => r.deviceId === d.deviceId)
   if (!mine) {
@@ -158,9 +160,9 @@ export const deviceKeys = (): Promise<DeviceKeys> => (deviceKeysP ??= (async () 
 
 export const deviceId = (): string => {
   try {
-    const k = 'drack_chat_device'
+    const k = 'drack_chat_device_v2'
     let id = localStorage.getItem(k)
-    if (!id) { id = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, id) }
+    if (!id) { id = 'web-' + [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(k, id) }
     return id
   } catch { return memoryDeviceId }
 }

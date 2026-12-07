@@ -119,6 +119,13 @@ fun ManualAddTxScreen(
     val shownCategories = if (typedName.isEmpty()) availableCategories
         else availableCategories.filter { it.name.contains(typedName, ignoreCase = true) }
     val exactMatch = availableCategories.firstOrNull { it.name.equals(typedName, ignoreCase = true) }
+    var showAllCategories by remember(txTypeIndex) { mutableStateOf(false) }
+    val collapsedLimit = 6
+    val visibleCategories = if (typedName.isNotEmpty() || showAllCategories || shownCategories.size <= collapsedLimit) shownCategories
+    else (shownCategories.take(collapsedLimit).let { top ->
+        val sel = shownCategories.firstOrNull { it.id == selectedCategoryId }
+        if (sel != null && top.none { it.id == sel.id }) top.dropLast(1) + sel else top
+    })
     fun useTypedCategory() {
         if (typedName.isEmpty()) return
         if (exactMatch != null) { selectedCategoryId = exactMatch.id; categoryQuery = ""; return }
@@ -177,79 +184,55 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 1. Transaction Type Toggle
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = tr("Jenis Transaksi"),
-                color = Dim,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Hairline.copy(alpha = 0.06f))
-                    .padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val types = listOf(
-                    Triple(0, tr("Pengeluaran"), Coral),
-                    Triple(1, tr("Pemasukan"), Mint),
-                    Triple(2, tr("Transfer"), Sky)
-                )
-                types.forEach { (index, title, color) ->
-                    val isSelected = txTypeIndex == index
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isSelected) color.copy(alpha = 0.22f) else Color.Transparent)
-                            .border(
-                                width = if (isSelected) 1.dp else 0.dp,
-                                color = if (isSelected) color.copy(alpha = 0.7f) else Color.Transparent,
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            .clickable {
-                                txTypeIndex = index
-                            }
-                            .padding(vertical = 10.dp)
-                            .testTag("type_toggle_$index"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TxGlyph(
-                                kind = when (index) { 0 -> TxKind.EXPENSE; 1 -> TxKind.INCOME; else -> TxKind.TRANSFER },
-                                tint = if (isSelected) color else Dim,
-                                size = 15.dp
-                            )
-                            Text(
-                                text = title,
-                                color = if (isSelected) color else Dim,
-                                fontSize = 13.sp,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+        // 1. Jenis transaksi: segmented pil bersih, pilihan aktif hitam (Ink) seperti referensi desain
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(50))
+                .background(Hairline.copy(alpha = 0.07f))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            val types = listOf(0 to tr("Pengeluaran"), 1 to tr("Pemasukan"), 2 to tr("Transfer"))
+            val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+            types.forEach { (index, title) ->
+                val isSelected = txTypeIndex == index
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(if (isSelected) Ink else Color.Transparent)
+                        .clickable { txTypeIndex = index }
+                        .padding(vertical = 12.dp)
+                        .testTag("type_toggle_$index"),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = title,
+                        color = if (isSelected) onInk else Dim,
+                        fontSize = 13.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
 
-        if (txTypeIndex != 2) VoiceEntryButton { v ->
-            txTypeIndex = if (v.income) 1 else 0
-            if (v.amount > 0) amountString = v.amount.toString()
-            selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
-            note = v.title.take(100)
-        }
-        if (txTypeIndex == 0) ScanReceiptButton { r ->
-            amountString = r.total.toString()
-            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
-            note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
-            runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
-                .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+        if (txTypeIndex != 2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+            VoiceEntryButton(Modifier.weight(if (txTypeIndex == 0) 1f else 3f)) { v ->
+                txTypeIndex = if (v.income) 1 else 0
+                if (v.amount > 0) amountString = v.amount.toString()
+                selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
+                note = v.title.take(100)
+            }
+            if (txTypeIndex == 0) ScanReceiptButton(Modifier.weight(2f)) { r ->
+                amountString = r.total.toString()
+                matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
+                note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
+                runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
+                    .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+            }
         }
 
         // 2. Amount Input & Realtime Formatted Preview
@@ -389,7 +372,7 @@ fun ManualAddTxScreen(
                         .fillMaxWidth()
                         .height(6.dp)
                         .clip(RoundedCornerShape(3.dp)),
-                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else Mint,
+                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else appTextPrimary(),
                     trackColor = Hairline.copy(alpha = 0.1f)
                 )
 
@@ -436,98 +419,26 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 3. Account Selection
+        // 3. Pilih rekening: satu baris dropdown (bukan deretan chip), tombol "+ Rekening Baru" ada di dalam menu
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             val accountTitle = when (txTypeIndex) {
                 1 -> tr("Rekening Tujuan (Penerima Pemasukan)")
                 2 -> tr("Dari Rekening (Sumber)")
                 else -> tr("Rekening Sumber (Keluar dari)")
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = accountTitle,
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = tr("+ Rekening Baru"),
-                    color = Sky,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { showAddAccountDialog = true }
-                )
-            }
-            Spacer(Modifier.height(4.dp))
-            if (txTypeIndex == 1) {
-                Text(
-                    text = tr("✓ Pemasukan akan menambah (+) saldo rekening yang dipilih"),
-                    color = Mint,
-                    fontSize = 11.sp
-                )
-            } else if (txTypeIndex == 0) {
-                Text(
-                    text = tr("Pengeluaran akan memotong (-) saldo rekening yang dipilih"),
-                    color = Coral.copy(alpha = 0.9f),
-                    fontSize = 11.sp
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                s.accounts.forEach { (acc, bal) ->
-                    val isSelected = selectedFromAccountId == acc.id
-                    val accType = AccountType.from(acc.type)
-                    FilterChip(
-                        selected = isSelected,
-                        onClick = { selectedFromAccountId = acc.id },
-                        label = {
-                            Text("${acc.name} (${bal.rp()})")
-                        },
-                        leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) (if (txTypeIndex == 1) Mint else Sky) else Dim) },
-                        colors = appFilterChipColors(if (txTypeIndex == 1) Mint else Sky),
-                        border = appFilterChipBorder(isSelected, if (txTypeIndex == 1) Mint else Sky)
-                    )
-                }
-            }
-
+            val accent = if (txTypeIndex == 1) Mint else Sky
+            AccountDropdown(
+                label = accountTitle, accounts = s.accounts, selectedId = selectedFromAccountId, accent = accent,
+                onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                tag = "dd_account_from"
+            )
             if (txTypeIndex == 2) {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    text = tr("Ke Rekening (Tujuan)"),
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+                Spacer(Modifier.height(12.dp))
+                AccountDropdown(
+                    label = tr("Ke Rekening (Tujuan)"), accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
+                    onSelect = { selectedToAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                    tag = "dd_account_to"
                 )
-                Spacer(Modifier.height(6.dp))
-
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    s.accounts.forEach { (acc, bal) ->
-                        val isSelected = selectedToAccountId == acc.id
-                        val accType = AccountType.from(acc.type)
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = { selectedToAccountId = acc.id },
-                            label = {
-                                Text("${acc.name} (${bal.rp()})")
-                            },
-                            leadingIcon = { AccountLogo(acc, size = 16.dp, tint = if (isSelected) Mint else Dim) },
-                            colors = appFilterChipColors(Mint),
-                            border = appFilterChipBorder(isSelected, Mint)
-                        )
-                    }
-                }
-
                 if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
                     Text(
                         text = tr("Rekening asal dan tujuan tidak boleh sama"),
@@ -557,7 +468,7 @@ fun ManualAddTxScreen(
                     onValueChange = { categoryQuery = it.take(60) },
                     singleLine = true,
                     placeholder = {
-                        Text(if (txTypeIndex == 1) tr("Ketik kategori, mis. Gaji, Bonus, Jualan…") else tr("Ketik kategori, mis. Kopi, Bensin, Parkir…"), color = Dim, fontSize = 13.sp)
+                        Text(if (txTypeIndex == 1) tr("Cari atau ketik kategori baru") else tr("Cari atau ketik kategori baru"), color = Dim, fontSize = 13.sp)
                     },
                     leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
@@ -590,68 +501,42 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.height(8.dp))
 
+                // Dua kolom sama lebar agar rata dan rapi
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    shownCategories.chunked(3).forEach { rowCats ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                    visibleCategories.chunked(2).forEach { rowCats ->
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             rowCats.forEach { cat ->
                                 val isSelected = selectedCategoryId == cat.id
-                                Box(
+                                Row(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (isSelected) cat.color.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.05f))
-                                        .border(
-                                            width = if (isSelected) 1.5.dp else 1.dp,
-                                            color = if (isSelected) cat.color else Hairline.copy(alpha = 0.10f),
-                                            shape = RoundedCornerShape(12.dp)
-                                        )
+                                        .height(48.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(if (isSelected) cat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
+                                        .border(1.dp, if (isSelected) cat.color else Color.Transparent, RoundedCornerShape(16.dp))
                                         .combinedClickable(
                                             onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
                                             onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
                                         )
-                                        .padding(vertical = 10.dp, horizontal = 6.dp),
-                                    contentAlignment = Alignment.Center
+                                        .padding(horizontal = 14.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                                 ) {
-                                    Column(
-                                        horizontalAlignment = Alignment.CenterHorizontally,
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(28.dp)
-                                                .clip(CircleShape)
-                                                .background(cat.color.copy(alpha = 0.25f)),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            if (cat.icon.isNotBlank()) {
-                                                AppIcon(cat.icon, tint = cat.color, size = 16.dp)
-                                            } else {
-                                                Text(
-                                                    text = cat.name.take(1),
-                                                    color = cat.color,
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 13.sp
-                                                )
-                                            }
-                                        }
-                                        Text(
-                                            text = cat.name,
-                                            color = if (isSelected) Ink else Dim,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                                        if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 20.dp)
+                                        else Text(cat.name.take(1), color = cat.color, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                                     }
+                                    Text(
+                                        text = cat.name,
+                                        color = if (isSelected) Ink else Dim,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
                             }
-                            // Fill remaining slots if chunk < 3
-                            repeat(3 - rowCats.size) {
-                                Spacer(Modifier.weight(1f))
-                            }
+                            if (rowCats.size < 2) Spacer(Modifier.weight(1f))
                         }
                     }
                 }
@@ -668,7 +553,17 @@ fun ManualAddTxScreen(
                         }
                     )
                 }
-                Text(tr("Tekan lama kategori untuk menghapus atau mengarsipkan."), color = Dim.copy(alpha = 0.8f), fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+                if (typedName.isEmpty() && shownCategories.size > collapsedLimit) {
+                    Text(
+                        text = if (showAllCategories) tr("Tampilkan lebih sedikit") else tr("Lihat semua kategori ({0})", shownCategories.size.toString()),
+                        color = typeColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { showAllCategories = !showAllCategories }
+                            .padding(vertical = 8.dp, horizontal = 4.dp)
+                            .testTag("btn_toggle_categories")
+                    )
+                }
 
                 // Subkategori Fold-Down Effect
                 val allSubs by vm.subcategories.collectAsState()
@@ -683,7 +578,7 @@ fun ManualAddTxScreen(
                 ) {
                     Column(modifier = Modifier.padding(top = 10.dp)) {
                         Text(
-                            text = tr("Pilih Subkategori (Efek Fold-Down):"),
+                            text = tr("Subkategori"),
                             color = Dim,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -729,178 +624,52 @@ fun ManualAddTxScreen(
             }
         }
 
-        // 5. Date Selection with real DatePickerDialog
-        GlassCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { showDatePickerDialog = true }
+        // 5-6. Tanggal dan Transaksi Berulang: dua kolom dalam satu baris (kolom kanan hilang untuk Transfer)
+        val currentLocalDate = remember(selectedDateMillis) {
+            Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+        }
+        val today = remember { LocalDate.now() }
+        val isToday = currentLocalDate == today
+        val isYesterday = currentLocalDate == today.minusDays(1)
+        val displayDateText = when {
+            isToday -> tr("Hari ini")
+            isYesterday -> tr("Kemarin")
+            else -> selectedDateMillis.fmtDate()
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            GlassCard(
+                modifier = Modifier.weight(1f).fillMaxHeight().testTag("date_card"),
+                onClick = { showDatePickerDialog = true }
             ) {
-                Text(
-                    text = tr("Tanggal Transaksi"),
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
-                Text(
-                    text = tr("Pilih dari Kalender 📅"),
-                    color = Sky,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-
-            val currentLocalDate = remember(selectedDateMillis) {
-                Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-            }
-            val today = remember { LocalDate.now() }
-            val isToday = currentLocalDate == today
-            val isYesterday = currentLocalDate == today.minusDays(1)
-
-            val displayDateText = when {
-                isToday -> tr("Hari ini ({0})", selectedDateMillis.fmtDate())
-                isYesterday -> tr("Kemarin ({0})", selectedDateMillis.fmtDate())
-                else -> selectedDateMillis.fmtDate()
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { showDatePickerDialog = true }
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(Sky.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DateRange,
-                            contentDescription = tr("Pilih Tanggal Kalender"),
-                            tint = Sky,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = displayDateText,
-                            color = Ink,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = tr("Ketuk untuk membuka kalender"),
-                            color = Dim,
-                            fontSize = 10.sp
-                        )
-                    }
+                Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+                    Icon(
+                        imageVector = Icons.Default.DateRange,
+                        contentDescription = tr("Pilih Tanggal Kalender"),
+                        tint = Sky,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(displayDateText, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // -1 day button
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Hairline.copy(alpha = 0.08f))
-                            .clickable {
-                                val prev = currentLocalDate.minusDays(1)
-                                selectedDateMillis = prev.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                            }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text(tr("-1 hari"), color = Dim, fontSize = 11.sp)
-                    }
-
-                    // Reset to today
-                    if (!isToday) {
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Sky.copy(alpha = 0.15f))
-                                .clickable {
-                                    selectedDateMillis = System.currentTimeMillis()
-                                }
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
-                        ) {
-                            Text(tr("Hari ini"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                        }
+            }
+            if (txTypeIndex != 2) {
+                GlassCard(modifier = Modifier.weight(1f).fillMaxHeight().testTag("recurring_tx_card")) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(tr("Berulang"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = isRecurring,
+                            onCheckedChange = { isRecurring = it },
+                            modifier = Modifier.testTag("recurring_switch"),
+                            colors = appSwitchColors(Sky)
+                        )
                     }
                 }
             }
         }
-
-        // 6. Recurring Transaction Setting (Transaksi Berulang)
-        if (txTypeIndex != 2) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("recurring_tx_card")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(CircleShape)
-                                .background(if (isRecurring) Sky.copy(alpha = 0.2f) else Hairline.copy(alpha = 0.08f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(if (isRecurring) "🔄" else "⏱️", fontSize = 16.sp)
-                        }
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(tr("Transaksi Berulang"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                if (isRecurring) {
-                                    Box(
-                                        modifier = Modifier
-                                            .clip(RoundedCornerShape(6.dp))
-                                            .background(Sky.copy(alpha = 0.2f))
-                                            .padding(horizontal = 6.dp, vertical = 1.dp)
-                                    ) {
-                                        Text(tr("Rutin"), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                            Text(
-                                text = if (isRecurring) tr("Disimpan sebagai transaksi berulang terstruktur") else tr("Tandai untuk pengeluaran/pemasukan rutin"),
-                                color = Dim,
-                                fontSize = 11.sp
-                            )
-                        }
-                    }
-
-                    Switch(
-                        checked = isRecurring,
-                        onCheckedChange = { isRecurring = it },
-                        modifier = Modifier.testTag("recurring_switch"),
-                        colors = appSwitchColors(Sky)
-                    )
-                }
-
-                if (isRecurring) {
-                    Spacer(Modifier.height(12.dp))
+        if (txTypeIndex != 2 && isRecurring) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Text(
                         text = tr("Frekuensi Pengulangan"),
                         color = Dim,
@@ -1004,7 +773,6 @@ fun ManualAddTxScreen(
                             colors = appSwitchColors(Mint, OnBright)
                         )
                     }
-                }
             }
         }
 
@@ -1301,5 +1069,75 @@ fun ManualAddTxScreen(
                 }
             }
         )
+    }
+}
+
+
+/** Pilih rekening lewat satu baris dropdown: logo, nama, dan saldo; daftar lengkap dibuka saat diketuk. */
+@Composable
+internal fun AccountDropdown(
+    label: String,
+    accounts: List<Pair<AccountEntity, Long>>,
+    selectedId: Long?,
+    accent: Color,
+    onSelect: (Long) -> Unit,
+    onAddAccount: () -> Unit,
+    tag: String,
+    modifier: Modifier = Modifier
+) {
+    var open by remember { mutableStateOf(false) }
+    val selected = accounts.firstOrNull { it.first.id == selectedId }
+    Column(modifier.fillMaxWidth()) {
+        Text(label, color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(6.dp))
+        Box {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .clip(AppFieldShape)
+                    .background(Hairline.copy(alpha = 0.08f))
+                    .border(1.dp, Hairline.copy(alpha = 0.15f), AppFieldShape)
+                    .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label) { open = true }
+                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .testTag(tag),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                if (selected != null) AccountLogo(selected.first, size = 22.dp, tint = accent)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        selected?.first?.name ?: tr("+ Rekening Baru"),
+                        color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    if (selected != null) Text(selected.second.rp(), color = Dim, fontSize = 12.sp, maxLines = 1)
+                }
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 260.dp)) {
+                accounts.forEach { (acc, bal) ->
+                    val isSelected = acc.id == selectedId
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text(acc.name, color = Ink, fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
+                                Text(bal.rp(), color = Dim, fontSize = 12.sp)
+                            }
+                        },
+                        leadingIcon = { AccountLogo(acc, size = 20.dp, tint = if (isSelected) accent else Dim) },
+                        trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = accent) },
+                        onClick = { onSelect(acc.id); open = false },
+                        modifier = Modifier.heightIn(min = 52.dp)
+                    )
+                }
+                Divider(color = Hairline.copy(alpha = 0.12f))
+                DropdownMenuItem(
+                    text = { Text(tr("+ Rekening Baru"), color = Sky, fontWeight = FontWeight.SemiBold) },
+                    onClick = { open = false; onAddAccount() },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                )
+            }
+        }
     }
 }

@@ -104,3 +104,33 @@ test('pertukaran kunci: fork (dua perangkat membuat kode bersamaan) pulih ke kod
   assert.equal(B.code(), codeA)
   assert.equal(A.code(), codeA)
 })
+
+test('pertukaran kunci: HP menang atas peramban walau baris peramban lebih awal', async () => {
+  const cid = 'couple-web'
+  let table: ChatKeyRow[] = []
+  const row = (device: string, pub: string, at: number): ChatKeyRow => ({ id: 'row-' + device, userId: device, deviceId: device, pub, wrapped: null, wrappedByPub: null, createdAt: at })
+  const mk = async (device: string, d: string, pub: string) => {
+    let code: string | null = null
+    let auto = false
+    const me = await keys(d, pub)
+    const run = () => runKeyExchange({
+      cid, rows: table.map((r) => ({ ...r })), deviceId: device, me, resetTried: new Set(),
+      getCode: () => code, saveCode: (c) => { code = c }, isAuto: () => auto, setAuto: (v) => { auto = v },
+      publish: async () => {}, reload: async () => table.map((r) => ({ ...r })),
+      fulfill: async (id, w, by) => { const r = table.find((x) => x.id === id)!; if (!r.wrapped) { r.wrapped = w; r.wrappedByPub = by } },
+      remove: async (id) => { table = table.filter((x) => x.id !== id) },
+    })
+    return { run, code: () => code }
+  }
+  const W = await mk('web-aaaa', dA, pubA), P = await mk('phone1', dB, pubB)
+  const rowW = row('web-aaaa', pubA, 1), rowP = row('phone1', pubB, 2)
+  table = [{ ...rowW }]; await W.run()          // web sendirian: membuat kode
+  table = [{ ...rowW }, { ...rowP }]
+  await P.run()                                 // HP: baris web lebih awal tapi HP berperingkat lebih tinggi, jadi HP yang membuat kode
+  assert.notEqual(P.code(), null)
+  assert.notEqual(P.code(), W.code())
+  const codeP = P.code()
+  await P.run(); await W.run(); await W.run(); await P.run()
+  assert.equal(W.code(), codeP)                 // web mengadopsi kode HP
+  assert.equal(P.code(), codeP)                 // HP tidak berubah
+})

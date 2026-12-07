@@ -101,7 +101,7 @@ private suspend fun scanReceipt(context: android.content.Context, uri: Uri): Sca
 
 /** Tombol "Foto nota" (membuka kamera langsung) dan "Galeri": hasil dibaca Klepon lalu [onResult] mengisi form. */
 @Composable
-fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
+fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -122,16 +122,15 @@ fun ScanReceiptButton(onResult: (ScannedReceipt) -> Unit) {
         if (ok && f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
         else { f.delete(); if (ok) error = tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") }
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_receipt"), onClick = {
+            CapsuleAction(text = if (busy) tr("Membaca nota…") else tr("Foto nota"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_receipt"), onClick = {
                 val f = shotFile().apply { delete() }
                 try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
                 catch (e: Exception) { error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
-            }) { Text(if (busy) tr("Membaca nota…") else tr("Foto nota")) }
-            OutlinedButton(enabled = !busy, modifier = Modifier.testTag("btn_scan_gallery"), onClick = { gallery.launch("image/*") }) { Text(tr("Galeri")) }
+            })
+            CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { gallery.launch("image/*") })
         }
         error?.let { Text(it, color = Coral, fontSize = 12.sp) }
-        if (error == null && !busy) Text(tr("Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan."), color = Dim, fontSize = 11.sp)
     }
 }

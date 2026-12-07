@@ -112,6 +112,34 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Obrolan pasangan kini terenkripsi otomatis: kunci dibagikan antar HP pasangan, tidak perlu lagi mengetik kode obrolan.",
         "Ada kode keamanan pendek untuk dibandingkan dengan HP pasangan; kode manual tetap tersedia sebagai cadangan.",
     )),
+    24 to ("1.1.21" to listOf(
+        "Kolom ketik di obrolan Ruang Pasangan tidak lagi tertutup bilah menu bawah.",
+    )),
+    25 to ("1.1.22" to listOf(
+        "Memilih rekening di form catat transaksi kini lewat satu baris dropdown, lebih ringkas. Tombol rekening baru ada di dalam menu.",
+    )),
+    26 to ("1.1.23" to listOf(
+        "Kartu ringkasan bulan di Beranda lebih ramping.",
+        "Pilih kategori lebih mudah: tampil 6 kategori teratas, sisanya lewat \"Lihat semua\", plus kolom cari.",
+        "Tanggal (ketuk untuk pilih) dan sakelar Berulang kini berdampingan dalam satu baris.",
+        "Kartu rekening bank dan dompet digital kini berwarna sesuai merek (BCA biru, GoPay hijau tosca, dst). Warna pilihan sendiri tetap diutamakan.",
+        "Ikon kategori bawaan (Makan, Transport, Belanja, Tagihan, Hiburan, Kesehatan, Gaji, Bonus, Lainnya) kini gambar sendiri.",
+        "Tampilan lebih bersih ala Apple: kartu datar tanpa kilau, latar abu lembut, judul lebih besar.",
+    )),
+    27 to ("1.1.24" to listOf(
+        "Ruang Pasangan tampil bersih: tab kapsul hitam, tombol aksi kapsul, saldo lebih besar, progres target tipis.",
+        "Gelembung obrolan dan tombol kirim ikut gaya bersih.",
+        "Angka pemasukan, pengeluaran, dan selisih di Analisis tidak lagi terpotong.",
+    )),
+    28 to ("1.1.25" to listOf(
+        "Obrolan pasangan: kalau pesan pasangan terkunci (kode obrolan berbeda), ketuk pesan terkunci atau \"Kode keamanan\", lalu tempel kode cadangan dari HP pasangan.",
+    )),
+    29 to ("1.1.26" to listOf(
+        "Obrolan pasangan: kunci dari HP kini otomatis dipakai peramban (drack.site), jadi pesan tidak lagi terkunci di web.",
+    )),
+    30 to ("1.1.27" to listOf(
+        "Baru (opsional): tawaran catat otomatis dari notifikasi m-banking dan e-wallet. Aktifkan di Pengaturan; tidak ada yang tersimpan sebelum Anda menekan Simpan.",
+    )),
 )
 
 private const val PREFS = "drack_update"

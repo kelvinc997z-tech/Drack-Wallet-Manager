@@ -172,7 +172,9 @@ class CoupleUiTest {
         rule.onNodeWithTag("home_goal").assertExists()
         rule.onNodeWithText("Liburan Bali").assertExists() // target dengan tenggat terdekat
         rule.onNodeWithText("2 barang belum dibeli").assertExists()
+        rule.onNodeWithTag("couple_tab_home").performScrollToNode(hasTestTag("home_recent"))
         rule.onNodeWithTag("home_recent").assertExists()
+        rule.onNodeWithTag("couple_tab_home").performScrollToNode(hasTestTag("home_qa_shop"))
         // Tombol cepat: Tambah belanja membuka Rencana > Belanja
         rule.onNodeWithTag("home_qa_shop").performClick(); rule.waitForIdle()
         rule.onNodeWithTag("couple_tab_groceries").assertExists()

@@ -3,6 +3,8 @@ package com.example.moneymanager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -169,12 +171,11 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
             listOf("Lucu", "Karakter", "Alam", "Profesional", "Kaca", "Gradasi").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-                THEMES.filter { it.group == g }.chunked(4).forEach { row ->
-                    Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { t ->
-                            CustomThemeCard(t, custom?.id == t.id, !t.free && !Pro.isPro, Modifier.weight(1f)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
-                        }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                // Satu baris geser per grup (lebih ringkas); Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    THEMES.filter { it.group == g && it.id != "thumbelinamalam" }.forEach { t ->
+                        val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam")
+                        CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) ThemeState.setCustom(ctx, t) }
                     }
                 }
             }
