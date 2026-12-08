@@ -7,7 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
  * Seed phrase & kunci privat tetap di Android Keystore; web tidak pernah bisa mengirim aset.
  * Saldo dibaca langsung dari node publik (tanpa server perantara), sama dengan aplikasi HP.
  */
-export interface PublicAddresses { evm?: string; sol?: string; kaspa: string[]; updatedAt?: Date }
+export interface PublicAddresses { evm?: string; sol?: string; kaspa: string[]; btc?: string; trx?: string; xrp?: string; updatedAt?: Date }
 
 export type ChainKind = 'evm' | 'sol' | 'kas'
 export interface Chain { id: string; name: string; symbol: string; decimals: number; kind: ChainKind; logo: string; color: string; cg: string; rpc?: string[]; explorer: (a: string) => string }
@@ -34,6 +34,9 @@ export const CHAINS: Chain[] = [
 const EVM = /^0x[0-9a-fA-F]{40}$/
 const SOL = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/
 const KAS = /^kaspa:[a-z0-9]{61,63}$/
+const BTC = /^bc1q[02-9ac-hj-np-z]{38}$/
+const TRX = /^T[1-9A-HJ-NP-Za-km-z]{33}$/
+const XRP = /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/
 
 export function parsePublic(d: Record<string, unknown> | undefined): PublicAddresses | null {
   if (!d) return null
@@ -41,8 +44,11 @@ export function parsePublic(d: Record<string, unknown> | undefined): PublicAddre
   const sol = typeof d.sol === 'string' && SOL.test(d.sol) ? d.sol : undefined
   const kaspa = typeof d.kaspa === 'string' ? d.kaspa.split(',').filter((a) => KAS.test(a)) : []
   const ts = d.updatedAt as { toDate?: () => Date } | undefined
-  if (!evm && !sol && !kaspa.length) return null
-  return { evm, sol, kaspa, updatedAt: ts?.toDate?.() }
+  const btc = typeof d.btc === 'string' && BTC.test(d.btc) ? d.btc : undefined
+  const trx = typeof d.trx === 'string' && TRX.test(d.trx) ? d.trx : undefined
+  const xrp = typeof d.xrp === 'string' && XRP.test(d.xrp) ? d.xrp : undefined
+  if (!evm && !sol && !kaspa.length && !btc && !trx && !xrp) return null
+  return { evm, sol, kaspa, btc, trx, xrp, updatedAt: ts?.toDate?.() }
 }
 
 export const addressOf = (a: PublicAddresses, c: Chain) => (c.kind === 'evm' ? a.evm : c.kind === 'sol' ? a.sol : a.kaspa[0])

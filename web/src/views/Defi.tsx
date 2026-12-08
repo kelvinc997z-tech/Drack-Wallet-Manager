@@ -61,6 +61,9 @@ export function Defi() {
     ['EVM', a.evm, 'Ethereum · Base · Arbitrum · Optimism · Polygon · BNB Chain'],
     ['Solana', a.sol, 'Solana Mainnet'],
     ['Kaspa', a.kaspa[0], a.kaspa.length > 1 ? tr('Alamat utama · {n} alamat dipantau', { n: a.kaspa.length }) : tr('Alamat utama')],
+    ['Bitcoin', a.btc, 'Bitcoin Mainnet (SegWit)'],
+    ['TRON', a.trx, 'TRON Mainnet'],
+    ['XRP Ledger', a.xrp, 'XRP Ledger Mainnet'],
   ]
 
   return (

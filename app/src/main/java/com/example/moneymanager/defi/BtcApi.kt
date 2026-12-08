@@ -3,6 +3,7 @@ package com.example.moneymanager.defi
 import com.example.moneymanager.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.Request
 import org.json.JSONObject
 
@@ -35,5 +36,40 @@ object BtcApi {
             val text = EvmRpc.sharedClient.newCall(Request.Builder().url("$BASE/tx/$hash/status").build()).execute().use { it.body?.string() }
             if (JSONObject(text ?: return@runCatching null).optBoolean("confirmed")) true else null
         }.getOrNull()
+    }
+
+    private suspend fun get(path: String): String = withContext(Dispatchers.IO) {
+        try {
+            EvmRpc.sharedClient.newCall(Request.Builder().url("$BASE$path").build()).execute().use { res ->
+                if (!res.isSuccessful) throw BtcException(tr("Server Bitcoin merespons HTTP {0}", res.code))
+                res.body?.string() ?: throw BtcException(tr("Respons kosong dari server Bitcoin"))
+            }
+        } catch (e: BtcException) { throw e }
+        catch (_: Exception) { throw BtcException(tr("Tidak bisa terhubung ke jaringan Bitcoin. Periksa internet Anda.")) }
+    }
+
+    /** UTXO yang sudah terkonfirmasi. */
+    suspend fun utxos(address: String): List<BtcWallet.Utxo> {
+        val arr = org.json.JSONArray(get("/address/$address/utxo"))
+        return (0 until arr.length()).map { arr.getJSONObject(it) }
+            .filter { it.optJSONObject("status")?.optBoolean("confirmed") == true }
+            .map { BtcWallet.Utxo(it.getString("txid"), it.getInt("vout"), it.getLong("value")) }
+    }
+
+    /** Tarif biaya (sat/vB) untuk konfirmasi ±30 menit, dibatasi wajar. */
+    suspend fun feeRate(): Double =
+        JSONObject(get("/v1/fees/recommended")).optDouble("halfHourFee", 10.0).coerceIn(1.0, 500.0)
+
+    /** Menyiarkan transaksi mentah (hex); mengembalikan txid dari server. */
+    suspend fun broadcast(rawHex: String): String = withContext(Dispatchers.IO) {
+        try {
+            val body = okhttp3.RequestBody.create("text/plain".toMediaTypeOrNull(), rawHex)
+            EvmRpc.sharedClient.newCall(Request.Builder().url("$BASE/tx").post(body).build()).execute().use { res ->
+                val text = res.body?.string().orEmpty()
+                if (!res.isSuccessful) throw BtcException(tr("Ditolak jaringan Bitcoin: {0}", text.take(160)))
+                text.trim()
+            }
+        } catch (e: BtcException) { throw e }
+        catch (_: Exception) { throw BtcException(tr("Tidak bisa terhubung ke jaringan Bitcoin. Periksa internet Anda.")) }
     }
 }

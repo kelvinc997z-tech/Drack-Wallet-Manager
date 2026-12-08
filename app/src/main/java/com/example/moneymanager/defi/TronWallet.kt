@@ -19,13 +19,50 @@ object TronWallet {
 
     fun path(account: Int) = "m/44'/195'/$account'/0/0"
 
-    fun address(phrase: String, account: Int): String {
+    private fun keyPair(phrase: String, account: Int): Bip32ECKeyPair {
         val seed = MnemonicUtils.generateSeed(phrase, "")
-        val kp = try {
+        return try {
             val master = Bip32ECKeyPair.generateKeyPair(seed)
             Bip32ECKeyPair.deriveKeyPair(master, intArrayOf(44 or H, 195 or H, account or H, 0, 0))
         } finally { seed.fill(0) }
-        return encode(org.web3j.utils.Numeric.hexStringToByteArray(Keys.getAddress(kp.publicKey)))
+    }
+
+    private fun addr20(kp: Bip32ECKeyPair) = org.web3j.utils.Numeric.hexStringToByteArray(Keys.getAddress(kp.publicKey))
+
+    fun address(phrase: String, account: Int): String = encode(addr20(keyPair(phrase, account)))
+
+    private fun varint(v: Long): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); var x = v
+        while (x >= 0x80) { out.write(((x and 0x7f) or 0x80).toInt()); x = x ushr 7 }
+        out.write(x.toInt()); return out.toByteArray()
+    }
+
+    private fun hexOf(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    private fun contains(hay: ByteArray, needle: ByteArray): Boolean {
+        outer@ for (i in 0..hay.size - needle.size) { for (j in needle.indices) if (hay[i + j] != needle[j]) continue@outer; return true }
+        return false
+    }
+
+    /**
+     * Server TronGrid tidak dipercaya buta: pastikan txID = SHA256(raw_data) dan raw_data memuat PERSIS
+     * pengirim, penerima, dan nominal yang kita minta (TransferContract). Mengembalikan null bila cocok, atau alasan penolakan.
+     */
+    fun verifyTransfer(rawDataHex: String, txId: String, from: String, to: String, amountSun: Long): String? {
+        val raw = runCatching { org.web3j.utils.Numeric.hexStringToByteArray(rawDataHex) }.getOrNull() ?: return "raw_data tidak valid"
+        if (!hexOf(sha256(raw)).equals(txId, ignoreCase = true)) return "txID tidak cocok dengan isi transaksi"
+        val f = decode(from) ?: return "alamat pengirim"; val t = decode(to) ?: return "alamat tujuan"
+        if (!contains(raw, byteArrayOf(0x0a, 0x15, 0x41) + f)) return "pengirim berbeda"
+        if (!contains(raw, byteArrayOf(0x12, 0x15, 0x41) + t)) return "penerima berbeda"
+        if (!contains(raw, byteArrayOf(0x18) + varint(amountSun))) return "nominal berbeda"
+        return null
+    }
+
+    /** Tanda tangan 65 byte (r‖s‖v, v = 0/1) hex atas txID. */
+    fun sign(phrase: String, account: Int, txId: String): String {
+        val kp = keyPair(phrase, account)
+        val sig = org.web3j.crypto.Sign.signMessage(org.web3j.utils.Numeric.hexStringToByteArray(txId), kp, false)
+        val v = (sig.v[0].toInt() and 0xff).let { if (it >= 27) it - 27 else it }
+        return hexOf(sig.r) + hexOf(sig.s) + "%02x".format(v)
     }
 
     fun encode(addr20: ByteArray): String {

@@ -40,3 +40,75 @@ class TronWalletTest {
         assertEquals(null, TronWallet.checkAddress(a))
     }
 }
+
+/** Vektor BIP143 (P2WPKH asli): sighash input ke-2 harus c37af311…cb670. */
+class BtcSigningTest {
+    private fun unhex(h: String) = ByteArray(h.length / 2) { h.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private fun hex(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+
+    @Test fun bip143Sighash() {
+        val txids = listOf(
+            unhex("fff7f7881a8099afa6940d42d1e7f6362bec38171ea3edf433541db4e4ad969f"),
+            unhex("ef51e1b804cc89d182d279655c3aa89e815b1b309fe287d9b2b55d57b90ec68a")
+        )
+        val outs = unhex("202cb206000000001976a9148280b37df378db99f66f85c95a783a76ac7a6d5988ac9093510d000000001976a9143bde42dbee7e4dbe6a21b2d50ce2f0167faa815988ac")
+        val h = BtcWallet.sighash(1, txids, listOf(0, 1), listOf(0xffffffeeL, 0xffffffffL), outs, 1,
+            unhex("1d0f172a0ecb48aee1be1f2687d2963ae33f71a1"), 600_000_000, 0x11)
+        assertEquals("c37af31116d1b27caf68aae9e3ac82f1477929014d5b917657d0eb49478cb670", hex(h))
+    }
+
+    @Test fun planAndSignProducesVerifiableTx() {
+        val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+        val me = BtcWallet.address(phrase, 0)
+        val utxos = listOf(BtcWallet.Utxo("a".repeat(64), 0, 50_000), BtcWallet.Utxo("b".repeat(64), 1, 30_000))
+        val plan = BtcWallet.plan(utxos, 40_000, false, 10.0).getOrThrow()
+        assertEquals(40_000L, plan.amount)
+        assertEquals(50_000L + 0 - 40_000 - plan.fee, plan.change) // satu input cukup
+        val s = BtcWallet.sign(phrase, 0, plan, "bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4", me)
+        assertEquals(64, s.txid.length)
+        assertEquals(plan.inputs.sumOf { it.value }, plan.amount + plan.change + plan.fee)
+        // marker & flag segwit
+        assertEquals("020000000001", s.rawHex.take(12))
+    }
+
+    @Test fun maxSendAndInsufficient() {
+        val u = listOf(BtcWallet.Utxo("a".repeat(64), 0, 10_000))
+        val m = BtcWallet.plan(u, 0, true, 10.0).getOrThrow()
+        assertEquals(0L, m.change); assertEquals(10_000L, m.amount + m.fee)
+        assertEquals(true, BtcWallet.plan(u, 20_000, false, 10.0).isFailure)
+        assertEquals(true, BtcWallet.plan(u, 100, false, 10.0).isFailure) // di bawah dust
+    }
+}
+
+class TronSigningTest {
+    private val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+
+    private fun rawFor(from: String, to: String, sun: Long): Pair<String, String> {
+        fun v(x: Long): ByteArray { val o = java.io.ByteArrayOutputStream(); var n = x; while (n >= 0x80) { o.write(((n and 0x7f) or 0x80).toInt()); n = n ushr 7 }; o.write(n.toInt()); return o.toByteArray() }
+        fun h(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+        val f = TronWallet.decode(from)!!; val t = TronWallet.decode(to)!!
+        val raw = byteArrayOf(0x0a, 0x02, 0x11, 0x22) + byteArrayOf(0x0a, 0x15, 0x41) + f + byteArrayOf(0x12, 0x15, 0x41) + t + byteArrayOf(0x18) + v(sun)
+        return h(raw) to h(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
+    }
+
+    @Test fun verifyAcceptsMatchAndRejectsTampering() {
+        val me = TronWallet.address(phrase, 0); val dest = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+        val (raw, id) = rawFor(me, dest, 1_500_000)
+        assertNull(TronWallet.verifyTransfer(raw, id, me, dest, 1_500_000))
+        assertNotNull(TronWallet.verifyTransfer(raw, id, me, dest, 9_500_000))                                  // nominal beda
+        assertNotNull(TronWallet.verifyTransfer(raw, id, me, "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7", 1_500_000)) // penerima beda
+        assertNotNull(TronWallet.verifyTransfer(raw, "00".repeat(32), me, dest, 1_500_000))                    // txID palsu
+    }
+
+    @Test fun signatureRecoversToOwnAddress() {
+        val me = TronWallet.address(phrase, 0)
+        val id = "ab".repeat(32)
+        val sig = TronWallet.sign(phrase, 0, id)
+        assertEquals(130, sig.length)
+        val b = org.web3j.utils.Numeric.hexStringToByteArray(sig)
+        val data = org.web3j.crypto.Sign.SignatureData((b[64] + 27).toByte(), b.copyOfRange(0, 32), b.copyOfRange(32, 64))
+        val pub = org.web3j.crypto.Sign.recoverFromSignature((b[64].toInt()), org.web3j.crypto.ECDSASignature(java.math.BigInteger(1, b.copyOfRange(0, 32)), java.math.BigInteger(1, b.copyOfRange(32, 64))), org.web3j.utils.Numeric.hexStringToByteArray(id))
+        assertEquals(me, TronWallet.encode(org.web3j.utils.Numeric.hexStringToByteArray(org.web3j.crypto.Keys.getAddress(pub))))
+        assertNotNull(data)
+    }
+}

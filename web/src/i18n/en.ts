@@ -100,7 +100,7 @@ const d: Record<string, string> = {
   "Biometrik": "Biometrics",
   "Bonus": "Bonus",
   "Buat Kantong": "Create pocket",
-  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "Create or import a recovery phrase, then receive and send assets on 8 networks. The recovery phrase is encrypted with Android Keystore and never sent to a server.",
+  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 11 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "Create or import a recovery phrase, then receive and send assets on 11 networks. The recovery phrase is encrypted with Android Keystore and never sent to a server.",
   "Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.": "Create categories and subcategories with icons you choose, then add bank accounts, e-wallets, or cash.",
   "Buat ruang": "Create space",
   "Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.": "Create subcategories with your own icons and set budget limits down to the subcategory.",

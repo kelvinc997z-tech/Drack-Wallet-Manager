@@ -147,6 +147,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         val addr = vault.withPhrase { BtcWallet.address(it, idx) }
         store.saveBtcAddress(owner, idx, addr)
         btcAddress = addr
+        syncPublic()
     }
 
     fun ensureTrxAddress() {
@@ -156,6 +157,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         val addr = vault.withPhrase { TronWallet.address(it, idx) }
         store.saveTrxAddress(owner, idx, addr)
         trxAddress = addr
+        syncPublic()
     }
 
     suspend fun refreshKaspaBalances(): Map<String, Long> {
