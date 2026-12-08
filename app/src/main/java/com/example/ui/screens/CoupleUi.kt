@@ -548,14 +548,14 @@ internal fun CoupleHome(
     val expense = transactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val balance = income - expense
     // Seperti Beranda pribadi: bila ada rekening atau investasi bersama, kartu menampilkan total nilai aset
-    val signedByWallet = remember(transactions) { transactions.groupBy { it.wallet }.mapValues { (_, l) -> l.sumOf { t -> if (t.type == "INCOME") t.amount.toLong() else -t.amount.toLong() } } }
-    val accountsTotal = wallets.filter { !it.archived }.sumOf { it.initialBalance + (signedByWallet[it.name] ?: 0L) }
+    // Saldo rekening = arus kas bersama + saldo awal tiap rekening aktif (transaksi tanpa rekening tetap terhitung)
+    val accountsTotal = balance.toLong() + wallets.filter { !it.archived }.sumOf { it.initialBalance }
     val holdingEntities = remember(holdings) { holdings.map { com.example.moneymanager.HoldingEntity(walletKey(it.id), it.kind, it.symbol, it.name, it.qty, it.avgCost) } }
     val livePrices = com.example.moneymanager.rememberLivePrices(
         if (holdingEntities.isEmpty()) com.example.moneymanager.Holdings.TICKER_DEFAULT else holdingEntities.map { com.example.moneymanager.Holdings.priceKey(it) }
     )
     val investTotal = com.example.moneymanager.Holdings.total(holdingEntities, livePrices.quotes).toLong()
-    val hasAssets = wallets.any { !it.archived } || holdings.isNotEmpty()
+    val hasAssets = wallets.any { !it.archived && it.initialBalance != 0L } || holdings.isNotEmpty()
     val goal = remember(goals) { nearestGoal(goals) }
     val open = remember(groceries) { groceries.filter { !it.isDone } }
     val recent = remember(transactions) { transactions.sortedByDescending { it.dateMillis }.take(3) }
