@@ -101,7 +101,7 @@ function ramp(cols: RGB[], v: number, x: number, y: number): RGB {
 }
 
 type Layer = { c: HTMLCanvasElement; depth: number }
-type Opts = { hour: () => number; weather: () => Weather; reduce: boolean }
+type Opts = { hour: () => number; weather: () => Weather; reduce: boolean; portraitW?: number; onBuild?: (layers: Layer[]) => void }
 
 export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   const ctx = canvas.getContext('2d')!
@@ -127,7 +127,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   function size() {
     const r = canvas.getBoundingClientRect()
     const aspect = Math.max(0.35, Math.min(3, (r.width || 1) / (r.height || 1)))
-    W = aspect >= 1 ? 640 : 360
+    W = aspect >= 1 ? 640 : (opts.portraitW ?? 360)
     H = Math.round(W / aspect)
     HZ = Math.round(H * (aspect >= 1 ? 0.6 : 0.52))
     canvas.width = W; canvas.height = H
@@ -493,6 +493,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       if (night > 0.3) { const g = c.getContext('2d')!; g.globalCompositeOperation = 'source-atop'; g.fillStyle = css([8, 12, 32], 0.18 * night); g.fillRect(0, 0, LW, H) }
       layers.push({ c, depth: 1.8 })
     }
+    opts.onBuild?.(layers)
   }
 
   /* awan pixel (sprite di-cache) */

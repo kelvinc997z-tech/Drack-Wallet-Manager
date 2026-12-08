@@ -197,6 +197,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     45 to ("1.1.42" to listOf(
         "Tombol mode gelap/terang kini bergaya Liquid Glass: bulat, kaca bening, ikon bulan dan matahari.",
     )),
+    46 to ("1.1.43" to listOf(
+        "Tema Alam Live kini bergaya pixel art: kota, bukit, sawah, sungai, dan pohon sakura, sama seperti di situs web.",
+    )),
 )
 
 private const val PREFS = "drack_update"
