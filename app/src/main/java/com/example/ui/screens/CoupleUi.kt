@@ -703,25 +703,25 @@ private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
 /** Dua anggota ruang: avatar bertumpuk, nama, peran, dan status. */
 @Composable
 internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (() -> Unit)? = null) {
-    val big = LocalDensity.current.fontScale > 1.3f
+    val big = LocalDensity.current.fontScale > 1.5f
     GlassCard(Modifier.fillMaxWidth().testTag("card_paired")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(68.dp).height(40.dp)) {
-                PartnerAvatar(space.partner1Name, 1, 40.dp)
-                PartnerAvatar(space.partner2Name.orEmpty(), 2, 40.dp, Modifier.offset(x = 28.dp).border(2.dp, com.example.moneymanager.DialogSurface, CircleShape))
+            Box(Modifier.width(50.dp).height(32.dp)) {
+                PartnerAvatar(space.partner1Name, 1, 32.dp)
+                PartnerAvatar(space.partner2Name.orEmpty(), 2, 32.dp, Modifier.offset(x = 20.dp).border(2.dp, com.example.moneymanager.DialogSurface, CircleShape))
             }
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(space.coupleName, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val p2 = space.partner2Name.orEmpty()
                 val meSlot = ids.mySlot
                 Text(
                     (if (meSlot == 1) tr("{0} (Anda)", space.partner1Name) else space.partner1Name) + " · " +
                         (if (meSlot == 2) tr("{0} (Anda)", p2) else p2),
-                    color = Dim, fontSize = AppType.label, maxLines = 3, overflow = TextOverflow.Ellipsis
+                    color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            onRename?.let { IconButton(onClick = it, modifier = Modifier.testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = appTextDim(), modifier = Modifier.size(20.dp)) } }
+            onRename?.let { IconButton(onClick = it, modifier = Modifier.size(32.dp).testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = appTextDim(), modifier = Modifier.size(18.dp)) } }
             if (!big) StatusBadge(tr("Terhubung"), appIncomeColor())
         }
         if (big) StatusBadge(tr("Terhubung"), appIncomeColor(), Modifier.padding(top = 8.dp))
