@@ -316,7 +316,7 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 }
 
 @Composable
-private fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null, pnl: Pnl? = null) {
+fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null, pnl: Pnl? = null) {
     Row(Modifier.fillMaxWidth().themeScrim().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
         AppIcon(icon, tint = appTextDim(), size = 16.dp)
         Spacer(Modifier.width(8.dp))
@@ -330,6 +330,6 @@ private fun AssetSubtotal(label: String, value: Long, icon: String, detail: Stri
 }
 
 @Composable
-private fun AssetEmptyState(icon: String, title: String, subtitle: String) {
+fun AssetEmptyState(icon: String, title: String, subtitle: String) {
     EmptyState(icon = icon, title = title, subtitle = subtitle)
 }

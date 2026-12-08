@@ -623,6 +623,26 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
 
     suspend fun deleteTask(coupleId: String, id: String): Result<Unit> = runCatching { deleteDoc(coupleId, "tasks", id) }
 
+    // ------------------------------------------------------------------ aset investasi bersama
+
+    fun observeHoldings(coupleId: String): Flow<List<com.example.data.model.CoupleHolding>> = live("couple_docs", "couple_id", coupleId) {
+        docs(coupleId, "holdings").map { (id, d) ->
+            com.example.data.model.CoupleHolding(id = id, kind = d.s("kind", "CRYPTO"), symbol = d.s("symbol"), name = d.s("name"), qty = d.s("qty"), avgCost = d.lng("avgCost") ?: 0L)
+        }.filter { it.symbol.isNotBlank() }.sortedBy { it.symbol }
+    }
+
+    /** Tambah ([id] null) atau ubah aset. Simbol dan jumlah divalidasi dengan aturan yang sama seperti aset pribadi. */
+    suspend fun saveHolding(coupleId: String, id: String?, kind: String, symbol: String, name: String, qty: String, avgCost: Long): Result<Unit> = runCatching {
+        val sym = com.example.moneymanager.Holdings.normSymbol(symbol)
+        val q = com.example.moneymanager.Holdings.normQty(qty)
+        if (kind !in com.example.moneymanager.Holdings.KINDS || sym == null) throw IllegalArgumentException(tr("Simbol tidak valid (huruf besar/angka, maks. 20)"))
+        if (q == null) throw IllegalArgumentException(tr("Jumlah harus lebih dari 0 (maks. 10 angka desimal)"))
+        if (avgCost < 0 || avgCost > com.example.moneymanager.Ledger.MAX_AMOUNT) throw IllegalArgumentException(tr("Harga beli tidak valid"))
+        putDoc(coupleId, "holdings", id ?: UUID.randomUUID().toString(), mapOf("kind" to kind, "symbol" to sym, "name" to name.trim().take(60), "qty" to q, "avgCost" to avgCost))
+    }.recoverCatching { throw friendlyError(it) }
+
+    suspend fun deleteHolding(coupleId: String, id: String): Result<Unit> = runCatching { deleteDoc(coupleId, "holdings", id) }
+
     companion object {
         private const val TAG = "CoupleRepository"
         private const val MESSAGE_PAGE = 200

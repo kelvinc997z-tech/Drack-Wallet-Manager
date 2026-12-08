@@ -159,6 +159,7 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     val sharedTransactions: StateFlow<List<SharedTransaction>> = perCouple(emptyList(), "sharedTransactions") { repository.observeSharedTransactions(it) }
     val familyGoals: StateFlow<List<FamilyGoal>> = perCouple(emptyList(), "familyGoals") { repository.observeGoals(it) }
     val groceries: StateFlow<List<GroceryItem>> = perCouple(emptyList(), "groceries") { repository.observeGroceries(it) }
+    val holdings: StateFlow<List<com.example.data.model.CoupleHolding>> = perCouple(emptyList(), "holdings") { repository.observeHoldings(it) }
     val wallets: StateFlow<List<CoupleWallet>> = perCouple(SerumaConstants.DEFAULT_WALLETS.mapIndexed { i, (n, ic) -> CoupleWallet("w_default_$i", n, ic, i) }, "wallets") { repository.observeWallets(it) }
 
     // Eagerly: notifikasi pesan/tugas harus jalan walau layar Obrolan atau Tugas sedang tidak dibuka
@@ -669,6 +670,11 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun deleteTask(id: String) = inSpace("deleteTask") { repository.deleteTask(it, id) }
+
+    fun saveHolding(id: String?, kind: String, symbol: String, name: String, qty: String, avgCost: Long) =
+        inSpace("saveHolding") { repository.saveHolding(it, id, kind, symbol, name, qty, avgCost) }
+
+    fun deleteHolding(id: String) = inSpace("deleteHolding") { repository.deleteHolding(it, id) }
 
     private companion object {
         const val TAG = "CoupleViewModel"

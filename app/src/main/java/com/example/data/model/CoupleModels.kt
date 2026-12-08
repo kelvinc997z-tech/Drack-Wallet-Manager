@@ -168,6 +168,16 @@ data class CoupleWallet(
     val archived: Boolean = false
 )
 
+/** Aset investasi bersama (kripto, ETF, saham, emas). [qty] dan [avgCost] mengikuti HoldingEntity pribadi. */
+data class CoupleHolding(
+    val id: String,
+    val kind: String,
+    val symbol: String,
+    val name: String = "",
+    val qty: String,
+    val avgCost: Long = 0
+)
+
 /** Alasan nama kantong ditolak, atau null bila boleh dipakai. [selfId] = kantong yang sedang diubah. */
 fun walletNameProblem(name: String, others: List<CoupleWallet>, selfId: String? = null): String? {
     val n = name.replace(Regex("\\s+"), " ").trim()

@@ -100,6 +100,7 @@ fun CoupleSpaceRootScreen(
     val chatCode by coupleVm.chatCodeState.collectAsState()
     val tasks by coupleVm.tasks.collectAsState()
     val wallets by coupleVm.wallets.collectAsState()
+    val holdings by coupleVm.holdings.collectAsState()
     val financialHealth by coupleVm.financialHealth.collectAsState()
 
     var joinDialogCode by remember { mutableStateOf<String?>(null) }
@@ -233,6 +234,9 @@ fun CoupleSpaceRootScreen(
                         wallets = wallets,
                         onSaveWallet = coupleVm::saveWallet,
                         onSaveAccount = coupleVm::saveAccount,
+                        holdings = holdings,
+                        onSaveHolding = coupleVm::saveHolding,
+                        onDeleteHolding = coupleVm::deleteHolding,
                         onDeleteWallet = coupleVm::deleteWallet,
                         messages = messages,
                         onSendMessage = coupleVm::sendMessage,

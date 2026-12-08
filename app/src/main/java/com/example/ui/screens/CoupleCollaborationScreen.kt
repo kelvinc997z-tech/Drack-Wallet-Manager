@@ -251,6 +251,9 @@ fun CoupleCollaborationScreen(
     nav: CoupleNavState = remember { CoupleNavState() },
     externalNav: Boolean = false,
     onSaveAccount: (id: String?, name: String, initialBalance: Long, type: String, icon: String, archived: Boolean) -> Unit = { _, _, _, _, _, _ -> },
+    holdings: List<com.example.data.model.CoupleHolding> = emptyList(),
+    onSaveHolding: (id: String?, kind: String, symbol: String, name: String, qty: String, avgCost: Long) -> Unit = { _, _, _, _, _, _ -> },
+    onDeleteHolding: (String) -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -354,7 +357,8 @@ fun CoupleCollaborationScreen(
                         wallets = wallets, transactions = txs,
                         onRecord = { addTxWallet = it; showAddTxSheet = true },
                         onSave = onSaveAccount,
-                        onDelete = onDeleteWallet
+                        onDelete = onDeleteWallet,
+                        holdings = holdings, onSaveHolding = onSaveHolding, onDeleteHolding = onDeleteHolding
                     )
                     22 -> CoupleTasksView(tasks = tasks, ids = ids, onSave = onSaveTask, onToggle = onSetTaskDone, onDelete = onDeleteTask)
                     300 -> CoupleChatView(
@@ -1636,8 +1640,28 @@ private fun CoupleAccountsView(
     wallets: List<CoupleWallet>, transactions: List<SharedTransaction>,
     onRecord: (walletName: String) -> Unit,
     onSave: (id: String?, name: String, initialBalance: Long, type: String, icon: String, archived: Boolean) -> Unit,
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    holdings: List<com.example.data.model.CoupleHolding>,
+    onSaveHolding: (id: String?, kind: String, symbol: String, name: String, qty: String, avgCost: Long) -> Unit,
+    onDeleteHolding: (String) -> Unit
 ) {
+    var segment by rememberSaveable { mutableIntStateOf(0) }
+    // Aset investasi bersama memakai komponen aset pribadi (id Long stabil dari id dokumen)
+    val holdingEntities = holdings.map { com.example.moneymanager.HoldingEntity(walletKey(it.id), it.kind, it.symbol, it.name, it.qty, it.avgCost) }
+    val priceKeys = if (holdingEntities.isEmpty()) com.example.moneymanager.Holdings.TICKER_DEFAULT else holdingEntities.map { com.example.moneymanager.Holdings.priceKey(it) }
+    val prices = com.example.moneymanager.rememberLivePrices(priceKeys)
+    val market = com.example.moneymanager.Holdings.total(holdingEntities, prices.quotes)
+    var holdingNew by remember { mutableStateOf(false) }
+    var holdingSheet by remember { mutableStateOf<com.example.moneymanager.HoldingEntity?>(null) }
+    if (holdingNew || holdingSheet != null) {
+        val ex = holdingSheet
+        val close = { holdingNew = false; holdingSheet = null }
+        com.example.moneymanager.HoldingSheet(
+            existing = ex, onDismiss = close,
+            onSave = { k, sym, n, q, avg -> onSaveHolding(ex?.let { e -> holdings.firstOrNull { walletKey(it.id) == e.id }?.id }, k, sym, n, q, avg); close() },
+            onDelete = { ex?.let { e -> holdings.firstOrNull { walletKey(it.id) == e.id }?.let { h -> onDeleteHolding(h.id) } }; close() }
+        )
+    }
     fun signed(t: SharedTransaction) = if (t.type == "INCOME") t.amount.toLong() else -t.amount.toLong()
     val day = 86_400_000L
     val now = System.currentTimeMillis()
@@ -1683,6 +1707,22 @@ private fun CoupleAccountsView(
     ) {
         item {
             com.example.moneymanager.ScreenHeader(title = tr("Rekening bersama"), subtitle = tr("Kartu dan saldo dompet berdua"))
+        }
+        item {
+            com.example.moneymanager.OkxSegmentedTabs(
+                selectedTab = segment, onTabSelected = { segment = it },
+                tabs = listOf(tr("Rekening ({0})", wallets.count { !it.archived }), tr("Investasi ({0})", holdings.size)),
+                modifier = Modifier.testTag("couple_account_segments")
+            )
+        }
+        if (segment == 1) {
+            item {
+                com.example.moneymanager.AssetSubtotal(tr("Total investasi"), market, "📈", null, com.example.moneymanager.Holdings.totalPnl(holdingEntities, prices.quotes))
+            }
+            item(key = "couple_holdings") {
+                com.example.moneymanager.HoldingsSection(holdingEntities, prices, priceKeys, onAdd = { holdingNew = true }, onEdit = { holdingSheet = it })
+            }
+            return@LazyColumn
         }
         item {
             com.example.moneymanager.AccountStackHeader(
