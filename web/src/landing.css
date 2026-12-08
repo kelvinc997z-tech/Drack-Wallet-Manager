@@ -352,3 +352,27 @@
 .mm-wid p { display:flex; justify-content:space-between; margin:0; font-size:13px; }
 .mm-wid.w-quick div { display:flex; gap:8px; }
 .mm-wid.w-quick i { width:36px; height:36px; border-radius:12px; display:grid; place-items:center; font-style:normal; font-weight:700; }
+
+/* Etalase tema: opsi tambahan dan latar tema khusus (sama dengan aplikasi) */
+.mm-tema-opt { display:inline-flex; gap:4px; margin-top:16px; padding:4px; border-radius:999px; border:1px solid var(--line); }
+.mm-tema-opt button { padding:8px 16px; border:0; border-radius:999px; background:transparent; color:var(--body); font:600 13px/1 inherit; cursor:pointer; }
+.mm-tema-opt button.on { background:var(--ink); color:var(--bg, #fff); }
+.mm-tema-note { margin:16px 0 0; max-width:440px; font-size:14px; line-height:1.5; color:var(--body); }
+.mm-tema-pick { display:flex; flex-wrap:wrap; gap:18px; margin-top:16px; }
+.mm-tema-pick label { display:inline-flex; align-items:center; gap:10px; font:600 14px/1 inherit; color:var(--ink); cursor:pointer; }
+.mm-tema-pick input { width:40px; height:32px; padding:0; border:1.5px solid var(--line); border-radius:10px; background:none; cursor:pointer; }
+.mm-tema-pick input::-webkit-color-swatch-wrapper { padding:3px; }
+.mm-tema-pick input::-webkit-color-swatch { border:0; border-radius:7px; }
+.mm-tema-chips i.sw-flowers { background:url(/theme/thumbelina-bg.webp) center / cover !important; }
+.mm-tema-chips i.sw-lgfull { background:url(/theme/lg-wallpaper.webp) center / cover !important; }
+.mm-tema-chips i.sw-nature { background:linear-gradient(#8a4a86, #ff9e5e 55%, #6f9a3c 56%) !important; }
+.mm-tema-prev { position:relative; overflow:hidden; isolation:isolate; }
+.mm-tema-sky { position:absolute; inset:0; width:100%; height:100%; z-index:-1; image-rendering:pixelated; }
+.mm-tema-prev.fx-flowers { background:url(/theme/thumbelina-bg.webp) center / cover, #F6DCE1 !important; }
+.mm-tema-prev.fx-flowers.dark { background:linear-gradient(rgba(26,15,28,.74), rgba(26,15,28,.74)), url(/theme/thumbelina-bg.webp) center / cover, #1A0F1C !important; }
+.mm-tema-prev.fx-flowers.dark .mm-tema-hero { background:#6B2A55 !important; color:#FFF3F6 !important; }
+.mm-tema-prev.fx-lgfull { background:url(/theme/lg-wallpaper.webp) center / cover, #CFE2FF !important; }
+.mm-tema-prev.fx-nature { background:transparent !important; }
+.mm-tema-prev:is(.fx-flowers, .fx-lgfull, .fx-nature) .mm-tema-card { background:rgba(255,255,255,.58) !important; -webkit-backdrop-filter:blur(14px) saturate(1.5); backdrop-filter:blur(14px) saturate(1.5); box-shadow:inset 1px 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.55); }
+.mm-tema-prev.dark:is(.fx-flowers, .fx-nature) .mm-tema-card { background:rgba(20,22,40,.6) !important; box-shadow:inset 1px 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.12); }
+.mm-tema-prev:is(.fx-lgfull, .fx-nature) .mm-tema-hero { background:linear-gradient(160deg, rgba(255,255,255,.28), rgba(255,255,255,0) 55%), color-mix(in srgb, var(--h, #1F6FA8) 70%, transparent) !important; -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); box-shadow:inset 1px 1px 0 rgba(255,255,255,.5); }

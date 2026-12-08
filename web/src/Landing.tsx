@@ -5,7 +5,9 @@ import { initLandingMotion } from './landingMotion'
 import { AdaptiveHero } from './AdaptiveHero'
 import Lenis from 'lenis'
 import { tr } from './i18n'
-import { THEMES, THEME_GROUPS, RAINBOW, heroInk } from './data/themes'
+import { THEMES, APP_THEME_GROUPS, PICKER_THEMES, RAINBOW, customTheme, heroInk } from './data/themes'
+import { pixelSky } from './pixelSky'
+import { useLocalWeather, nowHour } from './useLocalWeather'
 import { Mascot } from './components/Mascot'
 
 /* ---------- ikon garis (SVG, tajam di layar apa pun) ---------- */
@@ -103,7 +105,7 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Data dicadangkan otomatis ke Google Drive dan cloud DRACK. Pulihkan dari sana kapan pun perlu.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
-  [I.sun, 'Tema & mode terang gelap', 'Pilih mode terang atau gelap, atau salah satu tema lucu, karakter, alam, profesional, dan gradasi, di aplikasi maupun dasbor web.'],
+  [I.sun, 'Tema & mode terang gelap', 'Mode terang, dua nada, atau gelap, plus tema lucu, Thumbelina, Alam Live, Liquid Glass Penuh, dan Tema Kustom, di aplikasi maupun dasbor web.'],
 ]
 
 const SECURITY: [ReactNode, string, string][] = [
@@ -113,35 +115,78 @@ const SECURITY: [ReactNode, string, string][] = [
   [I.shield, 'Akses khusus pemilik', 'Dasbor web keluar sendiri setelah 30 menit tidak dipakai. Situs memakai kebijakan keamanan yang ketat.'],
 ]
 
-/** Etalase tema: pilih tema, pratinjau kartu saldo dan daftar transaksi dengan warna tema itu (data sama dengan dasbor & aplikasi). */
+/** Latar hidup Alam Live di pratinjau: lanskap piksel yang sama dengan aplikasi & dasbor, ikut jam dan cuaca. Dipasang hanya saat tema Alam dipilih. */
+function TemaSky() {
+  const ref = useRef<HTMLCanvasElement>(null)
+  const { wx } = useLocalWeather()
+  const wxRef = useRef(wx); wxRef.current = wx
+  useEffect(() => {
+    if (!ref.current) return
+    const ctl = pixelSky(ref.current, { hour: nowHour, weather: () => wxRef.current, reduce: window.matchMedia('(prefers-reduced-motion: reduce)').matches })
+    return () => ctl.stop()
+  }, [])
+  return <canvas ref={ref} className="mm-tema-sky" aria-hidden="true" />
+}
+
+/** Etalase tema: isinya sama dengan pemilih tema di aplikasi (Lucu, Karakter + Tema Kustom, Alam Live, Liquid Glass Penuh). */
 function ThemeShowcase() {
-  const [group, setGroup] = useState<string>(THEME_GROUPS[0])
+  const [group, setGroup] = useState<string>(APP_THEME_GROUPS[0])
   const [id, setId] = useState('stroberi')
-  const t = THEMES.find((x) => x.id === id)!
-  const list = THEMES.filter((x) => x.group === group)
+  const [night, setNight] = useState(false)
+  const [cAccent, setCAccent] = useState('#2E9BEA')
+  const [cBg, setCBg] = useState('#EFF5FF')
+  const h = nowHour()
+  const skyNight = h < 5.5 || h >= 19
+  const byId = (x: string) => THEMES.find((y) => y.id === x)!
+  const t = id === 'custom' ? customTheme(cAccent, cBg)
+    : id === 'thumbelina' && night ? byId('thumbelinamalam')
+    : id === 'alam' && skyNight ? byId('alammalam')
+    : byId(id)
+  const list = PICKER_THEMES.filter((x) => x.group === group)
   const ink = heroInk(t)
-  const heroBg = t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : t.hero
-  const pick = (x: (typeof THEMES)[number]) => { setId(x.id); setGroup(x.group) }
+  const heroBg = t.fx === 'rainbow' ? `linear-gradient(115deg, ${RAINBOW.join(', ')})` : t.hero
+  const pick = (g: string) => { setGroup(g); setId(PICKER_THEMES.find((x) => x.group === g)!.id) }
+  const freeNames = PICKER_THEMES.filter((x) => x.free).map((x) => tr(x.name)).join(' & ')
   return (
     <section id="tema" className="mm-sec mm-tema-sec">
       <div className="mm-wrap mm-split-in">
         <div className="mm-copy">
           <h2 data-anim="up">{tr('Pilih tema')} {tr('sesukamu')}</h2>
-          <p className="mm-p">{tr('{n} tema siap pakai: lucu, karakter, alam, profesional, sampai gradasi. Satu tema gratis di tiap grup, sisanya untuk DRACK Pro. Berlaku sama di aplikasi dan dasbor web.').replace('{n}', String(THEMES.length))}</p>
+          <p className="mm-p">{tr('Mode terang, dua nada, atau gelap, plus tema: lucu, Thumbelina, Alam Live yang hidup mengikuti jam dan cuaca, Liquid Glass Penuh, sampai Tema Kustom dengan warnamu sendiri. {free} gratis, sisanya untuk DRACK Pro. Berlaku sama di aplikasi dan dasbor web.').replace('{free}', freeNames)}</p>
           <div className="mm-tema-tabs" role="tablist">
-            {THEME_GROUPS.map((g) => <button key={g} type="button" role="tab" aria-selected={g === group} className={g === group ? 'on' : ''} onClick={() => pick(THEMES.find((x) => x.group === g)!)}>{tr(g)}</button>)}
+            {APP_THEME_GROUPS.map((g) => <button key={g} type="button" role="tab" aria-selected={g === group} className={g === group ? 'on' : ''} onClick={() => pick(g)}>{tr(g)}</button>)}
           </div>
           <div className="mm-tema-chips" role="radiogroup" aria-label={tr('Tema') + ' ' + tr(group)}>
             {list.map((x) => (
               <button key={x.id} type="button" role="radio" aria-checked={x.id === id} className={x.id === id ? 'on' : ''} onClick={() => setId(x.id)}>
-                <i style={{ background: x.grad ? `linear-gradient(90deg, ${x.grad.join(', ')})` : x.hero }} />{tr(x.name)}{!x.free && <em>Pro</em>}
+                <i className={'sw-' + (x.fx ?? 'plain')} style={{ background: x.fx === 'rainbow' ? `linear-gradient(90deg, ${RAINBOW.join(', ')})` : x.hero }} />{tr(x.name)}{!x.free && <em>Pro</em>}
               </button>
             ))}
+            {group === 'Karakter' && (
+              <button type="button" role="radio" aria-checked={id === 'custom'} className={id === 'custom' ? 'on' : ''} onClick={() => setId('custom')}>
+                <i style={{ background: `linear-gradient(135deg, ${cAccent} 50%, ${cBg} 50%)` }} />{tr('Tema Kustom')}<em>Pro</em>
+              </button>
+            )}
           </div>
+          {id === 'thumbelina' && (
+            <div className="mm-tema-opt" role="group" aria-label={tr('Mode Thumbelina')}>
+              <button type="button" aria-pressed={!night} className={!night ? 'on' : ''} onClick={() => setNight(false)}>{tr('Terang')}</button>
+              <button type="button" aria-pressed={night} className={night ? 'on' : ''} onClick={() => setNight(true)}>{tr('Gelap')}</button>
+            </div>
+          )}
+          {id === 'alam' && <p className="mm-tema-note">{tr('Pagi, siang, senja, dan malam berganti sendiri mengikuti jam. Hujan dan mendung ikut cuaca di lokasimu.')}</p>}
+          {id === 'lgfull' && <p className="mm-tema-note">{tr('Semua kartu jadi kaca bening yang membiaskan wallpaper di belakangnya.')}</p>}
+          {id === 'custom' && (
+            <div className="mm-tema-pick">
+              <label><input type="color" value={cAccent} onChange={(e) => setCAccent(e.target.value.toUpperCase())} />{tr('Warna utama')}</label>
+              <label><input type="color" value={cBg} onChange={(e) => setCBg(e.target.value.toUpperCase())} />{tr('Warna latar')}</label>
+            </div>
+          )}
         </div>
         <div className="mm-art">
-          <div className="mm-tema-prev" style={{ background: t.bg, color: t.ink }} aria-label={tr('Pratinjau tema') + ' ' + tr(t.name)}>
-            <div className="mm-tema-hero" style={{ background: heroBg, color: ink }}>
+          <div className={'mm-tema-prev fx-' + (t.fx ?? 'plain') + (t.dark ? ' dark' : '')} style={{ background: t.bg, color: t.ink }} aria-label={tr('Pratinjau tema') + ' ' + tr(t.name)}>
+            {t.fx === 'nature' && <TemaSky />}
+            <div className="mm-tema-hero" style={{ background: heroBg, color: ink, ['--h' as string]: t.hero }}>
               <small style={{ opacity: 0.8 }}>{tr('Total Nilai Aset')}</small>
               <b>Rp 53.103.000</b>
               <span style={{ background: t.cta, color: t.ctaInk }}>+ {tr('Catat Transaksi')}</span>
@@ -149,7 +194,7 @@ function ThemeShowcase() {
             </div>
             <div className="mm-tema-card" style={{ background: t.card }}>
               {[['Kopi', '- Rp 28.000'], ['Makan siang', '- Rp 33.000'], ['Gaji', '+ Rp 8.500.000']].map(([a, b], i) => (
-                <div key={a} style={{ borderColor: t.ink + '1A' }}><span>{a}</span><b style={{ color: i === 2 ? t.accent : t.ink }}>{b}</b></div>
+                <div key={a} style={{ borderColor: t.ink + '1A' }}><span>{tr(a)}</span><b style={{ color: i === 2 ? t.accent : t.ink }}>{b}</b></div>
               ))}
               <p style={{ color: t.dim }}>{tr(t.name)} · {tr(t.group)}</p>
             </div>
@@ -333,17 +378,19 @@ export default function Landing() {
           <div className="mm-art">
             <div className="mm-browser" data-anim="up" style={{ marginTop: 0 }}>
               <div className="mm-browser-bar"><i /><i /><i /><span>{tr('drack.site/app')}</span></div>
-              <img src="/shots/pasangan.webp" alt={tr('Ruang Pasangan: target impian bersama dengan progresnya')} width={1920} height={1200} loading="lazy" decoding="async" />
+              <img src="/shots/pasangan.webp" alt={tr('Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan')} width={1920} height={1200} loading="lazy" decoding="async" />
             </div>
           </div>
           <div className="mm-copy">
             <h2 data-anim="up">{tr('Atur keuangan')} {tr('bareng pasangan')}</h2>
             <p className="mm-p">{tr('Undang pasangan dengan kode, lalu kelola uang berdua di Ruang Pasangan. Semua yang dicatat salah satu dari Anda langsung terlihat di HP dan web pasangan.')}</p>
             <div className="mm-quad" data-anim="stagger">
-              <div><h3>{tr('Kas bersama')}</h3><p>{tr('Catat setoran dan pengeluaran bersama, lengkap dengan siapa yang menyetor.')}</p></div>
+              <div><h3>{tr('Kas & kantong bersama')}</h3><p>{tr('Saldo kas berdua dan kantong untuk dapur atau tagihan rumah, lengkap dengan siapa yang menyetor.')}</p></div>
+              <div><h3>{tr('Bagi adil')}</h3><p>{tr('Tiap pengeluaran bisa patungan 50:50, proporsional gaji, atau dibayar penuh satu orang.')}</p></div>
               <div><h3>{tr('Target impian')}</h3><p>{tr('DP rumah, liburan, atau dana nikah, dengan progres dan saran setoran per bulan.')}</p></div>
-              <div><h3>{tr('Daftar belanja')}</h3><p>{tr('Satu daftar belanja berdua yang bisa dicentang dari HP masing-masing.')}</p></div>
-              <div><h3>{tr('Kantong & kartu obrolan')}</h3><p>{tr('Kantong tabungan bersama dan kartu obrolan untuk membahas keuangan dengan santai.')}</p></div>
+              <div><h3>{tr('Daftar belanja')}</h3><p>{tr('Satu daftar berdua. Barang yang dicentang dan diberi harga langsung tercatat sebagai pengeluaran.')}</p></div>
+              <div><h3>{tr('Obrolan terenkripsi')}</h3><p>{tr('Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya.')}</p></div>
+              <div><h3>{tr('Bagi tugas & skor berdua')}</h3><p>{tr('Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.')}</p></div>
             </div>
           </div>
         </div>

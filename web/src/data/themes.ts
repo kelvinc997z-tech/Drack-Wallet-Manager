@@ -14,6 +14,22 @@ const EXTRA: ThemeDef[] = [
 export const THEMES: ThemeDef[] = [...GEN, ...EXTRA]
 export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional', 'Kaca', 'Gradasi'] as const
 
+/** Tema yang masih ditawarkan aplikasi Android (sama dengan KEPT_THEME_IDS di CustomTheme.kt). */
+export const APP_THEME_IDS = ['stroberi', 'matcha', 'boba', 'kapas', 'rainbow', 'thumbelina', 'thumbelinamalam', 'alam', 'alammalam', 'lgfull'] as const
+export const APP_THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Kaca'] as const
+/** Isi pemilih tema seperti di aplikasi: varian malam tidak tampil sendiri (Thumbelina lewat terang/gelap, Alam Live ikut jam). */
+export const PICKER_THEMES = THEMES.filter((t) => (APP_THEME_IDS as readonly string[]).includes(t.id) && t.id !== 'thumbelinamalam' && t.id !== 'alammalam')
+
+const hexLum = (h: string) => { const n = parseInt(h.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2] }
+const lerpHex = (a: string, b: string, t: number) => { const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16); return '#' + [16, 8, 0].map((s) => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t).toString(16).padStart(2, '0')).join('') }
+/** Tema Kustom: dua warna pilihan pengguna, sisanya diturunkan (sama dengan buildCustomTheme di aplikasi). */
+export function customTheme(accent: string, bg: string): ThemeDef {
+  const dark = hexLum(bg) < 0.5
+  const ink = dark ? '#F2F4F8' : '#14181F'
+  return { id: 'custom', name: 'Tema Kustom', group: 'Karakter', dark, free: false, mascot: null, fx: null, grad: null,
+    bg, card: dark ? lerpHex(bg, '#FFFFFF', 0.08) : lerpHex(bg, '#FFFFFF', 0.75), ink, dim: lerpHex(ink, bg, 0.45), accent, hero: accent, cta: accent, ctaInk: hexLum(accent) > 0.5 ? '#111111' : '#FFFFFF' }
+}
+
 /** Tema kustom yang berlaku: hanya tema gratis, atau semua tema untuk akun Pro. */
 export const activeTheme = (id: string, pro: boolean): ThemeDef | null => THEMES.find((t) => t.id === id && (t.free || pro)) ?? null
 
