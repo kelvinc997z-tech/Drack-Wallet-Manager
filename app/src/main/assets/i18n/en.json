@@ -1864,5 +1864,9 @@
 "Belum ada aplikasi bank atau e-wallet bawaan yang terpasang. Tambahkan aplikasi lain di bawah.": "No built-in bank or e-wallet app is installed. Add another app below.",
 "Tambah aplikasi lain": "Add another app",
 "Pilih aplikasi": "Choose an app",
-"Hanya aplikasi yang Anda pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja.": "Only apps you choose are monitored. Choose bank or e-wallet apps only."
+"Hanya aplikasi yang Anda pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja.": "Only apps you choose are monitored. Choose bank or e-wallet apps only.",
+"Tanpa catatan": "No note",
+"Total nilai aset bersama": "Total shared asset value",
+"Rekening: {0}": "Accounts: {0}",
+"Investasi: {0}": "Investments: {0}"
 }

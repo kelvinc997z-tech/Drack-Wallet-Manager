@@ -418,13 +418,24 @@ fun ExpenseAnalyticsScreen(
 
             items(categoryExpenses, key = { it.category.id }) { item ->
                 val isSelected = selectedCategory == item
-                CategoryExpenseBarCard(
-                    item = item,
-                    isSelected = isSelected,
-                    onClick = {
-                        selectedCategory = if (isSelected) null else item
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CategoryExpenseBarCard(
+                        item = item,
+                        isSelected = isSelected,
+                        onClick = {
+                            selectedCategory = if (isSelected) null else item
+                        }
+                    )
+                    // Ketuk kategori: tampilkan transaksi apa saja dan kapan dilakukan
+                    if (isSelected) {
+                        val accountNames = remember(s.accounts, s.archivedAccounts) { (s.accounts + s.archivedAccounts).associate { it.first.id to it.first.name } }
+                        CategoryTxList(
+                            txs = s.monthTx.filter { it.type == TxType.OUT && !it.isTransfer && it.categoryId == item.category.id }.sortedByDescending { it.date },
+                            accountNames = accountNames,
+                            color = item.category.color
+                        )
                     }
-                )
+                }
             }
         }
 
@@ -1228,4 +1239,32 @@ private fun FitAmount(text: String, color: androidx.compose.ui.graphics.Color) {
         text, color = color, fontWeight = FontWeight.Bold, fontSize = size.sp, maxLines = 1, softWrap = false,
         onTextLayout = { if (it.hasVisualOverflow && size > 8f) size -= 0.5f }
     )
+}
+
+
+/** Daftar transaksi satu kategori di bulan terpilih: tanggal, catatan, rekening, dan jumlah. */
+@Composable
+private fun CategoryTxList(txs: List<TxEntity>, accountNames: Map<Long, String>, color: Color) {
+    val shape = RoundedCornerShape(16.dp)
+    val fmt = remember { java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy · HH:mm", I18n.locale) }
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Hairline.copy(alpha = 0.05f)).border(1.dp, color.copy(alpha = 0.25f), shape).padding(horizontal = 14.dp, vertical = 6.dp)
+            .testTag("category_tx_list")
+    ) {
+        txs.forEachIndexed { i, t ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(t.note.ifBlank { tr("Tanpa catatan") }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        java.time.Instant.ofEpochMilli(t.date).atZone(zone).format(fmt) + (accountNames[t.accountId]?.let { " · $it" } ?: ""),
+                        color = Dim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text("- " + t.amount.idr(), color = Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            if (i < txs.lastIndex) HorizontalDivider(color = Hairline.copy(alpha = 0.12f))
+        }
+    }
 }

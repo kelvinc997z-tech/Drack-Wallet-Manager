@@ -538,13 +538,24 @@ internal fun CoupleHome(
     onOpen: (CoupleDest, Int) -> Unit,
     onInvite: () -> Unit,
     onJoinWithCode: () -> Unit,
-    onRename: (String) -> Unit = {}
+    onRename: (String) -> Unit = {},
+    wallets: List<com.example.data.model.CoupleWallet> = emptyList(),
+    holdings: List<com.example.data.model.CoupleHolding> = emptyList()
 ) {
     var renaming by remember { mutableStateOf(false) }
     if (renaming) RenameCoupleDialog(space.coupleName, onDismiss = { renaming = false }) { onRename(it); renaming = false }
     val income = transactions.filter { it.type == "INCOME" }.sumOf { it.amount }
     val expense = transactions.filter { it.type == "EXPENSE" }.sumOf { it.amount }
     val balance = income - expense
+    // Seperti Beranda pribadi: bila ada rekening atau investasi bersama, kartu menampilkan total nilai aset
+    val signedByWallet = remember(transactions) { transactions.groupBy { it.wallet }.mapValues { (_, l) -> l.sumOf { t -> if (t.type == "INCOME") t.amount.toLong() else -t.amount.toLong() } } }
+    val accountsTotal = wallets.filter { !it.archived }.sumOf { it.initialBalance + (signedByWallet[it.name] ?: 0L) }
+    val holdingEntities = remember(holdings) { holdings.map { com.example.moneymanager.HoldingEntity(walletKey(it.id), it.kind, it.symbol, it.name, it.qty, it.avgCost) } }
+    val livePrices = com.example.moneymanager.rememberLivePrices(
+        if (holdingEntities.isEmpty()) com.example.moneymanager.Holdings.TICKER_DEFAULT else holdingEntities.map { com.example.moneymanager.Holdings.priceKey(it) }
+    )
+    val investTotal = com.example.moneymanager.Holdings.total(holdingEntities, livePrices.quotes).toLong()
+    val hasAssets = wallets.any { !it.archived } || holdings.isNotEmpty()
     val goal = remember(goals) { nearestGoal(goals) }
     val open = remember(groceries) { groceries.filter { !it.isDone } }
     val recent = remember(transactions) { transactions.sortedByDescending { it.dateMillis }.take(3) }
@@ -560,11 +571,16 @@ internal fun CoupleHome(
         }
         item {
             GlassCard(Modifier.fillMaxWidth().testTag("home_balance")) {
-                Text(tr("Saldo kas bersama"), color = appTextDim(), fontSize = AppType.label)
+                val shown = if (hasAssets) accountsTotal + investTotal else balance.toLong()
+                Text(if (hasAssets) tr("Total nilai aset bersama") else tr("Saldo kas bersama"), color = appTextDim(), fontSize = AppType.label)
                 Text(
-                    (if (balance < 0) "- " else "") + kotlin.math.abs(balance).idr(),
-                    color = if (balance < 0) appExpenseColor() else appTextPrimary(),
+                    (if (shown < 0) "- " else "") + kotlin.math.abs(shown).toDouble().idr(),
+                    color = if (shown < 0) appExpenseColor() else appTextPrimary(),
                     fontSize = 34.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
+                )
+                if (hasAssets) Text(
+                    tr("Rekening: {0}", accountsTotal.toDouble().idr()) + if (investTotal > 0) " · " + tr("Investasi: {0}", investTotal.toDouble().idr()) else "",
+                    color = appTextDim(), fontSize = AppType.label, style = TabularNumber, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(12.dp))
                 IncomeExpenseRow(income, expense)

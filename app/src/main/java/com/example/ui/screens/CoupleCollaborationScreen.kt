@@ -324,7 +324,8 @@ fun CoupleCollaborationScreen(
                         onOpen = open,
                         onInvite = onInvitePartnerClick,
                         onJoinWithCode = onJoinWithCodeClick,
-                        onRename = onRenameCouple
+                        onRename = onRenameCouple,
+                        wallets = wallets, holdings = holdings
                     )
                     10 -> SharedTransactionsView(
                         ids = ids,
@@ -1633,7 +1634,7 @@ private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSav
 // ---------------------------------------------------------------------------------------------
 
 /** Id Long stabil untuk kartu (komponen rekening pribadi memakai id Long). */
-private fun walletKey(id: String): Long = (id.hashCode().toLong() and 0x7fffffffL) + 1
+internal fun walletKey(id: String): Long = (id.hashCode().toLong() and 0x7fffffffL) + 1
 
 @Composable
 private fun CoupleAccountsView(

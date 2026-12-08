@@ -1872,5 +1872,9 @@
 "Belum ada aplikasi bank atau e-wallet bawaan yang terpasang. Tambahkan aplikasi lain di bawah.": "尚未安装内置的银行或电子钱包应用。请在下方添加其他应用。",
 "Tambah aplikasi lain": "添加其他应用",
 "Pilih aplikasi": "选择应用",
-"Hanya aplikasi yang Anda pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja.": "仅监控您选择的应用。请只选择银行或电子钱包应用。"
+"Hanya aplikasi yang Anda pilih yang dipantau. Pilih aplikasi bank atau e-wallet saja.": "仅监控您选择的应用。请只选择银行或电子钱包应用。",
+"Tanpa catatan": "无备注",
+"Total nilai aset bersama": "共同资产总值",
+"Rekening: {0}": "账户：{0}",
+"Investasi: {0}": "投资：{0}"
 }
