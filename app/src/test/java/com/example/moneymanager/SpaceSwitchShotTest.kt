@@ -1,0 +1,86 @@
+package com.example.moneymanager
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import com.kyant.backdrop.backdrops.layerBackdrop
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.core.app.ApplicationProvider
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Tangkapan lokal switch Pribadi | Pasangan di Beranda dan Ruang Pasangan. Hanya untuk dicek mata. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class SpaceSwitchShotTest {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
+
+    @Test fun homeLight() = shot("switch-beranda-terang", id = null) { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+    @Test fun homeDark() = shot("switch-beranda-gelap", id = null, dark = true) { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = true) }
+    @Test fun homeThumb() = shot("switch-beranda-thumbelina") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+    @Test fun assetsLight() = shot("defi-aset-terang", id = null) { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun assetsDark() = shot("defi-aset-gelap", id = null, dark = true) { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun assetsThumb() = shot("defi-aset-thumbelina") { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun defiStates() = shot("defi-kartu-status", id = null) { _, _ ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.remember {
+            ctx.getSharedPreferences("drack_defi_vault", android.content.Context.MODE_PRIVATE).edit()
+                .putString("u_ada_ct", "x").putString("u_ada_address", "0x7a3F91c2B5d04E8a6c19D2f0aB3e5C7d8E9f4b21").commit()
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.example.moneymanager.defi.DefiAssetCard(uid = null, onOpen = {})
+            com.example.moneymanager.defi.DefiAssetCard(uid = "baru", onOpen = {})
+            com.example.moneymanager.defi.DefiAssetCard(uid = "ada", onOpen = {})
+        }
+    }
+    @Test fun couple() = shot("switch-pasangan", id = null) { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
+
+    private fun shot(file: String, glass: Boolean = true, id: String? = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
+        ThemeState.init(app)
+        if (id != null) ThemeState.setCustom(app, THEMES.first { it.id == id }) else ThemeState.setMode(app, if (dark) "dark" else "light")
+        try {
+            val vm = MainViewModel(app)
+            rule.setContent {
+                val s by vm.state.collectAsState()
+                CompositionLocalProvider(LocalIsDark provides dark) {
+                    MaterialTheme(colorScheme = lightColorScheme()) {
+                        if (glass) GlassBackground { body(s, vm) } else body(s, vm)
+                    }
+                }
+            }
+            rule.waitForIdle()
+            val v = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            var copied = -1
+            android.view.PixelCopy.request(rule.activity.window, bmp, { copied = it }, android.os.Handler(android.os.Looper.getMainLooper()))
+            var n = 0
+            while (copied == -1 && n++ < 400) { org.robolectric.shadows.ShadowLooper.idleMainLooper(); Thread.sleep(10) }
+            println("PIXELCOPY result=$copied")
+            val dir = File(System.getProperty("thumb.shots.dir") ?: "build/shots").apply { mkdirs() }
+            File(dir, "$file.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+}

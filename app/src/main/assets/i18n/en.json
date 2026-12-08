@@ -1,4 +1,11 @@
 {
+"Dompet DeFi": "DeFi Wallet",
+"Masuk akun DRACK untuk memakai dompet kripto": "Sign in to DRACK to use the crypto wallet",
+"{0} · {1} jaringan": "{0} · {1} networks",
+"Buat atau impor dompet kripto": "Create or import a crypto wallet",
+"Buka dompet": "Open",
+"Buat dompet": "Create",
+"Pribadi": "Personal",
 "\n\nTransaksi saldo rekening yang dibuat untuk catatan ini juga ikut dihapus.": "\n\nThe account balance transactions created for this record will be deleted too.",
 " (semua kecuali cadangan)": " (all except reserve)",
 " (uji coba)": " (testnet)",

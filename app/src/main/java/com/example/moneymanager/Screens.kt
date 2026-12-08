@@ -352,6 +352,10 @@ fun HomeScreen(
             }
         }
         item {
+            // Pindah ke Ruang Pasangan langsung dari Beranda, tanpa membuka menu
+            SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace)
+        }
+        item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.
             val isSurplus = s.income >= s.expense

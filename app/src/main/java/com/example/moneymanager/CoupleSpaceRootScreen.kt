@@ -129,6 +129,8 @@ fun CoupleSpaceRootScreen(
             .background(appBgColor())
             .statusBarsPadding()
     ) {
+        // Switch yang sama dengan di Beranda: satu ketukan kembali ke ruang pribadi
+        SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, modifier = Modifier.padding(start = AppSpace.screen, end = AppSpace.screen, top = 12.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
