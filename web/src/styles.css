@@ -1209,3 +1209,28 @@ body[data-theme="thumbelinamalam"]:has(.app) .bhero .act.cta { border:1px solid 
 .subtot.hsum { padding-top:0; gap:12px; flex-wrap:wrap; } .subtot.hsum b { font-size:var(--fs-md,1rem); } .subtot.hsum b.pnl.gain { color:#4ADE80; } .subtot.hsum b.pnl.loss { color:#F87171; } .light .subtot.hsum b.pnl.gain { color:#15803D; } .light .subtot.hsum b.pnl.loss { color:#DC2626; }
 
 .scanrcpt { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:4px 0 10px; } .scanrcpt small { color:var(--dim); font-size:var(--fs-xs); } .scanrcpt .err { flex-basis:100%; }
+
+/* Liquid Glass Penuh: wallpaper gelombang warna (sama dengan aplikasi), semua permukaan kaca bening dengan isi buram agar teks terbaca */
+body[data-theme="lgfull"]:has(.app) { background:url(/theme/lg-wallpaper.webp) center / cover no-repeat fixed, #CFE2FF; }
+/* Alam Live / Alam Live Malam: kanvas lanskap piksel (NatureSky) jadi latar tetap di belakang dasbor */
+body:is([data-theme="alam"],[data-theme="alammalam"]):has(.app) { background:transparent !important; }
+.nature-sky { position:fixed; inset:0; width:100vw; height:100vh; z-index:-1; image-rendering:pixelated; pointer-events:none; }
+body:is([data-theme="lgfull"],[data-theme="alam"],[data-theme="alammalam"]):has(.app) .glow { display:none; }
+body:is([data-theme="lgfull"],[data-theme="alam"],[data-theme="alammalam"]):has(.app) :is(.tnav, .bhero, .card, .bcard, .glass-card) { -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5);
+  border:1px solid rgba(255,255,255,.7) !important;
+  box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.95), inset -1px -1px 0 rgba(255,255,255,.4), inset 0 0 24px rgba(255,255,255,.22), 0 14px 32px -18px rgba(10,30,70,.4) !important; }
+body[data-theme="lgfull"][data-lens]:has(.app) :is(.tnav, .bhero, .card, .bcard, .glass-card) { -webkit-backdrop-filter:url(#lg-lens) blur(10px) saturate(1.6); backdrop-filter:url(#lg-lens) blur(10px) saturate(1.6); }
+body[data-theme="alammalam"]:has(.app) :is(.tnav, .bhero, .card, .bcard, .glass-card) { border:1px solid rgba(255,255,255,.18) !important; box-shadow:inset 1.5px 1.5px 0 -.5px rgba(255,255,255,.35), inset 0 0 22px rgba(255,255,255,.05), 0 14px 30px -16px rgba(0,0,0,.6) !important; }
+body:is([data-theme="lgfull"],[data-theme="alam"],[data-theme="alammalam"]):has(.app) :is(.bhero, .card.accent) { background:var(--hero-bg) !important; }
+body:is([data-theme="lgfull"],[data-theme="alam"]):has(.app) .tnav { background:rgba(255,255,255,.55); }
+body[data-theme="alammalam"]:has(.app) .tnav { background:rgba(22,34,60,.6); }
+body:is([data-theme="lgfull"],[data-theme="alam"]):has(.app) header.topbar { background:rgba(255,255,255,.5); -webkit-backdrop-filter:blur(20px) saturate(1.5); backdrop-filter:blur(20px) saturate(1.5); box-shadow:inset 0 -1px 0 rgba(255,255,255,.7); }
+body[data-theme="alammalam"]:has(.app) header.topbar { background:rgba(11,22,48,.55); -webkit-backdrop-filter:blur(20px); backdrop-filter:blur(20px); box-shadow:inset 0 -1px 0 rgba(255,255,255,.12); }
+body:is([data-theme="lgfull"],[data-theme="alam"],[data-theme="alammalam"]):has(.app) :is(.bento-side .cal, .bento-side .side-sec) { padding:18px; border-radius:var(--r-card, 24px); background:color-mix(in srgb, var(--card) 78%, transparent); border:1px solid rgba(255,255,255,.5); box-shadow:inset 2px 2px 0 -1px rgba(255,255,255,.6), 0 14px 34px -18px rgba(0,0,0,.4); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); }
+.ctheme-prev.fx-lgfull { background:url(/theme/lg-wallpaper.webp) center / cover, #CFE2FF !important; }
+.ctheme-prev.fx-lgfull .ctheme-card, .ctheme-prev.fx-lgfull .ctheme-hero { -webkit-backdrop-filter:blur(5px); backdrop-filter:blur(5px); box-shadow:inset 1px 1px 0 rgba(255,255,255,.8), inset 0 0 0 1px rgba(255,255,255,.5); }
+.ctheme-prev.fx-lgfull .ctheme-card { background:rgba(255,255,255,.6) !important; }
+.ctheme-prev.fx-nature { background:url(/nature/nature_ground.webp) center bottom / cover no-repeat, linear-gradient(#5FA8E8, #BFE3FA) !important; image-rendering:pixelated; }
+.ctheme-prev.fx-nature.dark { background:linear-gradient(rgba(11,22,48,.55), rgba(11,22,48,.55)), url(/nature/nature_ground.webp) center bottom / cover no-repeat, linear-gradient(#0B1630, #23345C) !important; }
+.ctheme-prev.fx-nature .ctheme-card { background:rgba(255,255,255,.72) !important; }
+.ctheme-prev.fx-nature.dark .ctheme-card { background:rgba(22,34,60,.72) !important; }

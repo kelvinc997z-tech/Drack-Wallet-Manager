@@ -23,7 +23,8 @@ test('Tema Rainbow: teks putih terbaca di setiap warna pelangi', () => {
 })
 
 test('Tema: tiap grup punya satu tema gratis; tema Pro terkunci untuk akun Gratis', () => {
-  for (const g of THEME_GROUPS) assert.equal(THEMES.filter((t) => t.group === g && t.free).length, 1, g)
+  // Sama dengan aplikasi: tiap grup punya minimal satu tema gratis (grup Kaca punya Kaca Senja dan Liquid Glass Penuh)
+  for (const g of THEME_GROUPS) assert.ok(THEMES.filter((t) => t.group === g && t.free).length >= 1, g)
   const pro = THEMES.find((t) => !t.free)!
   assert.equal(activeTheme(pro.id, false), null)
   assert.equal(activeTheme(pro.id, true)?.id, pro.id)

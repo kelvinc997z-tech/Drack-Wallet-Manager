@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { pixelSky, WX_CLEAR, wxLabel, phase, type Weather } from './pixelSky'
+import { pixelSky, wxLabel, phase } from './pixelSky'
+import { useLocalWeather, nowHour, forcedCode } from './useLocalWeather'
 import './fluid-hero.css'
 import './liquid-glass.css'
 import { tr } from './i18n'
@@ -10,43 +11,6 @@ const SUB = 'Catat pemasukan dan pengeluaran di HP atau web, lalu tanya Klepon A
 function Words({ text, base, stagger, cls }: { text: string; base: number; stagger: number; cls: string }) {
   const words = text.split(' ')
   return <>{words.map((w, i) => <span key={i} className={'fs-word ' + cls} style={{ transitionDelay: `${base + i * stagger}ms` }}>{w}</span>).flatMap((el, i) => i < words.length - 1 ? [el, ' '] : [el])}</>
-}
-
-/* ?jam=18.2&cuaca=61 untuk pratinjau waktu/cuaca tertentu */
-const q = new URLSearchParams(location.search)
-const forcedHour = q.has('jam') ? Number(q.get('jam')) : null
-const forcedCode = q.has('cuaca') ? Number(q.get('cuaca')) : null
-const nowHour = () => forcedHour ?? (() => { const d = new Date(); return d.getHours() + d.getMinutes() / 60 })()
-
-async function fetchWeather(lat: number, lon: number, place: string): Promise<Weather> {
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(2)}&longitude=${lon.toFixed(2)}&current=temperature_2m,weather_code,cloud_cover`
-  const r = await fetch(u); if (!r.ok) throw new Error('cuaca ' + r.status)
-  const j = await r.json()
-  return { code: j.current.weather_code ?? 0, cloud: j.current.cloud_cover ?? 0, temp: j.current.temperature_2m ?? null, place }
-}
-
-function useLocalWeather() {
-  const [wx, setWx] = useState<Weather>(forcedCode != null ? { ...WX_CLEAR, code: forcedCode, cloud: forcedCode > 2 ? 90 : 10 } : WX_CLEAR)
-  const [usingGps, setUsingGps] = useState(false)
-  const [gpsMsg, setGpsMsg] = useState('')
-  const load = (lat: number, lon: number, place: string) => fetchWeather(lat, lon, place).then((w) => { if (forcedCode == null) setWx(w) }).catch(() => {})
-  const askGps = () => {
-    if (!navigator.geolocation) { setGpsMsg(tr('Browser tidak mendukung lokasi')); return }
-    setGpsMsg(tr('Mencari lokasi…'))
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setUsingGps(true); setGpsMsg(''); load(p.coords.latitude, p.coords.longitude, tr('Lokasi Anda')) },
-      (e) => setGpsMsg(e.code === 1 ? tr('Izin lokasi ditolak') : tr('Lokasi tidak ditemukan')),
-      { maximumAge: 30 * 60_000, timeout: 10000 })
-  }
-  useEffect(() => {
-    if (forcedCode != null) return
-    load(-6.2, 106.8, 'Jakarta')
-    // pakai lokasi hanya kalau izinnya sudah pernah diberikan (tanpa memunculkan permintaan izin saat halaman dibuka)
-    navigator.permissions?.query({ name: 'geolocation' as PermissionName }).then((s) => { if (s.state === 'granted') askGps() }).catch(() => {})
-    const id = setInterval(() => load(-6.2, 106.8, 'Jakarta'), 20 * 60_000)
-    return () => clearInterval(id)
-  }, [])
-  return { wx, usingGps, askGps, gpsMsg }
 }
 
 /** Hero layar penuh: lanskap pixel yang mengikuti jam dan cuaca lokal, dengan panel Liquid Glass. */

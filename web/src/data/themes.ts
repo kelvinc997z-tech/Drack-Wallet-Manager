@@ -1,7 +1,17 @@
-import { RAINBOW, THEMES, type ThemeDef } from './themes.gen.ts'
+import { RAINBOW, THEMES as GEN, type ThemeDef as GenDef } from './themes.gen.ts'
 import { contrast } from './brands.ts'
 
-export { THEMES, MASCOTS, RAINBOW, type ThemeDef, type MascotShape } from './themes.gen.ts'
+export { MASCOTS, RAINBOW, type MascotShape } from './themes.gen.ts'
+export type ThemeDef = Omit<GenDef, 'fx'> & { fx: GenDef['fx'] | 'lgfull' | 'nature' }
+
+/** Tema yang sama dengan aplikasi Android tapi belum ada di generator:
+ *  Liquid Glass Penuh (kaca bening di atas wallpaper gelombang) dan Alam Live (lanskap piksel hidup mengikuti jam & cuaca). */
+const EXTRA: ThemeDef[] = [
+  { id: 'lgfull', name: 'Liquid Glass Penuh', group: 'Kaca', dark: false, free: true, mascot: null, fx: 'lgfull', grad: null, bg: '#CFE2FF', card: '#FFFFFF', ink: '#0B1B33', dim: '#3F5575', accent: '#2F6AE0', hero: '#3B6FE0', cta: '#2B63D9', ctaInk: '#FFFFFF' },
+  { id: 'alam', name: 'Alam Live', group: 'Alam', dark: false, free: false, mascot: null, fx: 'nature', grad: null, bg: '#8EC9F5', card: '#FFFFFF', ink: '#10243A', dim: '#47607A', accent: '#2479B3', hero: '#1F6FA8', cta: '#1F6FA8', ctaInk: '#FFFFFF' },
+  { id: 'alammalam', name: 'Alam Live Malam', group: 'Alam', dark: true, free: false, mascot: null, fx: 'nature', grad: null, bg: '#0B1630', card: '#16223C', ink: '#E8F0FF', dim: '#9FB0CC', accent: '#7FB6FF', hero: '#1D3A66', cta: '#7FB6FF', ctaInk: '#081426' },
+]
+export const THEMES: ThemeDef[] = [...GEN, ...EXTRA]
 export const THEME_GROUPS = ['Lucu', 'Karakter', 'Alam', 'Profesional', 'Kaca', 'Gradasi'] as const
 
 /** Tema kustom yang berlaku: hanya tema gratis, atau semua tema untuk akun Pro. */
@@ -19,9 +29,10 @@ export function themeVars(t: ThemeDef): Record<string, string> {
   // Liquid Glass: semua kartu kaca gelap tembus pandang (blur + lensa di styles.css)
   const flowers = t.fx === 'flowers'
   const frost = t.fx === 'frost' // Kaca Salju/Obsidian: kaca beku monokrom di atas cahaya lembut
+  const lgfull = t.fx === 'lgfull', nature = t.fx === 'nature' // kaca buram tebal agar teks terbaca di atas wallpaper / lanskap
   // Thumbelina: Liquid Glass terang, kartu kaca putih di atas taman bunga
-  const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : flowers ? mix(t.card, 58) : frost ? mix(t.card, 13) : t.card
-  const hero = frost ? `linear-gradient(160deg, ${mix(t.hero, 46)}, ${mix(t.hero, 32)})` : t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : flowers ? `linear-gradient(160deg, ${mix(t.hero, 70)}, ${mix(t.hero, 88)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
+  const card = glass ? mix(t.card, 55) : liquid ? mix(t.card, 50) : flowers ? mix(t.card, 58) : lgfull ? mix(t.card, t.dark ? 52 : 55) : nature ? mix(t.card, t.dark ? 66 : 72) : frost ? mix(t.card, 13) : t.card
+  const hero = lgfull || nature ? `linear-gradient(160deg, ${mix(t.hero, 88)}, ${mix(t.hero, 74)})` : frost ? `linear-gradient(160deg, ${mix(t.hero, 46)}, ${mix(t.hero, 32)})` : t.grad ? `linear-gradient(160deg, ${t.grad.join(', ')})` : flowers ? `linear-gradient(160deg, ${mix(t.hero, 70)}, ${mix(t.hero, 88)})` : liquid ? 'linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 45%, rgba(0,0,0,.18))' : t.fx === 'rainbow' ? `linear-gradient(rgba(0,0,0,.12),rgba(0,0,0,.12)), linear-gradient(115deg, ${RAINBOW.join(', ')})` : glass ? mix(t.hero, 78) : t.hero
   return {
     '--bg': t.bg, '--side': card, '--card': card, '--hero-bg': hero, '--card2': mix(t.ink, 4), '--line': mix(t.ink, 8), '--line2': mix(t.ink, 14),
     '--ink': t.ink, '--dim': t.dim, '--field': mix(t.ink, 4, t.card), '--hover': mix(t.ink, 5),
@@ -50,7 +61,7 @@ export function applyTheme(t: ThemeDef | null) {
   } else delete document.body.dataset.tod
   document.body.toggleAttribute('data-grad', !!t?.grad)
   // backdrop-filter:url(#lg-lens) hanya dirender Chromium; Safari/Firefox memakai blur biasa
-  document.body.toggleAttribute('data-lens', (t?.fx === 'liquid' || t?.fx === 'flowers' || t?.fx === 'frost') && /Chrom/.test(navigator.userAgent))
+  document.body.toggleAttribute('data-lens', (t?.fx === 'liquid' || t?.fx === 'flowers' || t?.fx === 'frost' || t?.fx === 'lgfull') && /Chrom/.test(navigator.userAgent))
   if (!t) return
   for (const [k, v] of Object.entries(themeVars(t))) { s.setProperty(k, v); applied.push(k) }
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', t.bg)

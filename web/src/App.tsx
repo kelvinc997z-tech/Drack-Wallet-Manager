@@ -25,6 +25,7 @@ import { Couple } from './views/Couple'
 import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
 import { activeTheme, applyTheme } from './data/themes'
+import { NatureSky } from './NatureSky'
 import { refreshFx, setPrefs, usePrefs } from './data/prefs'
 import { rp } from './format'
 import { tr } from './i18n'
@@ -230,6 +231,7 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   return (
     <AppCtx.Provider value={ctx}>
       <div className="glow" />
+      {theme?.fx === 'nature' && <NatureSky />}
       <div className="app">
         <main>
           <header className="topbar">
