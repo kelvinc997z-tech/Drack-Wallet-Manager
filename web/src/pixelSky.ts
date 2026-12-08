@@ -148,9 +148,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
 
   /* posisi matahari/bulan tanpa paralaks (koordinat kanvas rendah) */
   function sunXY(h: number) {
-    const up = h >= 5.6 && h <= 18.6
-    const arc = up ? (h - 5.6) / 13 : ((h + 24 - 18.6) % 24) / 11
-    return { up, x: W * (0.12 + 0.76 * arc), y: HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 }
+    const up = h >= 5.3 && h <= 19.1
+    const arc = up ? (h - 5.3) / 13.8 : ((h + 24 - 19.1) % 24) / 10.2
+    return { up, x: W * (0.8 - 0.5 * arc), y: HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 }
   }
   function sunColor(h: number): RGB { const { dusk, night } = phase(h); return mix(mix([255, 246, 214], [255, 150, 86], dusk), [190, 205, 255], night) }
 
@@ -305,7 +305,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     { const c = mk(LW, H), px = pixbuf(c); const R = rnd(404)
       const lights = Math.min(1, night * 1.2 + dusk * 0.7 + (isStorm(wx.code) ? 0.5 : 0))
       const fog = mix(haze, sc, 0.3 * veil * (sun.up ? 1 : 0.2))
-      const winOn: RGB = mix([255, 214, 140], [255, 236, 190], R()), winOff = (b: RGB) => mix(b, [20, 26, 50], 0.25)
+      const winOn: RGB = mix([255, 214, 140], [255, 236, 190], R()), winOff = (b: RGB) => mix(mix(b, skyColors(h, wx)[0], 0.45 * (1 - night)), [20, 26, 50], 0.15)
       const neon: RGB[] = [[255, 70, 140], [70, 220, 255], [255, 120, 60]]
       const cx0 = LW * 0.52, spread = LW * 0.36
       // dua lapis: belakang (pudar) lalu depan (lebih tinggi & tajam)
@@ -493,9 +493,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     }
 
     // matahari / bulan
-    const sunUp = h >= 5.6 && h <= 18.6
-    const arc = sunUp ? (h - 5.6) / 13 : ((h + 24 - 18.6) % 24) / 11
-    const bx = Math.round(W * (0.12 + 0.76 * arc) - px * 2), by = Math.round(HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 - py)
+    const sunUp = h >= 5.3 && h <= 19.1
+    const arc = sunUp ? (h - 5.3) / 13.8 : ((h + 24 - 19.1) % 24) / 10.2
+    const bx = Math.round(W * (0.8 - 0.5 * arc) - px * 2), by = Math.round(HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 - py)
     const veil = 1 - Math.min(0.85, (wx.cloud / 100) * (isRain(wx.code) || isSnow(wx.code) ? 1 : 0.6))
     if (sunUp) {
       const r = Math.round(Math.min(W, H) * (0.05 + dusk * 0.05))
