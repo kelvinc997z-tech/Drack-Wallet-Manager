@@ -24,6 +24,8 @@ import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.filled.Handshake
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -146,8 +148,8 @@ fun LiquidBulgeBottomBar(
             NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
             NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
             NavBulgeItem(tr("Aset"), Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
-            // Tab bawah diringkas seperti di website: sisanya dibagikan sebagai kartu dari tombol Menu
-            NavBulgeItem("Menu", Icons.Filled.Menu, Icons.Filled.Menu, NAV_MENU_TAB)
+            // Menu kartu tinggal satu isi (Utang & Piutang), jadi langsung jadi tab
+            NavBulgeItem(tr("Utang"), Icons.Outlined.Handshake, Icons.Filled.Handshake, 10)
         )
     }
 

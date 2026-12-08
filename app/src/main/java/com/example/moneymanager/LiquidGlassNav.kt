@@ -7,7 +7,7 @@ import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.filled.AccountBalanceWallet
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Handshake
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
@@ -42,7 +42,7 @@ fun LiquidGlassNav(
             Item("Beranda", Icons.Filled.Home, 0),
             Item("Mutasi", Icons.AutoMirrored.Filled.ReceiptLong, 1),
             Item("Aset", Icons.Filled.AccountBalanceWallet, 3),
-            Item("Menu", Icons.Filled.Menu, NAV_MENU_TAB)
+            Item("Utang", Icons.Filled.Handshake, 10)
         )
     }
     val menuIndex = items.lastIndex
