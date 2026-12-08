@@ -14,8 +14,8 @@ const css = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`
 /* palet langit per jam: [jam, atas, bawah] */
 const SKY: [number, string, string][] = [
   [0, '#0a0f2e', '#1a2150'], [4.5, '#11163a', '#2b2b5c'], [5.5, '#2a2f6a', '#9a5a7e'], [6.3, '#4d6db4', '#ffb27a'],
-  [7.5, '#4f97e6', '#bfe4ff'], [12, '#3a8ae4', '#a6dcff'], [16, '#4a90e0', '#ffe0b0'], [17.4, '#4a4f9e', '#ff9a62'],
-  [18.2, '#2f2f78', '#ff7a58'], [19, '#1d2156', '#8c4a7a'], [20.2, '#0e1338', '#272d5e'], [24, '#0a0f2e', '#1a2150'],
+  [7.5, '#4f97e6', '#bfe4ff'], [12, '#3a8ae4', '#a6dcff'], [16, '#4a90e0', '#ffe0b0'], [17.2, '#6a5aa8', '#ffb070'], [17.7, '#8a4a86', '#ff9e5e'],
+  [18.2, '#b5455e', '#ffb867'], [18.8, '#5e2c6e', '#ff7a58'], [19.4, '#1d2156', '#8c4a7a'], [20.2, '#0e1338', '#272d5e'], [24, '#0a0f2e', '#1a2150'],
 ]
 function skyAt(h: number): [RGB, RGB] {
   for (let i = 0; i < SKY.length - 1; i++) {
@@ -55,6 +55,42 @@ const fbm = (x: number, seed: number) => vnoise(x, seed) * 0.6 + vnoise(x * 2.1,
 
 /* titik dither Bayer 4x4 untuk gradasi pixel */
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16)
+const bayer = (x: number, y: number) => BAYER[(y & 3) * 4 + (x & 3)]
+
+/* noise 2D (value noise), periodik di sumbu x bila P > 0 supaya lapisan awan bisa digulir tanpa sambungan */
+function h2(ix: number, iy: number, seed: number) { let n = (ix * 374761393 + iy * 668265263 + seed * 2246822519) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296 }
+function vn2(x: number, y: number, seed: number, P = 0) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy)
+  const w = (i: number) => (P > 0 ? ((i % P) + P) % P : i)
+  const a = h2(w(ix), iy, seed), b = h2(w(ix + 1), iy, seed), c = h2(w(ix), iy + 1, seed), d = h2(w(ix + 1), iy + 1, seed)
+  return (a * (1 - ux) + b * ux) * (1 - uy) + (c * (1 - ux) + d * ux) * uy
+}
+function fbm2(x: number, y: number, seed: number, P = 0, oct = 4) {
+  let v = 0, a = 0.5, f = 1, n = 0
+  for (let o = 0; o < oct; o++) { v += vn2(x * f, y * f, seed + o * 17, P > 0 ? P * f : 0) * a; n += a; a *= 0.5; f *= 2 }
+  return v / n
+}
+
+/* buffer piksel (ImageData) agar penggambaran per piksel cepat */
+function pixbuf(c: HTMLCanvasElement) {
+  const g = c.getContext('2d')!, img = g.createImageData(c.width, c.height), d = img.data, w = c.width, h = c.height
+  return {
+    set(x: number, y: number, col: RGB, a = 1) {
+      x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return
+      const i = (y * w + x) * 4
+      if (a >= 1 || d[i + 3] === 0) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = Math.round(255 * Math.min(1, a)); return }
+      d[i] += (col[0] - d[i]) * a; d[i + 1] += (col[1] - d[i + 1]) * a; d[i + 2] += (col[2] - d[i + 2]) * a; d[i + 3] = Math.max(d[i + 3], Math.round(255 * a))
+    },
+    get(x: number, y: number): RGB | null { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= w || y >= h) return null; const i = (y * w + x) * 4; return d[i + 3] ? [d[i], d[i + 1], d[i + 2]] : null },
+    put() { g.putImageData(img, 0, 0) },
+  }
+}
+/* pilih satu dari beberapa warna bertingkat dengan dither Bayer (gaya pixel art) */
+function ramp(cols: RGB[], v: number, x: number, y: number): RGB {
+  const t = Math.max(0, Math.min(0.9999, v)) * (cols.length - 1), i = Math.floor(t)
+  return cols[Math.min(cols.length - 1, i + (t - i > bayer(x, y) ? 1 : 0))]
+}
 
 type Layer = { c: HTMLCanvasElement; depth: number }
 type Opts = { hour: () => number; weather: () => Weather; reduce: boolean }
@@ -65,6 +101,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   let W = 320, H = 180, HZ = 100
   let layers: Layer[] = []
   let skyC: HTMLCanvasElement | null = null
+  let cloudLayer: HTMLCanvasElement | null = null
   let river: { y: number; x0: number; x1: number }[] = []
   let houses: { x: number; y: number; s: number }[] = []
   let key = ''
@@ -79,7 +116,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   function size() {
     const r = canvas.getBoundingClientRect()
     const aspect = Math.max(0.35, Math.min(3, (r.width || 1) / (r.height || 1)))
-    W = aspect >= 1 ? 384 : 216
+    W = aspect >= 1 ? 480 : 270
     H = Math.round(W / aspect)
     HZ = Math.round(H * (aspect >= 1 ? 0.6 : 0.52))
     canvas.width = W; canvas.height = H
@@ -109,26 +146,38 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     return [top, bot]
   }
 
-  /* blob pohon berpixel dengan sisi terang/gelap */
-  function blob(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, base: RGB, lt: RGB, seed: number) {
-    const R = rnd(seed)
-    for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) {
-      const d = Math.hypot(x, y * 1.1) + (R() - 0.5) * 1.6
-      if (d > r) continue
-      const s = (x * -0.6 + y * -0.8) / r // arah cahaya kiri atas
-      let c = mix(base, [base[0] * 0.55, base[1] * 0.55, base[2] * 0.6], Math.max(0, -s) * 0.9)
-      c = mix(c, lt, Math.max(0, s - 0.15) * 0.8)
-      if (R() < 0.12) c = mix(c, lt, 0.5)
-      g.fillStyle = css(c); g.fillRect(cx + x, cy + y, 1, 1)
-    }
+  /* posisi matahari/bulan tanpa paralaks (koordinat kanvas rendah) */
+  function sunXY(h: number) {
+    const up = h >= 5.6 && h <= 18.6
+    const arc = up ? (h - 5.6) / 13 : ((h + 24 - 18.6) % 24) / 11
+    return { up, x: W * (0.12 + 0.76 * arc), y: HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 }
   }
-  function pine(g: CanvasRenderingContext2D, x: number, by: number, hgt: number, c: RGB, dk: RGB) {
-    for (let i = 0; i < hgt; i++) {
-      const w = Math.max(0, Math.round((i / hgt) * hgt * 0.42 + ((i % 3) === 2 ? -1 : 0)))
-      g.fillStyle = css(c); g.fillRect(x - w, by - hgt + i, w + 1, 1)
-      g.fillStyle = css(dk); g.fillRect(x + 1, by - hgt + i, w, 1)
+  function sunColor(h: number): RGB { const { dusk, night } = phase(h); return mix(mix([255, 246, 214], [255, 150, 86], dusk), [190, 205, 255], night) }
+
+  /* kanopi daun bertekstur: gumpalan-gumpalan kecil, diterangi dari arah matahari, 5 tingkat warna + dither */
+  function canopy(px: ReturnType<typeof pixbuf>, cx: number, cy: number, r: number, tones: RGB[], seed: number, lx: number, blossom: RGB | null) {
+    const R = rnd(seed)
+    const clumps: [number, number, number][] = [[0, 0, r]]
+    const n = 5 + Math.round(r * 0.5)
+    for (let i = 0; i < n; i++) { const a = R() * Math.PI * 2, d = r * (0.35 + R() * 0.55); clumps.push([Math.cos(a) * d, Math.sin(a) * d * 0.8 - r * 0.1, r * (0.32 + R() * 0.3)]) }
+    const ext = Math.ceil(r * 1.9)
+    for (let y = -ext; y <= ext; y++) for (let x = -ext; x <= ext; x++) {
+      let best = -1, nx = 0, ny = 0
+      for (const [ox, oy, rr] of clumps) {
+        const dx = x - ox, dy = (y - oy) * 1.08, d = Math.hypot(dx, dy) / rr
+        const e = 1 - d + (vn2((cx + x) * 0.45, (cy + y) * 0.45, seed) - 0.5) * 0.35
+        if (e > best) { best = e; nx = dx / rr; ny = dy / rr }
+      }
+      if (best <= 0) continue
+      // cahaya: normal gumpalan dot arah cahaya (kiri/kanan atas), plus tekstur daun
+      const lit = (-nx * lx - ny * 0.85) * 0.5 + 0.5
+      const tex = fbm2((cx + x) * 0.6, (cy + y) * 0.6, seed + 5, 0, 2)
+      const lowShade = Math.max(0, (y / ext)) * 0.35
+      let v = lit * 0.75 + (tex - 0.5) * 0.55 - lowShade + (best < 0.12 ? -0.25 : 0)
+      let col = ramp(tones, v, cx + x, cy + y)
+      if (blossom && tex > 0.66 && lit > 0.45 && R() < 0.5) col = mix(blossom, [255, 255, 255], R() * 0.4)
+      px.set(cx + x, cy + y, col)
     }
-    g.fillStyle = css(dk); g.fillRect(x, by, 1, 2)
   }
 
   function build(h: number, wx: Weather) {
@@ -136,140 +185,261 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     const { night, dusk } = phase(h)
     const L = (c: string | RGB, hz = 0) => mix(mul(typeof c === 'string' ? hex(c) : c, tint), haze, hz)
     const LW = W + M * 2
+    const sun = sunXY(h), sc = sunColor(h)
+    const lx = sun.x < W / 2 ? 1 : -1 // cahaya datang dari sisi matahari
+    const wet = isRain(wx.code) || isSnow(wx.code) || isFog(wx.code)
+    const veil = 1 - Math.min(0.85, (wx.cloud / 100) * (wet ? 1 : 0.6))
     layers = []
 
-    /* langit + gradasi dither */
+    /* langit: gradasi halus 28 tingkat + pendar hangat di sekitar matahari dan di cakrawala */
     skyC = mk(W, H)
-    { const g = skyC.getContext('2d')!; const [top, bot] = skyColors(h, wx)
-      const steps = 14
+    { const px = pixbuf(skyC); const [top, bot] = skyColors(h, wx)
+      const steps = 28
+      const glowCol = mix(sc, [255, 255, 255], 0.1)
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const t = Math.min(1, y / (HZ + 6)) * (steps - 1)
-        const b = Math.floor(t) + (t - Math.floor(t) > BAYER[(y & 3) * 4 + (x & 3)] ? 1 : 0)
-        g.fillStyle = css(mix(top, bot, Math.min(1, b / (steps - 1)))); g.fillRect(x, y, 1, 1)
+        const t = Math.min(1, y / (HZ + 6))
+        let c = mix(top, bot, Math.pow(t, 1.25))
+        const dsun = Math.hypot((x - sun.x) / W, (y - sun.y) / H * 0.8)
+        const g = (sun.up || night < 0.6 ? 1 : 0.4) * veil * (Math.exp(-dsun * (5 - dusk * 2)) * (0.28 + dusk * 0.45))
+        const hor = Math.exp(-Math.abs(y - HZ) / (H * 0.09)) * (0.15 + dusk * 0.5) * veil * (1 - night * 0.7)
+        c = mix(c, glowCol, Math.min(0.85, g + hor * Math.exp(-Math.abs(x - sun.x) / (W * 0.6))))
+        // kuantisasi ke tingkat warna + dither supaya tetap terasa pixel art
+        const q = (v: number) => { const s = v / 255 * steps, i = Math.floor(s); return (i + (s - i > bayer(x, y) ? 1 : 0)) / steps * 255 }
+        px.set(x, y, [q(c[0]), q(c[1]), q(c[2])])
       }
+      px.put()
     }
 
-    /* gunung jauh (2 punggung) */
-    { const c = mk(LW, H), g = c.getContext('2d')!
-      // puncak bergerigi: noise dipangkatkan supaya muncul puncak, bukan dataran
+    /* lapisan awan berlapis (seperti lukisan pixel): rapat di atas, menipis ke cakrawala; sisi menghadap matahari menyala */
+    { const CW = W * 2, c = mk(CW, Math.round(HZ * 0.92)), px = pixbuf(c)
+      const [top, bot] = skyColors(h, wx)
+      const cover = Math.min(1, wx.cloud / 100 + (wet ? 0.35 : 0))
+      const thr = 0.6 - cover * 0.26
+      const dark = mix(mix(top, [40, 36, 70], 0.35), [20, 24, 40], night * 0.4)
+      const mid = mix(mix(bot, top, 0.45), [235, 225, 235], 0.25 * (1 - night))
+      const lit = mix(mix([255, 255, 255], sc, 0.55 + dusk * 0.3), [150, 160, 200], night * 0.7)
+      const rim = mix(sc, [255, 255, 255], 0.25 + (1 - dusk) * 0.4)
+      const grey = mix([150, 156, 172], [60, 64, 86], night)
+      const P = 5
+      // awan kumulus bergumpal: fbm dengan domain warp, paling rapat di sepertiga atas langit
+      const dens = (x: number, y: number) => {
+        const yy = y / c.height
+        const wx0 = fbm2(x / CW * P * 1.5, y / (HZ * 0.3), 31, Math.round(P * 1.5), 2) - 0.5
+        const n = fbm2(x / CW * P + wx0 * 0.9, y / (HZ * 0.24) + wx0 * 0.6, 71, P, 5)
+        const env = 1 - Math.abs(yy - 0.3) * 1.25
+        return n * 0.85 + env * 0.3 - (yy > 0.82 ? (yy - 0.82) * 2.2 : 0)
+      }
+      const dk = mix(dark, [92, 36, 78], dusk * 0.9 * veil), md = mix(mid, [236, 112, 98], dusk * 0.85 * veil), lt = mix(lit, [255, 164, 92], dusk * 0.8 * veil), rm = mix(rim, [255, 232, 168], dusk * 0.7 * veil)
+      const tones5: RGB[] = wet ? [mix(grey, [0, 0, 0], 0.3), mix(grey, [0, 0, 0], 0.12), grey, mix(grey, [255, 255, 255], 0.2), mix(grey, [255, 255, 255], 0.38)]
+        : [mix(dk, [0, 0, 0], 0.15), dk, md, lt, rm]
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < CW; x++) {
+        const d = dens(x, y); if (d < thr) continue
+        const yy = y / c.height; if (yy > 0.68 && bayer(x, y) < (yy - 0.68) / 0.3) continue // tepi bawah memudar (dither)
+        // arah ke matahari (untuk tepi menyala); di malam hari cahaya bulan lemah dari atas
+        const sx = (x % W) - sun.x, sy = y - sun.y, sl = Math.hypot(sx, sy) || 1
+        const ux = -sx / sl, uy = -sy / sl
+        const toward = dens(x + ux * 3, y + uy * 3)
+        const fromSun = Math.exp(-sl / (W * 0.55))
+        let v = 0.42 + Math.min(0.35, (d - thr) * 1.1)
+        v += (d - toward) * 3.2 * (0.35 + 0.65 * fromSun) * veil   // sisi yang menghadap matahari lebih terang
+        v -= (dens(x, y - 3) - d) * 1.2                              // bawah gumpalan lebih gelap
+        const edge = d - thr < 0.025
+        px.set(x, y, ramp(tones5, v, x, y), edge ? 0.6 : 1)
+      }
+      px.put()
+      cloudLayer = c
+    }
+
+    /* gunung jauh: tiga punggung berkabut (perspektif udara), kaki gunung memudar ke warna kabut */
+    { const c = mk(LW, H), px = pixbuf(c)
       const peaks = (x: number, seed: number, f: number) => { const n = fbm(x * f, seed); return Math.pow(n, 1.8) * 1.6 + Math.abs(vnoise(x * f * 3, seed + 9) - 0.5) * 0.25 }
-      const ridge2 = (seed: number, amp: number, base: number, f: number, col: RGB, snow: boolean) => {
+      const fog = mix(haze, sc, 0.25 * veil * (sun.up ? 1 : 0.2))
+      const ridge = (seed: number, amp: number, base: number, f: number, col: RGB, hz: number, snow: boolean) => {
         for (let x = 0; x < LW; x++) {
           const v = peaks(x, seed, f), top = Math.round(HZ - base - amp * v)
-          g.fillStyle = css(col); g.fillRect(x, top, 1, HZ - top + 2)
           const slope = peaks(x + 1, seed, f) - v
-          if (slope > 0) { g.fillStyle = css(mix(col, [10, 14, 40], 0.16)); g.fillRect(x, top + 1, 1, HZ - top) }
-          else { g.fillStyle = css(mix(col, [255, 255, 255], 0.08)); g.fillRect(x, top, 1, 2) }
-          if (snow && v > 0.62) { g.fillStyle = css(mix(col, L('#f4f6ff'), 0.75)); g.fillRect(x, top, 1, Math.round((v - 0.6) * amp * 0.35) + 1) }
+          const face = (slope > 0 ? -1 : 1) * lx // sisi yang menghadap matahari lebih terang
+          for (let y = top; y < HZ + 2; y++) {
+            const k = (y - top) / Math.max(1, HZ - top)
+            let cc = mix(col, face > 0 ? mix(col, sc, 0.22) : mix(col, [12, 16, 40], 0.18), 0.8)
+            cc = ramp([cc, mix(cc, fog, 0.33), mix(cc, fog, 0.66), fog], hz + k * 0.9, x, y)
+            if (snow && v > 0.6 && y - top < (v - 0.58) * amp * 0.4 + 1) cc = mix(L('#f4f6ff'), cc, face > 0 ? 0.05 : 0.35)
+            px.set(x, y, cc)
+          }
         }
       }
-      ridge2(11, H * 0.34, H * 0.03, 0.014, L('#7584c4', 0.6), true)
-      ridge2(23, H * 0.2, 0, 0.022, L('#5670ae', 0.42), false)
+      ridge(11, H * 0.36, H * 0.05, 0.012, L('#6f7fc0'), 0.45, true)
+      ridge(23, H * 0.24, H * 0.01, 0.02, L('#5269a8'), 0.25, false)
+      ridge(37, H * 0.13, -2, 0.03, L('#3f5f8e'), 0.1, false)
+      px.put()
       layers.push({ c, depth: 0.25 })
     }
 
-    /* bukit tengah + pinus */
-    { const c = mk(LW, H), g = c.getContext('2d')!; const R = rnd(5)
-      const hill = L('#3f8a52', 0.22), hillDk = L('#2e6b42', 0.22)
+
+    /* bukit tengah dengan hutan lebat bertekstur */
+    { const c = mk(LW, H), px = pixbuf(c); const R = rnd(5)
+      const grass = [L('#2c5e3a', 0.2), L('#3b7a45', 0.2), L('#4f9550', 0.2), L('#76b35e', 0.2)]
+      const leaf = [L('#173a2a', 0.15), L('#21503a', 0.15), L('#2f6a40', 0.15), L('#4a8a4c', 0.15), mix(L('#86c06a', 0.15), sc, 0.15)]
       const tops: number[] = []
       for (let x = 0; x < LW; x++) {
-        const top = Math.round(HZ - H * 0.075 * fbm(x * 0.03, 41) - 1)
-        tops.push(top)
-        for (let y = top; y < HZ + 3; y++) { g.fillStyle = css((x + y) % 7 === 0 || R() < 0.08 ? hillDk : hill); g.fillRect(x, y, 1, 1) }
+        const top = Math.round(HZ - H * 0.085 * fbm(x * 0.028, 41) - 1); tops.push(top)
+        for (let y = top; y < HZ + 3; y++) px.set(x, y, ramp(grass, fbm2(x * 0.15, y * 0.3, 3, 0, 2) * 0.9 + (x - LW / 2) * lx * 0.0006, x, y))
       }
-      for (let i = 0; i < LW / 5; i++) {
-        const x = Math.floor(R() * LW); const hh = 4 + Math.floor(R() * 6)
-        pine(g, x, tops[x] + 1 + Math.floor(R() * 2), hh, L('#2f6a40', 0.18), L('#1f4c30', 0.18))
+      // barisan pohon rapat di punggung bukit
+      for (let x = 0; x < LW; x++) {
+        const fh = Math.round(3 + fbm2(x * 0.09, 0, 77, 0, 3) * 9)
+        const t0 = tops[x] - fh
+        for (let y = t0; y <= tops[x] + 1; y++) {
+          const e = fbm2(x * 0.5, y * 0.5, 13, 0, 2)
+          if (y === t0 && e < 0.5) continue
+          const sideLit = 0.5 + lx * (fbm(x * 0.3 + 1, 5) - 0.5) * 1.6
+          px.set(x, y, ramp(leaf, sideLit * 0.5 + (1 - (y - t0) / (fh + 2)) * 0.45 + (e - 0.5) * 0.5, x, y))
+        }
       }
+      for (let i = 0; i < LW / 9; i++) { const x = Math.floor(R() * LW); canopy(px, x, tops[x] - 6 - Math.floor(R() * 4), 3 + Math.floor(R() * 3), leaf, 500 + i, lx, null) }
+      px.put()
       layers.push({ c, depth: 0.5 })
     }
 
-    /* tanah: sawah, sungai, rumah */
-    { const c = mk(LW, H), g = c.getContext('2d')!; const R = rnd(9)
-      const fields = ['#8bc34a', '#a5cf4c', '#c9d65a', '#7cb342', '#9ccc65'].map((s) => L(s, 0.06))
+    /* kota di depan bukit: gedung tinggi berlapis kabut, jendela menyala saat senja/malam, antena dan papan neon */
+    { const c = mk(LW, H), px = pixbuf(c); const R = rnd(404)
+      const lights = Math.min(1, night * 1.2 + dusk * 0.7 + (isStorm(wx.code) ? 0.5 : 0))
+      const fog = mix(haze, sc, 0.3 * veil * (sun.up ? 1 : 0.2))
+      const winOn: RGB = mix([255, 214, 140], [255, 236, 190], R()), winOff = (b: RGB) => mix(b, [20, 26, 50], 0.25)
+      const neon: RGB[] = [[255, 70, 140], [70, 220, 255], [255, 120, 60]]
+      const cx0 = LW * 0.52, spread = LW * 0.36
+      // dua lapis: belakang (pudar) lalu depan (lebih tinggi & tajam)
+      const GY = HZ + 3 // kaki gedung sedikit masuk ke sawah, di depan hutan
+      for (const [rowFog, count, hMul, wMin] of [[0.45, 16, 0.8, 6], [0.08, 11, 1.25, 9]] as const) {
+        for (let b = 0; b < count; b++) {
+          const off = (R() - 0.5) * 2, x0 = Math.round(cx0 + off * spread * (0.6 + R() * 0.4))
+          const bw = wMin + Math.floor(R() * 9)
+          const near = 1 - Math.abs(off) // gedung paling tinggi di tengah kota
+          const bh = Math.round((H * 0.1 + H * 0.3 * near * near * (0.5 + R() * 0.5) + H * 0.04) * hMul)
+          const top = GY - bh, base = mix(L('#2c3550'), [30, 18, 42], Math.min(1, dusk * 0.8 + night * 0.4))
+          const litSide = lx > 0 ? 0 : bw - 1
+          for (let y = top; y < GY + 1; y++) for (let x = 0; x < bw; x++) {
+            const k = (y - top) / bh
+            let col = x === litSide ? mix(base, sc, 0.45 * veil * (1 - night)) : x === bw - 1 - litSide ? mix(base, [8, 10, 24], 0.3) : base
+            // jendela kisi 2x2
+            if (x > 0 && x < bw - 1 && (x % 2 === 1) && (y - top) % 3 === 1 && y > top + 1) {
+              const on = h2(x0 + x, y, 7) < 0.25 + lights * 0.55
+              col = on && lights > 0.15 ? mix(winOn, col, 0.2 + (1 - lights) * 0.6) : winOff(mix(col, sc, 0.15 * veil))
+            }
+            col = ramp([col, mix(col, fog, 0.3), mix(col, fog, 0.6), fog], rowFog * (1 - dusk * 0.5) + k * (0.6 - dusk * 0.25), x0 + x, y)
+            px.set(x0 + x, y, col)
+          }
+          // atap: antena / menara kecil di gedung tinggi
+          if (bh > H * 0.2) {
+            const ax = x0 + (bw >> 1), ah = 3 + Math.floor(R() * 7)
+            for (let i = 0; i < ah; i++) px.set(ax, top - i - 1, mix(base, fog, rowFog))
+            if (lights > 0.3) px.set(ax, top - ah - 1, [255, 70, 70])
+            if (R() < 0.5) for (let i = 0; i < bw - 2; i++) px.set(x0 + 1 + i, top - 1, mix(base, fog, rowFog))
+          }
+          // papan neon di beberapa gedung depan
+          if (rowFog < 0.3 && bh > H * 0.14 && R() < 0.35) {
+            const ny = top + 3 + Math.floor(R() * 4), nc = neon[Math.floor(R() * neon.length)]
+            for (let x = 1; x < bw - 1; x++) for (let k = 0; k < 2; k++) px.set(x0 + x, ny + k, lights > 0.2 ? nc : mix(nc, base, 0.6))
+          }
+        }
+      }
+      px.put()
+      layers.push({ c, depth: 0.62 })
+    }
+
+
+    /* tanah: sawah bertekstur, sungai memantulkan langit, rumah */
+    { const c = mk(LW, H), px = pixbuf(c); const R = rnd(9)
+      const fieldSets = [['#5f9e3a', '#79b442', '#9acb52', '#c2df6f'], ['#6aa83e', '#8cc04a', '#b2d35c', '#d8e88a'], ['#4f8f36', '#68a63e', '#8bbd4a', '#b8d86a'], ['#7aa83c', '#9fc24a', '#c7d766', '#e6e79a']]
+        .map((set) => set.map((s) => mix(L(s, 0.05), sc, 0.08 * veil)))
       const span = H - HZ
       river = []
       for (let y = HZ; y < H; y++) {
-        const d = (y - HZ) / span // 0 cakrawala … 1 depan
+        const d = (y - HZ) / span
         const band = Math.floor(Math.pow(d, 0.55) * 11)
-        const base = fields[band % fields.length]
+        const nb = Math.floor(Math.pow((y + 1 - HZ) / span, 0.55) * 11) !== band
+        const plotW = 10 + d * W * 0.35
         for (let x = 0; x < LW; x++) {
-          let col = base
-          const r = R()
-          if (r < 0.1 + d * 0.12) col = mix(base, [base[0] * 0.7, base[1] * 0.75, base[2] * 0.6], 0.6)
-          else if (r > 0.94) col = mix(base, L('#f2f7a0'), 0.45)
-          g.fillStyle = css(col); g.fillRect(x, y, 1, 1)
+          const pxr = (x - LW / 2) / plotW, plot = Math.floor(pxr)
+          const set = fieldSets[Math.floor(h2(band, plot, 11) * fieldSets.length)]
+          const tex = fbm2(x * (0.08 + d * 0.1), y * 0.35, band * 7 + 1, 0, 3)
+          let v = 0.25 + tex * 0.75 - d * 0.1
+          if (pxr - plot < 0.6 / plotW * (1 + d * 2)) v -= 0.25
+          if (h2(x, y, 3) > 0.93 - d * 0.05) v += 0.35
+          if (nb) v = 0.1
+          px.set(x, y, ramp(set, v, x, y))
         }
-        // garis pematang
-        if (Math.floor(Math.pow(d, 0.55) * 11) !== Math.floor(Math.pow((y + 1 - HZ) / span, 0.55) * 11)) {
-          g.fillStyle = css(mix(base, [60, 80, 30], 0.35)); g.fillRect(0, y, LW, 1)
-        }
-        // sungai berkelok, melebar ke depan
         const cx = LW / 2 + Math.sin(d * 5.2 + 0.6) * LW * 0.16 * (0.25 + d) + (1 - d) * LW * 0.08
         const w = 1 + d * d * W * 0.34 + d * 5
-        const x0 = Math.round(cx - w / 2), x1 = Math.round(cx + w / 2)
-        river.push({ y, x0, x1 })
+        river.push({ y, x0: Math.round(cx - w / 2), x1: Math.round(cx + w / 2) })
       }
       const [sTop, sBot] = skyColors(h, wx)
-      const water = mix(mix(sBot, sTop, 0.35), L('#2f7fd0'), 0.45)
       for (const { y, x0, x1 } of river) {
+        const d = (y - HZ) / span
+        const refl = mix(sBot, sTop, Math.min(1, d * 1.2)) // air memantulkan langit: dekat cakrawala terang
+        const water = [mix(refl, [10, 30, 70], 0.45), mix(refl, L('#2f7fd0'), 0.4), mix(refl, [255, 255, 255], 0.1), mix(refl, [255, 255, 255], 0.45)]
         for (let x = x0; x <= x1; x++) {
           const e = Math.min(x - x0, x1 - x)
-          let col = e < 1 ? mix(water, L('#dff3ff'), 0.55) : e < 3 ? mix(water, [10, 30, 70], 0.18) : water
-          if (R() < 0.05) col = mix(col, [255, 255, 255], 0.35)
-          g.fillStyle = css(col); g.fillRect(x, y, 1, 1)
+          const rip = 0.5 + 0.5 * Math.sin(x * 0.9 + y * 2.3 + fbm2(x * 0.2, y * 0.6, 4) * 5)
+          let v = 0.35 + (rip - 0.5) * 0.35 + (e < 1 ? 0.5 : e < 3 ? -0.2 : 0)
+          px.set(x, y, ramp(water, v, x, y))
         }
       }
-      // rumah kecil di tepi sungai
       houses = []
       for (const [dd, side, s] of [[0.22, 1, 5], [0.42, -1, 8], [0.12, -1, 4]] as const) {
         const y = Math.round(HZ + dd * span), rv = river[y - HZ]
         const x = side > 0 ? rv.x1 + 4 + s : rv.x0 - 4 - s * 2
         houses.push({ x, y, s })
-        const wall = L('#e9d3b8'), wallDk = L('#c7ab8c'), roof = L('#9a4b3c'), roofDk = L('#6e2f27')
-        g.fillStyle = css(wall); g.fillRect(x, y - s, s * 2, s)
-        g.fillStyle = css(wallDk); g.fillRect(x + s * 2 - Math.max(1, s >> 2), y - s, Math.max(1, s >> 2), s)
-        for (let i = 0; i <= s; i++) { g.fillStyle = css(i < s * 0.5 ? roof : roofDk); g.fillRect(x - 1 + i, y - s - i * 0.7 - 1, (s * 2 + 2) - i * 2, 1) }
-        const win = night > 0.4 || isStorm(wx.code) ? mix(L('#ffd27a'), [255, 214, 120], 0.8) : L('#7fb8e0')
-        g.fillStyle = css(win)
-        g.fillRect(x + Math.round(s * 0.35), y - Math.round(s * 0.65), Math.max(1, s >> 2), Math.max(1, s >> 2))
-        g.fillRect(x + Math.round(s * 1.25), y - Math.round(s * 0.65), Math.max(1, s >> 2), Math.max(1, s >> 2))
+        const wall = L('#ead6bc'), wallDk = L('#b8987a'), roof = L('#a5523f'), roofDk = L('#6e2f27'), roofLt = L('#cf7a5c')
+        for (let yy = 0; yy < s; yy++) for (let xx = 0; xx < s * 2; xx++) px.set(x + xx, y - s + yy, (lx > 0 ? xx > s * 1.6 : xx < s * 0.4) ? wallDk : wall)
+        for (let i = 0; i <= s; i++) for (let xx = 0; xx < s * 2 + 2 - i * 2; xx++) px.set(x - 1 + i + xx, y - s - Math.round(i * 0.7) - 1, i === 0 ? roofLt : i < s * 0.5 ? roof : roofDk)
+        const win = night > 0.4 || isStorm(wx.code) ? [255, 214, 120] as RGB : L('#7fb8e0')
+        const ws = Math.max(1, s >> 2)
+        for (const wx0 of [Math.round(s * 0.35), Math.round(s * 1.25)]) for (let a = 0; a < ws; a++) for (let b = 0; b < ws; b++) px.set(x + wx0 + a, y - Math.round(s * 0.65) + b, win)
+        // bayangan rumah di tanah
+        for (let xx = 0; xx < s * 2; xx++) px.set(x + xx + lx * -1, y, mix(px.get(x + xx, y) ?? [0, 0, 0], [20, 40, 20], 0.45))
       }
-      // pohon kecil sepanjang tepi
-      for (let i = 0; i < 26; i++) {
+      const leafG = [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)]
+      const leafP = [L('#8a3c64'), L('#c25a8c'), L('#e88db6'), L('#f7b8d4'), mix(L('#ffe2ee'), sc, 0.2)]
+      for (let i = 0; i < 30; i++) {
         const y = Math.round(HZ + 3 + R() * span * 0.55), rv = river[y - HZ]
-        const left = R() < 0.5, x = left ? rv.x0 - 3 - Math.floor(R() * 26) : rv.x1 + 3 + Math.floor(R() * 26)
+        const left = R() < 0.5, x = left ? rv.x0 - 3 - Math.floor(R() * 28) : rv.x1 + 3 + Math.floor(R() * 28)
         const s = 1 + Math.round(((y - HZ) / span) * 6)
-        blob(g, x, y - s, s, L(R() < 0.3 ? '#e58fb4' : '#3f8f4f'), L(R() < 0.3 ? '#ffd0e2' : '#8fd27a'), i * 7 + 3)
-        g.fillStyle = css(L('#5a3b2a')); g.fillRect(x, y - 1, 1, 2)
+        const pink = R() < 0.3
+        for (let k = 0; k < 2 + s / 2; k++) px.set(x, y - k + 1, L('#4a2f22'))
+        canopy(px, x, y - s, s, pink ? leafP : leafG, i * 7 + 3, lx, null)
       }
+      px.put()
       layers.push({ c, depth: 1 })
     }
 
-    /* depan: pohon sakura besar di sisi + rumput */
-    { const c = mk(LW, H), g = c.getContext('2d')!; const R = rnd(77)
+    /* depan: pohon sakura/rindang besar bertekstur + rumput tinggi */
+    { const c = mk(LW, H), px = pixbuf(c); const R = rnd(77)
       const r0 = Math.round(Math.min(W, H) * 0.16)
-      const trunk = L('#4a2f22'), trunkLt = L('#7a5038')
+      const bark = [L('#2e1c14'), L('#4a2f22'), L('#6b4630'), L('#8e6244')]
+      const pinkT = [L('#6e2a4e'), L('#a8467a'), L('#d9719f'), L('#f3a6c8'), mix(L('#ffe0ee'), sc, 0.3)]
+      const greenT = [L('#143a24'), L('#22573a'), L('#327a47'), L('#55a25a'), mix(L('#a8e08a'), sc, 0.3)]
       const tree = (x: number, y: number, r: number, pink: boolean, seed: number) => {
-        for (let i = 0; i < r * 2.2; i++) { g.fillStyle = css(i % 4 === 0 ? trunkLt : trunk); g.fillRect(x - 1, y + i, 3, 1) }
-        const base = L(pink ? '#e88db6' : '#2f8a4a'), lt = L(pink ? '#ffd6e7' : '#9be07f')
-        blob(g, x - r * 0.6, y + r * 0.2, Math.round(r * 0.75), base, lt, seed)
-        blob(g, x + r * 0.55, y + r * 0.1, Math.round(r * 0.7), base, lt, seed + 1)
-        blob(g, x, y - r * 0.35, r, base, lt, seed + 2)
+        const th = Math.round(r * 2.4)
+        for (let i = 0; i < th; i++) { const w = 2 + Math.round((i / th) * 2); for (let k = -w; k <= w; k++) px.set(x + k + Math.round(Math.sin(i * 0.15) * 1.5), y + i, ramp(bark, 0.5 + (k / w) * 0.45 * lx + (h2(k, i, seed) - 0.5) * 0.3, x + k, y + i)) }
+        const T = pink ? pinkT : greenT
+        canopy(px, x - Math.round(r * 0.7), y + Math.round(r * 0.25), Math.round(r * 0.75), T, seed, lx, pink ? L('#ffd6e8') : null)
+        canopy(px, x + Math.round(r * 0.65), y + Math.round(r * 0.15), Math.round(r * 0.72), T, seed + 1, lx, pink ? L('#ffd6e8') : null)
+        canopy(px, x, y - Math.round(r * 0.4), r, T, seed + 2, lx, pink ? L('#ffd6e8') : null)
       }
       tree(M + Math.round(W * 0.04), H - Math.round(r0 * 3.1), r0, true, 101)
-      tree(M + W - Math.round(W * 0.03), H - Math.round(r0 * 2.7), Math.round(r0 * 0.9), R() < 2, 202)
+      tree(M + W - Math.round(W * 0.03), H - Math.round(r0 * 2.7), Math.round(r0 * 0.9), true, 202)
       tree(M + Math.round(W * 0.2), H - Math.round(r0 * 1.6), Math.round(r0 * 0.45), false, 303)
-      // rumput depan
-      const gr = L('#4f9a3a'), grLt = L('#a8dd6a')
+      // rumput tinggi bertekstur di depan
+      const gT = [L('#21502a'), L('#33733a'), L('#4f9a3a'), L('#7cc052'), mix(L('#c4ec7c'), sc, 0.25)]
       for (let x = 0; x < LW; x++) {
-        const hh = 2 + Math.floor(R() * 5)
-        for (let i = 0; i < hh; i++) { g.fillStyle = css(i === hh - 1 && R() < 0.5 ? grLt : gr); g.fillRect(x, H - i - 1, 1, 1) }
+        const hh = 3 + Math.floor(fbm2(x * 0.2, 0, 8, 0, 2) * 6 + R() * 3)
+        for (let i = 0; i < hh; i++) px.set(x, H - i - 1, ramp(gT, (i / hh) * 0.8 + (h2(x, i, 2) - 0.5) * 0.3 + (x % 3 === 0 ? 0.1 : 0), x, H - i))
       }
-      if (night > 0.3) { g.fillStyle = css([8, 12, 32], 0.12 * night); g.fillRect(0, 0, LW, H) }
+      px.put()
+      if (night > 0.3) { const g = c.getContext('2d')!; g.globalCompositeOperation = 'source-atop'; g.fillStyle = css([8, 12, 32], 0.18 * night); g.fillRect(0, 0, LW, H) }
       layers.push({ c, depth: 1.8 })
     }
-    void dusk
   }
 
   /* awan pixel (sprite di-cache) */
@@ -328,9 +498,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     const bx = Math.round(W * (0.12 + 0.76 * arc) - px * 2), by = Math.round(HZ - Math.sin(Math.PI * Math.min(1, arc)) * HZ * 0.78 + 4 - py)
     const veil = 1 - Math.min(0.85, (wx.cloud / 100) * (isRain(wx.code) || isSnow(wx.code) ? 1 : 0.6))
     if (sunUp) {
-      const r = Math.round(Math.min(W, H) * (0.05 + dusk * 0.03))
+      const r = Math.round(Math.min(W, H) * (0.05 + dusk * 0.05))
       const core = mix([255, 244, 196], [255, 140, 80], dusk), glow = mix([255, 240, 190], [255, 120, 90], dusk)
-      for (let ring = 3; ring >= 1; ring--) { ctx.fillStyle = css(glow, 0.12 * veil); disc(bx, by, r + ring * 3) }
+      for (let ring = 5; ring >= 1; ring--) { ctx.fillStyle = css(glow, (0.08 + dusk * 0.06) * veil); disc(bx, by, r + ring * (3 + Math.round(dusk * 3))) }
       ctx.fillStyle = css(core, veil); disc(bx, by, r)
       ctx.fillStyle = css(mix(core, [255, 255, 255], 0.5), veil); disc(bx - Math.round(r * 0.3), by - Math.round(r * 0.3), Math.max(1, Math.round(r * 0.35)))
       // sinar matahari diagonal saat langit cerah
@@ -341,14 +511,20 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     } else {
       const r = Math.round(Math.min(W, H) * 0.045)
       ctx.fillStyle = css([200, 210, 255], 0.1 * veil); disc(bx, by, r + 6)
-      ctx.fillStyle = css([246, 244, 228], veil); disc(bx, by, r)
-      ctx.fillStyle = skyAtCss(h, wx); disc(bx + Math.round(r * 0.5), by - Math.round(r * 0.3), r)
+      ctx.fillStyle = css([246, 244, 228], veil)
+      const ox = Math.round(r * 0.55), oy = -Math.round(r * 0.3)
+      for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r && (x - ox) ** 2 + (y - oy) ** 2 > r * r) ctx.fillRect(bx + x, by + y, 1, 1)
     }
 
     // lapisan pemandangan + awan di antara
     const sy = Math.min(1, scrollY / Math.max(1, canvas.clientHeight))
     const off = (d: number) => [Math.round(-M - px * M * d * 0.55), Math.round(-py * 4 * d + sy * H * 0.12 * d)] as const
-    const cloudCount = Math.round(3 + (wx.cloud / 100) * 6)
+    // lapisan awan berlapis bergeser pelan (digulung tanpa sambungan)
+    if (cloudLayer) {
+      const cx0 = -((t * 1.2) % (W * 2)) - px * 3
+      ctx.drawImage(cloudLayer, Math.round(cx0), Math.round(-py * 2)); ctx.drawImage(cloudLayer, Math.round(cx0 + W * 2), Math.round(-py * 2))
+    }
+    const cloudCount = 0
     const [ct, cb] = skyColors(h, wx)
     const ccol = mix(mix([255, 255, 255], cb, 0.25), [120, 128, 150], night * 0.6 + (isRain(wx.code) ? 0.35 : 0))
     const csh = mix(ccol, ct, 0.35)
@@ -415,7 +591,6 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   function disc(cx: number, cy: number, r: number) {
     for (let y = -r; y <= r; y++) { const w = Math.round(Math.sqrt(r * r - y * y)); ctx.fillRect(cx - w, cy + y, w * 2 + 1, 1) }
   }
-  function skyAtCss(h: number, wx: Weather) { const [top, bot] = skyColors(h, wx); return css(mix(top, bot, 0.25)) }
 
   const onMove = (e: PointerEvent) => { mouse.tx = (e.clientX / innerWidth) * 2 - 1; mouse.ty = (e.clientY / innerHeight) * 2 - 1 }
   const onTilt = (e: DeviceOrientationEvent) => { if (e.gamma == null || e.beta == null) return; mouse.tx = Math.max(-1, Math.min(1, e.gamma / 25)); mouse.ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)) }
