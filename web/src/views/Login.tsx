@@ -3,6 +3,7 @@ import { EMAIL_OTP_ENABLED, isBackendConfigured as isConfigured, setRemember as 
 import { VerifyEmail } from './VerifyEmail'
 import { Logo } from '../icons'
 import { LinkBtn } from '../components/ui'
+import { SignUpSteps } from '../components/SignUpSteps'
 import { tr } from '../i18n'
 
 type Mode = 'in' | 'up' | 'reset'
@@ -23,9 +24,8 @@ const authMessage = (e: unknown): { text: string; hint?: 'reset' } => {
   return { text: tr('Gagal masuk. Silakan coba lagi.') }
 }
 
-/** Minimal 8 karakter, berisi huruf dan angka. */
-const passwordProblem = (p: string) =>
-  p.length < 8 ? tr('Kata sandi minimal 8 karakter.') : !/[A-Za-z]/.test(p) || !/[0-9]/.test(p) ? tr('Kata sandi harus berisi huruf dan angka.') : ''
+/** Sama dengan aplikasi: minimal 6 karakter. */
+const passwordProblem = (p: string) => p.length < 6 ? tr('Kata sandi minimal 6 karakter.') : ''
 
 const Shield = () => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></svg>
@@ -50,7 +50,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
   const [mode, setMode] = useState<Mode>(qp.get('daftar') ? 'up' : 'in')
   const [email, setEmail] = useState(() => (qp.get('email') ?? '').slice(0, 200))
   const [pass, setPass] = useState('')
-  const [pass2, setPass2] = useState('')
+  const [name, setName] = useState('')
   const [show, setShow] = useState(false)
   const [remember, setRemember] = useState(true)
   const [busy, setBusy] = useState(false)
@@ -64,7 +64,7 @@ export function Login({ onDemo }: { onDemo: () => void }) {
   useEffect(() => { if (lockedUntil > now) { const t = setTimeout(() => setNow(Date.now()), 1000); return () => clearTimeout(t) } }, [lockedUntil, now])
   const lockLeft = Math.max(0, Math.ceil((lockedUntil - now) / 1000))
 
-  const switchMode = (m: Mode) => { setMode(m); setError(null); setInfo(''); setPass(''); setPass2('') }
+  const switchMode = (m: Mode) => { setMode(m); setError(null); setInfo(''); setPass('') }
 
   const run = async (fn: () => Promise<unknown>) => {
     setError(null); setInfo(''); setBusy(true)
@@ -90,10 +90,10 @@ export function Login({ onDemo }: { onDemo: () => void }) {
     }
     rememberSession(remember)
     if (mode === 'up') {
+      if (name.trim().length < 2) { setError({ text: tr('Nama lengkap minimal 2 karakter.') }); return }
       const p = passwordProblem(pass)
       if (p) { setError({ text: p }); return }
-      if (pass !== pass2) { setError({ text: tr('Konfirmasi kata sandi tidak sama.') }); return }
-      const { data, error: e } = await supabase.auth.signUp({ email: em, password: pass, options: { emailRedirectTo: back } })
+      const { data, error: e } = await supabase.auth.signUp({ email: em, password: pass, options: { emailRedirectTo: back, data: { display_name: name.trim().slice(0, 60) } } })
       if (e) throw e
       // Email sudah terdaftar & terverifikasi: Supabase membalas sukses palsu dengan identities kosong dan tidak mengirim email
       if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
@@ -114,9 +114,9 @@ export function Login({ onDemo }: { onDemo: () => void }) {
 
   if (pending) return <VerifyEmail email={pending.email} justSent={pending.justSent} onVerified={async () => {}} onSignOut={() => { setPending(null); setMode('in') }} />
 
-  const title = mode === 'in' ? tr('Masuk ke akun Anda') : mode === 'up' ? tr('Buat akun DRACK') : tr('Atur ulang kata sandi')
+  const title = mode === 'in' ? tr('Masuk ke akun Anda') : mode === 'up' ? tr('Buat Akun') : tr('Atur ulang kata sandi')
   const sub = mode === 'in' ? tr('Gunakan email dan kata sandi yang sama dengan aplikasi DRACK di ponsel.')
-    : mode === 'up' ? (EMAIL_OTP_ENABLED ? tr('Kami akan mengirim kode OTP 6 digit ke email Anda untuk verifikasi. ') : '') + 'Akun ini juga dapat dipakai di aplikasi DRACK di ponsel.'
+    : mode === 'up' ? (EMAIL_OTP_ENABLED ? tr('Kami akan mengirim 6 digit kode OTP ke email yang Anda daftarkan.') : tr('Akun dan data Anda tersimpan aman di database, bisa dibuka lagi kapan saja dengan email ini.'))
       : tr('Masukkan email akun Anda. Kami akan mengirim tautan untuk membuat kata sandi baru.')
 
   return (
@@ -141,10 +141,18 @@ export function Login({ onDemo }: { onDemo: () => void }) {
         <form className="auth-card" onSubmit={(e) => { e.preventDefault(); submit() }} noValidate>
           <div className="auth-mobile-logo"><Logo size={40} /><b>{tr('DRACK Wallet')}</b></div>
           <h1>{title}</h1>
+          {mode === 'up' && <SignUpSteps step={0} />}
           <p className="auth-sub">{sub}</p>
 
           {!isConfigured && (
             <div className="notice"><b>{tr('Mode demo.')}</b> {tr('Konfigurasi Supabase belum diisi (')}<code>{tr('web/.env')}</code>{tr('), jadi website memakai data contoh.')}</div>
+          )}
+
+          {mode === 'up' && (
+            <div className="field">
+              <label htmlFor="nm">{tr('Nama Lengkap')}</label>
+              <input id="nm" type="text" autoComplete="name" maxLength={60} required={isConfigured} value={name} onChange={(e) => setName(e.target.value)} />
+            </div>
           )}
 
           <div className="field">
@@ -159,21 +167,14 @@ export function Login({ onDemo }: { onDemo: () => void }) {
                 {mode === 'in' && <LinkBtn onClick={() => switchMode('reset')}>{tr('Lupa kata sandi?')}</LinkBtn>}
               </div>
               <div className="auth-pass">
-                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isConfigured} minLength={mode === 'up' ? 8 : 6} value={pass} onChange={(e) => setPass(e.target.value)} />
+                <input id="pw" type={show ? 'text' : 'password'} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} required={isConfigured} minLength={6} value={pass} onChange={(e) => setPass(e.target.value)} />
                 <button type="button" className="auth-eye" onClick={() => setShow(!show)} aria-label={show ? tr('Sembunyikan kata sandi') : tr('Tampilkan kata sandi')}><Eye off={show} /></button>
               </div>
-              {mode === 'up' && <div className="hint">{tr('Minimal 8 karakter, berisi huruf dan angka.')}</div>}
+              {mode === 'up' && <div className="hint">{tr('Minimal 6 karakter.')}</div>}
             </div>
           )}
 
-          {mode === 'up' && (
-            <div className="field">
-              <label htmlFor="pw2">{tr('Konfirmasi kata sandi')}</label>
-              <input id="pw2" type={show ? 'text' : 'password'} autoComplete="new-password" value={pass2} onChange={(e) => setPass2(e.target.value)} />
-            </div>
-          )}
-
-          {mode !== 'reset' && (
+          {mode === 'in' && (
             <label className="auth-remember">
               <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
               <span>{tr('Ingat saya di perangkat ini')}</span>
@@ -190,8 +191,10 @@ export function Login({ onDemo }: { onDemo: () => void }) {
 
           <button className="btn primary lg block auth-submit" disabled={busy || lockLeft > 0} type="submit" id="btn-login">
             {busy && <span className="spinner" />}
-            {lockLeft > 0 ? tr('Coba lagi dalam {n} dtk', { n: lockLeft }) : mode === 'in' ? (isConfigured ? tr('Masuk') : tr('Masuk ke demo')) : mode === 'up' ? tr('Buat akun') : tr('Kirim tautan')}
+            {lockLeft > 0 ? tr('Coba lagi dalam {n} dtk', { n: lockLeft }) : mode === 'in' ? (isConfigured ? tr('Masuk') : tr('Masuk ke demo')) : mode === 'up' ? (EMAIL_OTP_ENABLED ? tr('Daftar & Kirim OTP') : tr('Daftar')) : tr('Kirim tautan')}
           </button>
+
+          {mode === 'up' && <div className="hint auth-terms">{tr('Dengan mendaftar, Anda menyetujui Ketentuan & Kebijakan Privasi DRACK Wallet.')}</div>}
 
           <div className="auth-switch">
             {mode === 'in' && <>{tr('Belum punya akun?')} <LinkBtn onClick={() => switchMode('up')}>{tr('Daftar')}</LinkBtn></>}

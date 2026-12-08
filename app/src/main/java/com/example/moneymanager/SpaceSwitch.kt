@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -41,7 +45,7 @@ import androidx.compose.ui.unit.sp
  * [couple] = ruang yang sedang tampil; [badge] = pesan pasangan yang belum dibaca.
  */
 @Composable
-fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, modifier: Modifier = Modifier, badge: Int = 0) {
+fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, modifier: Modifier = Modifier, badge: Int = 0, compact: Boolean = false) {
     // Tema bawaan gelap: indikator putih (seperti tombol Pengeluaran) agar teks tetap kontras
     val plainDark = ThemeState.theme == null && LocalIsDark.current
     val accent = if (plainDark) Color.White else ThemeState.theme?.accent ?: Sky
@@ -50,8 +54,7 @@ fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, m
     val shape = RoundedCornerShape(50)
     BoxWithConstraints(
         modifier
-            .fillMaxWidth()
-            .height(40.dp)
+            .then(if (compact) Modifier.width(84.dp).height(36.dp) else Modifier.fillMaxWidth().height(40.dp))
             .clip(shape)
             .background(appControlFill())
             .border(1.dp, appCardBorder(), shape)
@@ -74,7 +77,12 @@ fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, m
                     contentAlignment = Alignment.Center
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(label, color = if (on) onAccent else appTextPrimary(), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold)
+                        if (compact) Icon(
+                            if (isCouple) Icons.Filled.Favorite else Icons.Filled.Person,
+                            contentDescription = label,
+                            tint = if (on) onAccent else appTextPrimary(),
+                            modifier = Modifier.size(18.dp)
+                        ) else Text(label, color = if (on) onAccent else appTextPrimary(), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold)
                         if (isCouple && badge > 0 && !on) {
                             Box(Modifier.size(18.dp).clip(CircleShape).background(Coral), contentAlignment = Alignment.Center) {
                                 Text(if (badge > 9) "9+" else badge.toString(), color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold)

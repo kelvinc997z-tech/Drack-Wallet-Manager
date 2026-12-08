@@ -206,6 +206,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "DeFi dan Pasangan dihapus dari menu (pakai switch di Beranda dan kartu DeFi di Aset).",
         "Tema Alam Live lebih mulus saat digulir; perbaikan error Cloud Sync Pending.",
     )),
+    48 to ("1.1.45" to listOf(
+        "Pribadi/Pasangan pindah ke header Beranda; bilah bawah punya tab Utang & Piutang (menu Analisis dan Pengingat dihapus).",
+        "Ruang Pasangan: kartu Total nilai aset bersama (rekening + investasi), header lebih ramping, latar tema tidak lagi dua warna.",
+        "Tombol siang/malam kini tetap di tema pilihan Anda (Alam Live dan tema lain).",
+        "Analisis: ketuk kategori untuk melihat transaksi dan waktunya. Daftar: pesan jelas bila email sudah terdaftar.",
+    )),
 )
 
 private const val PREFS = "drack_update"

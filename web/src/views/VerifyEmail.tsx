@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { Logo } from '../icons'
+import { SignUpSteps } from '../components/SignUpSteps'
+import { verifiedDone } from '../components/VerifiedDone'
 import { LinkBtn } from '../components/ui'
 import { tr } from '../i18n'
 
@@ -61,7 +63,13 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page', ju
     try {
       const { error: e } = await supabase.auth.verifyOtp({ email, token: c, type: 'signup' })
       if (e) throw e
-      sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.')); await onVerified()
+      sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.'))
+      if (variant === 'page') {
+        const { data } = await supabase.auth.getUser()
+        const m = (data.user?.user_metadata ?? {}) as { display_name?: string }
+        verifiedDone.show({ email, name: m.display_name ?? '' })
+      }
+      await onVerified()
     } catch (e) {
       setDigits(Array(6).fill('')); inputs.current[0]?.focus()
       setError(otpError(e))
@@ -85,7 +93,8 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page', ju
     <form className={variant === 'modal' ? 'verify-modal' : 'auth-card'} onSubmit={(e) => { e.preventDefault(); void verify() }} noValidate>
       {variant === 'page' && <>
         <div className="auth-mobile-logo"><Logo size={40} /><b>{tr('DRACK Wallet')}</b></div>
-        <h1>{tr('Verifikasi email Anda')}</h1>
+        <h1>{tr('Verifikasi Email')}</h1>
+        <SignUpSteps step={1} />
       </>}
       <p className={variant === 'page' ? 'auth-sub' : 'mtext'}>
         {variant === 'page' ? tr('Satu langkah lagi untuk menyelesaikan pendaftaran. ') : ''}{tr('Masukkan 6 digit kode yang kami kirim ke')} <b>{email}</b>{tr('. Kode berlaku 1 jam.')}

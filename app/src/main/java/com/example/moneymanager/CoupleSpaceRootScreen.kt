@@ -127,7 +127,8 @@ fun CoupleSpaceRootScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(appBgColor())
+            // Tema bergambar: jangan menutup latar dengan warna solid, kartu kaca mengambil gambar yang sama dengan layar lain
+            .then(if (ThemeState.theme == null) Modifier.background(appBgColor()) else Modifier)
             .statusBarsPadding()
     ) {
         // Switch yang sama dengan di Beranda: satu ketukan kembali ke ruang pribadi

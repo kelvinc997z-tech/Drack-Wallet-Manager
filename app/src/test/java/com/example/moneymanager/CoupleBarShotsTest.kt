@@ -70,10 +70,12 @@ class CoupleBarShotsTest {
     @Test fun akun() = run(false, "couple-akun-terang", CoupleDest.ACCOUNT, false)
     @Test fun akunGelap() = run(true, "couple-akun-gelap", CoupleDest.ACCOUNT, false)
     @Test fun menu() = run(false, "couple-menu-terang", CoupleDest.HOME, true)
+    @Test fun berandaThumb() = run(false, "couple-beranda-thumbelina", CoupleDest.HOME, false, thumb = true)
 
-    private fun run(dark: Boolean, file: String, dest: CoupleDest, menuOpen: Boolean) {
+    private fun run(dark: Boolean, file: String, dest: CoupleDest, menuOpen: Boolean, thumb: Boolean = false) {
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
+        if (thumb) ThemeState.setCustom(app, THEMES.first { it.id == "thumbelina" })
         I18n.set(app, I18n.Lang.ID)
         val nav = com.example.ui.screens.CoupleNav.also { it.dest = dest }
         try {

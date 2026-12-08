@@ -62,15 +62,29 @@ class ThemePreference(context: Context) {
  * Any component reading ThemeState.isDark will automatically and instantly
  * recompose upon toggle.
  */
+/** Turunan terang/gelap dari tema yang sama: aksen dipertahankan, latar/kartu/teks disesuaikan. */
+private fun ThemeDef.withMode(dark: Boolean): ThemeDef {
+    val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0B0B10), accent, 0.12f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
+    val card2 = if (dark) androidx.compose.ui.graphics.lerp(bg2, Color.White, 0.08f) else Color.White
+    val ink2 = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
+    return copy(dark = dark, bg = bg2, card = card2, ink = ink2, dim = androidx.compose.ui.graphics.lerp(ink2, bg2, 0.45f), hero = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.25f) else hero)
+}
+
 object ThemeState {
     var isDark by mutableStateOf(true)
     var twoTone by mutableStateOf(false)
     var customId by mutableStateOf("")
 
     /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
-    val theme: ThemeDef? get() =
-        if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
+    val theme: ThemeDef? get() {
+        val base = if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
         else THEMES.firstOrNull { it.id == natureResolve(customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
+        val want = modeOverride
+        return if (base != null && want != null && base.dark != want) base.withMode(want) else base
+    }
+
+    /** Pilihan terang/gelap dari tombol siang/malam untuk tema yang tidak punya pasangan siang/malam sendiri; null = bawaan tema. */
+    var modeOverride by mutableStateOf<Boolean?>(null)
 
     /** Alam Live memilih versi siang/malam dari jam dan cuaca. */
     private fun natureResolve(id: String) = if (id == NATURE_DAY_ID || id == NATURE_NIGHT_ID) (if (NatureWeather.night) NATURE_NIGHT_ID else NATURE_DAY_ID) else id
@@ -93,6 +107,7 @@ object ThemeState {
 
     fun setMode(context: Context, mode: String) {
         if (mode == "dark" || mode == "light") thumbelinaSibling(mode == "dark")?.let { return setCustom(context, it) }
+        modeOverride = null
         val p = ThemePreference(context)
         isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
         p.isDark = isDark; p.twoTone = twoTone; p.custom = ""
@@ -101,6 +116,8 @@ object ThemeState {
 
     /** Pasang tema kustom; mode gelap/terang mengikuti tema. */
     fun setCustom(context: Context, t: ThemeDef) {
+        if (t.id == NATURE_DAY_ID || t.id == NATURE_NIGHT_ID) NatureWeather.manualNight = null
+        modeOverride = null
         customId = t.id; isDark = t.dark; twoTone = false
         ThemePreference(context).apply { custom = t.id; isDark = t.dark; twoTone = false }
         DrackWidget.updateAll(context) // widget ikut warna tema
@@ -108,7 +125,15 @@ object ThemeState {
 
     fun toggle(context: Context, newMode: Boolean? = null) {
         val target = newMode ?: !isDark
+        // Alam Live: tombol siang/malam tetap di tema ini, hanya menukar pemandangan siang/malam
+        if (theme?.id == NATURE_DAY_ID || theme?.id == NATURE_NIGHT_ID) {
+            NatureWeather.manualNight = target
+            isDark = target
+            return
+        }
         thumbelinaSibling(target)?.let { return setCustom(context, it) }
+        // Tema lain (Stroberi, Matcha, Kustom, dst.): tetap di tema yang dipilih, warnanya diturunkan ke terang/gelap
+        if (theme != null) { modeOverride = target; isDark = target; return }
         isDark = target
         twoTone = false; customId = ""
         ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }

@@ -385,12 +385,14 @@ export default function Landing() {
             <h2 data-anim="up">{tr('Atur keuangan')} {tr('bareng pasangan')}</h2>
             <p className="mm-p">{tr('Undang pasangan dengan kode, lalu kelola uang berdua di Ruang Pasangan. Semua yang dicatat salah satu dari Anda langsung terlihat di HP dan web pasangan.')}</p>
             <div className="mm-quad" data-anim="stagger">
-              <div><h3>{tr('Kas & kantong bersama')}</h3><p>{tr('Saldo kas berdua dan kantong untuk dapur atau tagihan rumah, lengkap dengan siapa yang menyetor.')}</p></div>
+              <div><h3>{tr('Kas, rekening & kantong bersama')}</h3><p>{tr('Saldo kas berdua, rekening bank dan e-wallet seperti di akun pribadi, plus kantong untuk dapur atau tagihan. Tiap belanja bisa dipotong dari rekening yang dipilih.')}</p></div>
+              <div><h3>{tr('Investasi bersama')}</h3><p>{tr('Catat kripto, saham, ETF, dan emas berdua di tab Akun, nilainya ikut harga live. Tersedia di aplikasi Android.')}</p></div>
               <div><h3>{tr('Bagi adil')}</h3><p>{tr('Tiap pengeluaran bisa patungan 50:50, proporsional gaji, atau dibayar penuh satu orang.')}</p></div>
               <div><h3>{tr('Target impian')}</h3><p>{tr('DP rumah, liburan, atau dana nikah, dengan progres dan saran setoran per bulan.')}</p></div>
               <div><h3>{tr('Daftar belanja')}</h3><p>{tr('Satu daftar berdua. Barang yang dicentang dan diberi harga langsung tercatat sebagai pengeluaran.')}</p></div>
               <div><h3>{tr('Obrolan terenkripsi')}</h3><p>{tr('Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya.')}</p></div>
               <div><h3>{tr('Bagi tugas & skor berdua')}</h3><p>{tr('Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.')}</p></div>
+              <div><h3>{tr('Bilah bawah khusus berdua')}</h3><p>{tr('Di Ruang Pasangan bilah bawah berganti: Beranda, Uang, Akun, Obrolan, dan Menu. Satu ketukan di pojok atas kembali ke ruang pribadi.')}</p></div>
             </div>
           </div>
         </div>

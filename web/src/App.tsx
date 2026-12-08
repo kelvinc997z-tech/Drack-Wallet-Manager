@@ -13,6 +13,7 @@ import { TxModal } from './components/TxModal'
 import { ExportModal } from './components/ExportModal'
 import { Login } from './views/Login'
 import { VerifyEmail } from './views/VerifyEmail'
+import { VerifiedDone, useVerifiedDone } from './components/VerifiedDone'
 import { ResetPassword } from './views/ResetPassword'
 import { Overview } from './views/Overview'
 import { Transactions } from './views/Transactions'
@@ -58,6 +59,7 @@ const DEMO_USER: AppUser = { uid: 'demo', email: 'demo@drack.app', displayName: 
 export default function App() {
   const [dark, setDark] = useState(() => localStorage.getItem('drack_theme') !== 'light')
   const [user, setUser] = useState<AppUser | null>(null)
+  const doneInfo = useVerifiedDone()
   const [authReady, setAuthReady] = useState(!isBackendConfigured)
   // Dibaca sebelum Supabase membersihkan hash URL dari tautan email
   // token_hash: token baru dipakai saat kata sandi disimpan, jadi pemindai link di email tidak menghabiskannya
@@ -150,6 +152,7 @@ export default function App() {
 
   if (!authReady) return <Splash text={tr('Memeriksa sesi…')} />
   if (recovery) return (<><div className="glow" /><ResetPassword tokenHash={recoveryToken} onDone={() => { setRecovery(false); notify(tr('Kata sandi baru tersimpan.'), 'ok') }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
+  if (doneInfo) return (<><div className="glow" /><VerifiedDone info={doneInfo} /></>)
   if (!user) return (<><div className="glow" /><Login onDemo={() => { sessionStorage.setItem('drack_demo', '1'); setUser(DEMO_USER) }} /><Island notice={notice} onDone={() => setNotice(null)} /></>)
   if (needsOtp) return (<><div className="glow" /><VerifyEmail email={user.email ?? ''} onSignOut={() => void signOut()} onVerified={async () => {
     await refreshUser(); notify(tr('Email terverifikasi. Selamat datang di DRACK Wallet!'), 'ok')

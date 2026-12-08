@@ -43,9 +43,7 @@ data class DealMenuItem(val label: String, val hint: String, val icon: String, v
 /** Layar yang dibuka dari tombol Menu (tidak tampil sebagai tab di bilah bawah). */
 val DEAL_MENU_ITEMS: List<DealMenuItem>
     get() = listOf(
-        DealMenuItem("Analisis", tr("Kategori, tren & Klepon AI"), "📊", Sky, 2),
-        DealMenuItem(tr("Utang & Piutang"), tr("Cicilan & jatuh tempo"), "🤝", Color(0xFFA78BFA), 10),
-        DealMenuItem(tr("Pengingat"), tr("Tagihan & jadwal bayar"), "🔔", Amber, 6)
+        DealMenuItem(tr("Utang & Piutang"), tr("Cicilan & jatuh tempo"), "🤝", Color(0xFFA78BFA), 10)
     )
 
 private val DealOvershoot = CubicBezierEasing(0.34f, 1.56f, 0.64f, 1f)
