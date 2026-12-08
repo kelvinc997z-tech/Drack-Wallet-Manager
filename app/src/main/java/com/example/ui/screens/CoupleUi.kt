@@ -27,7 +27,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
@@ -88,7 +90,9 @@ import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPanelShape
 import com.example.moneymanager.AppSpace
 import com.example.moneymanager.AppType
+import com.example.moneymanager.Amber
 import com.example.moneymanager.Coral
+import com.example.moneymanager.Hairline
 import com.example.moneymanager.AppTapChip
 import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
@@ -325,17 +329,19 @@ internal fun UndoBar(host: UndoHost, modifier: Modifier = Modifier) {
 // Navigasi: 4 tujuan tetap + sub-pilihan
 // ---------------------------------------------------------------------------------------------
 
-internal enum class CoupleDest(val icon: ImageVector) {
+enum class CoupleDest(val icon: ImageVector) {
     HOME(Icons.Rounded.Home),
     MONEY(Icons.Rounded.AccountBalanceWallet),
     PLAN(Icons.Rounded.Flag),
-    TALK(Icons.Rounded.ChatBubbleOutline);
+    TALK(Icons.Rounded.ChatBubbleOutline),
+    ACCOUNT(Icons.Rounded.AccountBalance);
 
     fun label(): String = when (this) {
         HOME -> tr("Beranda")
         MONEY -> tr("Uang")
         PLAN -> tr("Rencana")
         TALK -> tr("Obrolan")
+        ACCOUNT -> tr("Akun")
     }
 }
 
@@ -343,12 +349,43 @@ internal enum class CoupleDest(val icon: ImageVector) {
 internal fun moneySubs(): List<String> = listOf(tr("Kas Bersama"), tr("Kesehatan"))
 internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"), tr("Tugas"))
 
-/** Bilah tujuan utama; label tidak ikut membesar melebihi skala 1,15 supaya empat tujuan tetap muat di 360dp. */
+/** Satu item pil navigasi (ikon + label); dipakai bilah dalam layar dan bilah bawah aplikasi. */
 @Composable
-internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier, badges: Map<CoupleDest, Int> = emptyMap()) {
+private fun androidx.compose.foundation.layout.RowScope.NavPillItem(icon: ImageVector, label: String, on: Boolean, badge: Int, tag: String, onClick: () -> Unit) {
     val fs = LocalDensity.current.fontScale
     val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
     val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
+    Column(
+        Modifier
+            .weight(1f)
+            .defaultMinSize(minHeight = 52.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (on) Ink else Color.Transparent)
+            .clickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = on }
+            .padding(vertical = 6.dp, horizontal = 2.dp)
+            .testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box {
+            Icon(icon, contentDescription = null, tint = if (on) onInk else Dim, modifier = Modifier.size(22.dp))
+            if (badge > 0) Box(
+                Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp).size(10.dp).clip(CircleShape).background(Coral)
+                    .semantics { contentDescription = tr("{0} pesan baru", badge) }.testTag("couple_nav_badge")
+            )
+        }
+        Text(
+            label, color = if (on) onInk else Dim, fontSize = labelSize,
+            fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
+        )
+    }
+}
+
+/** Bilah tujuan utama di dalam layar (dipakai bila layar tidak dipasangi bilah bawah aplikasi); empat tujuan muat di 360dp. */
+@Composable
+internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, modifier: Modifier = Modifier, badges: Map<CoupleDest, Int> = emptyMap()) {
     Row(
         modifier
             .padding(horizontal = AppSpace.screen, vertical = 6.dp)
@@ -359,37 +396,67 @@ internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, 
             .semantics { },
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        CoupleDest.entries.forEach { d ->
-            val on = d == selected
-            val label = d.label()
-            Column(
-                Modifier
-                    .weight(1f)
-                    .defaultMinSize(minHeight = 52.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (on) Ink else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(d) }
-                    .semantics { this.selected = on }
-                    .padding(vertical = 6.dp, horizontal = 2.dp)
-                    .testTag("couple_nav_${d.name.lowercase()}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                val badge = badges[d] ?: 0
-                Box {
-                    Icon(d.icon, contentDescription = null, tint = if (on) onInk else Dim, modifier = Modifier.size(22.dp))
-                    if (badge > 0) Box(
-                        Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp).size(10.dp).clip(CircleShape).background(Coral)
-                            .semantics { contentDescription = tr("{0} pesan baru", badge) }.testTag("couple_nav_badge")
-                    )
-                }
-                Text(
-                    label, color = if (on) onInk else Dim, fontSize = labelSize,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
-                )
-            }
+        listOf(CoupleDest.HOME, CoupleDest.MONEY, CoupleDest.PLAN, CoupleDest.TALK).forEach { d ->
+            NavPillItem(d.icon, d.label(), d == selected, badges[d] ?: 0, "couple_nav_${d.name.lowercase()}") { onSelect(d) }
         }
+    }
+}
+
+/** Posisi navigasi Ruang Pasangan yang dipegang di luar layar, supaya bilah bawah aplikasi bisa mengubahnya. */
+@Stable
+class CoupleNavState {
+    var dest by mutableStateOf(CoupleDest.HOME)
+    var moneySub by mutableIntStateOf(0)
+    var planSub by mutableIntStateOf(0)
+    var unread by mutableIntStateOf(0)
+    /** Kode menu (lihat [coupleMenuItems]) -> pindah ke tujuan. */
+    fun openMenu(code: Int) {
+        when (code) {
+            11 -> { dest = CoupleDest.MONEY; moneySub = 1 }
+            20, 21, 22 -> { dest = CoupleDest.PLAN; planSub = code - 20 }
+            30 -> dest = CoupleDest.TALK
+        }
+    }
+    fun menuCode(): Int = when (dest) {
+        CoupleDest.TALK -> 30
+        CoupleDest.PLAN -> 20 + planSub
+        CoupleDest.MONEY -> if (moneySub == 1) 11 else -1
+        else -> -1
+    }
+}
+
+/** Satu-satunya keadaan navigasi pasangan di aplikasi (bertahan selama proses hidup). */
+val CoupleNav = CoupleNavState()
+
+/** Isi menu "Menu" saat di Ruang Pasangan: fitur selain Beranda, Uang, Akun, dan Obrolan (yang ada di bilah). */
+fun coupleMenuItems(): List<com.example.moneymanager.DealMenuItem> = listOf(
+    com.example.moneymanager.DealMenuItem(tr("Target impian"), tr("Tabungan bersama"), "🎯", Coral, 20),
+    com.example.moneymanager.DealMenuItem(tr("Daftar belanja"), tr("Belanja bareng"), "🛒", Amber, 21),
+    com.example.moneymanager.DealMenuItem(tr("Tugas"), tr("Bagi tugas & skor"), "✅", Color(0xFFA78BFA), 22),
+    com.example.moneymanager.DealMenuItem(tr("Kesehatan"), tr("Kesehatan keuangan"), "📈", Color(0xFF34D399), 11),
+)
+
+/** Bilah bawah aplikasi saat di Ruang Pasangan: Beranda, Uang, Akun, Obrolan, dan Menu. */
+@Composable
+fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, modifier: Modifier = Modifier) {
+    val nav = CoupleNav
+    val inMenuDest = nav.dest == CoupleDest.PLAN || (nav.dest == CoupleDest.MONEY && nav.moneySub == 1)
+    Row(
+        modifier
+            .padding(horizontal = AppSpace.screen, vertical = 8.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .background(com.example.moneymanager.DialogSurface.copy(alpha = 0.94f))
+            .border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(50))
+            .padding(4.dp)
+            .semantics { },
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        NavPillItem(CoupleDest.HOME.icon, CoupleDest.HOME.label(), nav.dest == CoupleDest.HOME && !menuOpen, 0, "couple_bar_home") { nav.dest = CoupleDest.HOME; onTabPicked() }
+        NavPillItem(CoupleDest.MONEY.icon, CoupleDest.MONEY.label(), nav.dest == CoupleDest.MONEY && nav.moneySub == 0 && !menuOpen, 0, "couple_bar_money") { nav.dest = CoupleDest.MONEY; nav.moneySub = 0; onTabPicked() }
+        NavPillItem(CoupleDest.ACCOUNT.icon, CoupleDest.ACCOUNT.label(), nav.dest == CoupleDest.ACCOUNT && !menuOpen, 0, "couple_bar_account") { nav.dest = CoupleDest.ACCOUNT; onTabPicked() }
+        NavPillItem(CoupleDest.TALK.icon, CoupleDest.TALK.label(), nav.dest == CoupleDest.TALK && !menuOpen, nav.unread, "couple_bar_talk") { nav.dest = CoupleDest.TALK; onTabPicked() }
+        NavPillItem(Icons.Rounded.Menu, tr("Menu"), menuOpen || inMenuDest, 0, "couple_bar_menu") { onMenuClick() }
     }
 }
 

@@ -444,7 +444,8 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     /** Kantong ruang ini; bila belum pernah diubah, kantong bawaan (id tetap, jadi bisa langsung diubah). */
     fun observeWallets(coupleId: String): Flow<List<CoupleWallet>> = live("couple_docs", "couple_id", coupleId) {
         val stored = docs(coupleId, "wallets").map { (id, d) ->
-            CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0, note = d.s("note"))
+            CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0, note = d.s("note"),
+                initialBalance = (d["initialBalance"] as? Number)?.toLong() ?: 0L, type = d.s("type", "BANK"), archived = d["archived"] == true)
         }.filter { it.name.isNotBlank() }.sortedBy { it.order }
         stored.ifEmpty { defaultWallets() }
     }
@@ -458,11 +459,15 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     }
 
     private fun observeStored(stored: List<Pair<String, Map<String, Any?>>>) = stored.map { (id, d) ->
-        CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0, note = d.s("note"))
+        CoupleWallet(id = id, name = d.s("name"), icon = d.s("icon"), order = (d["order"] as? Number)?.toInt() ?: 0, note = d.s("note"),
+                initialBalance = (d["initialBalance"] as? Number)?.toLong() ?: 0L, type = d.s("type", "BANK"), archived = d["archived"] == true)
     }.sortedBy { it.order }
 
     /** Tambah ([id] null) atau ubah kantong. Mengganti nama ikut mengganti nama di transaksi yang memakainya. */
-    suspend fun saveWallet(coupleId: String, id: String?, name: String, icon: String, note: String = ""): Result<Unit> = runCatching {
+    suspend fun saveWallet(
+        coupleId: String, id: String?, name: String, icon: String, note: String? = null,
+        initialBalance: Long? = null, type: String? = null, archived: Boolean? = null
+    ): Result<Unit> = runCatching {
         val current = seedWalletsIfEmpty(coupleId)
         val clean = name.replace(Regex("\\s+"), " ").trim()
         com.example.data.model.walletNameProblem(clean, current, id)?.let { throw IllegalStateException(tr(it)) }
@@ -470,7 +475,14 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
         if (id != null && old == null) throw IllegalStateException(tr("Kantong tidak ditemukan"))
         val docId = id ?: UUID.randomUUID().toString()
         val order = old?.order ?: ((current.maxOfOrNull { it.order } ?: -1) + 1)
-        putDoc(coupleId, "wallets", docId, mapOf("name" to clean, "icon" to icon.take(40), "order" to order, "note" to note.trim().take(WALLET_NOTE_MAX)))
+        // Isian yang tidak dikirim (null) dipertahankan dari kantong lama
+        putDoc(coupleId, "wallets", docId, mapOf(
+            "name" to clean, "icon" to icon.take(40), "order" to order,
+            "note" to (note ?: old?.note.orEmpty()).trim().take(WALLET_NOTE_MAX),
+            "initialBalance" to (initialBalance ?: old?.initialBalance ?: 0L).coerceIn(-100_000_000_000_000L, 100_000_000_000_000L),
+            "type" to (type ?: old?.type ?: "BANK").take(16),
+            "archived" to (archived ?: old?.archived ?: false)
+        ))
         if (old != null && old.name != clean) {
             docs(coupleId, "transactions").filter { (_, d) -> d.s("wallet") == old.name }
                 .forEach { (txId, d) -> putDoc(coupleId, "transactions", txId, d + ("wallet" to clean)) }
@@ -610,6 +622,26 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     }.recoverCatching { throw friendlyError(it) }
 
     suspend fun deleteTask(coupleId: String, id: String): Result<Unit> = runCatching { deleteDoc(coupleId, "tasks", id) }
+
+    // ------------------------------------------------------------------ aset investasi bersama
+
+    fun observeHoldings(coupleId: String): Flow<List<com.example.data.model.CoupleHolding>> = live("couple_docs", "couple_id", coupleId) {
+        docs(coupleId, "holdings").map { (id, d) ->
+            com.example.data.model.CoupleHolding(id = id, kind = d.s("kind", "CRYPTO"), symbol = d.s("symbol"), name = d.s("name"), qty = d.s("qty"), avgCost = d.lng("avgCost") ?: 0L)
+        }.filter { it.symbol.isNotBlank() }.sortedBy { it.symbol }
+    }
+
+    /** Tambah ([id] null) atau ubah aset. Simbol dan jumlah divalidasi dengan aturan yang sama seperti aset pribadi. */
+    suspend fun saveHolding(coupleId: String, id: String?, kind: String, symbol: String, name: String, qty: String, avgCost: Long): Result<Unit> = runCatching {
+        val sym = com.example.moneymanager.Holdings.normSymbol(symbol)
+        val q = com.example.moneymanager.Holdings.normQty(qty)
+        if (kind !in com.example.moneymanager.Holdings.KINDS || sym == null) throw IllegalArgumentException(tr("Simbol tidak valid (huruf besar/angka, maks. 20)"))
+        if (q == null) throw IllegalArgumentException(tr("Jumlah harus lebih dari 0 (maks. 10 angka desimal)"))
+        if (avgCost < 0 || avgCost > com.example.moneymanager.Ledger.MAX_AMOUNT) throw IllegalArgumentException(tr("Harga beli tidak valid"))
+        putDoc(coupleId, "holdings", id ?: UUID.randomUUID().toString(), mapOf("kind" to kind, "symbol" to sym, "name" to name.trim().take(60), "qty" to q, "avgCost" to avgCost))
+    }.recoverCatching { throw friendlyError(it) }
+
+    suspend fun deleteHolding(coupleId: String, id: String): Result<Unit> = runCatching { deleteDoc(coupleId, "holdings", id) }
 
     companion object {
         private const val TAG = "CoupleRepository"

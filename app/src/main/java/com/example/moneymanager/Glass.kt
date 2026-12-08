@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.State
@@ -260,9 +261,28 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             }
         )
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) { content() }
+    // Saat daftar digulir, animasi latar Alam Live dibekukan sejenak: kaca di atasnya tidak perlu diburamkan ulang tiap frame.
+    val scrollPulse = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(scrollPulse.intValue) {
+        if (scrollPulse.intValue == 0) return@LaunchedEffect
+        NatureMotion.scrolling = true
+        kotlinx.coroutines.delay(220)
+        NatureMotion.scrolling = false
+    }
+    val scrollSpy = androidx.compose.runtime.remember {
+        object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: androidx.compose.ui.input.nestedscroll.NestedScrollSource): Offset {
+                if (available.y != 0f && ThemeState.theme?.fx == "nature") scrollPulse.intValue++
+                return Offset.Zero
+            }
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+        Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
+    }
     }
 }
+
 
 /** Thumbelina: ubin bunga warna-warni (FLOWERS dari tools/gen_themes.py, sama dengan web) diulang menutup area gambar. */
 fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, alpha: Float, fromX: Float = 0f) {

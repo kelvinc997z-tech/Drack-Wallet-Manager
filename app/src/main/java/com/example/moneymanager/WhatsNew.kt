@@ -200,6 +200,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     46 to ("1.1.43" to listOf(
         "Tema Alam Live kini bergaya pixel art: kota, bukit, sawah, sungai, dan pohon sakura, sama seperti di situs web.",
     )),
+    47 to ("1.1.44" to listOf(
+        "Ruang Pasangan punya bilah bawah sendiri: Beranda, Uang, Akun, Obrolan, dan Menu (Target, Belanja, Tugas, Kesehatan).",
+        "Tab Akun: dompet bersama dengan saldo per dompet; transaksi bersama memilih dompet yang dipotong.",
+        "DeFi dan Pasangan dihapus dari menu (pakai switch di Beranda dan kartu DeFi di Aset).",
+        "Tema Alam Live lebih mulus saat digulir; perbaikan error Cloud Sync Pending.",
+    )),
 )
 
 private const val PREFS = "drack_update"

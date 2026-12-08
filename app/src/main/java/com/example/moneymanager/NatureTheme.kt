@@ -171,6 +171,9 @@ private fun rnd(i: Int, k: Int): Float {
 
 private val CLOUD_PUFFS = listOf(Triple(0f, 0f, 1f), Triple(0.8f, 0.1f, 0.8f), Triple(-0.8f, 0.15f, 0.7f), Triple(0.3f, -0.45f, 0.75f))
 
+/** Dibekukan saat layar digulir agar gulir tetap mulus (lihat GlassBackground). */
+object NatureMotion { var scrolling by mutableStateOf(false) }
+
 /** Lanskap alam hidup sebagai latar penuh layar. */
 @Composable
 fun NatureBackdrop(modifier: Modifier = Modifier) {
@@ -178,7 +181,9 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     // Gambar diperbarui ~30 fps lewat derivedStateOf: cukup untuk pixel art, dan kaca di atasnya tidak diburamkan ulang 60x per detik.
     val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "nature")
     val tRaw = tr.animateFloat(0f, 7200f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7_200_000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
-    val tick = remember { androidx.compose.runtime.derivedStateOf { (tRaw.value * 30f).toInt() } }
+    // 15 fps (langkah 2 dari skala 30) dan berhenti saat digulir: awan/burung bergerak lambat, jadi tidak terlihat; kaca tidak diburamkan ulang tiap frame.
+    val frozenAt = remember { intArrayOf(0) }
+    val tick = remember { androidx.compose.runtime.derivedStateOf { if (NatureMotion.scrolling) frozenAt[0] else ((tRaw.value * 30f).toInt() / 2 * 2).also { frozenAt[0] = it } } }
     val hour = NatureWeather.hour
     val night = NatureWeather.night
     val over = NatureWeather.overcast
