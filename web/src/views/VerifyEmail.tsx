@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { Logo } from '../icons'
 import { SignUpSteps } from '../components/SignUpSteps'
+import { verifiedDone } from '../components/VerifiedDone'
 import { LinkBtn } from '../components/ui'
 import { tr } from '../i18n'
 
@@ -62,7 +63,13 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page', ju
     try {
       const { error: e } = await supabase.auth.verifyOtp({ email, token: c, type: 'signup' })
       if (e) throw e
-      sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.')); await onVerified()
+      sessionStorage.removeItem('drack_otp_sent'); setInfo(tr('Email terverifikasi.'))
+      if (variant === 'page') {
+        const { data } = await supabase.auth.getUser()
+        const m = (data.user?.user_metadata ?? {}) as { display_name?: string }
+        verifiedDone.show({ email, name: m.display_name ?? '' })
+      }
+      await onVerified()
     } catch (e) {
       setDigits(Array(6).fill('')); inputs.current[0]?.focus()
       setError(otpError(e))

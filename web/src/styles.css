@@ -1249,3 +1249,15 @@ body:is([data-theme="lgfull"],[data-theme="alam"],[data-theme="alammalam"]):has(
 .signup-steps li.on { color:var(--text, inherit); font-weight:600; }
 .signup-steps li.on span, .signup-steps li.done span { background:#8B5CF6; border-color:#8B5CF6; color:#fff; }
 .auth-terms { margin-top:12px; text-align:center; }
+
+/* Layar Selesai: centang digambar */
+.verified-done { text-align:center; }
+.verified-done .signup-steps { justify-content:center; }
+.done-check { display:block; margin:18px auto 8px; }
+.done-ring { stroke:#8B5CF6; stroke-dasharray:145; stroke-dashoffset:145; animation:done-draw .6s ease-out forwards; }
+.done-tick { stroke:#34D399; stroke-dasharray:40; stroke-dashoffset:40; animation:done-draw .4s .5s ease-out forwards; }
+.verified-done h1 { animation:done-rise .5s .7s both; }
+.verified-done .auth-sub, .verified-done .auth-submit { animation:done-rise .5s .85s both; }
+@keyframes done-draw { to { stroke-dashoffset:0; } }
+@keyframes done-rise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .done-ring, .done-tick, .verified-done h1, .verified-done .auth-sub, .verified-done .auth-submit { animation:none; stroke-dashoffset:0; } }
