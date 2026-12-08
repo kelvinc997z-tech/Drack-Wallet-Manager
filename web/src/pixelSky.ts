@@ -214,7 +214,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     { const CW = W * 2, c = mk(CW, Math.round(HZ * 0.92)), px = pixbuf(c)
       const [top, bot] = skyColors(h, wx)
       const cover = Math.min(1, wx.cloud / 100 + (wet ? 0.35 : 0))
-      const thr = 0.6 - cover * 0.26
+      const thr = 0.55 - cover * 0.26
       const dark = mix(mix(top, [40, 36, 70], 0.35), [20, 24, 40], night * 0.4)
       const mid = mix(mix(bot, top, 0.45), [235, 225, 235], 0.25 * (1 - night))
       const lit = mix(mix([255, 255, 255], sc, 0.55 + dusk * 0.3), [150, 160, 200], night * 0.7)
@@ -393,18 +393,33 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
         }
       }
       houses = []
-      for (const [dd, side, s] of [[0.22, 1, 5], [0.42, -1, 8], [0.12, -1, 4]] as const) {
-        const y = Math.round(HZ + dd * span), rv = river[y - HZ]
-        const x = side > 0 ? rv.x1 + 4 + s : rv.x0 - 4 - s * 2
+      // perkampungan: rumah-rumah di pinggir sawah dan tepi sungai, makin kecil ke arah cakrawala
+      const roofs = ['#a5523f', '#8a3f3a', '#b8683e', '#5d6f8a', '#7a4a3a'].map((c) => L(c))
+      const walls = ['#ead6bc', '#f1e6d2', '#dcc3a0', '#e8d9c4'].map((c) => L(c))
+      const drawHouse = (x: number, y: number, s: number, k: number) => {
+        const wall = walls[k % walls.length], wallDk = mix(wall, [60, 40, 30], 0.3)
+        const roof = roofs[k % roofs.length], roofDk = mix(roof, [20, 10, 10], 0.35), roofLt = mix(roof, [255, 220, 180], 0.3)
+        const ww = Math.round(s * (1.6 + (k % 3) * 0.3))
+        for (let yy = 0; yy < s; yy++) for (let xx = 0; xx < ww; xx++) px.set(x + xx, y - s + yy, (lx > 0 ? xx > ww * 0.75 : xx < ww * 0.25) ? wallDk : wall)
+        for (let i = 0; i <= Math.ceil(s * 0.8); i++) for (let xx = 0; xx < ww + 2 - i * 2; xx++) px.set(x - 1 + i + xx, y - s - Math.round(i * 0.7) - 1, i === 0 ? roofLt : i < s * 0.4 ? roof : roofDk)
+        const win: RGB = night > 0.4 || isStorm(wx.code) ? [255, 214, 120] : L('#7fb8e0')
+        const ws = Math.max(1, Math.round(s / 4))
+        if (s >= 3) for (const wx0 of [Math.round(ww * 0.2), Math.round(ww * 0.62)]) for (let a = 0; a < ws; a++) for (let b = 0; b < ws; b++) px.set(x + wx0 + a, y - Math.round(s * 0.65) + b, win)
+        if (s >= 5) for (let b = 0; b < Math.round(s * 0.45); b++) px.set(x + (ww >> 1), y - 1 - b, mix(wallDk, [40, 25, 20], 0.4)) // pintu
+        for (let xx = -1; xx <= ww; xx++) { const g0 = px.get(x + xx, y); if (g0) px.set(x + xx, y, mix(g0, [20, 40, 20], 0.4)) }
         houses.push({ x, y, s })
-        const wall = L('#ead6bc'), wallDk = L('#b8987a'), roof = L('#a5523f'), roofDk = L('#6e2f27'), roofLt = L('#cf7a5c')
-        for (let yy = 0; yy < s; yy++) for (let xx = 0; xx < s * 2; xx++) px.set(x + xx, y - s + yy, (lx > 0 ? xx > s * 1.6 : xx < s * 0.4) ? wallDk : wall)
-        for (let i = 0; i <= s; i++) for (let xx = 0; xx < s * 2 + 2 - i * 2; xx++) px.set(x - 1 + i + xx, y - s - Math.round(i * 0.7) - 1, i === 0 ? roofLt : i < s * 0.5 ? roof : roofDk)
-        const win = night > 0.4 || isStorm(wx.code) ? [255, 214, 120] as RGB : L('#7fb8e0')
-        const ws = Math.max(1, s >> 2)
-        for (const wx0 of [Math.round(s * 0.35), Math.round(s * 1.25)]) for (let a = 0; a < ws; a++) for (let b = 0; b < ws; b++) px.set(x + wx0 + a, y - Math.round(s * 0.65) + b, win)
-        // bayangan rumah di tanah
-        for (let xx = 0; xx < s * 2; xx++) px.set(x + xx + lx * -1, y, mix(px.get(x + xx, y) ?? [0, 0, 0], [20, 40, 20], 0.45))
+      }
+      const HR = rnd(321)
+      for (let k = 0; k < 46; k++) {
+        const dd = 0.03 + Math.pow(HR(), 1.25) * 0.62, y = Math.round(HZ + dd * span), rv = river[y - HZ]
+        const s = Math.max(2, Math.round(2 + dd * 13))
+        const side = HR() < 0.5 ? -1 : 1
+        const gap = 4 + Math.floor(Math.pow(HR(), 1.3) * LW * 0.42)
+        const x = side > 0 ? rv.x1 + gap : rv.x0 - gap - s * 2
+        if (x < 2 || x > LW - s * 3) continue
+        if (houses.some((o) => Math.abs(o.y - y) < s + 2 && Math.abs(o.x - x) < (o.s + s) * 2 + 2)) continue
+        drawHouse(x, y, s, k)
+        if (s >= 4 && HR() < 0.6) { const bx = x + (HR() < 0.5 ? -s - 2 : s * 2 + 4); for (let a = 0; a < s; a++) px.set(bx, y - a, L('#4a2f22')); canopy(px, bx, y - s - 1, Math.max(2, Math.round(s * 0.7)), [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)], 700 + k, lx, null) }
       }
       const leafG = [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)]
       const leafP = [L('#8a3c64'), L('#c25a8c'), L('#e88db6'), L('#f7b8d4'), mix(L('#ffe2ee'), sc, 0.2)]
