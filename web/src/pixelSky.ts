@@ -492,6 +492,11 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       if (s.b > 0.93) { ctx.fillStyle = `rgba(255,255,240,${a * 0.4})`; ctx.fillRect(Math.round(s.x * W) - 1, Math.round(s.y * HZ), 3, 1); ctx.fillRect(Math.round(s.x * W), Math.round(s.y * HZ) - 1, 1, 3) }
     }
 
+    // lapisan awan berlapis bergeser pelan (digulung tanpa sambungan)
+    if (cloudLayer) {
+      const cx0 = -((t * 1.2) % (W * 2)) - px * 3
+      ctx.drawImage(cloudLayer, Math.round(cx0), Math.round(-py * 2)); ctx.drawImage(cloudLayer, Math.round(cx0 + W * 2), Math.round(-py * 2))
+    }
     // matahari / bulan
     const sunUp = h >= 5.3 && h <= 19.1
     const arc = sunUp ? (h - 5.3) / 13.8 : ((h + 24 - 19.1) % 24) / 10.2
@@ -519,11 +524,6 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
     // lapisan pemandangan + awan di antara
     const sy = Math.min(1, scrollY / Math.max(1, canvas.clientHeight))
     const off = (d: number) => [Math.round(-M - px * M * d * 0.55), Math.round(-py * 4 * d + sy * H * 0.12 * d)] as const
-    // lapisan awan berlapis bergeser pelan (digulung tanpa sambungan)
-    if (cloudLayer) {
-      const cx0 = -((t * 1.2) % (W * 2)) - px * 3
-      ctx.drawImage(cloudLayer, Math.round(cx0), Math.round(-py * 2)); ctx.drawImage(cloudLayer, Math.round(cx0 + W * 2), Math.round(-py * 2))
-    }
     const cloudCount = 0
     const [ct, cb] = skyColors(h, wx)
     const ccol = mix(mix([255, 255, 255], cb, 0.25), [120, 128, 150], night * 0.6 + (isRain(wx.code) ? 0.35 : 0))
