@@ -29,6 +29,8 @@ object WalletAddressSync {
     private val SOL = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}")
     private val KAS = Regex("kaspa:[a-z0-9]{61,63}")
     private val XRP = Regex("r[1-9A-HJ-NP-Za-km-z]{24,34}")
+    private val BTC = Regex("bc1q[02-9ac-hj-np-z]{38}")
+    private val TRX = Regex("T[1-9A-HJ-NP-Za-km-z]{33}")
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -58,6 +60,8 @@ object WalletAddressSync {
                 store.kaspaAddresses(owner)?.all?.filter { KAS.matches(it) }?.distinct()?.take(100)
                     ?.takeIf { it.isNotEmpty() }?.let { data["kaspa"] = it.joinToString(",") }
                 store.xrpAddress(owner, vault.accountIndex)?.takeIf { XRP.matches(it) }?.let { data["xrp"] = it }
+                store.btcAddress(owner, vault.accountIndex)?.takeIf { BTC.matches(it) }?.let { data["btc"] = it }
+                store.trxAddress(owner, vault.accountIndex)?.takeIf { TRX.matches(it) }?.let { data["trx"] = it }
 
                 val sig = data.toSortedMap().toString()
                 if (prefs.getString("sig_$uid", null) == sig) return@launch

@@ -170,8 +170,12 @@ object DrackWidget {
     private fun RemoteViews.textColorRes(context: Context, id: Int, res: Int) {
         // shortcut: palet tema disimpan di field (bukan parameter); dua build bersamaan jarang terjadi dan hasilnya hanya warna sesaat salah
         pal?.color(res)?.let { setTextColor(id, it); return }
+        // Tanpa tema kustom: ikuti mode terang/gelap APLIKASI, bukan mode sistem
+        PlainPalette.color(res, appDark(context))?.let { setTextColor(id, it); return }
         if (Build.VERSION.SDK_INT >= 31) setColorStateList(id, "setTextColor", res) else setTextColor(id, context.getColor(res))
     }
+
+    private fun appDark(context: Context) = ThemePreference(context).isDark
 
     private fun hidden(context: Context): Boolean {
         val hide = context.getSharedPreferences("finease_prefs", Context.MODE_PRIVATE).getBoolean("hide_balance", false)
@@ -392,7 +396,7 @@ object DrackWidget {
                     }
                 }
             }
-            wt?.apply(rv, kind)
+            if (wt != null) wt.apply(rv, kind) else PlainPalette.apply(rv, kind, appDark(context))
             rv
         }
     }
@@ -547,5 +551,41 @@ class DrackMarketListService : android.widget.RemoteViewsService() {
         override fun getViewTypeCount() = 1
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = true
+    }
+}
+
+/** Palet widget saat tidak ada tema kustom: warna tetap terang/gelap sesuai mode aplikasi (bukan mode sistem HP). */
+internal object PlainPalette {
+    fun color(res: Int, dark: Boolean): Int? = when (res) {
+        R.color.widget_text -> if (dark) 0xFFFFFFFF.toInt() else 0xFF14112B.toInt()
+        R.color.widget_text2 -> if (dark) 0xB3FFFFFF.toInt() else 0xFF55516E.toInt()
+        R.color.widget_text3 -> if (dark) 0x8CFFFFFF.toInt() else 0xFF7E7A99.toInt()
+        R.color.widget_pos -> if (dark) 0xFF5BE6A8.toInt() else 0xFF12805C.toInt()
+        R.color.widget_neg -> if (dark) 0xFFFF9B9B.toInt() else 0xFFD92D20.toInt()
+        R.color.widget_warn -> if (dark) 0xFFFFD166.toInt() else 0xFFB45309.toInt()
+        R.color.widget_accent -> if (dark) 0xFFB7A6FF.toInt() else 0xFF5B3DD6.toInt()
+        else -> null
+    }
+
+    private fun RemoteViews.card(id: Int, dark: Boolean) = setInt(id, "setBackgroundResource", if (dark) R.drawable.widget_surface_dark else R.drawable.widget_surface_light)
+    private fun RemoteViews.chip(id: Int, dark: Boolean) = setInt(id, "setBackgroundResource", if (dark) R.drawable.widget_chip_dark else R.drawable.widget_chip_light)
+    private fun RemoteViews.txt(vararg ids: Int, c: Int?) = ids.forEach { setTextColor(it, c ?: return) }
+
+    fun apply(v: RemoteViews, kind: DrackWidget.Kind, dark: Boolean) = with(v) {
+        val ink = color(R.color.widget_text, dark); val dim = color(R.color.widget_text3, dark)
+        when (kind) {
+            DrackWidget.Kind.BUDGET -> { card(R.id.widget_b_root, dark); txt(R.id.widget_b_spent, c = ink); txt(R.id.widget_b_title, R.id.widget_b_limit, c = dim) }
+            DrackWidget.Kind.RECENT -> {
+                card(R.id.widget_r_root, dark)
+                txt(R.id.widget_r_title, R.id.widget_r1_title, R.id.widget_r2_title, R.id.widget_r3_title, c = ink)
+                txt(R.id.widget_r_empty, R.id.widget_r1_sub, R.id.widget_r2_sub, R.id.widget_r3_sub, c = dim)
+            }
+            DrackWidget.Kind.REMINDER -> { card(R.id.widget_p_root, dark); txt(R.id.widget_p_title, R.id.widget_p_amount, c = ink); txt(R.id.widget_p_label, c = dim) }
+            DrackWidget.Kind.MARKET -> {
+                card(R.id.widget_m_root, dark); chip(R.id.widget_m_updated, dark)
+                txt(R.id.widget_m_title, R.id.widget_m_total, c = ink); txt(R.id.widget_m_updated, c = color(R.color.widget_text2, dark))
+            }
+            else -> Unit
+        }
     }
 }

@@ -129,11 +129,12 @@ object ThemeState {
         if (theme?.id == NATURE_DAY_ID || theme?.id == NATURE_NIGHT_ID) {
             NatureWeather.manualNight = target
             isDark = target
+            DrackWidget.updateAll(context)
             return
         }
         thumbelinaSibling(target)?.let { return setCustom(context, it) }
         // Tema lain (Stroberi, Matcha, Kustom, dst.): tetap di tema yang dipilih, warnanya diturunkan ke terang/gelap
-        if (theme != null) { modeOverride = target; isDark = target; return }
+        if (theme != null) { modeOverride = target; isDark = target; DrackWidget.updateAll(context); return }
         isDark = target
         twoTone = false; customId = ""
         ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }

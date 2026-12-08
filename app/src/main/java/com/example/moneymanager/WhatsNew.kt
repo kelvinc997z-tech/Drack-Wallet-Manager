@@ -212,6 +212,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tombol siang/malam kini tetap di tema pilihan Anda (Alam Live dan tema lain).",
         "Analisis: ketuk kategori untuk melihat transaksi dan waktunya. Daftar: pesan jelas bila email sudah terdaftar.",
     )),
+    49 to ("1.1.46" to listOf(
+        "DeFi Wallet: Bitcoin (SegWit) dan TRON native, bisa terima dan kirim; tampilan liquid glass mengikuti tema.",
+        "Alamat Bitcoin, TRON, dan XRP muncul di dasbor pantau web.",
+        "Ruang Pasangan memakai bilah atas yang sama dengan Beranda; bilah bawah tampil juga di Utang & Piutang.",
+        "Widget layar utama kini mengikuti mode terang/gelap aplikasi, bukan mode sistem HP.",
+    )),
 )
 
 private const val PREFS = "drack_update"

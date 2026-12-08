@@ -56,6 +56,20 @@ class SpaceSwitchShotTest {
             com.example.moneymanager.defi.DefiAssetCard(uid = "ada", onOpen = {})
         }
     }
+    @Test fun defiHomeLight() = shot("defi-home-terang", id = null) { _, _ -> defiHome() }
+    @Test fun defiHomeThumb() = shot("defi-home-thumbelina") { _, _ -> defiHome() }
+    @androidx.compose.runtime.Composable private fun defiHome() {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val c = androidx.compose.runtime.remember {
+            ctx.getSharedPreferences("drack_defi_vault", android.content.Context.MODE_PRIVATE).edit()
+                .putString("u_ada_ct", "x").putString("u_ada_address", "0x7a3F91c2B5d04E8a6c19D2f0aB3e5C7d8E9f4b21").commit()
+            com.example.moneymanager.defi.DefiController(ctx, scope, "ada").also { it.balances["eth"] = java.math.BigInteger("1250000000000000000") }
+        }
+        Column(Modifier.padding(16.dp)) {
+            com.example.moneymanager.defi.DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {})
+        }
+    }
     @Test fun couple() = shot("switch-pasangan", id = null) { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
     @Test fun coupleThumb() = shot("switch-pasangan-thumbelina") { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
 

@@ -81,7 +81,7 @@ const d: Record<string, string> = {
   "Bergabung ke ruang pasangan Anda akan menggantikan ruang yang masih menunggu ini.": "Menyertai ruang pasangan anda akan menggantikan ruang yang masih menunggu ini.",
   "Bonus": "Bonus",
   "Buat Kantong": "Cipta Poket",
-  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "Cipta atau import frasa pemulihan, kemudian terima dan hantar aset di 8 rangkaian. Frasa pemulihan disulitkan dengan Android Keystore dan tidak pernah dihantar ke pelayan.",
+  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 11 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "Cipta atau import frasa pemulihan, kemudian terima dan hantar aset di 11 rangkaian. Frasa pemulihan disulitkan dengan Android Keystore dan tidak pernah dihantar ke pelayan.",
   "Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.": "Cipta kategori dan subkategori dengan ikon pilihan anda, kemudian tambah akaun bank, e-dompet atau tunai.",
   "Buat ruang": "Cipta ruang",
   "Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.": "Cipta subkategori dengan ikon sendiri dan tetapkan had bajet hingga ke subkategori.",

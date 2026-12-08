@@ -2,7 +2,7 @@ package com.example.moneymanager.defi
 
 
 import com.example.moneymanager.tr
-enum class ChainKind { EVM, SOLANA, KASPA, XRPL }
+enum class ChainKind { EVM, SOLANA, KASPA, XRPL, BITCOIN, TRON }
 
 /** Satu jaringan yang bisa dipilih di DeFi Wallet (EVM, Solana, Kaspa, atau XRP Ledger). */
 data class Chain(
@@ -17,13 +17,15 @@ data class Chain(
     val evm: EvmNetwork? = null,
     val sol: SolanaCluster? = null,
 ) {
-    val ecosystem: String get() = when (kind) { ChainKind.EVM -> "EVM"; ChainKind.SOLANA -> "Solana"; ChainKind.KASPA -> "Kaspa"; ChainKind.XRPL -> tr("XRP Ledger") }
+    val ecosystem: String get() = when (kind) { ChainKind.EVM -> "EVM"; ChainKind.SOLANA -> "Solana"; ChainKind.KASPA -> "Kaspa"; ChainKind.XRPL -> tr("XRP Ledger"); ChainKind.BITCOIN -> "Bitcoin"; ChainKind.TRON -> "TRON" }
 
     /** Penanda jaringan di riwayat kirim (chainId EVM atau kode negatif untuk non-EVM). */
     val historyId: Long get() = when (kind) {
         ChainKind.EVM -> evm!!.chainId
         ChainKind.KASPA -> KASPA_CHAIN_ID
         ChainKind.XRPL -> XRP_HISTORY_ID
+        ChainKind.BITCOIN -> BTC_HISTORY_ID
+        ChainKind.TRON -> TRX_HISTORY_ID
         ChainKind.SOLANA -> if (sol == SolanaCluster.DEVNET) SOL_DEVNET_HISTORY_ID else SOL_HISTORY_ID
     }
 
@@ -31,6 +33,8 @@ data class Chain(
         ChainKind.EVM -> evm!!.txUrl(hash)
         ChainKind.KASPA -> KaspaApi.txUrl(hash)
         ChainKind.XRPL -> XrplApi.txUrl(hash)
+        ChainKind.BITCOIN -> BtcApi.txUrl(hash)
+        ChainKind.TRON -> TronApi.txUrl(hash)
         ChainKind.SOLANA -> sol!!.txUrl(hash)
     }
 
@@ -38,6 +42,8 @@ data class Chain(
         ChainKind.EVM -> evm!!.addressUrl(address)
         ChainKind.KASPA -> KaspaApi.addressUrl(address)
         ChainKind.XRPL -> XrplApi.addressUrl(address)
+        ChainKind.BITCOIN -> BtcApi.addressUrl(address)
+        ChainKind.TRON -> TronApi.addressUrl(address)
         ChainKind.SOLANA -> sol!!.addressUrl(address)
     }
 }
@@ -46,11 +52,17 @@ const val SOL_HISTORY_ID = -501L
 const val SOL_DEVNET_HISTORY_ID = -502L
 const val XRP_HISTORY_ID = -144L
 const val XRP_ID = "xrp"
+const val BTC_HISTORY_ID = -840L
+const val BTC_ID = "btc"
+const val TRX_HISTORY_ID = -195L
+const val TRX_ID = "trx"
 
 object Chains {
     private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(tr(" (uji coba)")), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
 
     val all: List<Chain> = buildList {
+        add(Chain(BTC_ID, "Bitcoin", "BTC", BtcWallet.DECIMALS, 0xFFF7931A, ChainKind.BITCOIN, "bitcoin", false))
+        add(Chain(TRX_ID, "TRON", "TRX", TronWallet.DECIMALS, 0xFFEB0029, ChainKind.TRON, "tron", false))
         add(Chain("sol", "Solana", "SOL", SolanaWallet.DECIMALS, 0xFF9945FF, ChainKind.SOLANA, "solana", false, sol = SolanaCluster.MAINNET))
         EvmNetworks.all.filter { !it.isTestnet }.forEach { add(evm(it)) }
         add(Chain(KASPA_ID, "Kaspa", "KAS", KaspaApi.DECIMALS, 0xFF49EACB, ChainKind.KASPA, "kaspa", false))

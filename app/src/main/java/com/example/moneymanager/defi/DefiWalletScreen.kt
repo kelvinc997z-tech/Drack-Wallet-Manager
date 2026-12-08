@@ -113,6 +113,7 @@ internal sealed interface Page {
     data class Sent(val hash: String, val chainName: String, val url: String) : Page
     data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
     data class XrpReview(val to: String, val drops: Long, val fee: Long, val tag: Long?, val max: Boolean) : Page
+    data class SimpleReview(val to: String, val amount: Long, val fee: Long, val max: Boolean, val plan: BtcWallet.Plan? = null, val feeNote: String? = null) : Page
     data class QrisView(val info: Qris.Info) : Page
     data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int) : Page
     object Reveal : Page
@@ -219,6 +220,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             is Page.Review -> Page.Send
             is Page.KaspaReview -> Page.Send
             is Page.SolReview -> Page.Send
+            is Page.SimpleReview -> Page.Send
             else -> Page.Home
         }
     }
@@ -293,7 +295,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Import, is Page.ChooseAccount -> tr("Impor Seed Phrase")
                 is Page.Create, is Page.VerifyCreate -> tr("Dompet Baru")
                 Page.Receive -> tr("Terima")
-                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview -> tr("Kirim {0}", c.chain.symbol)
+                Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
                 is Page.QrisView -> "QRIS"
                 is Page.Sent -> tr("Terkirim")
                 Page.Reveal -> tr("Seed Phrase")
@@ -316,7 +318,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         if (auth(tr("Buka DeFi Wallet"), tr("Verifikasi untuk melihat dompet"))) {
                             // Alamat Solana dibuat sekali dari seed phrase (dalam jendela autentikasi)
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress(); c.ensureTrxAddress() } }
                             unlocked = true
                         }
                     }
@@ -381,7 +383,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // seed phrase diimpor = sudah dimiliki pengguna
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress(); c.ensureTrxAddress() } }
                             unlocked = true
                             GooseyCenter.toast(tr("DeFi Wallet berhasil diimpor dan dienkripsi"), tr("DeFi Wallet"))
                             go(Page.Home)
@@ -401,7 +403,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // sudah dicatat & diverifikasi di langkah sebelumnya
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress(); c.ensureTrxAddress() } }
                             unlocked = true
                             GooseyCenter.toast(tr("Dompet baru siap dipakai"), tr("DeFi Wallet"))
                             go(Page.Home)
@@ -410,7 +412,11 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     Page.Receive -> {
                         if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
-                        if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
+                        if (c.chain.kind == ChainKind.TRON && c.trxAddress != null) ReceivePage(c.trxAddress!!, context,
+                            tr("Alamat ini hanya untuk TRX di jaringan TRON (T…). Token TRC-20 belum ditampilkan; jangan kirim aset dari jaringan lain."))
+                        else if (c.chain.kind == ChainKind.BITCOIN && c.btcAddress != null) ReceivePage(c.btcAddress!!, context,
+                            tr("Alamat ini hanya untuk BTC di jaringan Bitcoin (bc1q…, SegWit). Jangan kirim aset lain ke alamat ini."))
+                        else if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
                             tr("Alamat ini hanya untuk XRP di XRP Ledger. Saat menarik dari bursa, tidak perlu Destination Tag untuk dompet ini. Alamat baru aktif setelah menerima minimal 1 XRP (cadangan akun)."))
                         else if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
                             tr("Alamat ini hanya untuk SOL dan token SPL di jaringan {0}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.", c.chain.name))
@@ -423,7 +429,34 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             tr("Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan {0} ({1}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.", c.network.name, c.network.symbol))
                     }
 
-                    Page.Send -> if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
+                    Page.Send -> if (c.chain.kind == ChainKind.BITCOIN) SimpleSendPage(c, busy, c.btcAddress, tr("Alamat Bitcoin tujuan (bc1q…)"), 8, BtcWallet::checkAddress, BtcWallet::parseAmount,
+                        tr("Mulai dengan nominal kecil. Hanya alamat bc1q (SegWit) yang didukung. Biaya mengikuti kepadatan jaringan saat ini.")) { to, amountText, max ->
+                        runBusy {
+                            val from = c.btcAddress ?: run { error = tr("Alamat Bitcoin belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
+                            BtcWallet.checkAddress(to)?.let { error = it; return@runBusy }
+                            val dest = to.trim().lowercase()
+                            if (dest == from) { error = tr("Tidak bisa mengirim ke alamat sendiri."); return@runBusy }
+                            val amount = if (max) 0L else BtcWallet.parseAmount(amountText) ?: run { error = tr("Nominal tidak valid (maks. 8 angka desimal)."); return@runBusy }
+                            val utxos = BtcApi.utxos(from); val rate = BtcApi.feeRate()
+                            val plan = BtcWallet.plan(utxos, amount, max, rate).getOrElse { error = it.message; return@runBusy }
+                            if (plan.fee > plan.amount) { error = tr("Biaya jaringan lebih besar dari nominal. Naikkan nominal atau tunggu jaringan sepi."); return@runBusy }
+                            go(Page.SimpleReview(dest, plan.amount, plan.fee, max, plan, tr("{0} BTC (±{1} sat/vB)", BtcWallet.format(plan.fee), Math.round(rate))))
+                        }
+                    } else if (c.chain.kind == ChainKind.TRON) SimpleSendPage(c, busy, c.trxAddress, tr("Alamat TRON tujuan (T…)"), 6, TronWallet::checkAddress, TronWallet::parseAmount,
+                        tr("Mulai dengan nominal kecil. Biaya TRON bisa 0 (bandwidth gratis) atau terbakar dari saldo TRX; mengirim ke alamat baru memakai ±1 TRX. 'Maks' menyisakan 1 TRX untuk biaya.")) { to, amountText, max ->
+                        runBusy {
+                            val from = c.trxAddress ?: run { error = tr("Alamat TRON belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
+                            TronWallet.checkAddress(to)?.let { error = it; return@runBusy }
+                            val dest = to.trim()
+                            if (dest == from) { error = tr("Tidak bisa mengirim ke alamat sendiri."); return@runBusy }
+                            val bal = TronApi.balance(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it) }
+                            val reserve = 1_000_000L
+                            val sun = if (max) bal - reserve else TronWallet.parseAmount(amountText) ?: run { error = tr("Nominal tidak valid (maks. 6 angka desimal)."); return@runBusy }
+                            if (sun <= 0) { error = tr("Saldo tidak cukup (sisakan 1 TRX untuk biaya)."); return@runBusy }
+                            if (sun > bal) { error = tr("Saldo tidak cukup."); return@runBusy }
+                            go(Page.SimpleReview(dest, sun, 0, max, null, tr("0 – 1 TRX (tergantung bandwidth)")))
+                        }
+                    } else if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
                         runBusy {
                             val from = c.xrpAddress ?: run { error = tr("Alamat XRP belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             XrplWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -601,6 +634,33 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.store.add(DefiStore.SentTx(signed.hash, ch.historyId, p.to, java.math.BigInteger.valueOf(p.drops), System.currentTimeMillis(), "pending"))
                             c.history = c.store.history()
                             go(Page.Sent(signed.hash, ch.name, ch.txUrl(signed.hash)))
+                            c.refresh()
+                        }
+                    }
+
+                    is Page.SimpleReview -> SimpleReviewPage(c, p, busy) {
+                        runBusy {
+                            val ch = c.chain
+                            val idx = c.vault.accountIndex
+                            val unit = if (ch.kind == ChainKind.BITCOIN) BtcWallet.format(p.amount) else TronWallet.format(p.amount)
+                            if (!auth(tr("Konfirmasi kirim {0}", ch.symbol), tr("{0} {1} ke {2}", unit, ch.symbol, short(p.to, 6, 6)))) return@runBusy
+                            val hash: String
+                            if (ch.kind == ChainKind.BITCOIN) {
+                                val from = c.btcAddress ?: return@runBusy
+                                val plan = p.plan ?: return@runBusy
+                                val signed = withContext(Dispatchers.Default) { c.vault.withPhrase { BtcWallet.sign(it, idx, plan, p.to, from) } }
+                                val id = BtcApi.broadcast(signed.rawHex)
+                                check(id.equals(signed.txid, true)) { tr("TXID dari server tidak cocok. Periksa riwayat di explorer.") }
+                                hash = signed.txid
+                            } else {
+                                val from = c.trxAddress ?: return@runBusy
+                                val tx = TronApi.createTransfer(from, p.to, p.amount)
+                                val sig = withContext(Dispatchers.Default) { c.vault.withPhrase { TronWallet.sign(it, idx, tx.getString("txID")) } }
+                                hash = TronApi.broadcast(tx, sig)
+                            }
+                            c.store.add(DefiStore.SentTx(hash, ch.historyId, p.to, java.math.BigInteger.valueOf(p.amount), System.currentTimeMillis(), "pending"))
+                            c.history = c.store.history()
+                            go(Page.Sent(hash, ch.name, ch.txUrl(hash)))
                             c.refresh()
                         }
                     }

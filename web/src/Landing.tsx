@@ -404,7 +404,7 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-copy">
             <h2 data-anim="up">{tr('Dompet kripto non-kustodian:')} {tr('kuncinya Anda yang pegang')}</h2>
-            <p className="mm-p">{tr('Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.')}</p>
+            <p className="mm-p">{tr('Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 11 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.')}</p>
             <div className="mm-nets" data-anim="nets">
               {NETS.map(([id, n]) => <figure key={id}><img src={`/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
             </div>

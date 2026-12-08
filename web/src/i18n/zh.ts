@@ -100,7 +100,7 @@ const d: Record<string, string> = {
   "Biometrik": "生物识别",
   "Bonus": "奖金",
   "Buat Kantong": "创建储蓄袋",
-  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 8 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "创建或导入助记词，即可在 8 个网络上收发资产。助记词由 Android Keystore 加密，从不发送到服务器。",
+  "Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 11 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.": "创建或导入助记词，即可在 11 个网络上收发资产。助记词由 Android Keystore 加密，从不发送到服务器。",
   "Buat kategori dan subkategori dengan ikon pilihan Anda, lalu tambahkan rekening bank, e-wallet, atau tunai.": "使用您喜欢的图标创建分类和子分类，然后添加银行账户、电子钱包或现金。",
   "Buat ruang": "创建空间",
   "Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.": "用自定义图标创建子分类，并可将预算上限细化到子分类。",

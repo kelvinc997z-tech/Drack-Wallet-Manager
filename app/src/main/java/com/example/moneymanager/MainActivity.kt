@@ -449,7 +449,10 @@ fun AppRoot(
                         )
                         7 -> if (Pro.isPro) CoupleSpaceRootScreen(
                             onBack = { go(0) }, // Back dari Ruang Pasangan selalu ke Beranda, tidak keluar aplikasi
-                            onLogin = { go(5) }
+                            onLogin = { go(5) },
+                            onToggleTheme = handleToggleTheme,
+                            onOpenReminders = { go(6) },
+                            onOpenProfile = { go(5) }
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
@@ -471,8 +474,8 @@ fun AppRoot(
                     }
                 }
 
-                // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7)
-                if (tab in listOf(0, 1, 2, 3, 7)) {
+                // Liquid Bulge Bottom Navigation Bar (Visible on tabs 0, 1, 2, 3, 7, 10)
+                if (tab in listOf(0, 1, 2, 3, 7, 10)) {
                     CardDealMenu(
                         visible = navMenuOpen,
                         currentTab = if (tab == 7) com.example.ui.screens.CoupleNav.menuCode() else tab,

@@ -38,6 +38,20 @@ class DefiStore(context: Context, uid: String) {
         prefs.edit().putString("xrp_${owner.lowercase()}_$account", address).apply()
     }
 
+    fun btcAddress(owner: String?, account: Int): String? =
+        if (owner == null) null else prefs.getString("btc_${owner.lowercase()}_$account", null)
+
+    fun saveBtcAddress(owner: String, account: Int, address: String) {
+        prefs.edit().putString("btc_${owner.lowercase()}_$account", address).apply()
+    }
+
+    fun trxAddress(owner: String?, account: Int): String? =
+        if (owner == null) null else prefs.getString("trx_${owner.lowercase()}_$account", null)
+
+    fun saveTrxAddress(owner: String, account: Int, address: String) {
+        prefs.edit().putString("trx_${owner.lowercase()}_$account", address).apply()
+    }
+
     var hideBalance: Boolean
         get() = prefs.getBoolean("hide_balance", false)
         set(v) { prefs.edit().putBoolean("hide_balance", v).apply() }
