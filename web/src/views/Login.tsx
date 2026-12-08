@@ -95,6 +95,10 @@ export function Login({ onDemo }: { onDemo: () => void }) {
       if (pass !== pass2) { setError({ text: tr('Konfirmasi kata sandi tidak sama.') }); return }
       const { data, error: e } = await supabase.auth.signUp({ email: em, password: pass, options: { emailRedirectTo: back } })
       if (e) throw e
+      // Email sudah terdaftar & terverifikasi: Supabase membalas sukses palsu dengan identities kosong dan tidak mengirim email
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError({ text: tr('Email ini sudah terdaftar. Silakan masuk.') }); return
+      }
       // Tanpa sesi = harus verifikasi email dengan kode OTP dulu
       if (!data.session) setPending({ email: em, justSent: true })
       return

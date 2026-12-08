@@ -936,6 +936,7 @@ const d: Record<string, string> = {
   "Kata sandi baru tersimpan.": "Kata laluan baharu disimpan.",
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "Kata laluan gagal disimpan. Buka semula pautan dari e-mel dan cuba lagi.",
   "Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.": "Kod salah atau sudah tamat tempoh. Semak semula atau minta kod baharu.",
+  "Email ini sudah terdaftar. Silakan masuk.": "E-mel ini sudah didaftarkan. Sila log masuk.",
   "Pendaftaran akun baru sedang ditutup.": "Pendaftaran akaun baharu sedang ditutup.",
   "Server tidak terjangkau. Periksa koneksi lalu coba lagi.": "Pelayan tidak dapat dihubungi. Semak sambungan dan cuba lagi.",
   "Simpan kata sandi": "Simpan kata laluan",
