@@ -428,20 +428,19 @@ class CoupleNavState {
 /** Satu-satunya keadaan navigasi pasangan di aplikasi (bertahan selama proses hidup). */
 val CoupleNav = CoupleNavState()
 
-/** Isi menu "Menu" saat di Ruang Pasangan: semua fitur selain Beranda, Uang, dan Akun. */
+/** Isi menu "Menu" saat di Ruang Pasangan: fitur selain Beranda, Uang, Akun, dan Obrolan (yang ada di bilah). */
 fun coupleMenuItems(): List<com.example.moneymanager.DealMenuItem> = listOf(
-    com.example.moneymanager.DealMenuItem(tr("Obrolan"), tr("Pesan terenkripsi berdua"), "💬", Sky, 30),
     com.example.moneymanager.DealMenuItem(tr("Target impian"), tr("Tabungan bersama"), "🎯", Coral, 20),
     com.example.moneymanager.DealMenuItem(tr("Daftar belanja"), tr("Belanja bareng"), "🛒", Amber, 21),
     com.example.moneymanager.DealMenuItem(tr("Tugas"), tr("Bagi tugas & skor"), "✅", Color(0xFFA78BFA), 22),
     com.example.moneymanager.DealMenuItem(tr("Kesehatan"), tr("Kesehatan keuangan"), "📈", Color(0xFF34D399), 11),
 )
 
-/** Bilah bawah aplikasi saat di Ruang Pasangan: Beranda, Uang, Akun, dan Menu. */
+/** Bilah bawah aplikasi saat di Ruang Pasangan: Beranda, Uang, Akun, Obrolan, dan Menu. */
 @Composable
 fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, modifier: Modifier = Modifier) {
     val nav = CoupleNav
-    val inMenuDest = nav.dest == CoupleDest.PLAN || nav.dest == CoupleDest.TALK || (nav.dest == CoupleDest.MONEY && nav.moneySub == 1)
+    val inMenuDest = nav.dest == CoupleDest.PLAN || (nav.dest == CoupleDest.MONEY && nav.moneySub == 1)
     Row(
         modifier
             .padding(horizontal = AppSpace.screen, vertical = 8.dp)
@@ -456,7 +455,8 @@ fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () 
         NavPillItem(CoupleDest.HOME.icon, CoupleDest.HOME.label(), nav.dest == CoupleDest.HOME && !menuOpen, 0, "couple_bar_home") { nav.dest = CoupleDest.HOME; onTabPicked() }
         NavPillItem(CoupleDest.MONEY.icon, CoupleDest.MONEY.label(), nav.dest == CoupleDest.MONEY && nav.moneySub == 0 && !menuOpen, 0, "couple_bar_money") { nav.dest = CoupleDest.MONEY; nav.moneySub = 0; onTabPicked() }
         NavPillItem(CoupleDest.ACCOUNT.icon, CoupleDest.ACCOUNT.label(), nav.dest == CoupleDest.ACCOUNT && !menuOpen, 0, "couple_bar_account") { nav.dest = CoupleDest.ACCOUNT; onTabPicked() }
-        NavPillItem(Icons.Rounded.Menu, tr("Menu"), menuOpen || inMenuDest, nav.unread, "couple_bar_menu") { onMenuClick() }
+        NavPillItem(CoupleDest.TALK.icon, CoupleDest.TALK.label(), nav.dest == CoupleDest.TALK && !menuOpen, nav.unread, "couple_bar_talk") { nav.dest = CoupleDest.TALK; onTabPicked() }
+        NavPillItem(Icons.Rounded.Menu, tr("Menu"), menuOpen || inMenuDest, 0, "couple_bar_menu") { onMenuClick() }
     }
 }
 
