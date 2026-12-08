@@ -5,12 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,6 +13,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.drawscope.scale
@@ -174,11 +169,16 @@ private fun rnd(i: Int, k: Int): Float {
     return ((x and 0xFFFF) / 65535f)
 }
 
+private val CLOUD_PUFFS = listOf(Triple(0f, 0f, 1f), Triple(0.8f, 0.1f, 0.8f), Triple(-0.8f, 0.15f, 0.7f), Triple(0.3f, -0.45f, 0.75f))
+
 /** Lanskap alam hidup sebagai latar penuh layar. */
 @Composable
 fun NatureBackdrop(modifier: Modifier = Modifier) {
-    val tr = rememberInfiniteTransition(label = "nature")
-    val t by tr.animateFloat(0f, 120f, infiniteRepeatable(tween(120_000, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    // Waktu adegan (detik): satu putaran 2 jam (dulu 2 menit), jadi awan/burung/kelopak tidak lompat tiap 2 menit.
+    // Gambar diperbarui ~30 fps lewat derivedStateOf: cukup untuk pixel art, dan kaca di atasnya tidak diburamkan ulang 60x per detik.
+    val tr = androidx.compose.animation.core.rememberInfiniteTransition(label = "nature")
+    val tRaw = tr.animateFloat(0f, 7200f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(7_200_000, easing = androidx.compose.animation.core.LinearEasing)), label = "t")
+    val tick = remember { androidx.compose.runtime.derivedStateOf { (tRaw.value * 30f).toInt() } }
     val hour = NatureWeather.hour
     val night = NatureWeather.night
     val over = NatureWeather.overcast
@@ -223,6 +223,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     val pixHolder = remember { arrayOfNulls<androidx.compose.ui.graphics.ImageBitmap>(1) }
     val drawer = remember { androidx.compose.ui.graphics.drawscope.CanvasDrawScope() }
     Canvas(modifier) {
+        val t = tick.value / 30f
         val sw0 = size.width; val sh0 = size.height
         if (sw0 < 1f) return@Canvas
         // Seluruh adegan digambar di kanvas kecil (lebar 288 piksel, seperti pixel art) lalu diperbesar tanpa penghalusan.
@@ -281,7 +282,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
             val s = w * (0.12f + rnd(i, 8) * 0.12f)
             val a = (if (night) 0.55f else 0.78f) * (0.5f + 0.5f * (0.4f + over))
             layer(0.4f + s / w * 3f) {
-            for ((dx, dy, r) in listOf(Triple(0f, 0f, 1f), Triple(0.8f, 0.1f, 0.8f), Triple(-0.8f, 0.15f, 0.7f), Triple(0.3f, -0.45f, 0.75f)))
+            for ((dx, dy, r) in CLOUD_PUFFS)
                 drawCircle(cloudCol.copy(alpha = a.coerceIn(0f, 1f)), s * r * 0.55f, Offset(x + dx * s * 0.6f, y + dy * s * 0.4f))
             }
         }
