@@ -61,10 +61,10 @@ fun CardDealMenu(
     currentTab: Int,
     onDismiss: () -> Unit,
     onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    items: List<DealMenuItem> = DEAL_MENU_ITEMS
 ) {
     val dark = LocalIsDark.current
-    val items = DEAL_MENU_ITEMS
     val n = items.size
     val reduce = rememberReduceMotion()
     val scrim by animateFloatAsState(if (visible) 1f else 0f, tween(180), label = "dealScrim")

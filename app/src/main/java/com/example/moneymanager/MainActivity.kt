@@ -475,11 +475,18 @@ fun AppRoot(
                 if (tab in listOf(0, 1, 2, 3, 7)) {
                     CardDealMenu(
                         visible = navMenuOpen,
-                        currentTab = tab,
+                        currentTab = if (tab == 7) com.example.ui.screens.CoupleNav.menuCode() else tab,
                         onDismiss = { navMenuOpen = false },
-                        onSelect = { navMenuOpen = false; go(it) }
+                        onSelect = { navMenuOpen = false; if (tab == 7) com.example.ui.screens.CoupleNav.openMenu(it) else go(it) },
+                        items = if (tab == 7) com.example.ui.screens.coupleMenuItems() else DEAL_MENU_ITEMS
                     )
-                    if (AppPrefs.navGlass) LiquidGlassNav(
+                    // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
+                    if (tab == 7) com.example.ui.screens.CoupleBottomBar(
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                        onTabPicked = { quickBarOpen = false; navMenuOpen = false },
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    ) else if (AppPrefs.navGlass) LiquidGlassNav(
                         currentTab = tab,
                         onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
                         menuOpen = navMenuOpen,

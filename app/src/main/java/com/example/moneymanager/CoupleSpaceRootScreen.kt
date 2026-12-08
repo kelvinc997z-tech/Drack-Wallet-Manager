@@ -245,7 +245,9 @@ fun CoupleSpaceRootScreen(
                         tasks = tasks,
                         onSaveTask = coupleVm::saveTask,
                         onSetTaskDone = coupleVm::setTaskDone,
-                        onDeleteTask = coupleVm::deleteTask
+                        onDeleteTask = coupleVm::deleteTask,
+                        nav = com.example.ui.screens.CoupleNav,
+                        externalNav = true
                     )
                 }
             }

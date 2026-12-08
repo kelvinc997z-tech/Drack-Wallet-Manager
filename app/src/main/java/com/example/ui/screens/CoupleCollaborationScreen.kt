@@ -67,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -246,19 +247,23 @@ fun CoupleCollaborationScreen(
     onSaveTask: (id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit = { _, _, _, _, _, _ -> },
     onSetTaskDone: (String, Boolean) -> Unit = { _, _ -> },
     onDeleteTask: (String) -> Unit = {},
+    /** Posisi navigasi; layar menampilkan bilah atas sendiri kecuali dipasangi bilah bawah aplikasi ([externalNav]). */
+    nav: CoupleNavState = remember { CoupleNavState() },
+    externalNav: Boolean = false,
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var showWallets by remember { mutableStateOf(false) }
-    var destOrdinal by rememberSaveable { mutableIntStateOf(0) }
-    var moneySub by rememberSaveable { mutableIntStateOf(0) }
-    var planSub by rememberSaveable { mutableIntStateOf(0) }
+    val destOrdinal = nav.dest.ordinal
+    val moneySub = nav.moneySub
+    val planSub = nav.planSub
+    SideEffect { nav.unread = unreadChat }
     var showAddTxSheet by remember { mutableStateOf(false) }
     var showAddGoalSheet by remember { mutableStateOf(false) }
     var depositGoalTarget by remember { mutableStateOf<FamilyGoal?>(null) }
     var editTx by remember { mutableStateOf<SharedTransaction?>(null) }
     var editGoal by remember { mutableStateOf<FamilyGoal?>(null) }
-    val dest = CoupleDest.entries[destOrdinal.coerceIn(0, CoupleDest.entries.lastIndex)]
+    val dest = nav.dest
     val ids = remember(coupleSpace, myUid) { CoupleIdentities(coupleSpace, myUid) }
 
     // Hapus ditahan sebentar dengan tombol Urungkan; meninggalkan layar menuntaskannya
@@ -285,17 +290,17 @@ fun CoupleCollaborationScreen(
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
     }
     val open = { d: CoupleDest, sub: Int ->
-        destOrdinal = d.ordinal
-        if (d == CoupleDest.MONEY) moneySub = sub
-        if (d == CoupleDest.PLAN) planSub = sub
+        nav.dest = d
+        if (d == CoupleDest.MONEY) nav.moneySub = sub
+        if (d == CoupleDest.PLAN) nav.planSub = sub
     }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
-            CoupleNavBar(selected = dest, onSelect = { destOrdinal = it.ordinal }, badges = mapOf(CoupleDest.TALK to unreadChat), modifier = Modifier.testTag("couple_tabs"))
+            if (!externalNav) CoupleNavBar(selected = dest, onSelect = { nav.dest = it }, badges = mapOf(CoupleDest.TALK to unreadChat), modifier = Modifier.testTag("couple_tabs"))
             when (dest) {
-                CoupleDest.MONEY -> CoupleSubNav(moneySubs(), moneySub, { moneySub = it }, "couple_subtabs_money")
-                CoupleDest.PLAN -> CoupleSubNav(planSubs(), planSub, { planSub = it }, "couple_subtabs_plan")
+                CoupleDest.MONEY -> CoupleSubNav(moneySubs(), moneySub, { nav.moneySub = it }, "couple_subtabs_money")
+                CoupleDest.PLAN -> CoupleSubNav(planSubs(), planSub, { nav.planSub = it }, "couple_subtabs_plan")
                 else -> {}
             }
 
@@ -342,6 +347,11 @@ fun CoupleCollaborationScreen(
                         onDelete = onDeleteGrocery,
                         onClearBought = onClearBoughtGroceries,
                         undo = undo
+                    )
+                    400 -> CoupleAccountsView(
+                        wallets = wallets, transactions = txs,
+                        onManage = { showWallets = true },
+                        onAddTx = { showAddTxSheet = true }
                     )
                     22 -> CoupleTasksView(tasks = tasks, ids = ids, onSave = onSaveTask, onToggle = onSetTaskDone, onDelete = onDeleteTask)
                     300 -> CoupleChatView(
@@ -1606,6 +1616,75 @@ private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSav
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).defaultMinSize(minHeight = 48.dp)) { Text(tr("Batal"), color = Dim) }
             AppPrimaryButton(text = tr("Simpan"), onClick = { onSave(name, icon, note) }, enabled = name.isNotBlank() && problem == null, modifier = Modifier.weight(1.4f).testTag("btn_save_wallet"))
+        }
+    }
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Tab Akun: dompet bersama beserta saldo (dari transaksi bersama) dan transaksi terakhir per dompet
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun CoupleAccountsView(wallets: List<CoupleWallet>, transactions: List<SharedTransaction>, onManage: () -> Unit, onAddTx: () -> Unit) {
+    fun signed(t: SharedTransaction) = if (t.type == "INCOME") t.amount else -t.amount
+    val byWallet = transactions.groupBy { it.wallet }
+    val known = wallets.map { it.name }.toSet()
+    val orphan = transactions.filter { it.wallet !in known }
+    val total = transactions.sumOf { signed(it) }
+    LazyColumn(
+        Modifier.fillMaxSize().testTag("couple_tab_accounts"),
+        contentPadding = ListPadding,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(tr("Total semua dompet"), color = appTextDim(), fontSize = 13.sp)
+                Text(total.rupiah(), color = appTextPrimary(), fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
+            }
+        }
+        items(wallets, key = { it.id }) { w ->
+            val list = byWallet[w.name].orEmpty()
+            val bal = list.sumOf { signed(it) }
+            val inn = list.filter { it.type == "INCOME" }.sumOf { it.amount }
+            val out = list.filter { it.type != "INCOME" }.sumOf { it.amount }
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(com.example.moneymanager.DialogSurface)
+                    .border(1.dp, Hairline.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(14.dp).testTag("account_card_${w.id}"),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(36.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+                        AppIcon(w.icon.ifBlank { "👛" }, tint = Sky, size = 20.dp)
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (w.note.isNotBlank()) Text(w.note, color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text(bal.rupiah(), color = if (bal < 0) Coral else appTextPrimary(), fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
+                }
+                if (list.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text(tr("Masuk {0}", inn.rupiah()), color = appIncomeColor(), fontSize = AppType.caption, style = TabularNumber)
+                        Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
+                    }
+                    list.sortedByDescending { it.dateMillis }.take(3).forEach { t ->
+                        Row(Modifier.fillMaxWidth()) {
+                            Text(t.title, color = appTextDim(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text((if (t.type == "INCOME") "+" else "-") + t.amount.rupiah(), color = appTextDim(), fontSize = 13.sp, style = TabularNumber)
+                        }
+                    }
+                } else Text(tr("Belum ada transaksi di dompet ini"), color = appTextDim(), fontSize = 12.sp)
+            }
+        }
+        if (orphan.isNotEmpty()) item {
+            Text(tr("{0} transaksi memakai dompet yang sudah dihapus", orphan.size), color = appTextDim(), fontSize = 12.sp)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                AppPrimaryButton(text = tr("+ Dompet baru"), onClick = onManage, modifier = Modifier.weight(1f).testTag("btn_account_manage"))
+                AppPrimaryButton(text = tr("Catat transaksi"), onClick = onAddTx, modifier = Modifier.weight(1f).testTag("btn_account_addtx"))
+            }
         }
     }
 }
