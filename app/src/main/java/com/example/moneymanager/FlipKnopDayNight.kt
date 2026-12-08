@@ -24,6 +24,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -124,7 +125,8 @@ object ThemeState {
  *   Pemandangan ikut bergeser seiring posisi knob sehingga transisinya terasa kontinu.
  * - Knob meregang ±12% saat bergerak, tanpa pantulan berlebih (UI sehari-hari).
  *
- * Nama fungsi dipertahankan agar seluruh pemanggil lama tetap bekerja.
+ * Nama fungsi dipertahankan agar seluruh pemanggil lama tetap bekerja. Sekarang menampilkan [GlassThemeToggle];
+ * [SlideNightDayToggle] (saklar langit siang/malam) tetap tersedia.
  */
 @Composable
 fun FlipKnopDayNight(
@@ -132,7 +134,87 @@ fun FlipKnopDayNight(
     onToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    SlideNightDayToggle(isDark = isDark, onToggle = onToggle, modifier = modifier)
+    GlassThemeToggle(isDark = isDark, onToggle = onToggle, modifier = modifier)
+}
+
+private val MoonPath = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z").toPath()
+
+/**
+ * Toggle gelap/terang bergaya Liquid Glass, sama dengan tombol di landing page:
+ * tombol bulat kaca dengan ikon garis (bulan saat terang, matahari saat gelap) yang berputar masuk saat berganti.
+ */
+@Composable
+fun GlassThemeToggle(
+    isDark: Boolean = LocalIsDark.current,
+    onToggle: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 36.dp
+) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val reduceMotion = rememberReduceMotion()
+    val latestOnToggle by rememberUpdatedState(onToggle)
+    var lastToggleTime by remember { mutableLongStateOf(0L) }
+    // Ikon berputar & membesar masuk setiap kali mode berganti (seperti animasi mm-spin di web)
+    val spin = remember { Animatable(1f) }
+    LaunchedEffect(isDark) {
+        if (reduceMotion) spin.snapTo(1f)
+        else { spin.snapTo(0f); spin.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = Spring.StiffnessMediumLow)) }
+    }
+    val ink = appTextPrimary()
+    Box(
+        modifier
+            .size(size)
+            .glassSurface(CircleShape)
+            .clip(CircleShape)
+            .pointerInput(Unit) {
+                detectTapGestures {
+                    val now = System.currentTimeMillis()
+                    if (now - lastToggleTime < 250L) return@detectTapGestures
+                    lastToggleTime = now
+                    val target = !ThemeState.isDark
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    ThemeState.toggle(context, target)
+                    latestOnToggle(target)
+                }
+            }
+            .semantics {
+                role = Role.Switch
+                contentDescription = if (isDark) tr("Ganti ke mode terang") else tr("Ganti ke mode gelap")
+                stateDescription = if (isDark) tr("Mode gelap") else tr("Mode terang")
+            }
+            .testTag("theme_toggle"),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        Canvas(
+            Modifier
+                .size(size * 0.48f)
+                .graphicsLayer {
+                    val t = spin.value
+                    rotationZ = (1f - t) * -90f
+                    scaleX = 0.6f + 0.4f * t; scaleY = scaleX
+                    alpha = t.coerceIn(0f, 1f)
+                }
+        ) {
+            val k = this.size.minDimension / 24f
+            val stroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+            if (isDark) {
+                // Matahari: lingkaran + 8 sinar
+                drawCircle(ink, radius = 4f * k, center = Offset(12f * k, 12f * k), style = stroke)
+                val rays = listOf(12f to 2.5f, 12f to 5f, 12f to 19f, 12f to 21.5f, 2.5f to 12f, 5f to 12f, 19f to 12f, 21.5f to 12f,
+                    5.3f to 5.3f, 7.1f to 7.1f, 16.9f to 16.9f, 18.7f to 18.7f, 5.3f to 18.7f, 7.1f to 16.9f, 16.9f to 7.1f, 18.7f to 5.3f)
+                for (i in rays.indices step 2) {
+                    val (x0, y0) = rays[i]; val (x1, y1) = rays[i + 1]
+                    drawLine(ink, Offset(x0 * k, y0 * k), Offset(x1 * k, y1 * k), strokeWidth = 1.8f * k, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                }
+            } else {
+                // Bulan sabit
+                scale(k, pivot = Offset.Zero) {
+                    drawPath(MoonPath, ink, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.8f, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+                }
+            }
+        }
+    }
 }
 
 @Composable

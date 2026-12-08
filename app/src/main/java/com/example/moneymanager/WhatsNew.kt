@@ -194,6 +194,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Switch Pribadi | Pasangan di atas Beranda: pindah ke Ruang Pasangan dan kembali cukup satu ketukan.",
         "Kartu Dompet DeFi kini ada di Rekening & Kantong, di samping aset lainnya.",
     )),
+    45 to ("1.1.42" to listOf(
+        "Tombol mode gelap/terang kini bergaya Liquid Glass: bulat, kaca bening, ikon bulan dan matahari.",
+    )),
 )
 
 private const val PREFS = "drack_update"
