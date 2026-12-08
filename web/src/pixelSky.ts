@@ -116,7 +116,7 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   function size() {
     const r = canvas.getBoundingClientRect()
     const aspect = Math.max(0.35, Math.min(3, (r.width || 1) / (r.height || 1)))
-    W = aspect >= 1 ? 480 : 270
+    W = aspect >= 1 ? 640 : 360
     H = Math.round(W / aspect)
     HZ = Math.round(H * (aspect >= 1 ? 0.6 : 0.52))
     canvas.width = W; canvas.height = H
@@ -307,10 +307,10 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       const fog = mix(haze, sc, 0.3 * veil * (sun.up ? 1 : 0.2))
       const winOn: RGB = mix([255, 214, 140], [255, 236, 190], R()), winOff = (b: RGB) => mix(mix(b, skyColors(h, wx)[0], 0.45 * (1 - night)), [20, 26, 50], 0.15)
       const neon: RGB[] = [[255, 70, 140], [70, 220, 255], [255, 120, 60]]
-      const cx0 = LW * 0.52, spread = LW * 0.36
+      const cx0 = LW * 0.5, spread = LW * 0.46
       // dua lapis: belakang (pudar) lalu depan (lebih tinggi & tajam)
       const GY = HZ + 3 // kaki gedung sedikit masuk ke sawah, di depan hutan
-      for (const [rowFog, count, hMul, wMin] of [[0.45, 16, 0.8, 6], [0.08, 11, 1.25, 9]] as const) {
+      for (const [rowFog, count, hMul, wMin] of [[0.55, 34, 0.7, 5], [0.3, 26, 0.95, 7], [0.06, 18, 1.25, 9]] as const) {
         for (let b = 0; b < count; b++) {
           const off = (R() - 0.5) * 2, x0 = Math.round(cx0 + off * spread * (0.6 + R() * 0.4))
           const bw = wMin + Math.floor(R() * 9)
@@ -342,6 +342,13 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
             for (let x = 1; x < bw - 1; x++) for (let k = 0; k < 2; k++) px.set(x0 + x, ny + k, lights > 0.2 ? nc : mix(nc, base, 0.6))
           }
         }
+      }
+      // barisan pepohonan rapat di kaki kota
+      const leafC = [L('#173a2a', 0.1), L('#21503a', 0.1), L('#2f6a40', 0.1), L('#4a8a4c', 0.1), mix(L('#86c06a', 0.1), sc, 0.2)]
+      const pinkC = [L('#6e2a4e', 0.1), L('#a8467a', 0.1), L('#d9719f', 0.1), L('#f3a6c8', 0.1), mix(L('#ffe0ee', 0.1), sc, 0.25)]
+      for (let x = 0; x < LW; x += 3 + Math.floor(R() * 3)) {
+        const r = 3 + Math.floor(R() * 4)
+        canopy(px, x, GY - r + 2 + Math.floor(R() * 2), r, R() < 0.18 ? pinkC : leafC, 900 + x, lx, null)
       }
       px.put()
       layers.push({ c, depth: 0.62 })
@@ -401,9 +408,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       }
       const leafG = [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)]
       const leafP = [L('#8a3c64'), L('#c25a8c'), L('#e88db6'), L('#f7b8d4'), mix(L('#ffe2ee'), sc, 0.2)]
-      for (let i = 0; i < 30; i++) {
-        const y = Math.round(HZ + 3 + R() * span * 0.55), rv = river[y - HZ]
-        const left = R() < 0.5, x = left ? rv.x0 - 3 - Math.floor(R() * 28) : rv.x1 + 3 + Math.floor(R() * 28)
+      for (let i = 0; i < 80; i++) {
+        const y = Math.round(HZ + 3 + R() * span * 0.62), rv = river[y - HZ]
+        const left = R() < 0.5, x = left ? rv.x0 - 3 - Math.floor(Math.pow(R(), 1.5) * LW * 0.4) : rv.x1 + 3 + Math.floor(Math.pow(R(), 1.5) * LW * 0.4)
         const s = 1 + Math.round(((y - HZ) / span) * 6)
         const pink = R() < 0.3
         for (let k = 0; k < 2 + s / 2; k++) px.set(x, y - k + 1, L('#4a2f22'))
@@ -430,6 +437,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       tree(M + Math.round(W * 0.04), H - Math.round(r0 * 3.1), r0, true, 101)
       tree(M + W - Math.round(W * 0.03), H - Math.round(r0 * 2.7), Math.round(r0 * 0.9), true, 202)
       tree(M + Math.round(W * 0.2), H - Math.round(r0 * 1.6), Math.round(r0 * 0.45), false, 303)
+      tree(M + Math.round(W * 0.82), H - Math.round(r0 * 1.5), Math.round(r0 * 0.42), false, 404)
+      tree(M + Math.round(W * 0.13), H - Math.round(r0 * 1.15), Math.round(r0 * 0.3), true, 505)
+      tree(M + Math.round(W * 0.9), H - Math.round(r0 * 1.0), Math.round(r0 * 0.28), false, 606)
       // rumput tinggi bertekstur di depan
       const gT = [L('#21502a'), L('#33733a'), L('#4f9a3a'), L('#7cc052'), mix(L('#c4ec7c'), sc, 0.25)]
       for (let x = 0; x < LW; x++) {
