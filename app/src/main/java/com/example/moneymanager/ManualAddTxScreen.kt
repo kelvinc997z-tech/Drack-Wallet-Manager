@@ -1115,7 +1115,18 @@ internal fun AccountDropdown(
                 }
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim)
             }
-            DropdownMenu(expanded = open, onDismissRequest = { open = false }, modifier = Modifier.widthIn(min = 260.dp)) {
+            // Menu bergaya kaca: sudut membulat besar, kartu tema semi-transparan dengan tepi terang (selaras Liquid Glass).
+            val dark = LocalIsDark.current
+            val menuBg = (ThemeState.theme?.card ?: if (dark) Color(0xFF16223C) else Color.White).copy(alpha = if (dark) 0.94f else 0.9f)
+            DropdownMenu(
+                expanded = open, onDismissRequest = { open = false },
+                modifier = Modifier.widthIn(min = 260.dp).padding(horizontal = 6.dp),
+                shape = RoundedCornerShape(26.dp),
+                containerColor = menuBg,
+                tonalElevation = 0.dp,
+                shadowElevation = 18.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.18f else 0.75f))
+            ) {
                 accounts.forEach { (acc, bal) ->
                     val isSelected = acc.id == selectedId
                     DropdownMenuItem(
@@ -1128,14 +1139,15 @@ internal fun AccountDropdown(
                         leadingIcon = { AccountLogo(acc, size = 20.dp, tint = if (isSelected) accent else Dim) },
                         trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = accent) },
                         onClick = { onSelect(acc.id); open = false },
-                        modifier = Modifier.heightIn(min = 52.dp)
+                        modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(18.dp))
+                            .then(if (isSelected) Modifier.background(accent.copy(alpha = 0.12f)) else Modifier)
                     )
                 }
-                Divider(color = Hairline.copy(alpha = 0.12f))
+                Divider(color = Hairline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 DropdownMenuItem(
                     text = { Text(tr("+ Rekening Baru"), color = Sky, fontWeight = FontWeight.SemiBold) },
                     onClick = { open = false; onAddAccount() },
-                    modifier = Modifier.heightIn(min = 48.dp)
+                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(18.dp))
                 )
             }
         }
