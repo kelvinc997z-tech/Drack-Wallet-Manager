@@ -115,7 +115,7 @@ class CloudSync(
 
     private suspend fun listen(uid: String, list: List<Engine<*>>, loaded: CompletableDeferred<Unit>) {
         val byName = list.associateBy { it.name }
-        val ch: RealtimeChannel = sb.channel("user_docs_$uid")
+        val ch: RealtimeChannel = sb.channel("user_docs_${uid.take(8)}_${java.util.UUID.randomUUID().toString().take(6)}") // nama unik: kanal lama yang masih tersambung tidak boleh dipakai ulang
         val docs = ch.postgresChangeFlow<PostgresAction>(schema = "public") {
             table = "user_docs"
             filter("user_id", FilterOperator.EQ, uid)
