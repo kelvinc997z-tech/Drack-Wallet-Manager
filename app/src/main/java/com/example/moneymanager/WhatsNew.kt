@@ -187,6 +187,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     42 to ("1.1.39" to listOf(
         "Tema Alam: animasi latar lebih mulus dan ringan, tidak lagi tersendat atau melompat sesekali.",
     )),
+    43 to ("1.1.40" to listOf(
+        "Menu pilih rekening kini bergaya kaca: sudut lebih membulat dan pilihan tersorot jelas.",
+    )),
 )
 
 private const val PREFS = "drack_update"
