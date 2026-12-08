@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../supabase'
 import { Logo } from '../icons'
+import { SignUpSteps } from '../components/SignUpSteps'
 import { LinkBtn } from '../components/ui'
 import { tr } from '../i18n'
 
@@ -85,7 +86,8 @@ export function VerifyEmail({ email, onVerified, onSignOut, variant = 'page', ju
     <form className={variant === 'modal' ? 'verify-modal' : 'auth-card'} onSubmit={(e) => { e.preventDefault(); void verify() }} noValidate>
       {variant === 'page' && <>
         <div className="auth-mobile-logo"><Logo size={40} /><b>{tr('DRACK Wallet')}</b></div>
-        <h1>{tr('Verifikasi email Anda')}</h1>
+        <h1>{tr('Verifikasi Email')}</h1>
+        <SignUpSteps step={1} />
       </>}
       <p className={variant === 'page' ? 'auth-sub' : 'mtext'}>
         {variant === 'page' ? tr('Satu langkah lagi untuk menyelesaikan pendaftaran. ') : ''}{tr('Masukkan 6 digit kode yang kami kirim ke')} <b>{email}</b>{tr('. Kode berlaku 1 jam.')}
