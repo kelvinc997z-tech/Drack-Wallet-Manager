@@ -86,6 +86,14 @@ function pixbuf(c: HTMLCanvasElement) {
     put() { g.putImageData(img, 0, 0) },
   }
 }
+/* sprite hewan pixel: tiap huruf = warna di palet (lihat pal), '.' = kosong; menghadap kanan */
+const SPRITES: Record<string, string[]> = {
+  cow: ['......kk', 'wwbwwwkp', 'wbbwwww.', 'wwwwbww.', '.d.d.d.d'],
+  goat: ['.....kh', 'nnnnnk.', 'nnnnn..', '.d..d..'],
+  chicken: ['.rr.', 'wwwo', 'www.', '.y..'],
+  duck: ['..gg.', 'wwwgo', '.ww..'],
+}
+
 /* pilih satu dari beberapa warna bertingkat dengan dither Bayer (gaya pixel art) */
 function ramp(cols: RGB[], v: number, x: number, y: number): RGB {
   const t = Math.max(0, Math.min(0.9999, v)) * (cols.length - 1), i = Math.floor(t)
@@ -104,6 +112,9 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
   let cloudLayer: HTMLCanvasElement | null = null
   let river: { y: number; x0: number; x1: number }[] = []
   let houses: { x: number; y: number; s: number }[] = []
+  type Animal = { kind: 'cow' | 'goat' | 'chicken' | 'duck'; x: number; y: number; k: number; ph: number; range: number; ry?: number }
+  let animals: Animal[] = []
+  let pal: Record<string, RGB> = {}
   let key = ''
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 }
   let scrollY = 0
@@ -421,6 +432,23 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
         drawHouse(x, y, s, k)
         if (s >= 4 && HR() < 0.6) { const bx = x + (HR() < 0.5 ? -s - 2 : s * 2 + 4); for (let a = 0; a < s; a++) px.set(bx, y - a, L('#4a2f22')); canopy(px, bx, y - s - 1, Math.max(2, Math.round(s * 0.7)), [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)], 700 + k, lx, null) }
       }
+      // hewan: sapi & kambing di sawah, ayam dekat rumah, bebek di sungai
+      pal = { w: L('#f4efe6'), b: L('#2a2420'), k: L('#3a2c26'), p: L('#e8a0a0'), d: L('#3a2c26'), n: L('#b08560'), h: L('#e6dccb'), r: L('#d8332e'), o: L('#f0a030'), y: L('#e8b040'), g: L('#2f7a4a') }
+      animals = []
+      const AR = rnd(888)
+      const kOf = (d: number) => (d < 0.3 ? 1 : d < 0.62 ? 2 : 3)
+      for (let i = 0; i < 16; i++) {
+        const dd = 0.08 + AR() * 0.62, y = Math.round(HZ + dd * span), rv = river[y - HZ]
+        const side = AR() < 0.5 ? -1 : 1, gap = 8 + Math.floor(AR() * LW * 0.32)
+        const x = side > 0 ? rv.x1 + gap : rv.x0 - gap - 10
+        if (x < 4 || x > LW - 20) continue
+        animals.push({ kind: AR() < 0.6 ? 'cow' : 'goat', x, y, k: kOf(dd), ph: AR() * 6.28, range: 3 + AR() * 10 })
+      }
+      for (const hs of houses) if (hs.s >= 4 && AR() < 0.5) animals.push({ kind: 'chicken', x: hs.x + hs.s * 2 + 3, y: hs.y, k: kOf((hs.y - HZ) / span), ph: AR() * 6.28, range: 3 })
+      for (let i = 0; i < 5; i++) {
+        const dd = 0.3 + AR() * 0.6, ry = Math.round(HZ + dd * span)
+        animals.push({ kind: 'duck', x: 0, y: ry, k: kOf(dd), ph: AR(), range: 0, ry })
+      }
       const leafG = [L('#1d4a2c'), L('#2b6a3c'), L('#3f8f4f'), L('#68b25c'), mix(L('#a6dc7e'), sc, 0.2)]
       const leafP = [L('#8a3c64'), L('#c25a8c'), L('#e88db6'), L('#f7b8d4'), mix(L('#ffe2ee'), sc, 0.2)]
       for (let i = 0; i < 80; i++) {
@@ -581,6 +609,38 @@ export function pixelSky(canvas: HTMLCanvasElement, opts: Opts) {
       ctx.fillStyle = `rgba(255,170,110,${0.35 * dusk * veil})`; ctx.fillRect(mid + gx - 1, rr.y + gy, 2 + ((rr.y * 3) % 3), 1)
     }
 
+    // hewan bergerak pelan (siang); malam hari diam (tidur)
+    const still = night > 0.6 || opts.reduce
+    for (const a of animals) {
+      const spr = SPRITES[a.kind], k = a.k
+      let x = a.x, y = a.y, dir = 1
+      if (a.kind === 'duck') {
+        const rr = river[a.y - HZ]; if (!rr || rr.x1 - rr.x0 < 6 * k) continue
+        const u = (Math.sin(t * 0.05 + a.ph * 6.28) + 1) / 2
+        x = rr.x0 + 2 + u * (rr.x1 - rr.x0 - spr[0].length * k - 4); dir = Math.cos(t * 0.05 + a.ph * 6.28) > 0 ? 1 : -1
+        y = a.y + (still ? 0 : Math.round(Math.sin(t * 2 + a.ph * 9) * 0.5))
+      } else if (!still) {
+        const v = Math.sin(t * 0.06 + a.ph)
+        x = a.x + v * a.range; dir = Math.cos(t * 0.06 + a.ph) > 0 ? 1 : -1
+      }
+      const bob = !still && a.kind !== 'duck' && Math.sin(t * 3 + a.ph * 5) > 0.6 ? 1 : 0 // kepala menunduk makan rumput
+      const wSpr = spr[0].length, hSpr = spr.length
+      for (let r = 0; r < hSpr; r++) for (let c = 0; c < wSpr; c++) {
+        const ch = spr[r][c]; if (ch === '.') continue
+        const col = pal[ch]; if (!col) continue
+        const cc = dir > 0 ? c : wSpr - 1 - c
+        const head = (ch === 'k' || ch === 'p' || ch === 'h') && bob ? 1 : 0
+        ctx.fillStyle = css(night > 0.5 ? mix(col, [30, 36, 70], 0.45) : col)
+        ctx.fillRect(Math.round(x + cc * k + gx), Math.round(y - (hSpr - r) * k + head * k + gy), k, k)
+      }
+    }
+    // kupu-kupu siang
+    if (night < 0.3 && !isRain(wx.code) && !opts.reduce) for (let i = 0; i < 7; i++) {
+      const bx2 = Math.round(((i * 0.137 + t * 0.008 * (1 + (i % 3) * 0.3)) % 1) * W), by2 = Math.round(HZ + (H - HZ) * (0.35 + (i % 4) * 0.15) + Math.sin(t * 1.7 + i) * 6)
+      const open = Math.sin(t * 14 + i) > 0
+      ctx.fillStyle = ['#ffd84a', '#ffffff', '#ff9ad0', '#9ad8ff'][i % 4]
+      ctx.fillRect(bx2 - (open ? 1 : 0), by2, open ? 3 : 1, 1); ctx.fillRect(bx2, by2 + 1, 1, 1)
+    }
     // burung siang
     if (night < 0.4 && !isRain(wx.code) && !opts.reduce) for (const b of birds) {
       const x = Math.round(((b.x + t * 0.012) % 1.1) * W), y = Math.round(b.y * HZ + Math.sin(t * 1.3 + b.p) * 2)
