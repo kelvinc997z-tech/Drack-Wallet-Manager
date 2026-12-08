@@ -31,7 +31,23 @@ export function customTheme(accent: string, bg: string): ThemeDef {
 }
 
 /** Tema kustom yang berlaku: hanya tema gratis, atau semua tema untuk akun Pro. */
-export const activeTheme = (id: string, pro: boolean): ThemeDef | null => THEMES.find((t) => t.id === id && (t.free || pro)) ?? null
+/** Pasangan terang/gelap yang berganti sendiri: Thumbelina ikut mode gelap, Alam Live ikut jam (malam). */
+const DARK_PAIR: Record<string, string> = { thumbelina: 'thumbelinamalam', alam: 'alammalam' }
+export const baseThemeId = (id: string) => Object.entries(DARK_PAIR).find(([, v]) => v === id)?.[0] ?? id
+export const hasDarkPair = (id: string) => baseThemeId(id) in DARK_PAIR
+export const CUSTOM_ID = 'custom'
+export interface ThemeCtx { dark?: boolean; night?: boolean; custom?: { accent: string; bg: string } }
+
+/** Tema yang berlaku: hanya yang ditawarkan aplikasi (tema lama yang sudah dilepas = tanpa tema); gratis, atau semua untuk akun Pro. */
+export function activeTheme(id: string, pro: boolean, ctx: ThemeCtx = {}): ThemeDef | null {
+  if (id === CUSTOM_ID) return pro && ctx.custom ? customTheme(ctx.custom.accent, ctx.custom.bg) : null
+  const base = baseThemeId(id)
+  if (!(APP_THEME_IDS as readonly string[]).includes(base)) return null
+  const want = base === 'thumbelina' ? ctx.dark : base === 'alam' ? ctx.night : undefined
+  const resolved = want && DARK_PAIR[base] ? DARK_PAIR[base] : base
+  const t = THEMES.find((x) => x.id === resolved)
+  return t && (THEMES.find((x) => x.id === base)!.free || pro) ? t : null
+}
 
 const mix = (c: string, pct: number, base = 'transparent') => `color-mix(in srgb, ${c} ${pct}%, ${base})`
 /** Warna teks di kartu saldo: putih, kecuali hero terlalu terang untuk teks putih (mis. Thumbelina) — pakai ink. */

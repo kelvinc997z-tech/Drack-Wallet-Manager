@@ -5,7 +5,8 @@ import { LANGS, setLang, tr, useLang, type Lang } from '../i18n'
 import { setPrefs, usePrefs, type Prefs } from '../data/prefs'
 import { CURRENCIES, currencySymbol } from '../data/money'
 import { dateLabel, timeLabel } from '../format'
-import { THEMES, THEME_GROUPS, activeTheme, type ThemeDef } from '../data/themes'
+import { APP_THEME_GROUPS, PICKER_THEMES, CUSTOM_ID, activeTheme, baseThemeId, customTheme, type ThemeDef } from '../data/themes'
+import { useIsNight } from '../useLocalWeather'
 import { switchTheme } from '../themeTransition'
 import { Mascot } from './Mascot'
 import { Avatar } from './Avatar'
@@ -32,7 +33,9 @@ export function PrefsCard() {
   const { dark, toggleTheme, pro, requirePro } = useApp()
   const lang = useLang()
   const p = usePrefs()
-  const custom = activeTheme(p.theme, pro)
+  const night = useIsNight()
+  const custom = activeTheme(p.theme, pro, { dark, night, custom: { accent: p.customAccent, bg: p.customBg } })
+  const selId = custom ? baseThemeId(custom.id) : null
   const mode: ThemeMode | null = custom ? null : dark ? 'dark' : p.tone
   const pick = (m: ThemeMode, e: React.MouseEvent) => {
     if (m !== 'dark') setPrefs({ tone: m })
@@ -43,6 +46,8 @@ export function PrefsCard() {
     if (!t.free && !requirePro('Tema kustom')) return
     switchTheme(() => setPrefs({ theme: t.id }), e)
   }
+  const pickOwn = (e: React.MouseEvent) => { if (requirePro('Tema kustom')) switchTheme(() => setPrefs({ theme: CUSTOM_ID }), e) }
+  const own = customTheme(p.customAccent, p.customBg)
   const sub = custom ? tr('Tema {n}', { n: tr(custom.name) }) : mode === 'light' ? tr('Terang, bersih untuk siang hari') : mode === 'twotone' ? tr('Latar terang dengan kartu utama gelap') : tr('Serba gelap, nyaman di malam hari')
   const rate = p.fx[p.currency]
   const av = useAvatar()
@@ -61,26 +66,43 @@ export function PrefsCard() {
             </button>
           ))}
         </div>
-        {THEME_GROUPS.map((g) => (
+        {APP_THEME_GROUPS.map((g) => (
           <div key={g} className="ctheme-grp">
             <div className="ctheme-h">{tr(g)}</div>
             <div className="ctheme-grid" role="radiogroup" aria-label={tr('Tema') + ' ' + tr(g)}>
-              {THEMES.filter((t) => t.group === g).map((t) => {
+              {PICKER_THEMES.filter((t) => t.group === g).map((t) => {
                 const locked = !t.free && !pro
+                const shown = selId === t.id && custom ? custom : t
                 return (
-                  <button key={t.id} type="button" role="radio" aria-checked={custom?.id === t.id} className={'ctheme' + (custom?.id === t.id ? ' on' : '')} onClick={(e) => pickCustom(t, e)}
+                  <button key={t.id} type="button" role="radio" aria-checked={selId === t.id} className={'ctheme' + (selId === t.id ? ' on' : '')} onClick={(e) => pickCustom(t, e)}
                     aria-label={tr(t.name) + (locked ? ' · Pro' : '')}>
-                    <span className={"ctheme-prev" + (t.fx ? " fx-" + t.fx : "") + ((t.fx === "flowers" || t.fx === "nature") && t.dark ? " dark" : "")} style={{ background: t.bg }} aria-hidden="true">
-                      <i className="ctheme-hero" style={{ background: t.grad ? `linear-gradient(90deg, ${t.grad.join(', ')})` : t.hero }} />
-                      <i className="ctheme-card" style={{ background: t.card }}><b style={{ background: t.accent }} /><b style={{ background: t.dim }} /></i>
-                      {t.mascot && <Mascot id={t.mascot} size={40} className="ctheme-masc" />}
+                    <span className={"ctheme-prev" + (shown.fx ? " fx-" + shown.fx : "") + ((shown.fx === "flowers" || shown.fx === "nature") && shown.dark ? " dark" : "")} style={{ background: shown.bg }} aria-hidden="true">
+                      <i className="ctheme-hero" style={{ background: shown.hero }} />
+                      <i className="ctheme-card" style={{ background: shown.card }}><b style={{ background: shown.accent }} /><b style={{ background: shown.dim }} /></i>
+                      {shown.mascot && <Mascot id={shown.mascot} size={40} className="ctheme-masc" />}
                       {locked && <em className="ctheme-lock">Pro</em>}
                     </span>
                     <span className="ctheme-lbl">{tr(t.name)}</span>
                   </button>
                 )
               })}
+              {g === 'Karakter' && (
+                <button type="button" role="radio" aria-checked={selId === CUSTOM_ID} className={'ctheme' + (selId === CUSTOM_ID ? ' on' : '')} onClick={pickOwn} aria-label={tr('Tema Kustom') + (pro ? '' : ' · Pro')}>
+                  <span className="ctheme-prev" style={{ background: own.bg }} aria-hidden="true">
+                    <i className="ctheme-hero" style={{ background: own.hero }} />
+                    <i className="ctheme-card" style={{ background: own.card }}><b style={{ background: own.accent }} /><b style={{ background: own.dim }} /></i>
+                    {!pro && <em className="ctheme-lock">Pro</em>}
+                  </span>
+                  <span className="ctheme-lbl">{tr('Tema Kustom')}</span>
+                </button>
+              )}
             </div>
+            {g === 'Karakter' && selId === CUSTOM_ID && (
+              <div className="ctheme-own">
+                <label><input type="color" value={p.customAccent} onChange={(e) => setPrefs({ customAccent: e.target.value.toUpperCase() })} />{tr('Warna utama')}</label>
+                <label><input type="color" value={p.customBg} onChange={(e) => setPrefs({ customBg: e.target.value.toUpperCase() })} />{tr('Warna latar')}</label>
+              </div>
+            )}
           </div>
         ))}
       </PRow>

@@ -24,7 +24,8 @@ import { Debts } from './views/Debts'
 import { Couple } from './views/Couple'
 import { Planner } from './views/Planner'
 import { MobileNav } from './components/MobileNav'
-import { activeTheme, applyTheme } from './data/themes'
+import { activeTheme, applyTheme, baseThemeId } from './data/themes'
+import { useIsNight } from './useLocalWeather'
 import { NatureSky } from './NatureSky'
 import { refreshFx, setPrefs, usePrefs } from './data/prefs'
 import { rp } from './format'
@@ -180,10 +181,12 @@ function Dashboard({ user, data, ready, sync, actions, notify, notice, setNotice
   const [upgrade, setUpgrade] = useState<{ feature: string | null } | null>(null)
   const requirePro = (feature: string) => { if (proSt.pro) return true; setUpgrade({ feature }); return false }
   // Tema kustom: token warna di <body>; mode gelap/terang mengikuti tema. Ganti mode manual = lepas tema kustom.
-  const theme = activeTheme(usePrefs().theme, proSt.pro)
+  const night = useIsNight()
+  const theme = activeTheme(prefs.theme, proSt.pro, { dark, night, custom: { accent: prefs.customAccent, bg: prefs.customBg } })
   useEffect(() => { applyTheme(theme); if (theme && theme.dark !== dark) setDark(theme.dark) }, [theme, dark, setDark])
   useEffect(() => () => applyTheme(null), [])
-  const flipTheme = (e?: { clientX: number; clientY: number }) => switchTheme(() => { setPrefs({ theme: '' }); setDark(!dark) }, e)
+  // Thumbelina punya pasangan terang/gelap: tombol mode cukup berganti varian; tema lain dilepas seperti biasa
+  const flipTheme = (e?: { clientX: number; clientY: number }) => switchTheme(() => { if (baseThemeId(prefs.theme) !== 'thumbelina') setPrefs({ theme: '' }); setDark(!dark) }, e)
   // Sambutan sekali untuk akun yang belum Pro (setelah status dimuat)
   useEffect(() => {
     if (!proSt.loaded || proSt.pro || user.demo) return

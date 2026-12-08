@@ -39,3 +39,11 @@ export function useLocalWeather() {
   return { wx, usingGps, askGps, gpsMsg }
 }
 
+
+/** Malam hari menurut jam perangkat (atau ?jam=): dipakai tema Alam Live untuk memilih varian malam. Diperbarui tiap menit. */
+export function useIsNight() {
+  const calc = () => { const h = nowHour(); return h < 5.5 || h >= 19 }
+  const [night, setNight] = useState(calc)
+  useEffect(() => { const id = setInterval(() => setNight(calc()), 60_000); return () => clearInterval(id) }, [])
+  return night
+}
