@@ -75,6 +75,7 @@ private val SolGreen = Color(0xFF14F195)
 internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
     ChainKind.SOLANA -> R.drawable.ic_net_sol
     ChainKind.KASPA -> R.drawable.ic_net_kas
+    ChainKind.BITCOIN -> null // lingkaran oranye + simbol BTC
     ChainKind.XRPL -> null // lingkaran warna + simbol "XRP" (tanpa logo merek)
     ChainKind.EVM -> when (ch.id) {
         "eth", "sepolia" -> R.drawable.ic_net_eth

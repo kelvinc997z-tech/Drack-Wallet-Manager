@@ -316,7 +316,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         if (auth(tr("Buka DeFi Wallet"), tr("Verifikasi untuk melihat dompet"))) {
                             // Alamat Solana dibuat sekali dari seed phrase (dalam jendela autentikasi)
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress() } }
                             unlocked = true
                         }
                     }
@@ -381,7 +381,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // seed phrase diimpor = sudah dimiliki pengguna
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress() } }
                             unlocked = true
                             GooseyCenter.toast(tr("DeFi Wallet berhasil diimpor dan dienkripsi"), tr("DeFi Wallet"))
                             go(Page.Home)
@@ -401,7 +401,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.reloadWallet()
                             c.markSeedBackedUp() // sudah dicatat & diverifikasi di langkah sebelumnya
                             runCatching { withContext(Dispatchers.Default) { c.ensureSolanaAddress() } }
-                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress() } }
+                            runCatching { withContext(Dispatchers.Default) { c.ensureXrpAddress(); c.ensureBtcAddress() } }
                             unlocked = true
                             GooseyCenter.toast(tr("Dompet baru siap dipakai"), tr("DeFi Wallet"))
                             go(Page.Home)
@@ -410,7 +410,9 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     Page.Receive -> {
                         if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
-                        if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
+                        if (c.chain.kind == ChainKind.BITCOIN && c.btcAddress != null) ReceivePage(c.btcAddress!!, context,
+                            tr("Alamat ini hanya untuk BTC di jaringan Bitcoin (bc1q…, SegWit). Jangan kirim aset lain ke alamat ini."))
+                        else if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
                             tr("Alamat ini hanya untuk XRP di XRP Ledger. Saat menarik dari bursa, tidak perlu Destination Tag untuk dompet ini. Alamat baru aktif setelah menerima minimal 1 XRP (cadangan akun)."))
                         else if (c.chain.kind == ChainKind.SOLANA && c.solAddress != null) ReceivePage(c.solAddress!!, context,
                             tr("Alamat ini hanya untuk SOL dan token SPL di jaringan {0}. Jangan kirim aset dari jaringan EVM/Bitcoin ke alamat ini.", c.chain.name))
@@ -423,7 +425,10 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             tr("Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan {0} ({1}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.", c.network.name, c.network.symbol))
                     }
 
-                    Page.Send -> if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
+                    Page.Send -> if (c.chain.kind == ChainKind.BITCOIN) GlassCard(Modifier.fillMaxWidth()) {
+                        Text(tr("Kirim Bitcoin belum tersedia"), fontWeight = FontWeight.SemiBold)
+                        Text(tr("Saat ini Bitcoin bisa diterima dan dipantau saldonya. Pengiriman menyusul setelah diuji di jaringan nyata."), fontSize = 13.sp, color = Dim)
+                    } else if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
                         runBusy {
                             val from = c.xrpAddress ?: run { error = tr("Alamat XRP belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             XrplWallet.checkAddress(to)?.let { error = it; return@runBusy }

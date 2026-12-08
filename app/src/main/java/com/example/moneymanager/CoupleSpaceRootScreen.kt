@@ -3,6 +3,13 @@ package com.example.moneymanager
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +92,10 @@ object CoupleInviteLink {
 fun CoupleSpaceRootScreen(
     coupleVm: CoupleViewModel = viewModel(),
     onBack: () -> Unit,
-    onLogin: () -> Unit = {}
+    onLogin: () -> Unit = {},
+    onToggleTheme: (Boolean) -> Unit = {},
+    onOpenReminders: () -> Unit = {},
+    onOpenProfile: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val uiState by coupleVm.uiState.collectAsState()
@@ -131,8 +141,37 @@ fun CoupleSpaceRootScreen(
             .then(if (ThemeState.theme == null) Modifier.background(appBgColor()) else Modifier)
             .statusBarsPadding()
     ) {
-        // Switch yang sama dengan di Beranda: satu ketukan kembali ke ruang pribadi
-        SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, modifier = Modifier.padding(start = AppSpace.screen, end = AppSpace.screen, top = 12.dp))
+        // Bilah atas yang sama dengan Beranda pribadi: nama dompet, switch ruang, tema, pengingat, profil
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(Hairline.copy(alpha = 0.08f)).padding(horizontal = 16.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(WalletProfile.name, color = appTextPrimary(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 84.dp))
+            }
+            Row(Modifier.themeScrim(8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true)
+                FlipKnopDayNight(isDark = ThemeState.isDark, onToggle = onToggleTheme)
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(appControlFill()).border(1.dp, appOutline(), CircleShape).clickable { onOpenReminders() },
+                    contentAlignment = Alignment.Center
+                ) { AppIcon("🔔", tint = appTextPrimary(), size = 18.dp) }
+                val email = currentUser?.email
+                Box(
+                    Modifier.size(36.dp).clip(CircleShape).background(appControlFill())
+                        .border(1.dp, if (email != null) Mint else appOutline(), CircleShape).clickable { onOpenProfile() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (email != null) Text(email.take(1).uppercase(), color = Mint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    else AppIcon("👤", size = 15.dp)
+                }
+            }
+        }
         Row(
             modifier = Modifier
                 .fillMaxWidth()

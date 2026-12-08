@@ -40,6 +40,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var kaspaBalances by mutableStateOf<Map<String, Long>>(emptyMap())
     var solAddress by mutableStateOf(store.solanaAddress(vault.address, vault.accountIndex))
     var xrpAddress by mutableStateOf(store.xrpAddress(vault.address, vault.accountIndex))
+    var btcAddress by mutableStateOf(store.btcAddress(vault.address, vault.accountIndex))
     val balances = mutableStateMapOf<String, BigInteger>()
     val errors = mutableStateMapOf<String, String>()
     var tokens by mutableStateOf<List<SplToken>>(emptyList())
@@ -71,6 +72,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         ChainKind.SOLANA -> solAddress
         ChainKind.KASPA -> kaspa?.primary
         ChainKind.XRPL -> xrpAddress
+        ChainKind.BITCOIN -> btcAddress
     }
 
     val visibleChains: List<Chain> get() = Chains.all.filter { showTestnets || !it.isTestnet || it.id == chain.id }
@@ -95,6 +97,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         kaspa = store.kaspaAddresses(vault.address)
         solAddress = store.solanaAddress(vault.address, vault.accountIndex)
         xrpAddress = store.xrpAddress(vault.address, vault.accountIndex)
+        btcAddress = store.btcAddress(vault.address, vault.accountIndex)
         balances.clear(); errors.clear(); tokens = emptyList()
         kaspaBalances = emptyMap()
         history = store.history()
@@ -133,6 +136,16 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         xrpAddress = addr
     }
 
+    /** Membuat alamat Bitcoin (BIP84) dari seed phrase, dalam jendela autentikasi. */
+    fun ensureBtcAddress() {
+        if (btcAddress != null || !vault.hasWallet) return
+        val owner = vault.address ?: return
+        val idx = vault.accountIndex
+        val addr = vault.withPhrase { BtcWallet.address(it, idx) }
+        store.saveBtcAddress(owner, idx, addr)
+        btcAddress = addr
+    }
+
     suspend fun refreshKaspaBalances(): Map<String, Long> {
         val k = kaspa ?: return emptyMap()
         val b = KaspaApi.balances(k.all)
@@ -147,6 +160,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         ChainKind.SOLANA -> solAddress?.let { BigInteger.valueOf(SolanaApi(ch.sol!!).balance(it)) }
         ChainKind.KASPA -> if (kaspa == null) null else { refreshKaspaBalances(); balances[KASPA_ID] }
         ChainKind.XRPL -> xrpAddress?.let { BigInteger.valueOf(XrplApi.account(it).drops) }
+        ChainKind.BITCOIN -> btcAddress?.let { BigInteger.valueOf(BtcApi.balance(it)) }
     }
 
     /** Memuat saldo jaringan terpilih dulu, lalu semua jaringan lain (untuk portofolio & pemilih jaringan). */
@@ -190,6 +204,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
                     ChainKind.SOLANA -> SolanaApi(ch.sol!!).status(tx.hash)
                     ChainKind.EVM -> EvmRpc(ch.evm!!).receiptStatus(tx.hash)
                     ChainKind.XRPL -> XrplApi.status(tx.hash)
+                    ChainKind.BITCOIN -> BtcApi.confirmed(tx.hash)
                 }
                 if (st != null) store.setStatus(tx.hash, if (st) "success" else "failed")
             } catch (_: Exception) { }
