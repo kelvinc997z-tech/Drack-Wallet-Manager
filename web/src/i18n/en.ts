@@ -1066,6 +1066,7 @@ const d: Record<string, string> = {
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "Couldn't save the password. Open the link from the email again and retry.",
   "Kembali": "Back",
   "Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.": "Wrong or expired code. Check it again or request a new one.",
+  "Email ini sudah terdaftar. Silakan masuk.": "This email is already registered. Please sign in.",
   "Konfigurasi Supabase belum diisi (": "Supabase config isn't filled in (",
   "Pendaftaran akun baru sedang ditutup.": "New sign-ups are currently closed.",
   "Server tidak terjangkau. Periksa koneksi lalu coba lagi.": "Server unreachable. Check your connection and try again.",

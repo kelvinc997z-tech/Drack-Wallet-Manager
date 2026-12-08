@@ -1076,6 +1076,7 @@ const d: Record<string, string> = {
   "Kata sandi gagal disimpan. Buka lagi tautan dari email lalu coba lagi.": "密码保存失败。请重新打开邮件中的链接后重试。",
   "Kembali": "返回",
   "Kode salah atau sudah kedaluwarsa. Periksa lagi atau minta kode baru.": "验证码错误或已过期。请检查或重新获取。",
+  "Email ini sudah terdaftar. Silakan masuk.": "此邮箱已注册。请直接登录。",
   "Konfigurasi Supabase belum diisi (": "Supabase 配置尚未填写（",
   "Pendaftaran akun baru sedang ditutup.": "暂不开放新用户注册。",
   "Server tidak terjangkau. Periksa koneksi lalu coba lagi.": "无法连接服务器。请检查网络后重试。",

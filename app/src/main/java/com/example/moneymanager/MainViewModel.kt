@@ -288,9 +288,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             try {
                 val em = email.trim()
-                Supa.client.auth.signUpWith(Email, redirectUrl = Supa.WEB_APP) {
+                val created = Supa.client.auth.signUpWith(Email, redirectUrl = Supa.WEB_APP) {
                     this.email = em; this.password = password
                     if (name.isNotBlank()) data = kotlinx.serialization.json.buildJsonObject { put("display_name", kotlinx.serialization.json.JsonPrimitive(name.trim().take(60))) }
+                }
+                // Email sudah terdaftar & terverifikasi: Supabase membalas sukses palsu (identities kosong) tanpa mengirim email
+                if (created?.identities?.isEmpty() == true) {
+                    _authError.value = tr("Email ini sudah terdaftar. Silakan masuk.")
+                    return@launch
                 }
                 // Supabase sudah mengirim email berisi kode; sesi dibuat setelah kode benar
                 EmailOtpService.pendingEmail = em
