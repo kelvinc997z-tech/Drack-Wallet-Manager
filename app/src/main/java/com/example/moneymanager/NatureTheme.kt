@@ -71,8 +71,12 @@ object NatureWeather {
     val hour: Float get() { minuteTick; return debugHour ?: hourFraction() }
 
     /** Malam bila server bilang begitu (data < 3 jam), selain itu dari jam. */
+    /** Pilihan manual dari tombol siang/malam; null = otomatis (jam & cuaca). Dihapus saat tema dipilih ulang. */
+    var manualNight by mutableStateOf<Boolean?>(null)
+
     val night: Boolean get() {
         minuteTick
+        manualNight?.let { return it }
         debugHour?.let { return it < 5.75f || it >= 18.25f }
         val fresh = fetchedAt > 0 && System.currentTimeMillis() - fetchedAt < 3 * 3600_000L
         if (fresh && serverDay >= 0) return serverDay == 0

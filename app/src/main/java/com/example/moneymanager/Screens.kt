@@ -282,7 +282,7 @@ fun HomeScreen(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 150.dp)
+                            modifier = Modifier.widthIn(max = 84.dp)
                         )
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
                     }
@@ -296,6 +296,8 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
+                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
                     // Flip Knop Day & Night Toggle
                     FlipKnopDayNight(
                         isDark = isDarkMode,
@@ -350,10 +352,6 @@ fun HomeScreen(
                     }
                 }
             }
-        }
-        item {
-            // Pindah ke Ruang Pasangan langsung dari Beranda, tanpa membuka menu
-            SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace)
         }
         item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,

@@ -101,6 +101,7 @@ object ThemeState {
 
     /** Pasang tema kustom; mode gelap/terang mengikuti tema. */
     fun setCustom(context: Context, t: ThemeDef) {
+        if (t.id == NATURE_DAY_ID || t.id == NATURE_NIGHT_ID) NatureWeather.manualNight = null
         customId = t.id; isDark = t.dark; twoTone = false
         ThemePreference(context).apply { custom = t.id; isDark = t.dark; twoTone = false }
         DrackWidget.updateAll(context) // widget ikut warna tema
@@ -108,6 +109,12 @@ object ThemeState {
 
     fun toggle(context: Context, newMode: Boolean? = null) {
         val target = newMode ?: !isDark
+        // Alam Live: tombol siang/malam tetap di tema ini, hanya menukar pemandangan siang/malam
+        if (theme?.id == NATURE_DAY_ID || theme?.id == NATURE_NIGHT_ID) {
+            NatureWeather.manualNight = target
+            isDark = target
+            return
+        }
         thumbelinaSibling(target)?.let { return setCustom(context, it) }
         isDark = target
         twoTone = false; customId = ""

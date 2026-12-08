@@ -57,6 +57,7 @@ class SpaceSwitchShotTest {
         }
     }
     @Test fun couple() = shot("switch-pasangan", id = null) { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
+    @Test fun coupleThumb() = shot("switch-pasangan-thumbelina") { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
 
     private fun shot(file: String, glass: Boolean = true, id: String? = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
         ThemeState.init(app)
