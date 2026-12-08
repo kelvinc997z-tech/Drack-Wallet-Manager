@@ -10,6 +10,7 @@ import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.RealtimeChannel
 import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import io.github.jan.supabase.realtime.realtime
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
@@ -203,12 +204,22 @@ class CloudSync(
         while (true) {
             kick.receive()
             while (engines.any { it.hasPending() }) {
+                // Tanpa sesi, permintaan berangkat sebagai anon dan ditolak database (42501). Tunggu sesi pulih, jangan kirim.
+                if (runCatching { sb.auth.currentSessionOrNull() }.getOrNull() == null) {
+                    _status.value = Status.Paused(tr("Menunggu sesi masuk · perubahan dikirim setelah masuk lagi"))
+                    delay(wait); wait = (wait * 2).coerceAtMost(60_000)
+                    continue
+                }
                 try {
                     engines.forEach { it.push() }
                     wait = 3_000L
                     _status.value = Status.Active(System.currentTimeMillis())
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                     Log.w(TAG, "Mengunggah perubahan gagal", e)
+                    // 401/42501 = permintaan terkirim tanpa token pengguna (sesi kedaluwarsa): segarkan sesi dulu sebelum mencoba lagi
+                    if (e is PostgrestRestException && (e.code == "42501" || e.statusCode == 401 || e.statusCode == 403)) {
+                        runCatching { sb.auth.refreshCurrentSession() }.onFailure { Log.w(TAG, "Menyegarkan sesi gagal", it) }
+                    }
                     _status.value = statusFor(e)
                     delay(wait); wait = (wait * 2).coerceAtMost(60_000)
                 }
