@@ -71,7 +71,7 @@ class CoupleBarShotsTest {
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
         I18n.set(app, I18n.Lang.ID)
-        val nav = CoupleNavState().also { it.dest = dest }
+        val nav = com.example.ui.screens.CoupleNav.also { it.dest = dest }
         try {
             rule.setContent {
                 CompositionLocalProvider(LocalIsDark provides dark) {

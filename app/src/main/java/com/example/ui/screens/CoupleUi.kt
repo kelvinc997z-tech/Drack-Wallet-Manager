@@ -90,7 +90,9 @@ import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPanelShape
 import com.example.moneymanager.AppSpace
 import com.example.moneymanager.AppType
+import com.example.moneymanager.Amber
 import com.example.moneymanager.Coral
+import com.example.moneymanager.Hairline
 import com.example.moneymanager.AppTapChip
 import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
@@ -327,7 +329,7 @@ internal fun UndoBar(host: UndoHost, modifier: Modifier = Modifier) {
 // Navigasi: 4 tujuan tetap + sub-pilihan
 // ---------------------------------------------------------------------------------------------
 
-internal enum class CoupleDest(val icon: ImageVector) {
+enum class CoupleDest(val icon: ImageVector) {
     HOME(Icons.Rounded.Home),
     MONEY(Icons.Rounded.AccountBalanceWallet),
     PLAN(Icons.Rounded.Flag),
@@ -402,7 +404,7 @@ internal fun CoupleNavBar(selected: CoupleDest, onSelect: (CoupleDest) -> Unit, 
 
 /** Posisi navigasi Ruang Pasangan yang dipegang di luar layar, supaya bilah bawah aplikasi bisa mengubahnya. */
 @Stable
-internal class CoupleNavState {
+class CoupleNavState {
     var dest by mutableStateOf(CoupleDest.HOME)
     var moneySub by mutableIntStateOf(0)
     var planSub by mutableIntStateOf(0)
@@ -424,7 +426,7 @@ internal class CoupleNavState {
 }
 
 /** Satu-satunya keadaan navigasi pasangan di aplikasi (bertahan selama proses hidup). */
-internal val CoupleNav = CoupleNavState()
+val CoupleNav = CoupleNavState()
 
 /** Isi menu "Menu" saat di Ruang Pasangan: semua fitur selain Beranda, Uang, dan Akun. */
 fun coupleMenuItems(): List<com.example.moneymanager.DealMenuItem> = listOf(
