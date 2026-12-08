@@ -65,6 +65,7 @@ import com.example.moneymanager.Ink
 import com.example.moneymanager.Mint
 import com.example.moneymanager.Sky
 import com.example.moneymanager.pressScale
+import com.example.moneymanager.glassSurface
 import java.math.BigInteger
 import java.util.Locale
 
@@ -75,6 +76,7 @@ private val SolGreen = Color(0xFF14F195)
 internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
     ChainKind.SOLANA -> R.drawable.ic_net_sol
     ChainKind.KASPA -> R.drawable.ic_net_kas
+    ChainKind.TRON -> null
     ChainKind.BITCOIN -> null // lingkaran oranye + simbol BTC
     ChainKind.XRPL -> null // lingkaran warna + simbol "XRP" (tanpa logo merek)
     ChainKind.EVM -> when (ch.id) {
@@ -161,7 +163,7 @@ internal fun DefiHome(
             Text(addr?.let { short(it, 5, 4) + "  ⧉" } ?: tr("Belum aktif"), color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
         }
         Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).background(Hairline.copy(alpha = 0.07f)).border(1.dp, Color(ch.color).copy(alpha = 0.45f), RoundedCornerShape(20.dp))
+            Modifier.glassSurface(RoundedCornerShape(20.dp))
                 .pressScale { showPicker = true }.padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -172,7 +174,7 @@ internal fun DefiHome(
         }
         Spacer(Modifier.width(6.dp))
         Box {
-            Box(Modifier.size(38.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.06f)).pressScale { menu = true }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(38.dp).glassSurface(CircleShape).pressScale { menu = true }, contentAlignment = Alignment.Center) {
                 Text("⋯", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(DialogSurface)) {
@@ -186,7 +188,8 @@ internal fun DefiHome(
 
     // ---------- saldo
     val bal = c.balances[ch.id]
-    Column(Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (ch.kind == ChainKind.KASPA && c.kaspa == null) {
             KaspaActivateCard(busy, kaspaStatus, onActivateKaspa)
         } else {
@@ -205,12 +208,13 @@ internal fun DefiHome(
                 Spacer(Modifier.height(10.dp))
                 Text(
                     tr("Total semua jaringan  {0}", c.formatIdr(it)), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Brush.horizontalGradient(listOf(SolPurple.copy(alpha = 0.22f), SolGreen.copy(alpha = 0.18f)))).padding(horizontal = 12.dp, vertical = 6.dp)
+                    modifier = Modifier.glassSurface(RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
                 )
             }
         }
     }
 
+    }
     // ---------- tombol aksi bulat
     val ready = addr != null
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -221,10 +225,10 @@ internal fun DefiHome(
     }
 
     // ---------- tab
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Hairline.copy(alpha = 0.05f)).padding(4.dp)) {
+    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
         listOf("Token", tr("Aktivitas")).forEachIndexed { i, t ->
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (tab == i) Hairline.copy(alpha = 0.10f) else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (tab == i) Ink.copy(alpha = 0.12f) else Color.Transparent)
                     .clickable { tab = i }.padding(vertical = 9.dp),
                 contentAlignment = Alignment.Center
             ) { Text(t, color = if (tab == i) Ink else Dim, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Medium, fontSize = 13.sp) }
@@ -272,8 +276,7 @@ private fun RoundAction(label: String, icon: String, enabled: Boolean, onClick: 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
         Box(
             Modifier.size(54.dp).clip(CircleShape)
-                .background(if (enabled) Brush.linearGradient(listOf(SolPurple.copy(alpha = 0.32f), SolGreen.copy(alpha = 0.22f))) else Brush.linearGradient(listOf(Hairline.copy(alpha = 0.06f), Hairline.copy(alpha = 0.06f))))
-                .border(1.dp, Hairline.copy(alpha = 0.10f), CircleShape)
+                .glassSurface(CircleShape, tint = if (enabled) null else Hairline, tintAlpha = 0.06f)
                 .pressScale(targetScale = 0.9f, enabled = enabled, onClick = onClick),
             contentAlignment = Alignment.Center
         ) { AppIcon(icon, tint = if (enabled) Ink else Dim, size = 22.dp) }
