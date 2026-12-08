@@ -161,7 +161,11 @@ data class CoupleWallet(
     val name: String,
     val icon: String = "",
     val order: Int = 0,
-    val note: String = ""
+    val note: String = "",
+    /** Saldo awal (rupiah) dan jenis rekening, sama seperti rekening pribadi. Saldo kini = saldo awal + transaksi bersama di kantong ini. */
+    val initialBalance: Long = 0,
+    val type: String = "BANK",
+    val archived: Boolean = false
 )
 
 /** Alasan nama kantong ditolak, atau null bila boleh dipakai. [selfId] = kantong yang sedang diubah. */

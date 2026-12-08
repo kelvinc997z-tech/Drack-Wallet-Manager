@@ -232,6 +232,7 @@ fun CoupleSpaceRootScreen(
                         onJoinWithCodeClick = { joinDialogCode = "" },
                         wallets = wallets,
                         onSaveWallet = coupleVm::saveWallet,
+                        onSaveAccount = coupleVm::saveAccount,
                         onDeleteWallet = coupleVm::deleteWallet,
                         messages = messages,
                         onSendMessage = coupleVm::sendMessage,

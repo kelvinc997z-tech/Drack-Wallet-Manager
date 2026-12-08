@@ -61,7 +61,11 @@ class CoupleBarShotsTest {
     )
     private val groceries = listOf(GroceryItem("i1", "Beras 5 kg", addedByName = "Nadia"), GroceryItem("i3", "Sabun cuci", addedByName = "Kelvin Tan"))
 
-    private val wallets = listOf(CoupleWallet("w1", "Kantong Bersama", "👛", 0), CoupleWallet("w2", "Dapur", "🍳", 1, "Belanja harian"), CoupleWallet("w3", "Tabungan Liburan", "🏝", 2))
+    private val wallets = listOf(
+        CoupleWallet("w1", "Kantong Bersama", "bk:bca", 0, initialBalance = 4_000_000, type = "BANK"),
+        CoupleWallet("w2", "Dapur", "ew:gopay", 1, initialBalance = 500_000, type = "EWALLET"),
+        CoupleWallet("w3", "Tabungan Liburan", "", 2, initialBalance = 2_000_000, type = "TABUNGAN"),
+    )
 
     @Test fun akun() = run(false, "couple-akun-terang", CoupleDest.ACCOUNT, false)
     @Test fun akunGelap() = run(true, "couple-akun-gelap", CoupleDest.ACCOUNT, false)

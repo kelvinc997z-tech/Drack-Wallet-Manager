@@ -250,6 +250,7 @@ fun CoupleCollaborationScreen(
     /** Posisi navigasi; layar menampilkan bilah atas sendiri kecuali dipasangi bilah bawah aplikasi ([externalNav]). */
     nav: CoupleNavState = remember { CoupleNavState() },
     externalNav: Boolean = false,
+    onSaveAccount: (id: String?, name: String, initialBalance: Long, type: String, icon: String, archived: Boolean) -> Unit = { _, _, _, _, _, _ -> },
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -259,6 +260,7 @@ fun CoupleCollaborationScreen(
     val planSub = nav.planSub
     SideEffect { nav.unread = unreadChat }
     var showAddTxSheet by remember { mutableStateOf(false) }
+    var addTxWallet by remember { mutableStateOf<String?>(null) }
     var showAddGoalSheet by remember { mutableStateOf(false) }
     var depositGoalTarget by remember { mutableStateOf<FamilyGoal?>(null) }
     var editTx by remember { mutableStateOf<SharedTransaction?>(null) }
@@ -350,8 +352,9 @@ fun CoupleCollaborationScreen(
                     )
                     400 -> CoupleAccountsView(
                         wallets = wallets, transactions = txs,
-                        onManage = { showWallets = true },
-                        onAddTx = { showAddTxSheet = true }
+                        onRecord = { addTxWallet = it; showAddTxSheet = true },
+                        onSave = onSaveAccount,
+                        onDelete = onDeleteWallet
                     )
                     22 -> CoupleTasksView(tasks = tasks, ids = ids, onSave = onSaveTask, onToggle = onSetTaskDone, onDelete = onDeleteTask)
                     300 -> CoupleChatView(
@@ -369,13 +372,13 @@ fun CoupleCollaborationScreen(
     if (showAddTxSheet) {
         AddSharedTransactionSheet(
             wallets = wallets,
-            defaultWallet = lastWallet?.takeIf { w -> wallets.any { it.name == w } },
+            defaultWallet = (addTxWallet ?: lastWallet)?.takeIf { w -> wallets.any { it.name == w } },
             defaultSplit = lastSplit?.takeIf { it in SerumaConstants.SPLIT_OPTIONS },
-            onDismiss = { showAddTxSheet = false },
+            onDismiss = { showAddTxSheet = false; addTxWallet = null },
             onSave = { title, amount, type, category, wallet, split, notes ->
                 onAddSharedTransaction(title, amount, type, category, wallet, split, notes)
                 rememberChoices(wallet, split)
-                showAddTxSheet = false
+                showAddTxSheet = false; addTxWallet = null
                 GooseyCenter.toast(tr("Transaksi disimpan"))
             }
         )
@@ -1622,69 +1625,83 @@ private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSav
 
 
 // ---------------------------------------------------------------------------------------------
-// Tab Akun: dompet bersama beserta saldo (dari transaksi bersama) dan transaksi terakhir per dompet
+// Tab Akun: sama dengan Rekening pribadi (tumpukan kartu bank, saldo awal, jenis, arsip), isinya dompet bersama
 // ---------------------------------------------------------------------------------------------
 
+/** Id Long stabil untuk kartu (komponen rekening pribadi memakai id Long). */
+private fun walletKey(id: String): Long = (id.hashCode().toLong() and 0x7fffffffL) + 1
+
 @Composable
-private fun CoupleAccountsView(wallets: List<CoupleWallet>, transactions: List<SharedTransaction>, onManage: () -> Unit, onAddTx: () -> Unit) {
-    fun signed(t: SharedTransaction) = if (t.type == "INCOME") t.amount else -t.amount
-    val byWallet = transactions.groupBy { it.wallet }
-    val known = wallets.map { it.name }.toSet()
-    val orphan = transactions.filter { it.wallet !in known }
-    val total = transactions.sumOf { signed(it) }
+private fun CoupleAccountsView(
+    wallets: List<CoupleWallet>, transactions: List<SharedTransaction>,
+    onRecord: (walletName: String) -> Unit,
+    onSave: (id: String?, name: String, initialBalance: Long, type: String, icon: String, archived: Boolean) -> Unit,
+    onDelete: (String) -> Unit
+) {
+    fun signed(t: SharedTransaction) = if (t.type == "INCOME") t.amount.toLong() else -t.amount.toLong()
+    val day = 86_400_000L
+    val now = System.currentTimeMillis()
+    val byName = transactions.groupBy { it.wallet }
+    fun balanceOf(w: CoupleWallet) = w.initialBalance + byName[w.name].orEmpty().sumOf { signed(it) }
+    fun entity(w: CoupleWallet) = com.example.moneymanager.AccountEntity(walletKey(w.id), w.name, w.initialBalance, w.archived, w.type, w.icon)
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    // null = tertutup; id kosong = dompet baru; selain itu ubah dompet itu
+    var dialogFor by remember { mutableStateOf<String?>(null) }
+    val shown = wallets.filter { it.archived == showArchived }
+    val cards = shown.map { entity(it) to balanceOf(it) }
+    val stats = shown.associate { w ->
+        val list = byName[w.name].orEmpty()
+        val weekOut = list.filter { it.type != "INCOME" && it.dateMillis >= now - 7 * day }.sumOf { it.amount.toLong() }
+        // saldo akhir tiap hari selama 30 hari terakhir
+        val before = w.initialBalance + list.filter { it.dateMillis < now - 29 * day }.sumOf { signed(it) }
+        var run = before
+        val spark = (29 downTo 0).map { d ->
+            val from = now - (d + 1) * day; val to = now - d * day
+            run += list.filter { it.dateMillis in from until to || (d == 0 && it.dateMillis > to) }.sumOf { signed(it) }
+            run
+        }
+        walletKey(w.id) to com.example.moneymanager.CardStats(weekOut, spark)
+    }
+    val activeTotal = wallets.filter { !it.archived }.sumOf { balanceOf(it) }
+
+    dialogFor?.let { id ->
+        val existing = wallets.firstOrNull { it.id == id }
+        com.example.moneymanager.AccountDialog(
+            existing = existing?.let { entity(it) },
+            otherNames = wallets.filter { it.id != id }.map { it.name },
+            onDismiss = { dialogFor = null },
+            onSave = { name, init, type, icon -> onSave(existing?.id, name, init, type, icon, existing?.archived ?: false); dialogFor = null },
+            onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null },
+            onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null }
+        )
+    }
+
     LazyColumn(
         Modifier.fillMaxSize().testTag("couple_tab_accounts"),
         contentPadding = ListPadding,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(tr("Total semua dompet"), color = appTextDim(), fontSize = 13.sp)
-                Text(total.rupiah(), color = appTextPrimary(), fontSize = 28.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-            }
-        }
-        items(wallets, key = { it.id }) { w ->
-            val list = byWallet[w.name].orEmpty()
-            val bal = list.sumOf { signed(it) }
-            val inn = list.filter { it.type == "INCOME" }.sumOf { it.amount }
-            val out = list.filter { it.type != "INCOME" }.sumOf { it.amount }
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(com.example.moneymanager.DialogSurface)
-                    .border(1.dp, Hairline.copy(alpha = 0.12f), RoundedCornerShape(18.dp)).padding(14.dp).testTag("account_card_${w.id}"),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(36.dp).clip(CircleShape).background(Sky.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                        AppIcon(w.icon.ifBlank { "👛" }, tint = Sky, size = 20.dp)
-                    }
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                        Text(tr(w.name), color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (w.note.isNotBlank()) Text(w.note, color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    Text(bal.rupiah(), color = if (bal < 0) Coral else appTextPrimary(), fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1)
-                }
-                if (list.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(tr("Masuk {0}", inn.rupiah()), color = appIncomeColor(), fontSize = AppType.caption, style = TabularNumber)
-                        Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
-                    }
-                    list.sortedByDescending { it.dateMillis }.take(3).forEach { t ->
-                        Row(Modifier.fillMaxWidth()) {
-                            Text(t.title, color = appTextDim(), fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text((if (t.type == "INCOME") "+" else "-") + t.amount.rupiah(), color = appTextDim(), fontSize = 13.sp, style = TabularNumber)
-                        }
-                    }
-                } else Text(tr("Belum ada transaksi di dompet ini"), color = appTextDim(), fontSize = 12.sp)
-            }
-        }
-        if (orphan.isNotEmpty()) item {
-            Text(tr("{0} transaksi memakai dompet yang sudah dihapus", orphan.size), color = appTextDim(), fontSize = 12.sp)
+            com.example.moneymanager.ScreenHeader(title = tr("Rekening bersama"), subtitle = tr("Kartu dan saldo dompet berdua"))
         }
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                AppPrimaryButton(text = tr("+ Dompet baru"), onClick = onManage, modifier = Modifier.weight(1f).testTag("btn_account_manage"))
-                AppPrimaryButton(text = tr("Catat transaksi"), onClick = onAddTx, modifier = Modifier.weight(1f).testTag("btn_account_addtx"))
-            }
+            com.example.moneymanager.AccountStackHeader(
+                count = wallets.count { !it.archived }, total = activeTotal, filterOn = showArchived,
+                onFilter = { showArchived = !showArchived }, onAdd = { dialogFor = "" },
+                filterLabel = if (showArchived) tr("Arsip ✓") else tr("Arsip")
+            )
+        }
+        item {
+            if (cards.isEmpty()) Text(
+                if (showArchived) tr("Belum ada dompet diarsipkan") else tr("Belum ada dompet. Ketuk Tambah."),
+                color = appTextDim(), fontSize = 13.sp
+            ) else com.example.moneymanager.AccountCardStack(
+                accounts = cards, stats = stats,
+                onRecord = { onRecord(it.name) },
+                onTransfer = {},
+                onOpen = { acc, _ -> dialogFor = wallets.firstOrNull { walletKey(it.id) == acc.id }?.id },
+                showTransfer = false
+            )
         }
     }
 }

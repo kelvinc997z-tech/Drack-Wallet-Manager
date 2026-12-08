@@ -525,6 +525,10 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
 
     fun saveWallet(id: String?, name: String, icon: String, note: String = "") = inSpace("saveWallet") { repository.saveWallet(it, id, name, icon, note) }
 
+    /** Tambah/ubah dompet gaya rekening pribadi (saldo awal, jenis, logo bank, arsip); catatan lama dipertahankan. */
+    fun saveAccount(id: String?, name: String, initialBalance: Long, type: String, icon: String, archived: Boolean) =
+        inSpace("saveAccount") { repository.saveWallet(it, id, name, icon, null, initialBalance, type, archived) }
+
     fun deleteWallet(id: String) = inSpace("deleteWallet") { repository.deleteWallet(it, id) }
 
     /** Periksa pertukaran kunci sekarang (saat layar Obrolan dibuka), bila realtime terlewat. */

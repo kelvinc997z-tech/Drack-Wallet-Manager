@@ -72,7 +72,8 @@ fun AccountCardStack(
     onRecord: (AccountEntity) -> Unit,
     onTransfer: (AccountEntity) -> Unit,
     onOpen: (AccountEntity, Long) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showTransfer: Boolean = true
 ) {
     if (accounts.isEmpty()) return
     val reduce = rememberReduceMotion()
@@ -95,7 +96,8 @@ fun AccountCardStack(
                 acc, bal, stats[acc.id], open = isSel,
                 modifier = Modifier.offset(y = y).zIndex(if (isSel) 100f else slot.toFloat()),
                 onSelect = { selectedId = acc.id },
-                onRecord = { onRecord(acc) }, onTransfer = { onTransfer(acc) }, onOpen = { onOpen(acc, bal) }
+                onRecord = { onRecord(acc) }, onTransfer = { onTransfer(acc) }, onOpen = { onOpen(acc, bal) },
+                showTransfer = showTransfer
             )
         }
     }
@@ -104,7 +106,7 @@ fun AccountCardStack(
 @Composable
 private fun AccountCard(
     acc: AccountEntity, bal: Long, st: CardStats?, open: Boolean, modifier: Modifier,
-    onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit
+    onSelect: () -> Unit, onRecord: () -> Unit, onTransfer: () -> Unit, onOpen: () -> Unit, showTransfer: Boolean = true
 ) {
     // Warna pilihan pengguna dulu; bila belum ada dan rekening memakai logo bank/dompet digital, kartu berwarna merek itu
     val brand = BrandLogos.find(acc.icon)
@@ -157,7 +159,7 @@ private fun AccountCard(
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CardPill("+ " + tr("Catat"), fg, bg, filled = true, onClick = onRecord, tag = "card_record_${acc.id}")
-                CardPill(tr("Transfer"), fg, bg, filled = false, onClick = onTransfer, tag = "card_transfer_${acc.id}")
+                if (showTransfer) CardPill(tr("Transfer"), fg, bg, filled = false, onClick = onTransfer, tag = "card_transfer_${acc.id}")
                 Spacer(Modifier.weight(1f))
                 Box(
                     Modifier.size(40.dp).clip(CircleShape).background(fg).clickable(onClickLabel = tr("Detail rekening"), onClick = onOpen).testTag("card_open_${acc.id}"),
