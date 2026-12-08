@@ -413,7 +413,8 @@ fun AppRoot(
                             onNew = { sheet = Sheet.NewPocket },
                             onOpenAccountDetail = { acc, bal -> sheet = Sheet.AccountDetail(acc, bal) },
                             onOpenManageAccounts = { sheet = Sheet.ManageAccounts },
-                            onAddTx = { type, accId -> addTxType = type; addTxAccount = accId; go(4) }
+                            onAddTx = { type, accId -> addTxType = type; addTxAccount = accId; go(4) },
+                            onOpenDefi = { go(9) }
                         )
                         4 -> key(addTxNonce) {
                             ManualAddTxScreen(

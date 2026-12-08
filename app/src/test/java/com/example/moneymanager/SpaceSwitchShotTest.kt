@@ -41,6 +41,21 @@ class SpaceSwitchShotTest {
     @Test fun homeLight() = shot("switch-beranda-terang", id = null) { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
     @Test fun homeDark() = shot("switch-beranda-gelap", id = null, dark = true) { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = true) }
     @Test fun homeThumb() = shot("switch-beranda-thumbelina") { s, vm -> HomeScreen(s = s, vm = vm, isDarkMode = false) }
+    @Test fun assetsLight() = shot("defi-aset-terang", id = null) { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun assetsDark() = shot("defi-aset-gelap", id = null, dark = true) { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun assetsThumb() = shot("defi-aset-thumbelina") { s, vm -> AssetsScreen(s = s, vm = vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {}) }
+    @Test fun defiStates() = shot("defi-kartu-status", id = null) { _, _ ->
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        androidx.compose.runtime.remember {
+            ctx.getSharedPreferences("drack_defi_vault", android.content.Context.MODE_PRIVATE).edit()
+                .putString("u_ada_ct", "x").putString("u_ada_address", "0x7a3F91c2B5d04E8a6c19D2f0aB3e5C7d8E9f4b21").commit()
+        }
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.example.moneymanager.defi.DefiAssetCard(uid = null, onOpen = {})
+            com.example.moneymanager.defi.DefiAssetCard(uid = "baru", onOpen = {})
+            com.example.moneymanager.defi.DefiAssetCard(uid = "ada", onOpen = {})
+        }
+    }
     @Test fun couple() = shot("switch-pasangan", id = null) { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
 
     private fun shot(file: String, glass: Boolean = true, id: String? = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {

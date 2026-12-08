@@ -45,7 +45,9 @@ fun AssetsScreen(
     onOpenAccountDetail: (AccountEntity, Long) -> Unit,
     onOpenManageAccounts: () -> Unit,
     /** Buka layar catat: (0 = pengeluaran, 2 = transfer, rekening asal). */
-    onAddTx: (Int, Long?) -> Unit = { _, _ -> }
+    onAddTx: (Int, Long?) -> Unit = { _, _ -> },
+    /** Buka DeFi Wallet (dompet kripto non-kustodian). */
+    onOpenDefi: () -> Unit = {}
 ) {
     var segment by rememberSaveable { mutableIntStateOf(0) }
     // Kantong yang ikonnya sedang diganti (ketuk ikon di kartu kantong)
@@ -115,6 +117,12 @@ fun AssetsScreen(
                     if (market > 0) AssetLegend(tr("Aset pasar"), market, Color(0xFFF97316), Modifier.weight(1f))
                 }
             }
+        }
+
+        item {
+            // Dompet kripto tinggal di sini bersama aset lain; ketuk untuk membuka DeFi Wallet
+            val acct by vm.user.collectAsState()
+            com.example.moneymanager.defi.DefiAssetCard(uid = acct?.uid, onOpen = onOpenDefi)
         }
 
         item {
