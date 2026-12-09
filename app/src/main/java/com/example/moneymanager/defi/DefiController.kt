@@ -45,6 +45,8 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     val balances = mutableStateMapOf<String, BigInteger>()
     val errors = mutableStateMapOf<String, String>()
     var tokens by mutableStateOf<List<SplToken>>(emptyList())
+    /** Saldo USDT (TRC-20, 6 desimal) di alamat TRON; null = belum dimuat. */
+    var usdtTrc20 by mutableStateOf<BigInteger?>(null)
     var loading by mutableStateOf(false)
     var prices by mutableStateOf<Map<String, Double>>(emptyMap())
     var history by mutableStateOf(store.history())
@@ -186,6 +188,9 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
             try {
                 val selected = chain
                 loadOne(selected)
+                if (selected.kind == ChainKind.TRON) {
+                    usdtTrc20 = try { trxAddress?.let { TronApi.trc20Balance(it) } } catch (_: Exception) { usdtTrc20 }
+                }
                 if (selected.kind == ChainKind.SOLANA) {
                     tokens = try { solAddress?.let { SolanaApi(selected.sol!!).tokens(it) } ?: emptyList() } catch (_: Exception) { emptyList() }
                 }

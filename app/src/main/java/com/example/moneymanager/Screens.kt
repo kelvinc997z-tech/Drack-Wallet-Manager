@@ -308,9 +308,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(appControlFill())
-                            .border(1.dp, appOutline(), CircleShape)
+                            .glassSurface(CircleShape)
                             .clickable { onNavigateToReminders() }
                             .testTag("btn_top_reminders"),
                         contentAlignment = Alignment.Center
@@ -332,9 +330,8 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(appControlFill())
-                            .border(1.dp, if (activeUser != null) Mint else (appOutline()), CircleShape)
+                            .glassSurface(CircleShape)
+                            .then(if (activeUser != null) Modifier.border(1.dp, Mint, CircleShape) else Modifier)
                             .clickable { onNavigateToAuth() }
                             .testTag("btn_top_profile"),
                         contentAlignment = Alignment.Center
@@ -459,16 +456,16 @@ fun HomeScreen(
 
                     Spacer(Modifier.height(4.dp))
 
-                    // Tombol aksi kaca — lapisan terdepan
-                    Row(
-                        modifier = Modifier.fillMaxWidth().parallax(12.dp),
-                        horizontalArrangement = Arrangement.SpaceAround,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        TxActionTile(TxKind.EXPENSE, tr("Pengeluaran"), highlighted = true, onClick = { onNavigateToAddTxType(0) }, testTag = "okx_btn_send", tileSize = 50.dp, labelColor = heroInk)
-                        TxActionTile(TxKind.INCOME, tr("Pemasukan"), highlighted = false, onClick = { onNavigateToAddTxType(1) }, testTag = "okx_btn_receive", tileSize = 50.dp, labelColor = heroInk)
-                        TxActionTile(TxKind.TRANSFER, tr("Transfer"), highlighted = false, onClick = { onNavigateToAddTxType(2) }, testTag = "okx_btn_transfer", tileSize = 50.dp, labelColor = heroInk)
-                        GlassActionButton(icon = "📊", label = tr("Analisis"), onClick = { onNavigateToAnalytics() }, testTag = "okx_btn_analytics", ink = heroInk)
+                    // Tombol aksi: bentuk pil 2x2 yang sama dengan tema bawaan — lapisan terdepan
+                    Column(Modifier.fillMaxWidth().parallax(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, ink = heroInk, onClick = { onNavigateToAddTxType(0) }) { TxGlyph(TxKind.EXPENSE, it, 18.dp) }
+                            CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", ink = heroInk, onClick = { onNavigateToAddTxType(1) }) { TxGlyph(TxKind.INCOME, it, 18.dp) }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", ink = heroInk, onClick = { onNavigateToAddTxType(2) }) { TxGlyph(TxKind.TRANSFER, it, 18.dp) }
+                            CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", ink = heroInk, onClick = { onNavigateToAnalytics() }) { AppIcon("📊", tint = it, size = 18.dp) }
+                        }
                     }
                 }
             }

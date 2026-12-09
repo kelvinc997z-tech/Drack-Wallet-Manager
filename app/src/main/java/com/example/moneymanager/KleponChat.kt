@@ -34,7 +34,7 @@ private val SUGGEST = listOf("Kategori mana yang paling boros?", "Berapa aman di
 fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
     val fg = if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
-    Box(
+    if (!open) Box(
         modifier.size(56.dp).shadow(6.dp, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).background(Ink)
             .clickable(role = Role.Button, onClickLabel = tr("Tanya Klepon")) { open = true }.testTag("btn_klepon_fab"),
         contentAlignment = Alignment.Center
@@ -43,7 +43,7 @@ fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifie
     }
     if (open) androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = { open = false },
-        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = false),
         containerColor = SheetSurface, properties = ImeFirstSheetProperties
     ) {
         ImeFirstBack { open = false }

@@ -229,6 +229,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Couple Space: rincian rekening bersama seperti di Personal, panel transparan di tema Thumbelina, panah kembali dihapus.",
         "Batas keamanan biaya jaringan untuk BTC, EVM, dan Kaspa.",
     )),
+    52 to ("1.1.49" to listOf(
+        "DeFi Wallet: kirim dan terima USDT (TRC-20) di jaringan TRON, lengkap dengan saldo, perkiraan biaya TRX, dan pemeriksaan ketat isi transaksi sebelum ditandatangani.",
+        "Tombol aksi di Beranda memakai bentuk yang sama di semua tema; tombol header bergaya kaca.",
+        "Sheet Tanya Klepon bisa ditarik ke atas; filter di layar Utang lebih mudah dibaca.",
+    )),
 )
 
 private const val PREFS = "drack_update"
