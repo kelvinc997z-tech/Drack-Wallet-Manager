@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -104,8 +105,20 @@ private fun shrink(context: android.content.Context, uri: Uri): String {
     throw IllegalStateException(tr("Foto terlalu besar. Coba foto lebih dekat."))
 }
 
+/**
+ * Token akun untuk Worker. Setelah kamera, aplikasi sering dibuat ulang dan sesi login masih dipulihkan dari penyimpanan
+ * (status Initializing) saat hasil foto tiba: tunggu sampai status akhir (maks. 10 detik) sebelum menyimpulkan "belum masuk".
+ */
+private suspend fun accessToken(): String? {
+    Supa.client.auth.currentAccessTokenOrNull()?.let { return it }
+    kotlinx.coroutines.withTimeoutOrNull(10_000L) {
+        Supa.client.auth.sessionStatus.first { it !is io.github.jan.supabase.auth.status.SessionStatus.Initializing }
+    }
+    return Supa.client.auth.currentAccessTokenOrNull()
+}
+
 private suspend fun scanReceipt(context: android.content.Context, uri: Uri): ScannedReceipt {
-    val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException(tr("Masuk untuk memakai scan nota."))
+    val token = accessToken() ?: throw IllegalStateException(tr("Masuk untuk memakai scan nota."))
     val image = withContext(Dispatchers.IO) { shrink(context, uri) }
     val body = JSONObject().put("mode", "receipt").put("mime", "image/jpeg").put("image", image)
     val text = withTimeout(40_000L) {
