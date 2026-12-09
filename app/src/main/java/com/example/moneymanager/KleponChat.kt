@@ -44,7 +44,8 @@ fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifie
     if (open) androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = { open = false },
         sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = SheetSurface, properties = ImeFirstSheetProperties
+        // Solid: teks obrolan harus terbaca; konten Analisis dan tombol di belakang tidak boleh tembus
+        containerColor = DialogSurface.copy(alpha = 1f), properties = ImeFirstSheetProperties
     ) {
         ImeFirstBack { open = false }
         KleponChatCard(vm, monthName)
