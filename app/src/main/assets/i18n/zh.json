@@ -1948,5 +1948,6 @@
 "Saldo USDT tidak cukup.": "USDT 余额不足。",
 "Saldo: {0} USDT": "余额：{0} USDT",
 "Simulasi transfer gagal. Periksa saldo USDT dan alamat tujuan.": "转账模拟失败。请检查 USDT 余额和收款地址。",
-"Token TRC-20 · {0}": "TRC-20 代币 · {0}"
+"Token TRC-20 · {0}": "TRC-20 代币 · {0}",
+"Foto belum diambil. Coba lagi atau pakai Galeri.": "尚未拍照。请重试或使用相册。"
 }

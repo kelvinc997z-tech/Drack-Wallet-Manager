@@ -119,8 +119,17 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) 
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) read(uri) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shotFile()
-        if (ok && f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
-        else { f.delete(); if (ok) error = tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") }
+        scope.launch {
+            // Sebagian aplikasi kamera (mis. di HP Oppo/Xiaomi) mengembalikan "batal" padahal foto sudah tersimpan,
+            // atau baru selesai menulis berkas sesaat setelahnya: periksa berkas langsung, bukan hanya hasil kamera.
+            var waited = 0
+            while (f.length() <= 0 && waited < 1500) { kotlinx.coroutines.delay(150); waited += 150 }
+            if (f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
+            else {
+                f.delete()
+                error = if (ok) tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") else tr("Foto belum diambil. Coba lagi atau pakai Galeri.")
+            }
+        }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

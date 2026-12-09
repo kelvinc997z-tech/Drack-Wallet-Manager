@@ -1940,5 +1940,6 @@
 "Saldo USDT tidak cukup.": "Not enough USDT.",
 "Saldo: {0} USDT": "Balance: {0} USDT",
 "Simulasi transfer gagal. Periksa saldo USDT dan alamat tujuan.": "Transfer simulation failed. Check your USDT balance and the destination address.",
-"Token TRC-20 · {0}": "TRC-20 token · {0}"
+"Token TRC-20 · {0}": "TRC-20 token · {0}",
+"Foto belum diambil. Coba lagi atau pakai Galeri.": "Photo was not taken. Try again or use Gallery."
 }
