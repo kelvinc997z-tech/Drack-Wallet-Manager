@@ -202,10 +202,10 @@ fun CoupleChatView(
     val imeBottom = with(density) { WindowInsets.ime.getBottom(this).toDp() }
     val barClearance = (MainBarClearance + navBottom - imeBottom).coerceAtLeast(0.dp)
     Column(Modifier.fillMaxSize().imePadding().padding(bottom = barClearance).testTag("couple_tab_chat")) {
-        if (keyCode != null) Text(
+        if (keyCode != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Text(
             tr("Terenkripsi ujung-ke-ujung · Kode keamanan"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 6.dp).testTag("chat_lock")
-        )
+            modifier = Modifier.clickable { showCode = true }.themeScrim(10.dp, 3.dp).testTag("chat_lock")
+        ) }
         // Lapisan di belakang percakapan: pada tema bergambar, wallpaper tidak mengganggu bacaan
         val themed = com.example.moneymanager.ThemeState.theme
         val layer = themed?.card?.copy(alpha = if (themed.dark) 0.62f else 0.66f)
@@ -309,7 +309,7 @@ fun CoupleChatView(
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp).then(com.example.moneymanager.run { Modifier.themeScrim(6.dp, 6.dp) }),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {

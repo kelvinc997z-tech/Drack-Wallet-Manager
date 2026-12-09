@@ -283,7 +283,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             }
         }
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides glassBackdrop) {
+    // Thumbelina: wallpaper foto bunga membuat tangkapan latar kaca tertinggal/terpotong saat digulir (pita tak sejajar); pakai isian tembus pandang biasa.
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers") null else glassBackdrop)) {
         Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
     }
     }
