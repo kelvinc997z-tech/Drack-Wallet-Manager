@@ -81,7 +81,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         }
         if (type == 0) ScanReceiptButton { r ->
             amount = r.total.toString()
-            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { cat = it.id }
+            matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }, { it.name }, (listOf(r.merchant) + r.items).joinToString(" "))?.let { cat = it.id }
             note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
             receiptDateMillis(r.date)?.let { dateMillis = it }
         }

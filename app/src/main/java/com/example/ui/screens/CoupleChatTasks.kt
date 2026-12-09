@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.themeScrim
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -309,7 +310,7 @@ fun CoupleChatView(
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp).then(com.example.moneymanager.run { Modifier.themeScrim(6.dp, 6.dp) }),
+            Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp).themeScrim(6.dp, 6.dp),
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
