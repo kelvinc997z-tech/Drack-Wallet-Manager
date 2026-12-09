@@ -20,6 +20,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # Hanya dari main: workflow_dispatch di branch lain tidak boleh menyentuh secret rilis
+    if: github.ref == 'refs/heads/main'
     # Secret rilis disimpan di Environment bernama STORE_PASSWORD (bukan Repository secrets).
     environment: STORE_PASSWORD
     env:
@@ -56,12 +58,13 @@ jobs:
         with: { gradle-version: 9.3.1 }
 
       - name: Pasang keystore (hanya di runner, dihapus di akhir)
-        run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > "$KEYSTORE_PATH"
+        run: echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
 
       - name: Cek keystore (cepat, sebelum build)
         run: |
-          echo "keystore sha256 : $(sha256sum "$KEYSTORE_PATH" | cut -c1-16)... ($(stat -c %s "$KEYSTORE_PATH") byte)"
-          echo "panjang STORE_PASSWORD=${#STORE_PASSWORD} KEY_PASSWORD=${#KEY_PASSWORD}"
+          echo "keystore terpasang ($(stat -c %s "$KEYSTORE_PATH") byte)"
           [ "$STORE_PASSWORD" = "$KEY_PASSWORD" ] && echo "kedua password sama" || echo "::warning::STORE_PASSWORD dan KEY_PASSWORD berbeda"
           if ! keytool -list -keystore "$KEYSTORE_PATH" -storepass:env STORE_PASSWORD >/dev/null 2>&1; then
             echo "::error::STORE_PASSWORD tidak cocok dengan keystore di KEYSTORE_BASE64"; exit 1
