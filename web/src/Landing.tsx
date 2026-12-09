@@ -42,7 +42,7 @@ const HOLD_DEMO: [logo: string, sym: string, name: string, qty: string, value: s
   ['', 'XAU', 'Emas digital', '5 g', 'Rp 10.995.000', '+0,31%'],
 ]
 
-const NETS: [string, string][] = [['eth', 'Ethereum'], ['base', 'Base'], ['arb', 'Arbitrum'], ['op', 'Optimism'], ['polygon', 'Polygon'], ['bsc', 'BNB Chain'], ['sol', 'Solana'], ['kas', 'Kaspa']]
+const NETS: [string, string, string?][] = [['btc', 'Bitcoin', '/crypto/btc.svg'], ['trx', 'TRON', '/crypto/trx.svg'], ['xrp', 'XRP Ledger', '/crypto/xrp.svg'], ['eth', 'Ethereum'], ['base', 'Base'], ['arb', 'Arbitrum'], ['op', 'Optimism'], ['polygon', 'Polygon'], ['bsc', 'BNB Chain'], ['sol', 'Solana'], ['kas', 'Kaspa']]
 
 /* ---------- latar segitiga bersudut (SVG vektor) ---------- */
 function Facets({ className = '' }: { className?: string }) {
@@ -72,9 +72,14 @@ const GALLERY: [string, string, string, boolean?][] = [
   ['/shots/transaksi.webp', 'Transaksi', 'Cari, ubah, atau hapus riwayat transaksi'],
   ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori, tren, dan anggaran'],
   ['/shots/aset.webp', 'Rekening & kantong', 'Saldo tiap rekening dan kantong tabungan'],
+  ['/shots/investasi.webp', 'Investasi', 'Nilai pasar kripto dan ETF, untung rugi berjalan'],
   ['/shots/utang.webp', 'Utang & piutang', 'Bayar sebagian, lihat sisa dan jatuh tempo'],
-  ['/shots/defi.webp', 'DeFi Wallet', 'Saldo SOL, token SPL, dan jaringan lain'],
-  ['/shots/defi-jaringan.webp', 'Pilih jaringan', 'Saldo tiap jaringan, bisa dicari'],
+  ['/shots/pasangan-beranda.webp', 'Ruang Pasangan', 'Kas bersama, target impian, dan belanja berdua'],
+  ['/shots/pasangan-uang.webp', 'Uang berdua', 'Catat transaksi bersama yang terlihat oleh pasangan'],
+  ['/shots/pasangan-kesehatan.webp', 'Skor keuangan berdua', 'Nilai kesehatan keuangan beserta saran singkat'],
+  ['/shots/pasangan-impian.webp', 'Target impian', 'Tabungan bersama untuk liburan atau uang muka rumah'],
+  ['/shots/defi.webp', 'DeFi Wallet', 'Saldo TRX, USDT, dan jaringan lain dalam satu layar'],
+  ['/shots/defi-usdt.webp', 'Kirim USDT (TRC-20)', 'Biaya dibayar dengan TRX, alamat dan nominal diperiksa dulu'],
   ['/shots/defi-kirim.webp', 'Kirim aset', 'Periksa dulu, lalu konfirmasi dengan sidik jari atau PIN'],
   ['/shots/widget.webp', 'Widget layar utama', 'Lihat saldo dan catat tanpa membuka aplikasi', true],
 ]
@@ -104,6 +109,8 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.grid, 'Widget layar utama', 'Saldo, catat cepat, anggaran, transaksi terakhir, dan pengingat tanpa membuka aplikasi.'],
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Data dicadangkan otomatis ke Google Drive dan cloud DRACK. Pulihkan dari sana kapan pun perlu.'],
+  [I.doc, 'Scan nota dengan AI', 'Foto struk dari kamera atau galeri, lalu Klepon mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.'],
+  [I.grid, 'Template kartu bank', 'Pilih tampilan kartu rekening seperti kartu bank sungguhan, mis. Mandiri Gold atau BRI Simpedes. Tersedia di aplikasi Android.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
   [I.sun, 'Tema & mode terang gelap', 'Mode terang, dua nada, atau gelap, plus tema lucu, Thumbelina, Alam Live, Liquid Glass Penuh, dan Tema Kustom, di aplikasi maupun dasbor web.'],
 ]
@@ -390,7 +397,7 @@ export default function Landing() {
               <div><h3>{tr('Bagi adil')}</h3><p>{tr('Tiap pengeluaran bisa patungan 50:50, proporsional gaji, atau dibayar penuh satu orang.')}</p></div>
               <div><h3>{tr('Target impian')}</h3><p>{tr('DP rumah, liburan, atau dana nikah, dengan progres dan saran setoran per bulan.')}</p></div>
               <div><h3>{tr('Daftar belanja')}</h3><p>{tr('Satu daftar berdua. Barang yang dicentang dan diberi harga langsung tercatat sebagai pengeluaran.')}</p></div>
-              <div><h3>{tr('Obrolan terenkripsi')}</h3><p>{tr('Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya.')}</p></div>
+              <div><h3>{tr('Obrolan terenkripsi')}</h3><p>{tr('Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya. Transaksi bisa dibagikan ke obrolan dengan satu ketuk.')}</p></div>
               <div><h3>{tr('Bagi tugas & skor berdua')}</h3><p>{tr('Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.')}</p></div>
               <div><h3>{tr('Bilah bawah khusus berdua')}</h3><p>{tr('Di Ruang Pasangan bilah bawah berganti: Beranda, Uang, Akun, Obrolan, dan Menu. Satu ketukan di pojok atas kembali ke ruang pribadi.')}</p></div>
             </div>
@@ -406,8 +413,9 @@ export default function Landing() {
             <h2 data-anim="up">{tr('Dompet kripto non-kustodian:')} {tr('kuncinya Anda yang pegang')}</h2>
             <p className="mm-p">{tr('Buat atau impor frasa pemulihan, lalu terima dan kirim aset di 11 jaringan. Frasa pemulihan dienkripsi dengan Android Keystore dan tidak pernah dikirim ke server.')}</p>
             <div className="mm-nets" data-anim="nets">
-              {NETS.map(([id, n]) => <figure key={id}><img src={`/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
+              {NETS.map(([id, n, src]) => <figure key={id}><img src={src ?? `/net/${id}.png`} alt="" width={48} height={48} loading="lazy" /><figcaption>{n}</figcaption></figure>)}
             </div>
+            <p className="mm-small">{tr('Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP juga didukung. Biaya kirim USDT dibayar dengan TRX dan isi transaksi diperiksa di HP sebelum ditandatangani.')}</p>
             <p className="mm-small">{tr('Kaspa memakai SDK resmi rusty-kaspa. Setiap pengiriman dikonfirmasi sidik jari atau PIN. Saldo juga bisa dipantau dari dasbor web.')}</p>
             <div><a className="mm-btn-pill" href="/app">{tr('Pantau di dasbor web')}</a></div>
           </div>
@@ -433,6 +441,7 @@ export default function Landing() {
               <div><h3>{tr('Utang & dana darurat')}</h3><p>{tr('Sisa utang dan piutang, serta berapa bulan saldo Anda bisa menutup pengeluaran.')}</p></div>
               <div><h3>{tr('Rencana aksi')}</h3><p>{tr('Batas belanja per minggu, target tabungan, dan jatah aman per hari.')}</p></div>
             </div>
+            <p className="mm-note">{tr('Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.')}</p>
           </div>
         </div>
       </section>
