@@ -234,6 +234,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tombol aksi di Beranda memakai bentuk yang sama di semua tema; tombol header bergaya kaca.",
         "Sheet Tanya Klepon bisa ditarik ke atas; filter di layar Utang lebih mudah dibaca.",
     )),
+    53 to ("1.1.50" to listOf(
+        "Scan nota: foto dari kamera kini diproses (tidak lagi terhenti karena kunci aplikasi), dan jam transaksi memakai jam saat memindai.",
+        "Tanggal hasil scan nota hanya dipakai bila wajar (maks. 31 hari lalu), supaya transaksi tidak hilang ke bulan lain.",
+        "Angka Total masuk/keluar di Mutasi lebih jelas; sheet seperti Ubah Transaksi lebih mudah dibaca di tema kaca.",
+    )),
 )
 
 private const val PREFS = "drack_update"
