@@ -189,6 +189,7 @@ fun ManualAddTxScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(50))
+                .then(ThemeState.theme?.let { t -> Modifier.background(t.card.copy(alpha = if (t.fx == "flowers") 0.7f else 0.55f)) } ?: Modifier)
                 .background(Hairline.copy(alpha = 0.07f))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -219,7 +220,7 @@ fun ManualAddTxScreen(
             }
         }
 
-        if (txTypeIndex != 2) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        if (txTypeIndex != 2) Row(Modifier.fillMaxWidth().themeScrim(4.dp, 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             VoiceEntryButton(Modifier.weight(if (txTypeIndex == 0) 1f else 3f)) { v ->
                 txTypeIndex = if (v.income) 1 else 0
                 if (v.amount > 0) amountString = v.amount.toString()
@@ -228,7 +229,7 @@ fun ManualAddTxScreen(
             }
             if (txTypeIndex == 0) ScanReceiptButton(Modifier.weight(2f)) { r ->
                 amountString = r.total.toString()
-                matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
+                matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }, { it.name }, (listOf(r.merchant) + r.items).joinToString(" "))?.let { selectedCategoryId = it.id }
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
                 receiptDateMillis(r.date)?.let { selectedDateMillis = it }
             }

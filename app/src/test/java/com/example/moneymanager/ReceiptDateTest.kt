@@ -22,3 +22,16 @@ class ReceiptDateTest {
         assertEquals(null, receiptDateMillis("2026-02-30", now))
     }
 }
+
+class ReceiptCategoryTest {
+    private val cats = listOf("Makan", "Transport", "Belanja", "Hutang", "Motor", "Pribadi", "Lain-lain")
+    private fun m(c: String, hint: String = "") = matchReceiptCategory(c, cats, { it }, hint)
+    @org.junit.Test fun workerCategoriesMapToOwn() {
+        org.junit.Assert.assertEquals("Makan", m("Makanan & Minuman"))
+        org.junit.Assert.assertEquals("Belanja", m("Kebutuhan Rumah Tangga"))
+        org.junit.Assert.assertEquals("Transport", m("Transportasi"))
+    }
+    @org.junit.Test fun hintFindsOwnCategoryName() = org.junit.Assert.assertEquals("Motor", m("Lainnya", "Bengkel Motor Jaya Oli"))
+    @org.junit.Test fun fallsBackToLain() = org.junit.Assert.assertEquals("Lain-lain", m("Lainnya", "Toko Abc"))
+    @org.junit.Test fun noMatchIsNull() = org.junit.Assert.assertNull(matchReceiptCategory("Tagihan", listOf("Makan"), { it }))
+}

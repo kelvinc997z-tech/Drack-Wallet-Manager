@@ -63,18 +63,25 @@ fun receiptDateMillis(date: String, now: Long = System.currentTimeMillis(), zone
     return t.takeIf { it <= now && it >= now - 31L * 24 * 3600 * 1000 }
 }
 
-/** Kategori nota (daftar Worker) → kategori milik pengguna lewat kata kunci nama; null bila tak ada yang cocok. */
-fun <T> matchReceiptCategory(receiptCategory: String, options: List<T>, nameOf: (T) -> String): T? {
-    val key = when (receiptCategory) {
-        "Makanan & Minuman" -> "makan"
-        "Kebutuhan Rumah Tangga" -> "rumah"
-        "Tagihan" -> "tagih"
-        "Transportasi" -> "transport"
-        "Kesehatan" -> "kesehatan"
-        "Hiburan" -> "hibur"
-        else -> return null
+/**
+ * Kategori nota (daftar Worker) → kategori milik pengguna. Urutan: (1) kata kunci/sinonim dari kategori Worker, (2) nama kategori
+ * pengguna yang muncul di nama toko atau barang di nota (mis. "Bensin" untuk struk SPBU), (3) kategori "Lain"; null bila tak ada.
+ */
+fun <T> matchReceiptCategory(receiptCategory: String, options: List<T>, nameOf: (T) -> String, hint: String = ""): T? {
+    val keys = when (receiptCategory) {
+        "Makanan & Minuman" -> listOf("makan", "minum", "food", "kuliner", "resto", "kafe", "jajan")
+        "Kebutuhan Rumah Tangga" -> listOf("rumah", "belanja", "kebutuhan", "dapur", "harian", "groceries", "supermarket")
+        "Tagihan" -> listOf("tagih", "bill", "listrik", "pulsa", "internet", "langganan")
+        "Transportasi" -> listOf("transport", "bensin", "bbm", "motor", "mobil", "parkir", "ojek", "kendaraan")
+        "Kesehatan" -> listOf("sehat", "kesehatan", "apotek", "obat", "medis", "dokter")
+        "Hiburan" -> listOf("hibur", "film", "game", "nonton", "wisata", "rekreasi")
+        else -> emptyList()
     }
-    return options.firstOrNull { nameOf(it).contains(key, ignoreCase = true) }
+    for (k in keys) options.firstOrNull { nameOf(it).contains(k, ignoreCase = true) }?.let { return it }
+    val h = hint.lowercase()
+    if (h.isNotBlank()) options.filter { nameOf(it).trim().length >= 4 && h.contains(nameOf(it).trim().lowercase()) }
+        .maxByOrNull { nameOf(it).length }?.let { return it }
+    return options.firstOrNull { nameOf(it).trim().equals("lain", true) || nameOf(it).contains("lainnya", true) || nameOf(it).trim().equals("lain-lain", true) }
 }
 
 /** Kecilkan foto (sisi terpanjang 1280px, JPEG) sampai base64-nya muat batas Worker (~560KB). */

@@ -242,6 +242,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     54 to ("1.1.51" to listOf(
         "Scan nota dari kamera tidak lagi menampilkan \"Masuk untuk memakai scan nota\" saat sesi login masih dipulihkan setelah kembali dari kamera.",
     )),
+    55 to ("1.1.52" to listOf(
+        "Scan nota kini memilih kategori otomatis dari isi nota (toko dan barang), bukan hanya dari kategori umum.",
+        "Tema Thumbelina: judul Ruang Pasangan, kolom ketik obrolan, tab jenis transaksi, dan tombol scan lebih mudah dibaca; kartu kaca tidak lagi terpotong saat digulir.",
+    )),
 )
 
 private const val PREFS = "drack_update"
