@@ -230,8 +230,7 @@ fun ManualAddTxScreen(
                 amountString = r.total.toString()
                 matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }) { it.name }?.let { selectedCategoryId = it.id }
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
-                runCatching { java.time.LocalDate.parse(r.date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }
-                    .getOrNull()?.takeIf { it <= System.currentTimeMillis() }?.let { selectedDateMillis = it }
+                receiptDateMillis(r.date)?.let { selectedDateMillis = it }
             }
         }
 
