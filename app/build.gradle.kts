@@ -18,6 +18,12 @@ android {
     versionName = System.getenv("VERSION_NAME") ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Build Google Play (PLAY_BUILD=true): tanpa pembaruan mandiri (Play melarang aplikasi memasang APK sendiri).
+    val playBuild = System.getenv("PLAY_BUILD") == "true"
+    buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
+    // Izin pemasang APK hanya untuk build unduhan langsung; build Play memakai izin biasa yang sudah ada (VIBRATE) sebagai pengganti
+    manifestPlaceholders["installPermission"] = if (playBuild) "android.permission.VIBRATE" else "android.permission.REQUEST_INSTALL_PACKAGES"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,
