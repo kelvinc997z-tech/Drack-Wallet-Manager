@@ -1456,5 +1456,11 @@ const d: Record<string, string> = {
   "Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP juga didukung. Biaya kirim USDT dibayar dengan TRX dan isi transaksi diperiksa di HP sebelum ditandatangani.": "同时支持比特币、TRON（TRX 和 USDT TRC-20）以及 XRP。USDT 转账手续费以 TRX 支付，交易内容在签名前会在手机上校验。",
   "Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.": "在 Android 应用的分析页面点按圆形 Klepon 按钮，即可直接询问本月的财务情况。",
   "Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya. Transaksi bisa dibagikan ke obrolan dengan satu ketuk.": "消息和贴纸在设备上端到端加密，服务器无法读取。一键即可把交易分享到聊天中。",
+  "Nilai pasar kripto dan ETF, untung rugi berjalan": "加密货币和 ETF 的市值及浮动盈亏",
+  "Kas bersama, target impian, dan belanja berdua": "共同现金、梦想目标和一起购物",
+  "Uang berdua": "共同资金",
+  "Catat transaksi bersama yang terlihat oleh pasangan": "记录伴侣也能看到的共同交易",
+  "Nilai kesehatan keuangan beserta saran singkat": "财务健康评分及简短建议",
+  "Tabungan bersama untuk liburan atau uang muka rumah": "为度假或购房首付共同储蓄",
 }
 export default d
