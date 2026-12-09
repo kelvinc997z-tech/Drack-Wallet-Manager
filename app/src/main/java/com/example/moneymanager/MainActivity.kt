@@ -207,7 +207,7 @@ fun AppRoot(
 
     // Kunci aplikasi: sidik jari dan/atau PIN aplikasi (status diamati dari Profil juga)
     remember { AppLockState.refresh(context); true }
-    var isAppLocked by remember { mutableStateOf(AppLockState.enabled) }
+    var isAppLocked by remember { mutableStateOf(AppLockState.enabled && !ExternalPick.active(context)) }
     // Kunci lagi bila aplikasi lama di latar belakang
     val lockLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lockLifecycle) {
@@ -222,7 +222,7 @@ fun AppRoot(
                 }
                 androidx.lifecycle.Lifecycle.Event.ON_START -> {
                     if (stoppedAt > 0 && AppLockState.enabled &&
-                        android.os.SystemClock.elapsedRealtime() - stoppedAt > APP_RELOCK_AFTER_MS) isAppLocked = true
+                        android.os.SystemClock.elapsedRealtime() - stoppedAt > APP_RELOCK_AFTER_MS && !ExternalPick.active(context)) isAppLocked = true
                     stoppedAt = 0L
                     CloudSync.active?.refresh()
                 }

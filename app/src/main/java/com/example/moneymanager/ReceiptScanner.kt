@@ -31,8 +31,36 @@ import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 
+/**
+ * Penanda "pengguna sedang di aplikasi lain (kamera/galeri) untuk scan nota". Selama penanda aktif (maks. 3 menit) aplikasi tidak
+ * mengunci ulang diri saat kembali: kamera sering membuat Activity dibuat ulang, dan layar kunci yang menggantikan form
+ * membuat hasil foto kehilangan tujuan. Penanda dihapus begitu hasil diterima, dan hanya dipasang lewat tombol Foto nota/Galeri.
+ */
+object ExternalPick {
+    private const val PREFS = "drack_ext_pick"
+    private const val WINDOW_MS = 180_000L
+    fun begin(ctx: android.content.Context) { ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().putLong("at", System.currentTimeMillis()).apply() }
+    fun end(ctx: android.content.Context) { ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).edit().remove("at").apply() }
+    fun active(ctx: android.content.Context): Boolean {
+        val at = ctx.getSharedPreferences(PREFS, android.content.Context.MODE_PRIVATE).getLong("at", 0L)
+        return at > 0 && System.currentTimeMillis() - at in 0..WINDOW_MS
+    }
+}
+
 /** Hasil baca nota dari Worker Klepon (Gemini). Selalu diperiksa pengguna sebelum disimpan. */
 data class ScannedReceipt(val merchant: String, val total: Long, val date: String, val category: String, val items: List<String>)
+
+/**
+ * Tanggal dari nota → epoch ms, hanya bila masuk akal: tidak di masa depan dan paling lama 31 hari lalu.
+ * Nota tidak membawa jam yang bisa dipercaya, jadi jamnya memakai jam saat ini (bukan tengah hari) agar transaksi
+ * hari ini tercatat di jam pemindaian dan tidak terselip di tengah daftar. Tanggal tetap bisa diubah pengguna.
+ */
+fun receiptDateMillis(date: String, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long? {
+    val d = runCatching { java.time.LocalDate.parse(date) }.getOrNull() ?: return null
+    val nowZ = java.time.Instant.ofEpochMilli(now).atZone(zone)
+    val t = d.atTime(nowZ.toLocalTime()).atZone(zone).toInstant().toEpochMilli()
+    return t.takeIf { it <= now && it >= now - 31L * 24 * 3600 * 1000 }
+}
 
 /** Kategori nota (daftar Worker) → kategori milik pengguna lewat kata kunci nama; null bila tak ada yang cocok. */
 fun <T> matchReceiptCategory(receiptCategory: String, options: List<T>, nameOf: (T) -> String): T? {
@@ -116,20 +144,31 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) 
             finally { busy = false; cleanup?.delete() }
         }
     }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> if (uri != null) read(uri) }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri -> ExternalPick.end(context); if (uri != null) read(uri) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val f = shotFile()
-        if (ok && f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
-        else { f.delete(); if (ok) error = tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") }
+        ExternalPick.end(context)
+        scope.launch {
+            // Sebagian aplikasi kamera (mis. di HP Oppo/Xiaomi) mengembalikan "batal" padahal foto sudah tersimpan,
+            // atau baru selesai menulis berkas sesaat setelahnya: periksa berkas langsung, bukan hanya hasil kamera.
+            var waited = 0
+            while (f.length() <= 0 && waited < 1500) { kotlinx.coroutines.delay(150); waited += 150 }
+            if (f.length() > 0) read(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f), f)
+            else {
+                f.delete()
+                error = if (ok) tr("Foto tidak tersimpan. Coba lagi atau pakai Galeri.") else tr("Foto belum diambil. Coba lagi atau pakai Galeri.")
+            }
+        }
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CapsuleAction(text = if (busy) tr("Membaca nota…") else tr("Foto nota"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_receipt"), onClick = {
                 val f = shotFile().apply { delete() }
+                ExternalPick.begin(context)
                 try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
-                catch (e: Exception) { error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
+                catch (e: Exception) { ExternalPick.end(context); error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
             })
-            CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { gallery.launch("image/*") })
+            CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { ExternalPick.begin(context); gallery.launch("image/*") })
         }
         error?.let { Text(it, color = Coral, fontSize = 12.sp) }
     }
