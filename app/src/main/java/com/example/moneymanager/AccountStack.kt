@@ -131,7 +131,10 @@ private fun AccountCard(
     ) {
         // Strip atas (selalu terlihat): logo, nama, saldo
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(28.dp).clip(CircleShape).background(fg.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            // Kartu bank: logo di lencana putih agar terbaca di atas warna kartu apa pun (logo merek sering sewarna kartu)
+            if (skin != null) Box(Modifier.size(30.dp).clip(RoundedCornerShape(9.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                AccountLogo(acc, size = 24.dp, tint = Color(0xFF111111))
+            } else Box(Modifier.size(28.dp).clip(CircleShape).background(fg.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                 AccountLogo(acc, size = if (BrandLogos.find(acc.icon) != null) 28.dp else 16.dp, tint = fg)
             }
             Spacer(Modifier.width(10.dp))
