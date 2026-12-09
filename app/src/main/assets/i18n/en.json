@@ -1904,5 +1904,23 @@
 "Transaksi dari server tidak sesuai permintaan ({0}). Dibatalkan demi keamanan.": "The transaction from the server does not match the request ({0}). Cancelled for safety.",
 "XRP Ledger": "XRP Ledger",
 "{0} BTC (±{1} sat/vB)": "{0} BTC (±{1} sat/vB)",
-"{0} {1} ke {2}": "{0} {1} to {2}"
+"{0} {1} ke {2}": "{0} {1} to {2}",
+"Template kartu": "Card template",
+"Bagikan transaksi": "Share transaction",
+"Pengeluaran dibagikan": "Expense shared",
+"Pemasukan dibagikan": "Income shared",
+"Transaksi tidak dapat dibaca": "Transaction could not be read",
+"Tanya Klepon": "Ask Klepon",
+"Tanya Klepon tentang keuangan bulan ini…": "Ask Klepon about this month's finances…",
+"Jawaban Klepon bukan nasihat keuangan profesional.": "Klepon's answers are not professional financial advice.",
+"Jawaban Klepon kosong": "Klepon returned an empty answer",
+"Masuk untuk memakai Klepon.": "Sign in to use Klepon.",
+"Kategori mana yang paling boros?": "Which category is the most wasteful?"
+,
+"Berapa aman dipakai per hari?": "How much is safe to spend per day?"
+,
+"Buatkan rencana hemat 3 langkah": "Make me a 3-step saving plan",
+"Estimasi gas tidak wajar, transaksi dibatalkan": "Gas estimate is abnormal, transaction cancelled",
+"Biaya jaringan tidak wajar, transaksi dibatalkan": "Network fee is abnormal, transaction cancelled",
+"Tarif biaya tidak wajar, transaksi dibatalkan": "Fee rate is abnormal, transaction cancelled"
 }

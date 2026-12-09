@@ -70,9 +70,11 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
         val estimate = estimateGas(from, to, value)
         // Margin 20% (sisa gas tidak dipotong), minimal 21.000
         val gasLimit = (estimate * BigInteger.valueOf(12) / BigInteger.TEN).max(BigInteger.valueOf(21_000))
+        // Node yang salah/berbahaya bisa mengembalikan angka absurd → biaya habis. Tolak di luar batas wajar.
+        if (gasLimit > MAX_GAS_LIMIT) throw RpcException(tr("Estimasi gas tidak wajar, transaksi dibatalkan"))
         val block = call("eth_getBlockByNumber", JSONArray().put("latest").put(false)) as? JSONObject
         val baseFee = block?.optString("baseFeePerGas", "")?.takeIf { it.startsWith("0x") }?.let { quantity(it) }
-        return if (baseFee != null) {
+        val quote = if (baseFee != null) {
             val tip = try { quantity(call("eth_maxPriorityFeePerGas")) } catch (_: RpcException) { BigInteger.valueOf(1_500_000_000) }
             // maxFee = 2 × baseFee + tip → tetap valid walau baseFee naik beberapa blok
             EvmWallet.GasQuote(gasLimit, true, baseFee * BigInteger.valueOf(2) + tip, tip)
@@ -80,6 +82,9 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
             val gasPrice = quantity(call("eth_gasPrice"))
             EvmWallet.GasQuote(gasLimit, false, gasPrice, gasPrice)
         }
+        if (quote.maxFeePerGas > MAX_FEE_PER_GAS || quote.maxFeePerGas.signum() <= 0 || quote.maxPriorityFeePerGas > quote.maxFeePerGas)
+            throw RpcException(tr("Biaya jaringan tidak wajar, transaksi dibatalkan"))
+        return quote
     }
 
     /** Mengirim transaksi bertanda tangan. Hash dari node dicocokkan dengan hash lokal. */
@@ -99,6 +104,10 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
     }
 
     companion object {
+        /** Batas wajar (di atas ini hampir pasti node bermasalah): 5.000 gwei per gas, 2 juta gas untuk transfer native. */
+        val MAX_FEE_PER_GAS: BigInteger = BigInteger.valueOf(5_000_000_000_000L)
+        val MAX_GAS_LIMIT: BigInteger = BigInteger.valueOf(2_000_000)
+
         private val JSON = "application/json; charset=utf-8".toMediaType()
         private val ids = AtomicLong(1)
 

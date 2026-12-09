@@ -1908,5 +1908,23 @@
 "Transaksi dari server tidak sesuai permintaan ({0}). Dibatalkan demi keamanan.": "Transaksi daripada pelayan tidak sepadan dengan permintaan ({0}). Dibatalkan demi keselamatan.",
 "XRP Ledger": "XRP Ledger",
 "{0} BTC (±{1} sat/vB)": "{0} BTC (±{1} sat/vB)",
-"{0} {1} ke {2}": "{0} {1} ke {2}"
+"{0} {1} ke {2}": "{0} {1} ke {2}",
+"Template kartu": "Templat kad",
+"Bagikan transaksi": "Kongsi transaksi",
+"Pengeluaran dibagikan": "Perbelanjaan dikongsi",
+"Pemasukan dibagikan": "Pendapatan dikongsi",
+"Transaksi tidak dapat dibaca": "Transaksi tidak dapat dibaca",
+"Tanya Klepon": "Tanya Klepon",
+"Tanya Klepon tentang keuangan bulan ini…": "Tanya Klepon tentang kewangan bulan ini…",
+"Jawaban Klepon bukan nasihat keuangan profesional.": "Jawapan Klepon bukan nasihat kewangan profesional.",
+"Jawaban Klepon kosong": "Jawapan Klepon kosong",
+"Masuk untuk memakai Klepon.": "Log masuk untuk guna Klepon.",
+"Kategori mana yang paling boros?": "Kategori mana paling boros?"
+,
+"Berapa aman dipakai per hari?": "Berapa selamat dibelanjakan sehari?"
+,
+"Buatkan rencana hemat 3 langkah": "Buatkan pelan jimat 3 langkah",
+"Estimasi gas tidak wajar, transaksi dibatalkan": "Anggaran gas tidak munasabah, transaksi dibatalkan",
+"Biaya jaringan tidak wajar, transaksi dibatalkan": "Yuran rangkaian tidak munasabah, transaksi dibatalkan",
+"Tarif biaya tidak wajar, transaksi dibatalkan": "Kadar yuran tidak munasabah, transaksi dibatalkan"
 }

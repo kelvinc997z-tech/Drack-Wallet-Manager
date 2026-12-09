@@ -124,6 +124,7 @@ fun UpdatePrompt() {
     var progress by remember { mutableStateOf<Int?>(null) }   // null = belum mengunduh
     var error by remember { mutableStateOf<String?>(null) }
     var ready by remember { mutableStateOf<java.io.File?>(null) }
+    if (!BuildConfig.SELF_UPDATE) return
     LaunchedEffect(Unit) {
         val r = fetchLatest() ?: return@LaunchedEffect
         val skipped = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("skip", 0)

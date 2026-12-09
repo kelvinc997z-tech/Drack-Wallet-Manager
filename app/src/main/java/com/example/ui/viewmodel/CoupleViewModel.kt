@@ -227,15 +227,25 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
         if (visible) refreshChatKeys()
     }
 
+    /** Waktu terbaru yang sudah berhasil dikirim ke server (per ruang), terpisah dari readAt lokal agar gagal kirim bisa diulang. */
+    private val syncedRead = HashMap<String, Long>()
+
     private fun markChatRead() {
         val latest = messages.value.maxOfOrNull { it.createdAt } ?: return
-        if (latest <= readAt.value) return
-        readAt.value = latest
-        chatPrefs.edit().putLong(readKey(), latest).apply()
-        // Beri tahu pasangan bahwa pesannya sudah dibuka (gagal diam-diam, mis. migrasi belum dijalankan)
+        if (latest > readAt.value) {
+            readAt.value = latest
+            chatPrefs.edit().putLong(readKey(), latest).apply()
+        }
+        // Beri tahu pasangan bahwa pesannya sudah dibuka. Diulang bila sebelumnya gagal (mis. jaringan putus);
+        // readAt lokal saja tidak cukup karena bisa sudah maju sebelum tabel/koneksi siap.
         val coupleId = _activeCoupleId.value?.takeIf { it.isNotBlank() } ?: return
         val uid = _currentUser.value?.uid ?: return
-        viewModelScope.launch(Dispatchers.IO) { runCatching { repository.markChatRead(coupleId, uid, latest) } }
+        if (latest <= (syncedRead[coupleId] ?: 0L)) return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { repository.markChatRead(coupleId, uid, latest) }
+                .onSuccess { synchronized(syncedRead) { syncedRead[coupleId] = maxOf(latest, syncedRead[coupleId] ?: 0L) } }
+                .onFailure { android.util.Log.w(TAG, "markChatRead gagal (migrasi 0016 sudah dijalankan?)", it) }
+        }
     }
 
     val financialHealth: StateFlow<FinancialHealthReport> = combine(sharedTransactions, familyGoals) { txs, goals ->
@@ -655,6 +665,13 @@ class CoupleViewModel(application: Application) : AndroidViewModel(application) 
     fun sendMessage(body: String) = sendChat("text", body.trim().take(1000))
 
     fun sendSticker(id: String) = sendChat("sticker", id)
+
+    /** Bagikan satu transaksi bersama ke obrolan (kartu transaksi, terenkripsi seperti pesan lain). */
+    fun sendTransaction(tx: SharedTransaction) = sendChat(
+        "tx",
+        org.json.JSONObject().put("t", tx.title.take(80)).put("a", tx.amount.toLong()).put("y", tx.type).put("w", tx.wallet.take(60))
+            .put("c", tx.category.take(60)).put("d", tx.dateMillis).toString()
+    )
 
     fun deleteMessage(id: String) = inSpace("deleteMessage") { repository.deleteMessage(it, id) }
 

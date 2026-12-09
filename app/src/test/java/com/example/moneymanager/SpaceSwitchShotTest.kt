@@ -71,6 +71,19 @@ class SpaceSwitchShotTest {
         }
     }
     @Test fun couple() = shot("switch-pasangan", id = null) { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
+    @Test fun chatThumb() = shot("chat-thumbelina") { _, _ ->
+        val t = System.currentTimeMillis()
+        val tx = com.example.data.model.SharedTransaction(id = "1", title = "Makan malam", amount = 185000.0, wallet = "Kas Bersama", category = "Makan", dateMillis = t)
+        val msgs = listOf(
+            com.example.data.model.ChatMessage("a", "p", "Dinda", "Sayang, tadi makan di mana?", t - 600_000),
+            com.example.data.model.ChatMessage("b", "me", "Aku", "Di warung Padang, udah aku catat", t - 500_000, delivery = "read"),
+            com.example.data.model.ChatMessage("c", "me", "Aku", com.example.data.model.SharedTransaction::class.java.let { org.json.JSONObject().put("t", tx.title).put("a", 185000).put("y", "EXPENSE").put("w", tx.wallet).put("c", tx.category).put("d", t).toString() }, t - 400_000, kind = "tx", delivery = "sent"),
+            com.example.data.model.ChatMessage("d", "me", "Aku", "Nanti transfer ya", t - 300_000, delivery = "pending"),
+        )
+        com.example.ui.screens.CoupleChatView(messages = msgs, myUid = "me", paired = true, onSend = {}, onDelete = {}, keyCode = "ABCD", transactions = listOf(tx))
+    }
+    @Test fun kleponChat() = shot("klepon-chat-android", id = null) { _, vm -> Box(Modifier.padding(16.dp).statusBarsPadding()) { KleponChatCard(vm, "Juni 2026") } }
+    @Test fun analisis() = shot("analisis-klepon", id = null) { st, vm -> ExpenseAnalyticsScreen(s = st, vm = vm) }
     @Test fun coupleThumb() = shot("switch-pasangan-thumbelina") { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
 
     private fun shot(file: String, glass: Boolean = true, id: String? = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {

@@ -1380,6 +1380,80 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
+    // --- Tanya Klepon (obrolan lanjutan, sama dengan di website: Worker mode "chat") ---
+    data class KleponMsg(val mine: Boolean, val text: String)
+    private val _kleponMsgs = MutableStateFlow<List<KleponMsg>>(emptyList())
+    val kleponMsgs: StateFlow<List<KleponMsg>> = _kleponMsgs.asStateFlow()
+    private val _kleponThinking = MutableStateFlow(false)
+    val kleponThinking: StateFlow<Boolean> = _kleponThinking.asStateFlow()
+    private var kleponChatMonth: YearMonth? = null
+
+    fun resetKleponChat() { _kleponMsgs.value = emptyList(); _kleponThinking.value = false }
+
+    /** Ringkasan teks data bulan terpilih untuk konteks obrolan (angka dihitung di perangkat; tanpa nama orang). */
+    private suspend fun kleponChatStats(monthName: String): String {
+        val st = state.value
+        val ym = st.month
+        val from = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val month = dao.txs().first().filter { !it.isTransfer && it.date in from until to }
+        val income = month.filter { it.type == TxType.IN }.sumOf { it.amount }
+        val expenseTx = month.filter { it.type == TxType.OUT }
+        val expense = expenseTx.sumOf { it.amount }
+        val today = LocalDate.now(zone)
+        val dim = ym.lengthOfMonth()
+        val elapsed = if (YearMonth.from(today) == ym) today.dayOfMonth else dim
+        val daily = expense / elapsed.coerceAtLeast(1)
+        val limits = dao.spendLimits().first()
+        val budget = limits.firstOrNull { it.categoryId == null && (it.periodMonth.isBlank() || it.periodMonth == ym.toString()) }?.monthlyLimit
+        val debts = dao.debts().first(); val entries = dao.debtEntries().first()
+        val active = debts.map { it to it.remainingOf(entries) }.filter { it.second > 0 }
+        val lines = mutableListOf(
+            "Bulan: $monthName (hari ke-$elapsed dari $dim)",
+            "Pemasukan: Rp $income",
+            "Pengeluaran: Rp $expense",
+            "Arus kas bersih: Rp ${income - expense}" + if (income > 0) " · rasio tabungan: ${((income - expense) * 100 / income)}%" else "",
+            "Rata-rata pengeluaran harian: Rp $daily · proyeksi akhir bulan: Rp ${daily * dim}",
+            if (budget != null && budget > 0) "Batas pengeluaran bulanan: Rp $budget (terpakai ${expense * 100 / budget}%)" else "Batas pengeluaran bulanan: belum diatur",
+            "Total saldo rekening: Rp ${st.accountTotal}",
+            "Pengeluaran per kategori:"
+        )
+        val cats = expenseTx.groupBy { categoryOf(it.categoryId).name }.mapValues { (_, v) -> v.sumOf { it.amount } }.entries.sortedByDescending { it.value }
+        if (cats.isEmpty()) lines += "- tidak ada pengeluaran"
+        cats.take(10).forEach { (n, a) -> lines += "- $n: Rp $a (${if (expense > 0) a * 100 / expense else 0}%)" }
+        month.filter { it.type == TxType.IN }.groupBy { categoryOf(it.categoryId).name }.mapValues { (_, v) -> v.sumOf { it.amount } }.entries
+            .sortedByDescending { it.value }.take(5).takeIf { it.isNotEmpty() }?.let { src ->
+                lines += "Sumber pemasukan:"; src.forEach { (n, a) -> lines += "- $n: Rp $a" }
+            }
+        expenseTx.sortedByDescending { it.amount }.take(5).takeIf { it.isNotEmpty() }?.let { top ->
+            lines += "Transaksi terbesar: " + top.joinToString("; ") { "${it.note.take(40).ifBlank { categoryOf(it.categoryId).name }} (${categoryOf(it.categoryId).name}) Rp ${it.amount}" }
+        }
+        if (active.isNotEmpty()) lines += "Utang aktif: Rp ${active.filter { it.first.isDebt }.sumOf { it.second }} · piutang aktif: Rp ${active.filter { !it.first.isDebt }.sumOf { it.second }}"
+        return lines.joinToString("\n")
+    }
+
+    fun askKlepon(question: String, monthName: String) {
+        val q = question.trim().take(400)
+        if (q.isEmpty() || _kleponThinking.value) return
+        if (kleponChatMonth != state.value.month) { _kleponMsgs.value = emptyList(); kleponChatMonth = state.value.month }
+        val history = _kleponMsgs.value.filter { !it.text.startsWith("⚠") }.takeLast(10)
+        _kleponMsgs.value = _kleponMsgs.value + KleponMsg(true, q)
+        _kleponThinking.value = true
+        viewModelScope.launch {
+            try {
+                val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException(tr("Masuk untuk memakai Klepon."))
+                val body = JSONObject().put("mode", "chat").put("stats", kleponChatStats(monthName)).put("question", q)
+                    .put("history", org.json.JSONArray(history.map { JSONObject().put("role", if (it.mine) "user" else "model").put("text", it.text.take(800)) }))
+                val answer = postKlepon(token, body, 35_000L).optString("answer").trim()
+                if (answer.isBlank()) throw IllegalStateException(tr("Jawaban Klepon kosong"))
+                _kleponMsgs.value = _kleponMsgs.value + KleponMsg(false, answer)
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) {
+                _kleponMsgs.value = _kleponMsgs.value + KleponMsg(false, "⚠ " + (e.message?.takeIf { it.isNotBlank() && e !is kotlinx.coroutines.TimeoutCancellationException } ?: tr("Klepon sedang tidak dapat dihubungi. Coba lagi nanti.")))
+            } finally { _kleponThinking.value = false }
+        }
+    }
+
     /** POST ke Worker Klepon; melempar bila gagal. */
     private suspend fun postKlepon(token: String, body: JSONObject, timeoutMs: Long = 25_000L): JSONObject {
         val text = withTimeout(timeoutMs) {

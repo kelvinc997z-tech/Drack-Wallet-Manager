@@ -369,7 +369,7 @@ fun ReminderSchedulerScreen(
                 showCreateSheet = false
                 selectedPreset = null
             },
-            containerColor = DialogSurface
+            containerColor = SheetSurface
         ) {
             ReminderFormSheet(
                 preset = selectedPreset,
@@ -394,7 +394,7 @@ fun ReminderSchedulerScreen(
     if (showTxPickerSheet) {
         ModalBottomSheet(
             onDismissRequest = { showTxPickerSheet = false },
-            containerColor = DialogSurface
+            containerColor = SheetSurface
         ) {
             Column(
                 modifier = Modifier

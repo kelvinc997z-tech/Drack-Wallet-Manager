@@ -11,13 +11,21 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.kaspintar.vfruqk"
+    // Build unduhan langsung tetap memakai ID lama agar pembaruan lewat pop-up tetap menimpa aplikasi terpasang.
+    // Build Google Play (PLAY_BUILD=true) memakai ID bersih; aplikasi Play terpisah dari APK unduhan.
+    applicationId = if (System.getenv("PLAY_BUILD") == "true") "com.drackwallet" else "com.aistudio.kaspintar.vfruqk"
     minSdk = 24
     targetSdk = 36
     versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
     versionName = System.getenv("VERSION_NAME") ?: "1.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+    // Build Google Play (PLAY_BUILD=true): tanpa pembaruan mandiri (Play melarang aplikasi memasang APK sendiri).
+    val playBuild = System.getenv("PLAY_BUILD") == "true"
+    buildConfigField("boolean", "SELF_UPDATE", (!playBuild).toString())
+    // Izin pemasang APK hanya untuk build unduhan langsung; build Play memakai izin biasa yang sudah ada (VIBRATE) sebagai pengganti
+    manifestPlaceholders["installPermission"] = if (playBuild) "android.permission.VIBRATE" else "android.permission.REQUEST_INSTALL_PACKAGES"
   }
 
   // Do not remove or modify these signingConfigs. They are necessary for building, installing,

@@ -222,6 +222,13 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Keamanan kirim TRX: isi transaksi dari server diperiksa ketat dan ditolak bila ada yang berbeda dari yang Anda setujui.",
         "Kuota Klepon AI dihitung di server; sinkron alamat Bitcoin dan TRON ke web diperbaiki.",
     )),
+    51 to ("1.1.48" to listOf(
+        "Tanya Klepon: tombol bulat di layar Analisis untuk mengobrol dengan Klepon AI tentang keuangan bulan ini.",
+        "Template kartu bank: pilih produk kartu (mis. Mandiri Gold, BRI Simpedes) di pengaturan rekening.",
+        "Chat pasangan lebih mudah dibaca, ada tombol Rp untuk membagikan transaksi, dan tanda \"dibaca\" diperbaiki.",
+        "Couple Space: rincian rekening bersama seperti di Personal, panel transparan di tema Thumbelina, panah kembali dihapus.",
+        "Batas keamanan biaya jaringan untuk BTC, EVM, dan Kaspa.",
+    )),
 )
 
 private const val PREFS = "drack_update"

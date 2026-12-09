@@ -90,6 +90,7 @@ import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPanelShape
 import com.example.moneymanager.AppSpace
 import com.example.moneymanager.AppType
+import com.example.moneymanager.ThemeState
 import com.example.moneymanager.Amber
 import com.example.moneymanager.Coral
 import com.example.moneymanager.Hairline
@@ -512,7 +513,9 @@ private fun QuickAction(icon: ImageVector, label: String, tag: String, modifier:
         modifier
             .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(50))
-            .background(appSubtleFill())
+            // Tema bergambar: lapisan kartu agar tombol terbaca di atas wallpaper saat digulir
+            .background(ThemeState.theme?.let { it.card.copy(alpha = if (it.dark) 0.7f else 0.78f) } ?: appSubtleFill())
+            .then(if (ThemeState.theme != null) Modifier.border(1.dp, Color.White.copy(alpha = if (ThemeState.isDark) 0.18f else 0.7f), RoundedCornerShape(50)) else Modifier)
             .pressScale(onClick = onClick)
             .semantics { role = Role.Button }
             .padding(horizontal = 16.dp, vertical = 8.dp)

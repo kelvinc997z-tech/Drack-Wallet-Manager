@@ -40,6 +40,8 @@ class BankCardShotsTest {
         File("build/shots").mkdirs()
         File("build/shots/$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
+    @Test fun mandiriGold() { AppPrefs.setCardTemplate(5, "gold"); shot("kartu-mandiri-gold", "bk:mandiri") }
+    @Test fun briSimpedes() { AppPrefs.setCardTemplate(5, "simpedes"); shot("kartu-bri-simpedes", "bk:bri") }
     @Test fun bca() = shot("kartu-bca", "bk:bca")
     @Test fun mandiri() = shot("kartu-mandiri", "bk:mandiri")
     @Test fun seabank() = shot("kartu-seabank", "bk:seabank")

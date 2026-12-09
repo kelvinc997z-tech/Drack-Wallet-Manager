@@ -111,6 +111,12 @@ const val ENABLE_BACKDROP_BLUR = false
 /** Permukaan dialog/sheet. */
 val DialogSurface: Color get() = ThemeState.theme?.card ?: if (ThemeState.isDark) Color(0xFF161B24) else Color.White
 
+/** Latar lembar bawah (ModalBottomSheet): tema bergaya kaca/bergambar memakai kartu tembus pandang agar wallpaper tetap terlihat, bukan blok putih. */
+val SheetSurface: Color get() {
+    val t = ThemeState.theme ?: return DialogSurface
+    return if (t.fx in setOf("flowers", "glass", "liquid", "frost", "lgfull", "nature")) t.card.copy(alpha = if (t.dark) 0.78f else 0.66f) else t.card
+}
+
 /** Uang untuk TAMPILAN: rupiah, atau mata uang pilihan di Pengaturan (dikonversi dengan kurs terakhir). */
 fun Long.rp(): String = Money.format(this, DisplayCurrency.code, DisplayCurrency.rate)
 

@@ -58,6 +58,7 @@ import com.example.moneymanager.AppBackButton
 import com.example.moneymanager.AppIcon
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.SheetSurface
 import com.example.moneymanager.Dim
 import com.example.moneymanager.GlassCard
 import com.example.moneymanager.Hairline
@@ -360,7 +361,7 @@ private fun KaspaActivateCard(busy: Boolean, status: String?, onActivate: () -> 
 private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = DialogSurface) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = state, containerColor = SheetSurface) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp)) {
             Text(tr("Pilih jaringan"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text(tr("Saldo diperbarui otomatis untuk semua jaringan."), color = Dim, fontSize = 12.sp)

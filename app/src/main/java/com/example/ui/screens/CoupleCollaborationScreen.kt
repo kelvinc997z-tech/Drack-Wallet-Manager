@@ -120,6 +120,7 @@ import com.example.moneymanager.AppTonalButton
 import com.example.moneymanager.AppType
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.SheetSurface
 import com.example.moneymanager.DialogTitle
 import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
@@ -242,6 +243,7 @@ fun CoupleCollaborationScreen(
     onCreateChatKey: () -> String? = { null },
     onSetChatKey: (String) -> Boolean = { false },
     onSendSticker: (String) -> Unit = {},
+    onSendTx: (SharedTransaction) -> Unit = {},
     unreadChat: Int = 0,
     tasks: List<CoupleTask> = emptyList(),
     onSaveTask: (id: String?, title: String, notes: String, assigneeUid: String, dueAt: Long?, remindBeforeMin: Int?) -> Unit = { _, _, _, _, _, _ -> },
@@ -366,7 +368,8 @@ fun CoupleCollaborationScreen(
                         messages = messages, myUid = myUid, paired = coupleSpace.isPaired,
                         onSend = onSendMessage, onDelete = onDeleteMessage, onVisible = onChatVisible,
                         hasKey = chatKeyCode != null, keyCode = chatKeyCode?.takeIf { it.isNotEmpty() },
-                        onCreateKey = onCreateChatKey, onSetKey = onSetChatKey, onSendSticker = onSendSticker
+                        onCreateKey = onCreateChatKey, onSetKey = onSetChatKey, onSendSticker = onSendSticker,
+                        transactions = txs, onSendTx = onSendTx
                     )
                 }
             }
@@ -1238,7 +1241,7 @@ private fun AddSharedTransactionSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties,
-        containerColor = DialogSurface
+        containerColor = SheetSurface
     ) {
         ImeFirstBack(onDismiss)
         Column(
@@ -1405,7 +1408,7 @@ private fun GoalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties,
-        containerColor = DialogSurface
+        containerColor = SheetSurface
     ) {
         ImeFirstBack(onDismiss)
         Column(
@@ -1541,7 +1544,7 @@ private fun WalletManagerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DialogSurface,
+        containerColor = SheetSurface,
         properties = ImeFirstSheetProperties
     ) {
         ImeFirstBack(onDismiss)
@@ -1672,6 +1675,13 @@ private fun CoupleAccountsView(
     var showArchived by rememberSaveable { mutableStateOf(false) }
     // null = tertutup; id kosong = dompet baru; selain itu ubah dompet itu
     var dialogFor by remember { mutableStateOf<String?>(null) }
+    // Rincian rekening (saldo, saldo awal, riwayat) seperti di ruang pribadi
+    var detailFor by remember { mutableStateOf<String?>(null) }
+    detailFor?.let { id ->
+        wallets.firstOrNull { it.id == id }?.let { w ->
+            CoupleWalletDetailSheet(w, transactions, onEdit = { detailFor = null; dialogFor = id }, onDismiss = { detailFor = null })
+        }
+    }
     val shown = wallets.filter { it.archived == showArchived }
     val cards = shown.map { entity(it) to balanceOf(it) }
     val stats = shown.associate { w ->
@@ -1740,7 +1750,7 @@ private fun CoupleAccountsView(
                 accounts = cards, stats = stats,
                 onRecord = { onRecord(it.name) },
                 onTransfer = {},
-                onOpen = { acc, _ -> dialogFor = wallets.firstOrNull { walletKey(it.id) == acc.id }?.id },
+                onOpen = { acc, _ -> detailFor = wallets.firstOrNull { walletKey(it.id) == acc.id }?.id },
                 showTransfer = false
             )
         }

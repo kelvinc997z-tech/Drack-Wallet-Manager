@@ -525,7 +525,7 @@ fun AppRoot(
     sheet?.let { sh ->
         ModalBottomSheet(
             onDismissRequest = { sheet = null },
-            containerColor = DialogSurface
+            containerColor = SheetSurface
         ) {
             when (sh) {
                 Sheet.AddTx -> AddTxSheet(s, vm) { sheet = null }

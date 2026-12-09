@@ -145,3 +145,17 @@ class TronSigningTest {
         assertNotNull(data)
     }
 }
+
+class FeeBoundsTest {
+    @org.junit.Test fun btcRejectsAbsurdFeeRate() {
+        val u = listOf(BtcWallet.Utxo("00".repeat(32), 0, 1_000_000))
+        org.junit.Assert.assertTrue(BtcWallet.plan(u, 10_000, false, 100_000.0).isFailure)
+        org.junit.Assert.assertTrue(BtcWallet.plan(u, 10_000, false, Double.NaN).isFailure)
+        org.junit.Assert.assertTrue(BtcWallet.plan(u, 10_000, false, 0.0).isFailure)
+        org.junit.Assert.assertTrue(BtcWallet.plan(u, 10_000, false, 10.0).isSuccess)
+    }
+    @org.junit.Test fun evmFeeCapsAreSane() {
+        org.junit.Assert.assertTrue(EvmRpc.MAX_FEE_PER_GAS >= java.math.BigInteger.valueOf(1_000_000_000_000L))
+        org.junit.Assert.assertTrue(EvmRpc.MAX_GAS_LIMIT >= java.math.BigInteger.valueOf(500_000))
+    }
+}

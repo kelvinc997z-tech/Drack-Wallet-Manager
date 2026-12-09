@@ -454,7 +454,7 @@ private fun DebtEntrySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = DialogSurface,
+        containerColor = SheetSurface,
         properties = ImeFirstSheetProperties
     ) {
         ImeFirstBack(onDismiss)
@@ -588,7 +588,7 @@ private fun DebtEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DialogSurface,
+        containerColor = SheetSurface,
         properties = ImeFirstSheetProperties
     ) {
         ImeFirstBack(onDismiss)
