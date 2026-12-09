@@ -1453,5 +1453,8 @@ const d: Record<string, string> = {
   "Catat transaksi bersama yang terlihat oleh pasangan": "Record shared transactions your partner can see",
   "Nilai kesehatan keuangan beserta saran singkat": "A financial health score with short tips",
   "Tabungan bersama untuk liburan atau uang muka rumah": "Joint savings for a holiday or a house down payment",
+  "Kirim USDT (TRC-20)": "Send USDT (TRC-20)",
+  "Biaya dibayar dengan TRX, alamat dan nominal diperiksa dulu": "Fees are paid in TRX; the address and amount are checked first",
+  "Saldo TRX, USDT, dan jaringan lain dalam satu layar": "TRX, USDT, and other network balances on one screen",
 }
 export default d

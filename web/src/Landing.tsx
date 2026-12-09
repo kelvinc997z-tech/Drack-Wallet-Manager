@@ -78,8 +78,8 @@ const GALLERY: [string, string, string, boolean?][] = [
   ['/shots/pasangan-uang.webp', 'Uang berdua', 'Catat transaksi bersama yang terlihat oleh pasangan'],
   ['/shots/pasangan-kesehatan.webp', 'Skor keuangan berdua', 'Nilai kesehatan keuangan beserta saran singkat'],
   ['/shots/pasangan-impian.webp', 'Target impian', 'Tabungan bersama untuk liburan atau uang muka rumah'],
-  ['/shots/defi.webp', 'DeFi Wallet', 'Saldo SOL, token SPL, dan jaringan lain'],
-  ['/shots/defi-jaringan.webp', 'Pilih jaringan', 'Saldo tiap jaringan, bisa dicari'],
+  ['/shots/defi.webp', 'DeFi Wallet', 'Saldo TRX, USDT, dan jaringan lain dalam satu layar'],
+  ['/shots/defi-usdt.webp', 'Kirim USDT (TRC-20)', 'Biaya dibayar dengan TRX, alamat dan nominal diperiksa dulu'],
   ['/shots/defi-kirim.webp', 'Kirim aset', 'Periksa dulu, lalu konfirmasi dengan sidik jari atau PIN'],
   ['/shots/widget.webp', 'Widget layar utama', 'Lihat saldo dan catat tanpa membuka aplikasi', true],
 ]
