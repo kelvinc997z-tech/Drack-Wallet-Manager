@@ -7,7 +7,7 @@ Build unduhan langsung (APK di R2) tidak berubah.
 ## 1. Akun & aplikasi
 - Daftar Google Play Console (biaya sekali US$25). Akun pribadi baru wajib verifikasi identitas.
 - Akun **pribadi** baru: uji tertutup minimal **12 penguji selama 14 hari berturut-turut** sebelum boleh produksi. Akun organisasi tidak dikenai syarat ini.
-- Package name `com.aistudio.kaspintar.vfruqk` bersifat permanen setelah dipublikasikan. Putuskan sebelum unggah pertama; mengganti berarti aplikasi baru.
+- Package name build Play: `com.drackwallet` (dipakai otomatis saat `PLAY_BUILD=true`). Bersifat permanen setelah dipublikasikan. Build unduhan langsung tetap `com.aistudio.kaspintar.vfruqk` supaya pembaruan lewat pop-up tidak putus; keduanya terpasang sebagai aplikasi terpisah.
 - Aktifkan **Play App Signing**. Keystore saat ini (alias `upload`) menjadi kunci upload. Simpan cadangannya.
 
 ## 2. Kebijakan yang paling berisiko
@@ -29,7 +29,7 @@ Build unduhan langsung (APK di R2) tidak berubah.
 - Listing: ikon 512×512, feature graphic 1024×500, minimal 2 screenshot ponsel, deskripsi pendek (≤80) dan panjang (≤4000), bahasa id/en/ms/zh.
 
 ## 4. Urutan kerja
-1. Putuskan package name dan soal Pro/Billing.
+1. Putuskan soal Pro/Billing (package name sudah `com.drackwallet`).
 2. Buat akun Console, buat aplikasi, isi data safety dan deklarasi.
 3. Jalankan workflow AAB, unggah ke jalur **Pengujian tertutup**, undang 12+ penguji (grup Google/email).
 4. Tunggu 14 hari, perbaiki masukan, ajukan akses produksi.

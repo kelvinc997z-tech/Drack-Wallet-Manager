@@ -11,7 +11,9 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.kaspintar.vfruqk"
+    // Build unduhan langsung tetap memakai ID lama agar pembaruan lewat pop-up tetap menimpa aplikasi terpasang.
+    // Build Google Play (PLAY_BUILD=true) memakai ID bersih; aplikasi Play terpisah dari APK unduhan.
+    applicationId = if (System.getenv("PLAY_BUILD") == "true") "com.drackwallet" else "com.aistudio.kaspintar.vfruqk"
     minSdk = 24
     targetSdk = 36
     versionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
