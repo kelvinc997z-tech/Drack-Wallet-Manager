@@ -52,11 +52,13 @@ data class ScannedReceipt(val merchant: String, val total: Long, val date: Strin
 
 /**
  * Tanggal dari nota → epoch ms, hanya bila masuk akal: tidak di masa depan dan paling lama 31 hari lalu.
- * Tanggal hasil baca AI bisa salah (mis. tahun keliru); bila dipakai begitu saja, transaksi tersimpan di bulan lain,
- * saldo berubah tetapi transaksinya tidak tampil di Mutasi bulan ini. Selain itu tanggal tetap "sekarang" (bisa diubah pengguna).
+ * Nota tidak membawa jam yang bisa dipercaya, jadi jamnya memakai jam saat ini (bukan tengah hari) agar transaksi
+ * hari ini tercatat di jam pemindaian dan tidak terselip di tengah daftar. Tanggal tetap bisa diubah pengguna.
  */
-fun receiptDateMillis(date: String, now: Long = System.currentTimeMillis()): Long? {
-    val t = runCatching { java.time.LocalDate.parse(date).atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli() }.getOrNull() ?: return null
+fun receiptDateMillis(date: String, now: Long = System.currentTimeMillis(), zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Long? {
+    val d = runCatching { java.time.LocalDate.parse(date) }.getOrNull() ?: return null
+    val nowZ = java.time.Instant.ofEpochMilli(now).atZone(zone)
+    val t = d.atTime(nowZ.toLocalTime()).atZone(zone).toInstant().toEpochMilli()
     return t.takeIf { it <= now && it >= now - 31L * 24 * 3600 * 1000 }
 }
 

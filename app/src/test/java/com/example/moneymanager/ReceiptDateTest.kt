@@ -7,6 +7,12 @@ import org.junit.Test
 
 class ReceiptDateTest {
     private val now = java.time.LocalDate.of(2026, 12, 9).atTime(19, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    @Test fun keepsCurrentTimeOfDay() {
+        val t = receiptDateMillis("2026-12-09", now)!!
+        assertEquals(now, t)                                   // hari ini → persis jam sekarang, bukan 12:00
+        val y = java.time.Instant.ofEpochMilli(receiptDateMillis("2026-12-07", now)!!).atZone(java.time.ZoneId.systemDefault())
+        assertEquals(19, y.hour); assertEquals(7, y.dayOfMonth)
+    }
     @Test fun acceptsRecentDate() { assertNotNull(receiptDateMillis("2026-12-07", now)); assertNotNull(receiptDateMillis("2026-12-09", now)) }
     @Test fun rejectsFutureOldOrBroken() {
         assertNull(receiptDateMillis("2026-12-20", now))   // masa depan
