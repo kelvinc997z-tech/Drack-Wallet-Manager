@@ -1904,5 +1904,10 @@
 "Transaksi dari server tidak sesuai permintaan ({0}). Dibatalkan demi keamanan.": "The transaction from the server does not match the request ({0}). Cancelled for safety.",
 "XRP Ledger": "XRP Ledger",
 "{0} BTC (±{1} sat/vB)": "{0} BTC (±{1} sat/vB)",
-"{0} {1} ke {2}": "{0} {1} to {2}"
+"{0} {1} ke {2}": "{0} {1} to {2}",
+"Template kartu": "Card template",
+"Bagikan transaksi": "Share transaction",
+"Pengeluaran dibagikan": "Expense shared",
+"Pemasukan dibagikan": "Income shared",
+"Transaksi tidak dapat dibaca": "Transaction could not be read"
 }

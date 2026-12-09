@@ -26,6 +26,9 @@ object AppPrefs {
     /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
     var cardColors by mutableStateOf<Map<Long, Long>>(emptyMap()); private set
 
+    /** Template kartu bank pilihan: id rekening → id template produk (mis. "gold"). Hanya di perangkat ini. */
+    var cardTemplates by mutableStateOf<Map<Long, String>>(emptyMap()); private set
+
     fun init(ctx: Context) {
         if (sp != null) return
         val p = ctx.applicationContext.getSharedPreferences("drack_prefs", Context.MODE_PRIVATE).also { sp = it }
@@ -46,6 +49,10 @@ object AppPrefs {
             val c = v.toLongOrNull() ?: return@mapNotNull null
             id to c
         }.toMap()
+        cardTemplates = (p.getString("card_templates", "") ?: "").split(';').mapNotNull { e ->
+            val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
+            k.toLongOrNull()?.let { it to v }
+        }.toMap()
         applyCurrency()
     }
 
@@ -62,6 +69,11 @@ object AppPrefs {
     fun setCardColor(accountId: Long, color: Long?) {
         cardColors = if (color == null) cardColors - accountId else cardColors + (accountId to color)
         sp?.edit()?.putString("card_colors", cardColors.entries.joinToString(";") { "${it.key}=${it.value}" })?.apply()
+    }
+
+    fun setCardTemplate(accountId: Long, id: String?) {
+        cardTemplates = if (id == null) cardTemplates - accountId else cardTemplates + (accountId to id)
+        sp?.edit()?.putString("card_templates", cardTemplates.entries.joinToString(";") { "${it.key}=${it.value}" })?.apply()
     }
 
     /** Simpan kurs dari jawaban /prices (kunci fx:KODE). */

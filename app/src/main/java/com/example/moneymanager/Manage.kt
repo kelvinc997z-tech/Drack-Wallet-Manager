@@ -191,6 +191,7 @@ fun AccountDialog(
     var selectedType by remember { mutableStateOf(existing?.type ?: initialType) }
     var query by remember { mutableStateOf("") }
     var cardColor by remember { mutableStateOf(existing?.let { AppPrefs.cardColors[it.id] }) }
+    var cardTpl by remember { mutableStateOf(existing?.let { AppPrefs.cardTemplates[it.id] }) }
     var confirmDelete by remember { mutableStateOf(false) }
     var mixing by remember { mutableStateOf(false) }
     val startHsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV((cardColor ?: 0xFF3B82F6L).toInt(), it) } }
@@ -299,6 +300,29 @@ fun AccountDialog(
                 // Emoji bebas tetap bisa dipilih (data lama memakai emoji).
                 IconChoiceRow(icon = if (BrandLogos.find(icon) != null) "" else icon, fallbackIcon = type.icon, tint = Sky, onChange = { icon = it })
 
+                // Template kartu bank: produk nyata bank terpilih (mis. Mandiri Gold). Hanya rekening yang sudah ada.
+                val tplList = BankSkins.variantsOf(BrandLogos.find(icon)?.key)
+                if (existing != null && tplList.isNotEmpty()) {
+                    Text(tr("Template kartu"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tplList.forEachIndexed { i, t ->
+                            val sel = (cardTpl ?: tplList.first().id) == t.id
+                            Column(
+                                Modifier.width(96.dp).clip(RoundedCornerShape(10.dp)).pressScale { cardTpl = if (i == 0) null else t.id }
+                                    .testTag("card_tpl_${t.id}"),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Box(
+                                    Modifier.fillMaxWidth().height(56.dp).clip(RoundedCornerShape(10.dp))
+                                        .background(Brush.linearGradient(t.skin.colors))
+                                        .border(if (sel) 3.dp else 1.dp, if (sel) Ink else Hairline.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
+                                )
+                                Text(t.name, color = if (sel) Ink else Dim, fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+                            }
+                        }
+                    }
+                }
+
                 // Warna kartu: hanya untuk rekening yang sudah ada (id baru ada setelah disimpan); tersimpan di perangkat ini.
                 if (existing != null) {
                     Text(tr("Warna kartu"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -369,7 +393,7 @@ fun AccountDialog(
                 }
             }
         },
-        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan"), color = if (err == null) appTextPrimary() else Dim, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor); AppPrefs.setCardTemplate(it.id, cardTpl?.takeIf { t -> BankSkins.variantsOf(BrandLogos.find(icon)?.key).any { v -> v.id == t } }) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan"), color = if (err == null) appTextPrimary() else Dim, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onDismiss) { Text(tr("Batal"), color = appTextDim(), fontWeight = FontWeight.SemiBold) } }
     )
     if (confirmDelete && existing != null) AlertDialog(

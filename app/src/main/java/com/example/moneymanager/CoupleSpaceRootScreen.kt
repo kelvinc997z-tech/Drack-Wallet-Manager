@@ -284,6 +284,7 @@ fun CoupleSpaceRootScreen(
                         onCreateChatKey = coupleVm::createChatCode,
                         onSetChatKey = coupleVm::setChatCode,
                         onSendSticker = coupleVm::sendSticker,
+                        onSendTx = coupleVm::sendTransaction,
                         unreadChat = unreadChat,
                         tasks = tasks,
                         onSaveTask = coupleVm::saveTask,

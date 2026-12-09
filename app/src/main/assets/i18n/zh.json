@@ -1912,5 +1912,10 @@
 "Transaksi dari server tidak sesuai permintaan ({0}). Dibatalkan demi keamanan.": "服务器返回的交易与请求不符（{0}）。为安全已取消。",
 "XRP Ledger": "XRP Ledger",
 "{0} BTC (±{1} sat/vB)": "{0} BTC（约 {1} sat/vB）",
-"{0} {1} ke {2}": "{0} {1} 至 {2}"
+"{0} {1} ke {2}": "{0} {1} 至 {2}",
+"Template kartu": "卡片模板",
+"Bagikan transaksi": "分享交易",
+"Pengeluaran dibagikan": "已分享支出",
+"Pemasukan dibagikan": "已分享收入",
+"Transaksi tidak dapat dibaca": "无法读取该交易"
 }

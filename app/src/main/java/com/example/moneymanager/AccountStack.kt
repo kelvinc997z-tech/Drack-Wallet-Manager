@@ -111,8 +111,9 @@ private fun AccountCard(
     // Warna pilihan pengguna dulu; bila belum ada dan rekening memakai logo bank/dompet digital, kartu berwarna merek itu
     val brand = BrandLogos.find(acc.icon)
     // Kartu bank: rekening berlogo bank/dompet digital selalu memakai desain kartu bank itu; warna pilihan untuk rekening lain
-    val skin = BankSkins.of(brand)
-    val cardColor = if (skin != null) brand?.bg else AppPrefs.cardColors[acc.id]
+    val variant = BankSkins.variantsOf(brand?.key).firstOrNull { it.id == AppPrefs.cardTemplates[acc.id] }
+    val skin = BankSkins.of(brand, variant?.id)
+    val cardColor = if (skin != null) skin.colors[1].toArgb().toLong() and 0xFFFFFFFFL else AppPrefs.cardColors[acc.id]
     val (top0, bottom) = AccountCards.gradient(acc.type, open, cardColor)
     val top = skin?.colors?.get(1)?.let { it.toArgb().toLong() and 0xFFFFFFFFL } ?: top0
     val fg = Color(AccountCards.textOn(top))
@@ -136,7 +137,7 @@ private fun AccountCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(acc.name, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (open) Text(tr(AccountType.from(acc.type).title), color = fg, fontSize = 11.sp, maxLines = 1)
+                if (open) Text(variant?.name ?: tr(AccountType.from(acc.type).title), color = fg, fontSize = 11.sp, maxLines = 1)
             }
             if (!open) Text(bal.rp(), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
             else if (skin != null) ContactlessMark(fg)

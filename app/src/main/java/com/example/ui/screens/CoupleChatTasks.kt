@@ -43,6 +43,9 @@ import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
@@ -99,6 +102,7 @@ import com.example.moneymanager.Sky
 import com.example.moneymanager.appFieldColors
 import com.example.moneymanager.appTextPrimary
 import com.example.moneymanager.tr
+import com.example.moneymanager.rp
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -153,10 +157,13 @@ fun CoupleChatView(
     keyCode: String? = null,
     onCreateKey: () -> String? = { null },
     onSetKey: (String) -> Boolean = { false },
-    onSendSticker: (String) -> Unit = {}
+    onSendSticker: (String) -> Unit = {},
+    transactions: List<com.example.data.model.SharedTransaction> = emptyList(),
+    onSendTx: (com.example.data.model.SharedTransaction) -> Unit = {}
 ) {
     var text by rememberSaveable { mutableStateOf("") }
     var showStickers by remember { mutableStateOf(false) }
+    var showTxPicker by remember { mutableStateOf(false) }
     var showCode by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
@@ -199,7 +206,13 @@ fun CoupleChatView(
             tr("Terenkripsi ujung-ke-ujung · Kode keamanan"), color = Dim, fontSize = AppType.label, textAlign = androidx.compose.ui.text.style.TextAlign.Center,
             modifier = Modifier.fillMaxWidth().clickable { showCode = true }.padding(vertical = 6.dp).testTag("chat_lock")
         )
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        // Lapisan di belakang percakapan: pada tema bergambar, wallpaper tidak mengganggu bacaan
+        val themed = com.example.moneymanager.ThemeState.theme
+        val layer = themed?.card?.copy(alpha = if (themed.dark) 0.62f else 0.66f)
+        Box(
+            Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp)
+                .then(if (layer != null) Modifier.clip(RoundedCornerShape(20.dp)).background(layer) else Modifier)
+        ) {
             if (messages.isEmpty()) {
                 EmptyState(
                     icon = "💬", title = tr("Belum ada pesan"),
@@ -251,11 +264,15 @@ fun CoupleChatView(
                                 }
                                 return@Column
                             }
+                            if (m.kind == "tx") {
+                                ChatTxCard(m, mine, themed?.card, onLongClick = if (mine) ({ deleting = m }) else null)
+                                return@Column
+                            }
                             Column(
                                 Modifier
                                     .widthIn(max = 300.dp)
                                     .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp))
-                                    .background(if (mine) Ink else Hairline.copy(alpha = 0.14f))
+                                    .background(if (mine) Ink else (themed?.card?.copy(alpha = 0.95f) ?: Hairline.copy(alpha = 0.14f)))
                                     .then(if (mine) Modifier.combinedClickable(onClick = {}, onLongClick = { deleting = m }) else Modifier)
                                     .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .testTag("chat_msg")
@@ -271,6 +288,7 @@ fun CoupleChatView(
                 }
             }
         }
+        if (showTxPicker) ChatTxPicker(transactions, onPick = { onSendTx(it); showTxPicker = false }, onDismiss = { showTxPicker = false })
         val canSend = text.isNotBlank()
         val send = {
             if (text.isNotBlank()) { onSend(text.trim()); text = "" }
@@ -300,6 +318,11 @@ fun CoupleChatView(
                     .clickable(role = Role.Button, onClickLabel = tr("Stiker")) { showStickers = !showStickers }.testTag("btn_stickers"),
                 contentAlignment = Alignment.Center
             ) { Text("☺", color = Sky, fontSize = 24.sp) }
+            Box(
+                Modifier.size(56.dp).clip(AppFieldShape).background(Hairline.copy(alpha = 0.10f))
+                    .clickable(role = Role.Button, onClickLabel = tr("Bagikan transaksi")) { showTxPicker = true }.testTag("btn_chat_tx"),
+                contentAlignment = Alignment.Center
+            ) { Text("Rp", color = Sky, fontSize = 16.sp, fontWeight = FontWeight.Bold) }
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it.take(1000) },
@@ -590,4 +613,76 @@ private fun DeliveryTick(delivery: String, tint: androidx.compose.ui.graphics.Co
         icon, contentDescription = desc, tint = color,
         modifier = Modifier.padding(start = 4.dp).size(14.dp).testTag("chat_tick_$delivery")
     )
+}
+
+
+private data class ChatTx(val title: String, val amount: Long, val type: String, val wallet: String, val category: String, val dateMillis: Long)
+
+private fun parseChatTx(body: String): ChatTx? = runCatching {
+    val o = org.json.JSONObject(body)
+    ChatTx(o.optString("t"), o.optLong("a"), o.optString("y", "EXPENSE"), o.optString("w"), o.optString("c"), o.optLong("d"))
+}.getOrNull()
+
+/** Kartu transaksi yang dibagikan di obrolan. */
+@OptIn(ExperimentalFoundationApi::class)
+@androidx.compose.runtime.Composable
+private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose.ui.graphics.Color?, onLongClick: (() -> Unit)?) {
+    val tx = parseChatTx(m.body)
+    val shape = RoundedCornerShape(16.dp)
+    val income = tx?.type == "INCOME"
+    Column(
+        Modifier.widthIn(max = 280.dp).clip(shape)
+            .background(cardTint?.copy(alpha = 0.95f) ?: Hairline.copy(alpha = 0.14f))
+            .border(1.dp, (if (income) com.example.moneymanager.appIncomeColor() else Coral).copy(alpha = 0.5f), shape)
+            .then(if (onLongClick != null) Modifier.combinedClickable(onClick = {}, onLongClick = onLongClick) else Modifier)
+            .padding(12.dp).testTag("chat_tx")
+    ) {
+        if (tx == null) { Text(tr("Transaksi tidak dapat dibaca"), color = Dim, fontSize = AppType.label); return@Column }
+        Text(tr(if (income) "Pemasukan dibagikan" else "Pengeluaran dibagikan"), color = Dim, fontSize = AppType.label)
+        Text(tx.title.ifBlank { tx.category }, color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+        Text(
+            (if (income) "+" else "−") + tx.amount.rp(),
+            color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+        )
+        Text(listOf(tx.category, tx.wallet).filter { it.isNotBlank() }.joinToString(" · ") + " · " + dayLabel(tx.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label)
+        Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+            if (mine) DeliveryTick(m.delivery, Dim)
+        }
+    }
+}
+
+/** Pilih transaksi bersama untuk dibagikan ke obrolan. */
+@OptIn(ExperimentalMaterial3Api::class)
+@androidx.compose.runtime.Composable
+private fun ChatTxPicker(transactions: List<com.example.data.model.SharedTransaction>, onPick: (com.example.data.model.SharedTransaction) -> Unit, onDismiss: () -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        properties = ImeFirstSheetProperties, containerColor = SheetSurface
+    ) {
+        ImeFirstBack(onDismiss)
+        Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen).padding(bottom = 24.dp).testTag("chat_tx_picker")) {
+            Text(tr("Bagikan transaksi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(8.dp))
+            val list = transactions.sortedByDescending { it.dateMillis }.take(40)
+            if (list.isEmpty()) EmptyState(icon = "🧾", title = tr("Belum ada transaksi bersama"), subtitle = "")
+            else androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 480.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(list.size, key = { list[it].id }) { i ->
+                    val t = list[i]
+                    val income = t.type == "INCOME"
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Hairline.copy(alpha = 0.10f))
+                            .clickable { onPick(t) }.padding(12.dp).testTag("chat_tx_pick_${t.id}"),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(t.title.ifBlank { t.category }, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
+                            Text(t.category + " · " + dayLabel(t.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label, maxLines = 1)
+                        }
+                        Text((if (income) "+" else "−") + t.amount.toLong().rp(), color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    }
+                }
+            }
+        }
+    }
 }
