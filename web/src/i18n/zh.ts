@@ -1449,5 +1449,12 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "分配任务与双人评分",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "安排谁做什么,设置截止日期和提醒,并查看两人的财务评分。",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "情侣空间:共同现金余额和带分摊比例的共同交易",
+  "Scan nota dengan AI": "AI 扫描小票",
+  "Foto struk dari kamera atau galeri, lalu Klepon mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.": "用相机拍摄或从相册选择小票，Klepon 会自动填写金额、日期和类别。保存前由您确认。",
+  "Template kartu bank": "银行卡模板",
+  "Pilih tampilan kartu rekening seperti kartu bank sungguhan, mis. Mandiri Gold atau BRI Simpedes. Tersedia di aplikasi Android.": "选择与真实银行卡相似的账户卡样式，例如 Mandiri Gold 或 BRI Simpedes。适用于 Android 应用。",
+  "Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP juga didukung. Biaya kirim USDT dibayar dengan TRX dan isi transaksi diperiksa di HP sebelum ditandatangani.": "同时支持比特币、TRON（TRX 和 USDT TRC-20）以及 XRP。USDT 转账手续费以 TRX 支付，交易内容在签名前会在手机上校验。",
+  "Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.": "在 Android 应用的分析页面点按圆形 Klepon 按钮，即可直接询问本月的财务情况。",
+  "Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya. Transaksi bisa dibagikan ke obrolan dengan satu ketuk.": "消息和贴纸在设备上端到端加密，服务器无法读取。一键即可把交易分享到聊天中。",
 }
 export default d

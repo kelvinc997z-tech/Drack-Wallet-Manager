@@ -1440,5 +1440,12 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "Shared tasks & couple score",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "Decide who does what, set due dates and reminders, and track your shared financial score.",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "Couple Space: shared cash balance and joint transactions with split shares",
+  "Scan nota dengan AI": "Receipt scan with AI",
+  "Foto struk dari kamera atau galeri, lalu Klepon mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.": "Take a photo of the receipt with the camera or pick one from the gallery, and Klepon fills in the amount, date, and category. You review it before saving.",
+  "Template kartu bank": "Bank card templates",
+  "Pilih tampilan kartu rekening seperti kartu bank sungguhan, mis. Mandiri Gold atau BRI Simpedes. Tersedia di aplikasi Android.": "Pick an account card that looks like a real bank card, e.g. Mandiri Gold or BRI Simpedes. Available in the Android app.",
+  "Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP juga didukung. Biaya kirim USDT dibayar dengan TRX dan isi transaksi diperiksa di HP sebelum ditandatangani.": "Bitcoin, TRON (TRX and USDT TRC-20), and XRP are supported too. USDT transfer fees are paid in TRX, and the transaction contents are checked on your phone before signing.",
+  "Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.": "In the Android app, tap the round Klepon button on the Analysis screen to ask about this month's finances directly.",
+  "Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya. Transaksi bisa dibagikan ke obrolan dengan satu ketuk.": "Messages and stickers are end-to-end encrypted on your devices. The server cannot read them. Transactions can be shared to the chat with one tap.",
 }
 export default d

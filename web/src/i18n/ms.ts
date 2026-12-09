@@ -1322,5 +1322,12 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "Bahagi tugas & skor berdua",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "Tetapkan siapa buat apa, pasang tarikh akhir dan peringatan, kemudian pantau skor kewangan berdua.",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "Ruang Pasangan: baki tunai bersama dan transaksi berdua dengan pembahagian kongsi",
+  "Scan nota dengan AI": "Imbas resit dengan AI",
+  "Foto struk dari kamera atau galeri, lalu Klepon mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.": "Ambil gambar resit dengan kamera atau pilih dari galeri, dan Klepon mengisi jumlah, tarikh, dan kategorinya. Anda menyemak dahulu sebelum menyimpan.",
+  "Template kartu bank": "Templat kad bank",
+  "Pilih tampilan kartu rekening seperti kartu bank sungguhan, mis. Mandiri Gold atau BRI Simpedes. Tersedia di aplikasi Android.": "Pilih rupa kad akaun seperti kad bank sebenar, cth. Mandiri Gold atau BRI Simpedes. Tersedia dalam aplikasi Android.",
+  "Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP juga didukung. Biaya kirim USDT dibayar dengan TRX dan isi transaksi diperiksa di HP sebelum ditandatangani.": "Bitcoin, TRON (TRX dan USDT TRC-20), dan XRP turut disokong. Yuran hantar USDT dibayar dengan TRX dan kandungan transaksi disemak pada telefon sebelum ditandatangani.",
+  "Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.": "Dalam aplikasi Android, ketik butang bulat Klepon pada skrin Analisis untuk bertanya terus tentang kewangan bulan ini.",
+  "Pesan dan stiker dienkripsi ujung-ke-ujung di perangkat. Server tidak bisa membacanya. Transaksi bisa dibagikan ke obrolan dengan satu ketuk.": "Mesej dan pelekat disulitkan hujung ke hujung pada peranti. Pelayan tidak dapat membacanya. Transaksi boleh dikongsi ke sembang dengan satu ketikan.",
 }
 export default d
