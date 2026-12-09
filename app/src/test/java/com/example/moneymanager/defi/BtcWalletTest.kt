@@ -83,21 +83,54 @@ class BtcSigningTest {
 class TronSigningTest {
     private val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
 
-    private fun rawFor(from: String, to: String, sun: Long): Pair<String, String> {
-        fun v(x: Long): ByteArray { val o = java.io.ByteArrayOutputStream(); var n = x; while (n >= 0x80) { o.write(((n and 0x7f) or 0x80).toInt()); n = n ushr 7 }; o.write(n.toInt()); return o.toByteArray() }
-        fun h(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
-        val f = TronWallet.decode(from)!!; val t = TronWallet.decode(to)!!
-        val raw = byteArrayOf(0x0a, 0x02, 0x11, 0x22) + byteArrayOf(0x0a, 0x15, 0x41) + f + byteArrayOf(0x12, 0x15, 0x41) + t + byteArrayOf(0x18) + v(sun)
-        return h(raw) to h(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
+    private fun v(x: Long): ByteArray { val o = java.io.ByteArrayOutputStream(); var n = x; while (n >= 0x80) { o.write(((n and 0x7f) or 0x80).toInt()); n = n ushr 7 }; o.write(n.toInt()); return o.toByteArray() }
+    private fun ld(num: Int, b: ByteArray) = byteArrayOf(((num shl 3) or 2).toByte()) + v(b.size.toLong()) + b
+    private fun vi(num: Int, x: Long) = byteArrayOf((num shl 3).toByte()) + v(x)
+    private fun h(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    private fun id(raw: ByteArray) = h(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
+
+    /** raw_data TransferContract persis seperti yang dibuat node: field 1,4,8,11,14. */
+    private fun transfer(from: String, to: String, sun: Long, type: Long = 1, extraInValue: ByteArray = ByteArray(0), url: String = "type.googleapis.com/protocol.TransferContract"): ByteArray {
+        val value = ld(1, byteArrayOf(0x41) + TronWallet.decode(from)!!) + ld(2, byteArrayOf(0x41) + TronWallet.decode(to)!!) + vi(3, sun) + extraInValue
+        val contract = vi(1, type) + ld(2, ld(1, url.toByteArray()) + ld(2, value))
+        return ld(1, byteArrayOf(0x11, 0x22)) + ld(4, ByteArray(8) { 1 }) + vi(8, 1_700_000_060_000) + ld(11, contract) + vi(14, 1_700_000_000_000)
     }
 
-    @Test fun verifyAcceptsMatchAndRejectsTampering() {
-        val me = TronWallet.address(phrase, 0); val dest = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
-        val (raw, id) = rawFor(me, dest, 1_500_000)
-        assertNull(TronWallet.verifyTransfer(raw, id, me, dest, 1_500_000))
-        assertNotNull(TronWallet.verifyTransfer(raw, id, me, dest, 9_500_000))                                  // nominal beda
-        assertNotNull(TronWallet.verifyTransfer(raw, id, me, "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7", 1_500_000)) // penerima beda
-        assertNotNull(TronWallet.verifyTransfer(raw, "00".repeat(32), me, dest, 1_500_000))                    // txID palsu
+    private val me get() = TronWallet.address(phrase, 0)
+    private val dest = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    private val attacker = "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"
+
+    @Test fun verifyAcceptsExactTransfer() {
+        val raw = transfer(me, dest, 1_500_000)
+        assertNull(TronWallet.verifyTransfer(h(raw), id(raw), me, dest, 1_500_000))
+    }
+
+    @Test fun verifyRejectsTampering() {
+        val ok = transfer(me, dest, 1_500_000)
+        assertNotNull(TronWallet.verifyTransfer(h(ok), id(ok), me, dest, 9_500_000))                // nominal beda
+        assertNotNull(TronWallet.verifyTransfer(h(ok), id(ok), me, attacker, 1_500_000))            // penerima beda
+        assertNotNull(TronWallet.verifyTransfer(h(ok), "00".repeat(32), me, dest, 1_500_000))       // txID palsu
+        val toAttacker = transfer(me, attacker, 1_500_000)
+        assertNotNull(TronWallet.verifyTransfer(h(toAttacker), id(toAttacker), me, dest, 1_500_000))
+    }
+
+    @Test fun verifyRejectsSmuggledPatternsAndOtherContracts() {
+        // Penerima asli diselipkan di memo (field 10 'data'), transfer sebenarnya ke penyerang
+        val memo = ld(10, byteArrayOf(0x12, 0x15, 0x41) + TronWallet.decode(dest)!! + vi(3, 1_500_000))
+        val smuggled = transfer(me, attacker, 99_000_000_000L) + memo
+        assertNotNull(TronWallet.verifyTransfer(h(smuggled), id(smuggled), me, dest, 1_500_000))
+        // Transfer benar + data tambahan
+        val withData = transfer(me, dest, 1_500_000) + ld(10, "x".toByteArray())
+        assertNotNull(TronWallet.verifyTransfer(h(withData), id(withData), me, dest, 1_500_000))
+        // Jenis kontrak lain (46 = AccountPermissionUpdate) dengan owner_address yang sama
+        val perm = transfer(me, dest, 1_500_000, type = 46, url = "type.googleapis.com/protocol.AccountPermissionUpdateContract")
+        assertNotNull(TronWallet.verifyTransfer(h(perm), id(perm), me, dest, 1_500_000))
+        // Field tambahan di dalam TransferContract
+        val extra = transfer(me, dest, 1_500_000, extraInValue = ld(4, byteArrayOf(1)))
+        assertNotNull(TronWallet.verifyTransfer(h(extra), id(extra), me, dest, 1_500_000))
+        // Kontrak ganda
+        val dual = transfer(me, dest, 1_500_000) + ld(11, ByteArray(0))
+        assertNotNull(TronWallet.verifyTransfer(h(dual), id(dual), me, dest, 1_500_000))
     }
 
     @Test fun signatureRecoversToOwnAddress() {
