@@ -53,5 +53,9 @@ class HeroActionShotsTest {
     }
     @Test fun stroberi() = shot("hero-stroberi", "stroberi")
     @Test fun rainbow() = shot("hero-rainbow", "rainbow")
+    @Test fun matcha() = shot("hero-matcha", "matcha")
+    @Test fun boba() = shot("hero-boba", "boba")
+    @Test fun kapas() = shot("hero-kapas", "kapas")
+    @Test fun thumbelina() = shot("hero-thumbelina", "thumbelina")
     @Test fun lgfull() = shot("hero-lgfull", "lgfull")
 }
