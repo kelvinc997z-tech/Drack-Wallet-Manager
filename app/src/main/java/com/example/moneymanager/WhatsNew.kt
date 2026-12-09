@@ -218,6 +218,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Ruang Pasangan memakai bilah atas yang sama dengan Beranda; bilah bawah tampil juga di Utang & Piutang.",
         "Widget layar utama kini mengikuti mode terang/gelap aplikasi, bukan mode sistem HP.",
     )),
+    50 to ("1.1.47" to listOf(
+        "Keamanan kirim TRX: isi transaksi dari server diperiksa ketat dan ditolak bila ada yang berbeda dari yang Anda setujui.",
+        "Kuota Klepon AI dihitung di server; sinkron alamat Bitcoin dan TRON ke web diperbaiki.",
+    )),
 )
 
 private const val PREFS = "drack_update"
