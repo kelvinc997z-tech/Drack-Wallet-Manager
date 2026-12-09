@@ -1919,5 +1919,8 @@
 ,
 "Berapa aman dipakai per hari?": "How much is safe to spend per day?"
 ,
-"Buatkan rencana hemat 3 langkah": "Make me a 3-step saving plan"
+"Buatkan rencana hemat 3 langkah": "Make me a 3-step saving plan",
+"Estimasi gas tidak wajar, transaksi dibatalkan": "Gas estimate is abnormal, transaction cancelled",
+"Biaya jaringan tidak wajar, transaksi dibatalkan": "Network fee is abnormal, transaction cancelled",
+"Tarif biaya tidak wajar, transaksi dibatalkan": "Fee rate is abnormal, transaction cancelled"
 }

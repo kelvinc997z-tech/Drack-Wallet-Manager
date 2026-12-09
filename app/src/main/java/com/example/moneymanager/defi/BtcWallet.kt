@@ -131,6 +131,7 @@ object BtcWallet {
      */
     fun plan(utxos: List<Utxo>, amount: Long, max: Boolean, feeRate: Double): Result<Plan> {
         if (utxos.isEmpty()) return Result.failure(IllegalStateException(tr("Belum ada saldo terkonfirmasi untuk dikirim.")))
+        if (feeRate.isNaN() || feeRate < 1.0 || feeRate > 500.0) return Result.failure(IllegalStateException(tr("Tarif biaya tidak wajar, transaksi dibatalkan")))
         val sorted = utxos.sortedByDescending { it.value }
         if (max) {
             val total = sorted.sumOf { it.value }

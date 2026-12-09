@@ -1927,5 +1927,8 @@
 ,
 "Berapa aman dipakai per hari?": "每天花多少比较安全？"
 ,
-"Buatkan rencana hemat 3 langkah": "帮我制定三步省钱计划"
+"Buatkan rencana hemat 3 langkah": "帮我制定三步省钱计划",
+"Estimasi gas tidak wajar, transaksi dibatalkan": "Gas 估算异常，交易已取消",
+"Biaya jaringan tidak wajar, transaksi dibatalkan": "网络费用异常，交易已取消",
+"Tarif biaya tidak wajar, transaksi dibatalkan": "费率异常，交易已取消"
 }

@@ -67,7 +67,7 @@ object KaspaApi {
     suspend fun feeRate(): Double = try {
         val o = JSONObject(request("/info/fee-estimate"))
         val normal = o.optJSONArray("normalBuckets")?.optJSONObject(0)?.optDouble("feerate")
-        (normal?.takeIf { !it.isNaN() } ?: o.optJSONObject("priorityBucket")?.optDouble("feerate") ?: 1.0).coerceAtLeast(1.0)
+        (normal?.takeIf { !it.isNaN() } ?: o.optJSONObject("priorityBucket")?.optDouble("feerate") ?: 1.0).let { if (it.isNaN()) 1.0 else it }.coerceIn(1.0, 1_000.0)
     } catch (_: KaspaException) { 1.0 }
 
     /** true = diterima jaringan, null = belum terlihat di indexer. */
