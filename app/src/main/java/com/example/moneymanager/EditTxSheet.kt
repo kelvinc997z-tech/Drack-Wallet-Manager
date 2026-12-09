@@ -192,7 +192,7 @@ fun EditTransactionSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DialogSurface
+        containerColor = SheetSurface
     ) {
         if (tx.isLockedForEdit) {
             Column(

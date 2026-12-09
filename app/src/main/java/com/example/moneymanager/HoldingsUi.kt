@@ -298,7 +298,7 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
     val nq = Holdings.normQty(qty)
     val value = if (quote != null && nq != null) Holdings.value(nq, quote.price) else null
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = DialogSurface, properties = ImeFirstSheetProperties) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = SheetSurface, properties = ImeFirstSheetProperties) {
         ImeFirstBack(onDismiss)
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),

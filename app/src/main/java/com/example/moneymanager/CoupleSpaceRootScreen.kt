@@ -178,8 +178,6 @@ fun CoupleSpaceRootScreen(
                 .padding(horizontal = AppSpace.screen, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AppBackButton(onClick = onBack, modifier = Modifier.testTag("btn_back_couple_space"), contentDescription = tr("Kembali"))
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(tr("Ruang Pasangan"), color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
                 Text(

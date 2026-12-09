@@ -85,6 +85,7 @@ import com.example.moneymanager.AppSpace
 import com.example.moneymanager.AppType
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
+import com.example.moneymanager.SheetSurface
 import com.example.moneymanager.DialogTitle
 import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
@@ -512,7 +513,7 @@ private fun TaskSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties,
-        containerColor = DialogSurface
+        containerColor = SheetSurface
     ) {
         ImeFirstBack(onDismiss)
         Column(

@@ -101,7 +101,7 @@ fun CategoryIconPickerSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = DialogSurface
+        containerColor = SheetSurface
     ) {
         Column(
             modifier = Modifier
