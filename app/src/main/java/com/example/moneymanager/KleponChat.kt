@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -32,15 +33,13 @@ private val SUGGEST = listOf("Kategori mana yang paling boros?", "Berapa aman di
 @Composable
 fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val shape = RoundedCornerShape(28.dp)
-    Row(
-        modifier.height(52.dp).clip(shape).background(Ink).clickable(role = Role.Button, onClickLabel = tr("Tanya Klepon")) { open = true }
-            .padding(horizontal = 18.dp).testTag("btn_klepon_fab"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    val fg = if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
+    Box(
+        modifier.size(56.dp).shadow(6.dp, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).background(Ink)
+            .clickable(role = Role.Button, onClickLabel = tr("Tanya Klepon")) { open = true }.testTag("btn_klepon_fab"),
+        contentAlignment = Alignment.Center
     ) {
-        val fg = if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
-        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
-        Text(tr("Tanya Klepon"), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Icon(Icons.Default.AutoAwesome, contentDescription = tr("Tanya Klepon"), tint = fg, modifier = Modifier.size(26.dp))
     }
     if (open) androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = { open = false },
