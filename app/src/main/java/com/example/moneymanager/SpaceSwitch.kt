@@ -55,9 +55,7 @@ fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, m
     BoxWithConstraints(
         modifier
             .then(if (compact) Modifier.width(84.dp).height(36.dp) else Modifier.fillMaxWidth().height(40.dp))
-            .clip(shape)
-            .background(appControlFill())
-            .border(1.dp, appCardBorder(), shape)
+            .glassSurface(shape)
             .padding(3.dp)
             .testTag("space_switch")
     ) {

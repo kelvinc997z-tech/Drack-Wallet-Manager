@@ -308,9 +308,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(appControlFill())
-                            .border(1.dp, appOutline(), CircleShape)
+                            .glassSurface(CircleShape)
                             .clickable { onNavigateToReminders() }
                             .testTag("btn_top_reminders"),
                         contentAlignment = Alignment.Center
@@ -332,9 +330,8 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
-                            .background(appControlFill())
-                            .border(1.dp, if (activeUser != null) Mint else (appOutline()), CircleShape)
+                            .glassSurface(CircleShape)
+                            .then(if (activeUser != null) Modifier.border(1.dp, Mint, CircleShape) else Modifier)
                             .clickable { onNavigateToAuth() }
                             .testTag("btn_top_profile"),
                         contentAlignment = Alignment.Center

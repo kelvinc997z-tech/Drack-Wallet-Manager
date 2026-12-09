@@ -123,7 +123,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
 
         // Filter
         item {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().themeScrim(8.dp, 6.dp).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 DebtFilter.entries.forEach { f ->
                     val count = when (f) {
                         DebtFilter.ALL -> debts.size
@@ -170,7 +170,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             }
         } else {
             item {
-                Text(tr("Geser baris ke kiri atau kanan untuk Ubah dan Hapus"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 4.dp))
+                Text(tr("Geser baris ke kiri atau kanan untuk Ubah dan Hapus"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.themeScrim(10.dp, 4.dp))
             }
             items(shown, key = { it.id }) { d ->
                 SwipeToDeleteRow(
