@@ -239,6 +239,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tanggal hasil scan nota hanya dipakai bila wajar (maks. 31 hari lalu), supaya transaksi tidak hilang ke bulan lain.",
         "Angka Total masuk/keluar di Mutasi lebih jelas; sheet seperti Ubah Transaksi lebih mudah dibaca di tema kaca.",
     )),
+    54 to ("1.1.51" to listOf(
+        "Scan nota dari kamera tidak lagi menampilkan \"Masuk untuk memakai scan nota\" saat sesi login masih dipulihkan setelah kembali dari kamera.",
+    )),
 )
 
 private const val PREFS = "drack_update"
