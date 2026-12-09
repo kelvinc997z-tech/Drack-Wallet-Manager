@@ -464,6 +464,7 @@ fun ExpenseAnalyticsScreen(
                 }
             )
         }
+        item { KleponChatCard(vm, monthName) }
     }
 
     // PDF Export Success Dialog

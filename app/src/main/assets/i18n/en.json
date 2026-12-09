@@ -1909,5 +1909,15 @@
 "Bagikan transaksi": "Share transaction",
 "Pengeluaran dibagikan": "Expense shared",
 "Pemasukan dibagikan": "Income shared",
-"Transaksi tidak dapat dibaca": "Transaction could not be read"
+"Transaksi tidak dapat dibaca": "Transaction could not be read",
+"Tanya Klepon": "Ask Klepon",
+"Tanya Klepon tentang keuangan bulan ini…": "Ask Klepon about this month's finances…",
+"Jawaban Klepon bukan nasihat keuangan profesional.": "Klepon's answers are not professional financial advice.",
+"Jawaban Klepon kosong": "Klepon returned an empty answer",
+"Masuk untuk memakai Klepon.": "Sign in to use Klepon.",
+"Kategori mana yang paling boros?": "Which category is the most wasteful?"
+,
+"Berapa aman dipakai per hari?": "How much is safe to spend per day?"
+,
+"Buatkan rencana hemat 3 langkah": "Make me a 3-step saving plan"
 }

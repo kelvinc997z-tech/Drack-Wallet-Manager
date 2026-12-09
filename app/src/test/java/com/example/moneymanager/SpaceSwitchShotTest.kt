@@ -82,6 +82,7 @@ class SpaceSwitchShotTest {
         )
         com.example.ui.screens.CoupleChatView(messages = msgs, myUid = "me", paired = true, onSend = {}, onDelete = {}, keyCode = "ABCD", transactions = listOf(tx))
     }
+    @Test fun kleponChat() = shot("klepon-chat-android", id = null) { _, vm -> Box(Modifier.padding(16.dp).statusBarsPadding()) { KleponChatCard(vm, "Juni 2026") } }
     @Test fun coupleThumb() = shot("switch-pasangan-thumbelina") { _, _ -> CoupleSpaceRootScreen(onBack = {}) }
 
     private fun shot(file: String, glass: Boolean = true, id: String? = "thumbelina", dark: Boolean = false, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
