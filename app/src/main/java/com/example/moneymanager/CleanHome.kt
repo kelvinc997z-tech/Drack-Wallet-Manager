@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.sp
 
 /**
@@ -80,25 +82,27 @@ fun CleanBalanceCard(
 }
 
 @Composable
-private fun CleanActionTile(
+internal fun CleanActionTile(
     modifier: Modifier,
     label: String,
     tag: String,
     filled: Boolean = false,
     onClick: () -> Unit,
+    ink: Color = appTextPrimary(),
     icon: @Composable (Color) -> Unit
 ) {
-    val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+    val onInk = if (ink.luminance() > 0.5f) Color(0xFF14111F) else Color.White
     Row(
         modifier.height(48.dp).clip(RoundedCornerShape(50))
-            .background(if (filled) appTextPrimary() else Hairline.copy(alpha = 0.07f))
+            .background(if (filled) ink else if (ThemeState.theme == null) Hairline.copy(alpha = 0.07f) else ink.copy(alpha = 0.2f))
+            .then(if (ThemeState.theme != null && !filled) Modifier.border(1.dp, ink.copy(alpha = 0.4f), RoundedCornerShape(50)) else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp)
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
-        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { icon(if (filled) onInk else appTextPrimary()) }
-        Text(label, color = if (filled) onInk else appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { icon(if (filled) onInk else ink) }
+        Text(label, color = if (filled) onInk else ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
