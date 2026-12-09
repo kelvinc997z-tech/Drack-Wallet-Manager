@@ -88,7 +88,8 @@ class DefiStore(context: Context, uid: String) {
     data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String) {
         val network get() = EvmNetworks.byChainId(chainId)
         val isKaspa get() = chainId == KASPA_CHAIN_ID
-        val chain get() = Chains.byHistoryId(chainId)
+        val chain get() = Chains.byHistoryId(chainId) ?: if (chainId == USDT_TRC20_HISTORY_ID) Chains.byId(TRX_ID) else null
+        val symbolOverride get() = if (chainId == USDT_TRC20_HISTORY_ID) "USDT" else null
     }
 
     fun history(): List<SentTx> = try {

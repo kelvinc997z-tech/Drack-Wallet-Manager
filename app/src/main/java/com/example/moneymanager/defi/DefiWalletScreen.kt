@@ -109,6 +109,8 @@ internal sealed interface Page {
     data class VerifyCreate(val phrase: String, val asks: List<Int>) : Page
     object Receive : Page
     object Send : Page
+    object Trc20Send : Page
+    data class Trc20Rev(val r: Trc20Review) : Page
     data class Review(val to: String, val value: BigInteger, val quote: EvmWallet.GasQuote) : Page
     data class Sent(val hash: String, val chainName: String, val url: String) : Page
     data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
@@ -221,6 +223,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             is Page.KaspaReview -> Page.Send
             is Page.SolReview -> Page.Send
             is Page.SimpleReview -> Page.Send
+            Page.Trc20Send -> Page.Send
+            is Page.Trc20Rev -> Page.Trc20Send
             else -> Page.Home
         }
     }
@@ -295,6 +299,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Import, is Page.ChooseAccount -> tr("Impor Seed Phrase")
                 is Page.Create, is Page.VerifyCreate -> tr("Dompet Baru")
                 Page.Receive -> tr("Terima")
+                Page.Trc20Send, is Page.Trc20Rev -> tr("Kirim {0}", "USDT")
                 Page.Send, is Page.Review, is Page.KaspaReview, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
                 is Page.QrisView -> "QRIS"
                 is Page.Sent -> tr("Terkirim")
@@ -413,7 +418,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                     Page.Receive -> {
                         if (!c.seedBackedUp) SeedBackupNotice(onOpen = { go(Page.Reveal) })
                         if (c.chain.kind == ChainKind.TRON && c.trxAddress != null) ReceivePage(c.trxAddress!!, context,
-                            tr("Alamat ini hanya untuk TRX di jaringan TRON (T…). Token TRC-20 belum ditampilkan; jangan kirim aset dari jaringan lain."))
+                            tr("Alamat ini untuk TRX dan USDT (TRC-20) di jaringan TRON (T…). Jangan kirim aset dari jaringan lain, dan jangan kirim token TRC-20 selain USDT: saldonya tidak tampil di sini."))
                         else if (c.chain.kind == ChainKind.BITCOIN && c.btcAddress != null) ReceivePage(c.btcAddress!!, context,
                             tr("Alamat ini hanya untuk BTC di jaringan Bitcoin (bc1q…, SegWit). Jangan kirim aset lain ke alamat ini."))
                         else if (c.chain.kind == ChainKind.XRPL && c.xrpAddress != null) ReceivePage(c.xrpAddress!!, context,
@@ -443,7 +448,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             go(Page.SimpleReview(dest, plan.amount, plan.fee, max, plan, tr("{0} BTC (±{1} sat/vB)", BtcWallet.format(plan.fee), Math.round(rate))))
                         }
                     } else if (c.chain.kind == ChainKind.TRON) SimpleSendPage(c, busy, c.trxAddress, tr("Alamat TRON tujuan (T…)"), 6, TronWallet::checkAddress, TronWallet::parseAmount,
-                        tr("Mulai dengan nominal kecil. Biaya TRON bisa 0 (bandwidth gratis) atau terbakar dari saldo TRX; mengirim ke alamat baru memakai ±1 TRX. 'Maks' menyisakan 1 TRX untuk biaya.")) { to, amountText, max ->
+                        tr("Mulai dengan nominal kecil. Biaya TRON bisa 0 (bandwidth gratis) atau terbakar dari saldo TRX; mengirim ke alamat baru memakai ±1 TRX. 'Maks' menyisakan 1 TRX untuk biaya."),
+                        extra = { TronAssetSwitch(usdtSelected = false, onTrx = {}, onUsdt = { error = null; go(Page.Trc20Send) }) }) { to, amountText, max ->
                         runBusy {
                             val from = c.trxAddress ?: run { error = tr("Alamat TRON belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             TronWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -634,6 +640,40 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             c.store.add(DefiStore.SentTx(signed.hash, ch.historyId, p.to, java.math.BigInteger.valueOf(p.drops), System.currentTimeMillis(), "pending"))
                             c.history = c.store.history()
                             go(Page.Sent(signed.hash, ch.name, ch.txUrl(signed.hash)))
+                            c.refresh()
+                        }
+                    }
+
+                    Page.Trc20Send -> Trc20SendPage(c, busy, onTrx = { error = null; go(Page.Send) }) { to, amountText, max ->
+                        runBusy {
+                            val from = c.trxAddress ?: run { error = tr("Alamat TRON belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
+                            TronWallet.checkAddress(to)?.let { error = it; return@runBusy }
+                            val dest = to.trim()
+                            if (dest == from) { error = tr("Tidak bisa mengirim ke alamat sendiri."); return@runBusy }
+                            val usdt = TronApi.trc20Balance(from).also { c.usdtTrc20 = it }
+                            val amount = if (max) usdt else TronWallet.parseToken(amountText) ?: run { error = tr("Nominal tidak valid (maks. 6 angka desimal)."); return@runBusy }
+                            if (amount.signum() <= 0) { error = tr("Saldo USDT kosong."); return@runBusy }
+                            if (amount > usdt) { error = tr("Saldo USDT tidak cukup."); return@runBusy }
+                            val quote = TronApi.trc20Quote(from, dest, amount)
+                            val trx = TronApi.balance(from).also { c.balances[c.chain.id] = java.math.BigInteger.valueOf(it) }
+                            if (trx < quote.feeLimitSun) { error = tr("Saldo TRX tidak cukup untuk biaya: butuh minimal {0} TRX (perkiraan biaya ±{1} TRX).", TronWallet.format(quote.feeLimitSun, 2), TronWallet.format(quote.estimateSun, 2)); return@runBusy }
+                            go(Page.Trc20Rev(Trc20Review(dest, amount, quote.feeLimitSun, quote.estimateSun, quote.energy, max)))
+                        }
+                    }
+
+                    is Page.Trc20Rev -> Trc20ReviewPage(c, p.r, busy) {
+                        runBusy {
+                            val r = p.r
+                            val from = c.trxAddress ?: return@runBusy
+                            val idx = c.vault.accountIndex
+                            val unit = EvmWallet.format(r.amount, TronWallet.USDT_DECIMALS, 6)
+                            if (!auth(tr("Konfirmasi kirim {0}", "USDT"), tr("{0} {1} ke {2}", unit, "USDT", short(r.to, 6, 6)))) return@runBusy
+                            val tx = TronApi.createTrc20Transfer(from, r.to, r.amount, r.feeLimit)
+                            val sig = withContext(Dispatchers.Default) { c.vault.withPhrase { TronWallet.sign(it, idx, tx.getString("txID")) } }
+                            val hash = TronApi.broadcastSigned(tx, sig)
+                            c.store.add(DefiStore.SentTx(hash, USDT_TRC20_HISTORY_ID, r.to, r.amount, System.currentTimeMillis(), "pending"))
+                            c.history = c.store.history()
+                            go(Page.Sent(hash, "TRON · USDT", TronApi.txUrl(hash)))
                             c.refresh()
                         }
                     }

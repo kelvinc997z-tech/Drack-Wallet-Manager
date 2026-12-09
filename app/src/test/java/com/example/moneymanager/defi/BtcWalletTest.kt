@@ -159,3 +159,84 @@ class FeeBoundsTest {
         org.junit.Assert.assertTrue(EvmRpc.MAX_GAS_LIMIT >= java.math.BigInteger.valueOf(500_000))
     }
 }
+
+class Trc20SigningTest {
+    private val phrase = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    private fun v(x: Long): ByteArray { val o = java.io.ByteArrayOutputStream(); var n = x; while (n >= 0x80) { o.write(((n and 0x7f) or 0x80).toInt()); n = n ushr 7 }; o.write(n.toInt()); return o.toByteArray() }
+    private fun ld(num: Int, b: ByteArray) = v(((num shl 3) or 2).toLong()) + v(b.size.toLong()) + b
+    private fun vi(num: Int, x: Long) = v((num shl 3).toLong()) + v(x)
+    private fun h(b: ByteArray) = b.joinToString("") { "%02x".format(it) }
+    private fun id(raw: ByteArray) = h(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
+    private fun unhex(s: String) = org.web3j.utils.Numeric.hexStringToByteArray(s)
+
+    private val me get() = TronWallet.address(phrase, 0)
+    private val dest = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+    private val attacker = "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7"
+    private val usdt = TronWallet.USDT_CONTRACT
+    private val amt = java.math.BigInteger.valueOf(12_500_000) // 12,5 USDT
+    private val fee = 40_000_000L
+
+    private fun call(
+        from: String = me, contract: String = usdt, to: String = dest, amount: java.math.BigInteger = amt,
+        feeLimit: Long = fee, type: Long = 31, extraInValue: ByteArray = ByteArray(0),
+        data: ByteArray = unhex("a9059cbb" + TronWallet.trc20Param(to, amount)!!)
+    ): ByteArray {
+        val value = ld(1, byteArrayOf(0x41) + TronWallet.decode(from)!!) + ld(2, byteArrayOf(0x41) + TronWallet.decode(contract)!!) + ld(4, data) + extraInValue
+        val c = vi(1, type) + ld(2, ld(1, "type.googleapis.com/protocol.TriggerSmartContract".toByteArray()) + ld(2, value))
+        return ld(1, byteArrayOf(0x11, 0x22)) + ld(4, ByteArray(8) { 1 }) + vi(8, 1_700_000_060_000) + ld(11, c) + vi(14, 1_700_000_000_000) + vi(18, feeLimit)
+    }
+    private fun check(raw: ByteArray, to: String = dest, amount: java.math.BigInteger = amt, contract: String = usdt, maxFee: Long = fee) =
+        TronWallet.verifyTrc20Transfer(h(raw), id(raw), me, contract, to, amount, maxFee)
+
+    @Test fun paramEncoding() {
+        val p = TronWallet.trc20Param(dest, amt)!!
+        assertEquals(128, p.length)
+        assertEquals("0".repeat(24), p.take(24))
+        assertEquals("%064x".format(12_500_000L), p.drop(64))
+        assertNull(TronWallet.trc20Param("bukan-alamat", amt))
+        assertNull(TronWallet.trc20Param(dest, java.math.BigInteger.ZERO))
+    }
+
+    @Test fun parseTokenAmount() {
+        assertEquals(java.math.BigInteger.valueOf(12_500_000), TronWallet.parseToken("12,5"))
+        assertEquals(java.math.BigInteger.valueOf(1), TronWallet.parseToken("0.000001"))
+        assertNull(TronWallet.parseToken("0.0000001"))
+        assertNull(TronWallet.parseToken("0")); assertNull(TronWallet.parseToken("abc"))
+    }
+
+    @Test fun acceptsExactTransfer() { assertNull(check(call())) }
+
+    @Test fun rejectsTampering() {
+        assertNotNull(check(call(), to = attacker))                                         // penerima diminta beda
+        assertNotNull(check(call(to = attacker)))                                           // server mengganti penerima
+        assertNotNull(check(call(amount = java.math.BigInteger.valueOf(99_000_000))))       // server mengganti nominal
+        assertNotNull(check(call(contract = "TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7")))         // kontrak palsu
+        assertNotNull(check(call(), amount = java.math.BigInteger.valueOf(1)))
+        assertNotNull(TronWallet.verifyTrc20Transfer(h(call()), "00".repeat(32), me, usdt, dest, amt, fee)) // txID palsu
+    }
+
+    @Test fun rejectsBadFeeLimit() {
+        assertNotNull(check(call(feeLimit = fee + 1)))        // di atas yang disetujui
+        assertNotNull(check(call(feeLimit = 0)))
+        val noFee = call().dropLast(vi(18, fee).size).toByteArray()
+        assertNotNull(check(noFee))                           // tanpa fee_limit
+    }
+
+    @Test fun rejectsSmuggling() {
+        assertNotNull(check(call(extraInValue = vi(3, 1_000_000))))                            // call_value
+        assertNotNull(check(call(extraInValue = ld(7, byteArrayOf(1)))))                       // field asing
+        assertNotNull(check(call(data = unhex("095ea7b3" + TronWallet.trc20Param(attacker, amt)!!)))) // approve, bukan transfer
+        assertNotNull(check(call(data = unhex("a9059cbb" + TronWallet.trc20Param(dest, amt)!! + "00"))))  // data kelebihan
+        assertNotNull(check(call(type = 1)))                                                   // jenis kontrak lain
+        assertNotNull(check(call() + ld(10, "x".toByteArray())))                               // memo
+        assertNotNull(check(call() + ld(11, ByteArray(0))))                                    // kontrak ganda
+    }
+
+    @Test fun signedTxHexIsRawPlusSignature() {
+        val raw = call(); val sig = TronWallet.sign(phrase, 0, id(raw))
+        val hex = TronWallet.signedTxHex(h(raw), sig)
+        assertEquals("0a", hex.take(2))
+        assertEquals(true, hex.contains(h(raw)))
+        assertEquals(true, hex.endsWith("1241$sig"))
+    }
+}

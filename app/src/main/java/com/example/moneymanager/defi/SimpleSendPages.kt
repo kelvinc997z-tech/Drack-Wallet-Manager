@@ -34,6 +34,7 @@ import java.math.BigInteger
 internal fun SimpleSendPage(
     c: DefiController, busy: Boolean, own: String?, addressHint: String, decimals: Int,
     check: (String) -> String?, parse: (String) -> Long?, warn: String,
+    extra: (@Composable () -> Unit)? = null,
     onNext: (to: String, amount: String, max: Boolean) -> Unit
 ) {
     val context = LocalContext.current
@@ -43,6 +44,7 @@ internal fun SimpleSendPage(
     val scan = rememberQrScanner { raw -> raw?.let { to = cleanQr(it) } }
     val err = if (to.isBlank()) null else check(to)
     val valid = to.isNotBlank() && err == null
+    extra?.invoke()
     GlassCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ChainLogo(ch, 30.dp)

@@ -97,6 +97,75 @@ object TronWallet {
         return null
     }
 
+    private const val TRIGGER_URL = "type.googleapis.com/protocol.TriggerSmartContract"
+    const val USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t"
+    const val USDT_DECIMALS = 6
+
+    /** Parameter ABI transfer(address,uint256): 32 byte alamat (12 nol + 20 byte) + 32 byte nominal. */
+    fun trc20Param(to: String, amount: BigInteger): String? {
+        val t = decode(to) ?: return null
+        if (amount.signum() <= 0 || amount.bitLength() > 255) return null
+        val a = amount.toByteArray().let { if (it.size > 1 && it[0].toInt() == 0) it.copyOfRange(1, it.size) else it }
+        return hexOf(ByteArray(12) + t) + hexOf(ByteArray(32 - a.size) + a)
+    }
+
+    /**
+     * Seperti [verifyTransfer], tetapi untuk transfer token TRC-20: raw_data HARUS persis satu TriggerSmartContract
+     * ke [contract] dengan data = transfer(to, amount), tanpa call_value, dan fee_limit tidak melebihi [maxFeeLimit].
+     * Mengembalikan null bila cocok, atau alasan penolakan.
+     */
+    fun verifyTrc20Transfer(rawDataHex: String, txId: String, from: String, contract: String, to: String, amount: BigInteger, maxFeeLimit: Long): String? {
+        val raw = runCatching { org.web3j.utils.Numeric.hexStringToByteArray(rawDataHex) }.getOrNull() ?: return "raw_data tidak valid"
+        if (!hexOf(sha256(raw)).equals(txId, ignoreCase = true)) return "txID tidak cocok dengan isi transaksi"
+        val f = decode(from) ?: return "alamat pengirim"; val k = decode(contract) ?: return "alamat kontrak"
+        val param = trc20Param(to, amount) ?: return "alamat tujuan atau nominal"
+        val top = parse(raw) ?: return "raw_data rusak"
+        // Field tetap + 18 fee_limit
+        if (top.any { it.num !in setOf(1, 4, 8, 11, 14, 18) }) return "ada field tambahan di transaksi"
+        if (top.groupBy { it.num }.any { it.value.size > 1 }) return "field ganda di transaksi"
+        val fee = top.firstOrNull { it.num == 18 }
+        if (fee == null || fee.wire != 0 || fee.varint <= 0 || fee.varint > maxFeeLimit) return "batas biaya tidak wajar"
+        val contracts = top.filter { it.num == 11 }
+        if (contracts.size != 1 || contracts[0].wire != 2) return "harus tepat satu kontrak"
+        val c = parse(contracts[0].bytes) ?: return "kontrak rusak"
+        if (c.any { it.num !in setOf(1, 2) } || c.groupBy { it.num }.any { it.value.size > 1 }) return "kontrak berisi field tambahan"
+        val type = c.firstOrNull { it.num == 1 }; val prm = c.firstOrNull { it.num == 2 }
+        if (type == null || type.wire != 0 || type.varint != 31L) return "bukan panggilan kontrak pintar"
+        if (prm == null || prm.wire != 2) return "parameter kontrak hilang"
+        val any = parse(prm.bytes) ?: return "parameter rusak"
+        if (any.any { it.num !in setOf(1, 2) } || any.groupBy { it.num }.any { it.value.size > 1 }) return "parameter berisi field tambahan"
+        val url = any.firstOrNull { it.num == 1 }; val value = any.firstOrNull { it.num == 2 }
+        if (url == null || !url.bytes.contentEquals(TRIGGER_URL.toByteArray())) return "jenis kontrak bukan TriggerSmartContract"
+        if (value == null || value.wire != 2) return "isi panggilan hilang"
+        val v = parse(value.bytes) ?: return "isi panggilan rusak"
+        // 1 owner, 2 contract, 4 data. call_value (3), call_token_value (5), token_id (6) tidak boleh ada.
+        if (v.any { it.num !in setOf(1, 2, 4) } || v.groupBy { it.num }.any { it.value.size > 1 }) return "panggilan berisi field tambahan"
+        val owner = v.firstOrNull { it.num == 1 }; val ct = v.firstOrNull { it.num == 2 }; val data = v.firstOrNull { it.num == 4 }
+        if (owner == null || !owner.bytes.contentEquals(byteArrayOf(0x41) + f)) return "pengirim berbeda"
+        if (ct == null || !ct.bytes.contentEquals(byteArrayOf(0x41) + k)) return "kontrak berbeda"
+        if (data == null || data.wire != 2 || !hexOf(data.bytes).equals("a9059cbb$param", ignoreCase = true)) return "data panggilan berbeda"
+        return null
+    }
+
+    /** Transaction protobuf (raw_data + 1 tanda tangan) dalam hex, untuk /wallet/broadcasthex; tidak bergantung pada JSON dari server. */
+    fun signedTxHex(rawDataHex: String, signatureHex: String): String {
+        val raw = org.web3j.utils.Numeric.hexStringToByteArray(rawDataHex); val sig = org.web3j.utils.Numeric.hexStringToByteArray(signatureHex)
+        val out = java.io.ByteArrayOutputStream()
+        out.write(0x0a); out.write(varint(raw.size.toLong())); out.write(raw)
+        out.write(0x12); out.write(varint(sig.size.toLong())); out.write(sig)
+        return hexOf(out.toByteArray())
+    }
+
+    /** Nominal USDT (6 desimal) → satuan terkecil; null bila tidak valid. */
+    fun parseToken(text: String, decimals: Int = USDT_DECIMALS): BigInteger? {
+        val t = text.trim().replace(',', '.')
+        if (t.isEmpty() || t.count { it == '.' } > 1) return null
+        return try {
+            val v = BigDecimal(t)
+            if (v.signum() <= 0 || v.scale() > decimals) null else v.movePointRight(decimals).toBigIntegerExact()
+        } catch (_: Exception) { null }
+    }
+
     /** Tanda tangan 65 byte (r‖s‖v, v = 0/1) hex atas txID. */
     fun sign(phrase: String, account: Int, txId: String): String {
         val kp = keyPair(phrase, account)

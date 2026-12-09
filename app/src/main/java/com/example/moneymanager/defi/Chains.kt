@@ -57,6 +57,9 @@ const val BTC_ID = "btc"
 const val TRX_HISTORY_ID = -195L
 const val TRX_ID = "trx"
 
+/** Riwayat kirim USDT (TRC-20) memakai id sendiri agar tidak tercampur dengan TRX; jaringannya tetap TRON. */
+const val USDT_TRC20_HISTORY_ID = -196L
+
 object Chains {
     private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(tr(" (uji coba)")), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
 
