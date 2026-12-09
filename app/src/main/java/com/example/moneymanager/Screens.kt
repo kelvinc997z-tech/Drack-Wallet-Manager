@@ -1421,19 +1421,19 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr("Total Masuk: + {0}", totalIn.rp()), color = Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(tr("Total Keluar: - {0}", totalOut.rp()), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassCard(Modifier.weight(1f)) {
                         Text(tr("Total masuk"), color = appTextDim(), fontSize = 12.sp)
-                        Text("+ " + totalIn.rp(), color = Mint, fontWeight = FontWeight.SemiBold)
+                        Text("+ " + totalIn.rp(), color = appIncomeColor(), fontWeight = FontWeight.Bold)
                     }
                     GlassCard(Modifier.weight(1f)) {
                         Text(tr("Total keluar"), color = appTextDim(), fontSize = 12.sp)
-                        Text("- " + totalOut.rp(), color = Coral, fontWeight = FontWeight.SemiBold)
+                        Text("- " + totalOut.rp(), color = appExpenseColor(), fontWeight = FontWeight.Bold)
                     }
                 }
             }
