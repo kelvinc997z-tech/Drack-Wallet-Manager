@@ -71,7 +71,7 @@ const lum = (hex: string) => {
 }
 export const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05) }
 /** Teks putih atau hampir hitam, mana yang kontrasnya lebih tinggi terhadap warna latar. */
-const fgFor = (bg: string) => (contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#FFFFFF' : '#111111')
+export const fgFor = (bg: string) => (contrast(bg, '#FFFFFF') >= contrast(bg, '#111111') ? '#FFFFFF' : '#111111')
 
 export const BRANDS: Brand[] = RAW.map(([key, name, short, bg]) => ({ key, name, short, bg, fg: fgFor(bg) }))
 const BY_KEY = new Map(BRANDS.map((b) => [b.key, b]))

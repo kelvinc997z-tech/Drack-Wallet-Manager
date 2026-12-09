@@ -1440,5 +1440,6 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "Shared tasks & couple score",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "Decide who does what, set due dates and reminders, and track your shared financial score.",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "Couple Space: shared cash balance and joint transactions with split shares",
+  "Template kartu": "Card template",
 }
 export default d

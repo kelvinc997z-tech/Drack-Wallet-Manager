@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Account, Pocket } from '../types'
 import { ACCOUNT_TYPES, accountType } from '../types'
 import { BRANDS, INVEST_GLYPHS, brandsForType, findBrand } from '../data/brands'
+import { cardTemplate, setCardTemplate, skinBackground, variantsOf } from '../data/cardSkins'
 import { AccountLogo, BrandBadge } from './AccountLogo'
 import { EmojiIcon } from '../icons'
 import { useApp } from '../ctx'
@@ -15,6 +16,7 @@ export function AccountModal({ edit, initialType = 'BANK', onClose }: { edit?: A
   const [type, setType] = useState(edit?.type ?? initialType)
   const [icon, setIcon] = useState(edit?.icon ?? '')
   const [q, setQ] = useState('')
+  const [tpl, setTpl] = useState<string | undefined>(edit ? cardTemplate(edit.id) : undefined)
   const [initial, setInitial] = useState(edit ? formatAmountInput(String(edit.initialBalance)) : '')
   const [error, setError] = useState('')
   const t = accountType(type)
@@ -34,6 +36,7 @@ export function AccountModal({ edit, initialType = 'BANK', onClose }: { edit?: A
     const n = parseAmount(initial)
     const r = edit ? actions.updateAccount(edit, name, n, type, icon) : actions.addAccount(name, n, type, icon)
     if (!r.ok) return setError(r.message)
+    if (edit) setCardTemplate(edit.id, variantsOf(findBrand(icon)?.key).some((v) => v.id === tpl) && tpl !== variantsOf(findBrand(icon)?.key)[0]?.id ? tpl! : null)
     notify(edit ? tr('Rekening diperbarui') : tr('Rekening “{name}” ditambahkan', { name: name.trim() }), 'ok')
     onClose()
   }
@@ -62,6 +65,16 @@ export function AccountModal({ edit, initialType = 'BANK', onClose }: { edit?: A
             {shown.map((b) => <button key={b.key} type="button" role="radio" aria-checked={icon === b.key} className={icon === b.key ? 'on' : ''} onClick={() => pickLogo(b.key, b.name)}><BrandBadge brand={b} size={32} decorative /><span>{b.name}</span></button>)}
           </div>
           {!glyphs.length && !shown.length && <div className="hint">{tr('Logo tidak ditemukan')}</div>}
+        </div>
+      )}
+      {edit && variantsOf(findBrand(icon)?.key).length > 0 && (
+        <div className="field"><div className="label" id="lbl-tpl">{tr('Template kartu')}</div>
+          <div className="tplrow" role="radiogroup" aria-labelledby="lbl-tpl">
+            {variantsOf(findBrand(icon)?.key).map((v, i) => {
+              const on = (tpl ?? variantsOf(findBrand(icon)?.key)[0].id) === v.id
+              return <button key={v.id} type="button" role="radio" aria-checked={on} className={on ? 'on' : ''} onClick={() => setTpl(i === 0 ? undefined : v.id)}><i style={{ background: skinBackground(v.skin) }} /><span>{v.name}</span></button>
+            })}
+          </div>
         </div>
       )}
       <div className="field"><label htmlFor="an">{tr('Nama rekening')}</label><input id="an" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('mis. BCA, GoPay')} /></div>

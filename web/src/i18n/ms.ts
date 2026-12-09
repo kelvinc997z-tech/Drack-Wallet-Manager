@@ -1322,5 +1322,6 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "Bahagi tugas & skor berdua",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "Tetapkan siapa buat apa, pasang tarikh akhir dan peringatan, kemudian pantau skor kewangan berdua.",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "Ruang Pasangan: baki tunai bersama dan transaksi berdua dengan pembahagian kongsi",
+  "Template kartu": "Templat kad",
 }
 export default d

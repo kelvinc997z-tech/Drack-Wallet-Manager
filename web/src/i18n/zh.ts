@@ -1449,5 +1449,6 @@ const d: Record<string, string> = {
   "Bagi tugas & skor berdua": "分配任务与双人评分",
   "Atur siapa mengerjakan apa, pasang tenggat dan pengingat, lalu pantau skor keuangan berdua.": "安排谁做什么,设置截止日期和提醒,并查看两人的财务评分。",
   "Ruang Pasangan: saldo kas bersama dan transaksi berdua dengan pembagian patungan": "情侣空间:共同现金余额和带分摊比例的共同交易",
+  "Template kartu": "卡片模板",
 }
 export default d

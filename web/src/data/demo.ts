@@ -97,9 +97,9 @@ export function demoData(): WalletData {
       { id: 9103, title: 'Galon & gas', amount: 60_000, categoryId: 'food', frequency: 'WEEKLY', dayOfWeek: 6, dayOfMonth: 1, timeHour: 10, timeMinute: 0, isEnabled: true, notes: '' },
     ],
     accounts: [
-      { id: 1, name: 'Bank Utama', initialBalance: 6_000_000, isArchived: false, type: 'BANK' },
+      { id: 1, name: 'Bank Utama', initialBalance: 6_000_000, isArchived: false, type: 'BANK', icon: 'bk:mandiri' },
       { id: 2, name: 'Tunai', initialBalance: 400_000, isArchived: false, type: 'TUNAI' },
-      { id: 3, name: 'GoPay', initialBalance: 3_500_000, isArchived: false, type: 'EWALLET' },
+      { id: 3, name: 'GoPay', initialBalance: 3_500_000, isArchived: false, type: 'EWALLET', icon: 'ew:gopay' },
     ],
     categories: DEFAULT_CATEGORIES,
     subcategories: DEFAULT_SUBCATEGORIES,

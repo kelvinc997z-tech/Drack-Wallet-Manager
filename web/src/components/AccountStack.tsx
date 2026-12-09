@@ -3,6 +3,7 @@ import type { Account } from '../types'
 import { accountType } from '../types'
 import { cardStats, splitThousands, typeAccent } from '../data/accountCards'
 import { findBrand } from '../data/brands'
+import { cardTemplate, skinBackground, skinFor, skinInk, variantsOf } from '../data/cardSkins'
 import { AccountLogo } from './AccountLogo'
 import { Icon } from '../icons'
 import { useApp } from '../ctx'
@@ -42,12 +43,17 @@ export function AccountStack({ accounts, onEdit, onArchive }: { accounts: Accoun
         const slot = open ? others.length : others.findIndex((o) => o.id === a.id)
         const bal = wealth.balances.get(a.id) ?? 0
         const st = open ? cardStats(a.id, bal, data.txs, now) : null
+        const variantId = cardTemplate(a.id)
+        const skin = skinFor(a.icon, variantId)
+        const ink = skin ? skinInk(skin) : undefined
+        const tplName = variantsOf(findBrand(a.icon)?.key).find((v) => v.id === variantId)?.name
+        const skinStyle = skin ? { background: skinBackground(skin), color: ink, '--accent-ink': ink, '--accent-card': skin.colors[1] } : {}
         return (
-          <div key={a.id} className={'acard' + (open ? ' open' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, '--acc': typeAccent(a.type) } as React.CSSProperties}>
+          <div key={a.id} className={'acard' + (open ? ' open' : '') + (skin ? ' skinned' : '')} style={{ transform: `translateY(${STRIP * slot}px)`, zIndex: open ? 100 : slot, '--acc': typeAccent(a.type), ...skinStyle } as unknown as React.CSSProperties}>
             {open ? (
               <div className="acard-top">
                 <span className="acard-logo"><AccountLogo icon={a.icon} type={a.type} size={findBrand(a.icon) ? 30 : 17} color="currentColor" /></span>
-                <div className="acard-name"><b>{a.name}</b><small>{tr(accountType(a.type).title)}</small></div>
+                <div className="acard-name"><b>{a.name}</b><small>{tplName ?? tr(accountType(a.type).title)}</small></div>
                 {onEdit && <button className="acard-ic" onClick={() => onEdit(a)} aria-label={tr('Ubah') + ' ' + a.name} title={tr('Ubah')}><Icon name="edit" size={16} /></button>}
                 {onArchive && <button className="acard-ic" onClick={() => onArchive(a)} aria-label={tr('Arsipkan ') + a.name} title={tr('Arsipkan')}><Icon name="lock" size={16} /></button>}
               </div>
