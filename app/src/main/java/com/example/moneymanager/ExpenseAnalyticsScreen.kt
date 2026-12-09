@@ -61,6 +61,7 @@ fun ExpenseAnalyticsScreen(
         selectedCategory = null
     }
 
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -464,7 +465,8 @@ fun ExpenseAnalyticsScreen(
                 }
             )
         }
-        item { KleponChatCard(vm, monthName) }
+    }
+    KleponFab(vm, monthName, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 96.dp))
     }
 
     // PDF Export Success Dialog

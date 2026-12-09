@@ -3,6 +3,7 @@ package com.example.moneymanager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -26,14 +27,39 @@ import androidx.compose.ui.unit.sp
 
 private val SUGGEST = listOf("Kategori mana yang paling boros?", "Berapa aman dipakai per hari?", "Buatkan rencana hemat 3 langkah")
 
-/** Tanya Klepon: obrolan lanjutan dengan data bulan terpilih, sama seperti di website. */
+/** Tombol melayang "Tanya Klepon" + sheet obrolan (layar Analisis). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifier) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val shape = RoundedCornerShape(28.dp)
+    Row(
+        modifier.height(52.dp).clip(shape).background(Ink).clickable(role = Role.Button, onClickLabel = tr("Tanya Klepon")) { open = true }
+            .padding(horizontal = 18.dp).testTag("btn_klepon_fab"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        val fg = if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
+        Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+        Text(tr("Tanya Klepon"), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+    }
+    if (open) androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = { open = false },
+        sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SheetSurface, properties = ImeFirstSheetProperties
+    ) {
+        ImeFirstBack { open = false }
+        KleponChatCard(vm, monthName)
+    }
+}
+
+/** Isi obrolan Klepon: obrolan lanjutan dengan data bulan terpilih, sama seperti di website. */
 @Composable
 fun KleponChatCard(vm: MainViewModel, monthName: String) {
     val msgs by vm.kleponMsgs.collectAsState()
     val thinking by vm.kleponThinking.collectAsState()
     var q by rememberSaveable { mutableStateOf("") }
     val send = { text: String -> if (text.isNotBlank() && !thinking) { vm.askKlepon(text, monthName); q = "" } }
-    GlassCard(Modifier.fillMaxWidth().testTag("klepon_chat")) {
+    Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp).testTag("klepon_chat")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Sky, modifier = Modifier.size(18.dp))
             Text(tr("Tanya Klepon"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -54,7 +80,9 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
                 }
             }
         } else {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            val scroll = androidx.compose.foundation.rememberScrollState()
+            LaunchedEffect(msgs.size, thinking) { scroll.animateScrollTo(scroll.maxValue) }
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(scroll)) {
                 msgs.forEach { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
                         Text(
