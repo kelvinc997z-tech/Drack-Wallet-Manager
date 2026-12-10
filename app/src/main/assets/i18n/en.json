@@ -1953,5 +1953,8 @@
   "Sisa batas bulanan: {0}": "Monthly limit left: {0}",
   "Streak pencatatan": "Logging streak",
   "Sudah dicatat hari ini · rekor {0} hari": "Logged today · best {0} days",
-  "{0} hari beruntun": "{0}-day streak"
+  "{0} hari beruntun": "{0}-day streak",
+  "Tonggak 100 hari tercapai · rekor {0} hari": "100-day milestone reached · best {0} days",
+  "Sudah dicatat hari ini · {0} hari lagi ke {1}": "Logged today · {0} days to {1}",
+  "Tanggal": "Date"
 }

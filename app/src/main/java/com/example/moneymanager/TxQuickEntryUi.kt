@@ -36,7 +36,17 @@ internal fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Color(0xFF0F172
 /** Warna isian tonal tipis untuk kontrol di atas latar layar. */
 @androidx.compose.runtime.Composable
 internal fun quickFill(): Color =
-    ThemeState.theme?.let { it.card.copy(alpha = 0.7f) } ?: Hairline.copy(alpha = 0.09f)
+    ThemeState.theme?.let { it.card.copy(alpha = 0.7f) } ?: Hairline.copy(alpha = 0.07f)
+
+/** Kartu datar gaya perbankan digital: isian tipis, garis halus, sudut 14dp. */
+@Composable
+fun BankPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(quickFill())
+            .border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 14.dp),
+        content = content
+    )
+}
 
 /** Tombol bulat 40dp di header (suara, kamera, tutup). [accent] memberi isian warna aksen. */
 @Composable
@@ -59,14 +69,14 @@ fun QuickRoundButton(
 @Composable
 fun QuickTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, tagPrefix: String, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(quickFill()).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+        modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(quickFill()).border(1.dp, Hairline.copy(alpha = 0.12f), RoundedCornerShape(12.dp)).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         titles.forEachIndexed { i, t ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Ink else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(i) }.padding(vertical = 12.dp).testTag("$tagPrefix$i"),
+                Modifier.weight(1f).clip(RoundedCornerShape(9.dp)).background(if (on) Ink else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(i) }.padding(vertical = 11.dp).testTag("$tagPrefix$i"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(t, color = if (on) inverseOnInk() else Dim, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
@@ -83,8 +93,9 @@ fun QuickChip(
     onLongClick: (() -> Unit)? = null, onClick: () -> Unit
 ) {
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(50))
+        modifier.height(38.dp).clip(RoundedCornerShape(10.dp))
             .background(if (selected) Sky else quickFill())
+            .border(1.dp, if (selected) Sky else Hairline.copy(alpha = 0.14f), RoundedCornerShape(10.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -98,12 +109,12 @@ fun QuickChip(
 @Composable
 fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(quickFill()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        modifier.height(48.dp).clip(RoundedCornerShape(12.dp)).background(quickFill()).border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content
     )
 }
 
-private val KeyBg = Color(0xFFEFEFF3)
+private val KeyBg = Color(0xFFF1F3F7)
 private val KeyInk = Color(0xFF0F172A)
 private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
@@ -111,7 +122,7 @@ private val KeyGap = 8.dp
 @Composable
 private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(onClick = onClick).testTag("key_$label"),
+        modifier.height(KeyHeight).clip(RoundedCornerShape(10.dp)).background(KeyBg).clickable(onClick = onClick).testTag("key_$label"),
         contentAlignment = Alignment.Center
     ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
 }
@@ -127,7 +138,7 @@ fun QuickNumPad(
     canSave: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier
 ) {
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color.White.copy(alpha = 0.97f))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).background(Color.White.copy(alpha = 0.97f))
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
@@ -140,13 +151,13 @@ fun QuickNumPad(
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KeyGap)) {
                 Box(
-                    Modifier.fillMaxWidth().height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg)
+                    Modifier.fillMaxWidth().height(KeyHeight).clip(RoundedCornerShape(10.dp)).background(KeyBg)
                         .combinedClickable(onClick = onBackspace, onLongClick = onClear).testTag("key_backspace"),
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Default.Backspace, contentDescription = tr("Hapus digit"), tint = KeyInk, modifier = Modifier.size(22.dp)) }
                 Key("C", Modifier.fillMaxWidth()) { onClear() }
                 Box(
-                    Modifier.fillMaxWidth().height(KeyHeight * 2 + KeyGap).clip(RoundedCornerShape(14.dp)).background(if (canSave) Sky else KeyBg)
+                    Modifier.fillMaxWidth().height(KeyHeight * 2 + KeyGap).clip(RoundedCornerShape(10.dp)).background(if (canSave) Sky else KeyBg)
                         .clickable(enabled = canSave, role = Role.Button, onClick = onSave).testTag("save_transaction_button"),
                     contentAlignment = Alignment.Center
                 ) {

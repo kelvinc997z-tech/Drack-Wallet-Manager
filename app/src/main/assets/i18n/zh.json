@@ -1961,5 +1961,8 @@
   "Sisa batas bulanan: {0}": "本月剩余限额：{0}",
   "Streak pencatatan": "记账连续天数",
   "Sudah dicatat hari ini · rekor {0} hari": "今天已记账 · 最长 {0} 天",
-  "{0} hari beruntun": "连续 {0} 天"
+  "{0} hari beruntun": "连续 {0} 天",
+  "Tonggak 100 hari tercapai · rekor {0} hari": "已达成 100 天里程碑 · 最长 {0} 天",
+  "Sudah dicatat hari ini · {0} hari lagi ke {1}": "今天已记账 · 距 {1} 天还有 {0} 天",
+  "Tanggal": "日期"
 }

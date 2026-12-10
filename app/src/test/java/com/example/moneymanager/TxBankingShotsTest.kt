@@ -43,7 +43,7 @@ class TxBankingShotsTest {
                 CompositionLocalProvider(LocalIsDark provides true) {
                     MaterialTheme(colorScheme = darkColorScheme()) {
                         GlassBackground { androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(16.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                            StreakChip(Streak(5, 12, true)) {}; StreakChip(Streak(5, 12, false)) {}; StreakChip(Streak(0, 12, false)) {}
+                            StreakChip(Streak(5, 12, true)) {}; StreakChip(Streak(9, 12, false)) {}; StreakChip(Streak(34, 40, true)) {}; StreakChip(Streak(100, 100, true)) {}
                         } }
                     }
                 }
