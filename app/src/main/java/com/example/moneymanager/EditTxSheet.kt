@@ -188,13 +188,27 @@ fun EditTransactionSheet(
     vm: MainViewModel,
     onDismiss: () -> Unit
 ) {
+    if (!tx.isLockedForEdit) {
+        // Ubah transaksi memakai layar Catat transaksi yang baru (terisi data transaksi), layar penuh
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = onDismiss,
+            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+        ) {
+            GlassBackground {
+                Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                    ManualAddTxScreen(s = s, vm = vm, onBack = onDismiss, onSuccessSaved = onDismiss, editTx = tx)
+                }
+            }
+        }
+        return
+    }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = SheetSurface
     ) {
-        if (tx.isLockedForEdit) {
+        run {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -210,207 +224,6 @@ fun EditTransactionSheet(
                     colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
                 ) { Text(tr("Mengerti"), fontWeight = FontWeight.Bold) }
             }
-        } else {
-            EditTransactionForm(tx = tx, s = s, vm = vm, onDone = onDismiss)
-        }
-    }
-}
-
-@Composable
-private fun EditTransactionForm(tx: TxEntity, s: UiState, vm: MainViewModel, onDone: () -> Unit) {
-    val allSubs by vm.subcategories.collectAsState()
-    var isIncome by remember(tx.id) { mutableStateOf(tx.type == TxType.IN) }
-    var categoryId by remember(tx.id) { mutableStateOf(tx.categoryId) }
-    var amountText by remember(tx.id) { mutableStateOf(tx.amount.toString()) }
-    var accountId by remember(tx.id) { mutableLongStateOf(tx.accountId) }
-    var dateMillis by remember(tx.id) { mutableLongStateOf(tx.date) }
-    // Subkategori & catatan dipisah sekali di awal; disatukan lagi saat menyimpan ("[Sub] catatan")
-    // (dihitung ulang sekali saat daftar subkategori selesai dimuat)
-    val subsLoaded = allSubs.isNotEmpty()
-    val initialSplit = remember(tx.id, subsLoaded) {
-        splitSubNote(tx.note, allSubs.filter { it.parentCategoryId == tx.categoryId })
-    }
-    var subId by remember(tx.id, initialSplit) { mutableStateOf(initialSplit.first?.id) }
-    var noteText by remember(tx.id, initialSplit) { mutableStateOf(initialSplit.second) }
-
-    val amount = amountText.toLongOrNull() ?: 0L
-    // Kategori aktif sesuai jenis, plus kategori lama transaksi bila sudah diarsipkan
-    val categories = CATEGORIES.filter { it.income == isIncome } +
-        listOf(categoryOf(tx.categoryId)).filter { it.archived && it.income == isIncome }
-    val currentSubs = allSubs.filter { it.parentCategoryId == categoryId }
-    val selectedSub = currentSubs.firstOrNull { it.id == subId }
-    val selectedCat = categoryOf(categoryId)
-    // Rekening aktif + rekening lama transaksi bila sudah diarsipkan
-    val accountChoices = remember(s.accounts, s.archivedAccounts, tx.accountId) {
-        s.accounts.map { it.first } + s.archivedAccounts.map { it.first }.filter { it.id == tx.accountId }
-    }
-    val valid = amount in 1..Ledger.MAX_AMOUNT && accountChoices.any { it.id == accountId } &&
-        categories.any { it.id == categoryId }
-    val accent = if (isIncome) appIncomeColor() else appExpenseColor()
-
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 28.dp)
-            .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(38.dp).clip(CircleShape).background(Sky.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) { AppIcon("✏", tint = Sky, size = 18.dp) }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(tr("Ubah Transaksi"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(tr("Perubahan langsung memperbarui saldo & anggaran"), color = appTextDim(), fontSize = 11.sp)
-            }
-        }
-
-        // Jenis
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(false to tr("Pengeluaran"), true to tr("Pemasukan")).forEach { (inc, label) ->
-                FilterChip(
-                    selected = isIncome == inc,
-                    onClick = {
-                        if (isIncome != inc) {
-                            isIncome = inc
-                            if (categoryOf(categoryId).income != inc) {
-                                categoryId = CATEGORIES.firstOrNull { it.income == inc }?.id ?: categoryId
-                                subId = null
-                            }
-                        }
-                    },
-                    label = { Text(label) },
-                    colors = appFilterChipColors(),
-                    border = appFilterChipBorder(isIncome == inc)
-                )
-            }
-        }
-
-        // Nominal
-        FormLabel(tr("Jumlah"))
-        Text(amount.rp(), color = accent, fontSize = 26.sp, fontWeight = FontWeight.Black)
-        OutlinedTextField(
-            colors = appFieldColors(),
-            value = amountText,
-            onValueChange = { v -> amountText = v.filter { it.isDigit() }.take(15).trimStart('0') },
-            singleLine = true,
-            placeholder = { Text("0") },
-            leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            modifier = Modifier.fillMaxWidth().testTag("edit_tx_amount"),
-            shape = AppFieldShape
-        )
-
-        // Kategori
-        FormLabel(tr("Kategori"))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            categories.forEach { c ->
-                val sel = c.id == categoryId
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (sel) c.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
-                        .border(1.dp, if (sel) c.color else Color.Transparent, RoundedCornerShape(10.dp))
-                        .clickable { if (!sel) { categoryId = c.id; subId = null } }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (c.icon.isNotBlank()) {
-                        AppIcon(c.icon, tint = c.color, size = 15.dp)
-                        Spacer(Modifier.width(5.dp))
-                    }
-                    Text(c.name, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-        }
-
-        // Subkategori
-        if (currentSubs.isNotEmpty()) {
-            FormLabel(tr("Subkategori (opsional)"))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                currentSubs.forEach { sub ->
-                    val sel = sub.id == subId
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (sel) selectedCat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f),
-                        border = BorderStroke(1.dp, if (sel) selectedCat.color else Hairline.copy(alpha = 0.12f)),
-                        modifier = Modifier.clickable { subId = if (sel) null else sub.id }
-                    ) {
-                        Row(Modifier.padding(horizontal = 10.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            AppIcon(sub.displayIcon, tint = selectedCat.color, size = 14.dp)
-                            Spacer(Modifier.width(5.dp))
-                            Text((if (sel) "✓ " else "") + sub.name, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
-                        }
-                    }
-                }
-            }
-        }
-
-        // Rekening
-        FormLabel(tr("Rekening"))
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            accountChoices.forEach { a ->
-                val sel = a.id == accountId
-                Row(
-                    Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(if (sel) Sky.copy(alpha = 0.18f) else Hairline.copy(alpha = 0.06f))
-                        .border(1.dp, if (sel) Sky else Color.Transparent, RoundedCornerShape(10.dp))
-                        .clickable { accountId = a.id }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    AccountLogo(a, size = 15.dp, tint = if (sel) Sky else appTextDim())
-                    Spacer(Modifier.width(5.dp))
-                    Text(a.name + if (a.isArchived) " (arsip)" else "", color = if (sel) appTextPrimary() else appTextDim(), fontSize = 12.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal)
-                }
-            }
-        }
-
-        // Tanggal & jam
-        FormLabel(tr("Tanggal & Jam"))
-        DateTimePickerRow(millis = dateMillis, onChange = { dateMillis = it })
-
-        // Catatan
-        OutlinedTextField(
-            colors = appFieldColors(),
-            value = noteText,
-            onValueChange = { noteText = it.take(900) },
-            label = { Text(tr("Catatan")) },
-            placeholder = { Text(tr("Contoh: Makan siang kantor")) },
-            modifier = Modifier.fillMaxWidth().testTag("edit_tx_note"),
-            shape = AppFieldShape
-        )
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedButton(onClick = onDone, modifier = Modifier.weight(1f).height(AppButtonHeight), shape = AppButtonShape) {
-                Text(tr("Batal"), color = appTextDim())
-            }
-            Button(
-                onClick = {
-                    val clean = noteText.trim()
-                    val finalNote = selectedSub?.let { if (clean.isNotBlank()) "${it.noteTag} $clean" else it.noteTag } ?: clean
-                    vm.updateTx(
-                        tx.copy(
-                            accountId = accountId,
-                            categoryId = categoryId,
-                            amount = amount,
-                            type = if (isIncome) TxType.IN else TxType.OUT,
-                            note = finalNote,
-                            date = dateMillis
-                        )
-                    )
-                    onDone()
-                },
-                enabled = valid,
-                modifier = Modifier.weight(1.4f).height(48.dp).testTag("btn_save_edit_tx"),
-                shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
-            ) { Text(tr("Simpan Perubahan"), fontWeight = FontWeight.Bold) }
         }
     }
 }
