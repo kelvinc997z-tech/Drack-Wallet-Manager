@@ -251,6 +251,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Streak pencatatan: lencana api di samping ikon sembunyikan saldo menghitung hari berturut-turut; mulai 7 hari apinya beranimasi, sampai tonggak 100 hari.",
         "Tema Thumbelina terang dan malam lebih terbaca: warna masuk/keluar, tombol, tab, dan nama dompet. Judul Ruang Pasangan dihapus dari Couple Space.",
     )),
+    57 to ("1.1.54" to listOf(
+        "Pencatat otomatis dari notifikasi bank dan e-wallet kini tampil sebagai pulau (island): ketuk untuk membuka, lalu Tambah dan bisa Urungkan dengan progres anggaran.",
+        "Semua notifikasi aplikasi (tawaran catat, tagihan, pengingat, pasangan) kini berbentuk pil hitam island yang melayang di atas layar.",
+    )),
 )
 
 private const val PREFS = "drack_update"
