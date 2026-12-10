@@ -90,6 +90,8 @@ class UxShotsTest {
     @Test fun oneBank() = one("bank")
     @Test fun oneLaut() = one("laut")
     @Test fun oneStroberi() = one("stroberi")
+    @Test fun oneAlam() = one("alam")
+    @Test fun oneLgfull() = one("lgfull")
 
     private fun shot(file: String, dark: Boolean, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
         ThemeState.init(app); ThemeState.setMode(app, if (dark) "dark" else "light")

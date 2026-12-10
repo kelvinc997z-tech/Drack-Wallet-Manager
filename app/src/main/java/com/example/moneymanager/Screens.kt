@@ -1365,14 +1365,15 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         item {
             ScreenHeader(
                 title = tr("Mutasi Rekening"),
-                subtitle = tr("Riwayat transaksi per rekening"),
-                actions = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppChip(text = tr("Bulan Ini"), selected = !showAllTimeHistory) { showAllTimeHistory = false }
-                        AppChip(text = tr("Semua Database"), selected = showAllTimeHistory) { showAllTimeHistory = true }
-                    }
-                }
+                subtitle = tr("Riwayat transaksi per rekening")
             )
+        }
+        // Chip di bawah judul (bukan di sampingnya) agar judul dan subjudul tidak turun beberapa baris
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AppChip(text = tr("Bulan Ini"), selected = !showAllTimeHistory) { showAllTimeHistory = false }
+                AppChip(text = tr("Semua Database"), selected = showAllTimeHistory) { showAllTimeHistory = true }
+            }
         }
         if (!showAllTimeHistory) {
             item { MonthNav(s, vm) }

@@ -212,7 +212,7 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
 @Composable
 fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
     val t = ThemeState.theme ?: return this
-    return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else 0.5f)).padding(horizontal = h, vertical = v)
+    return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = h, vertical = v)
 }
 
 /** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
