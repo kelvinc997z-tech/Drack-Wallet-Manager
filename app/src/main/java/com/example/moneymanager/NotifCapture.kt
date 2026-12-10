@@ -104,10 +104,13 @@ object NotifOffer {
     fun handleIntent(context: Context, incoming: Intent?) {
         val intent = incoming ?: return
         if (intent.action != ACTION_ACCEPT) return
+        // Dibuka ulang dari daftar aplikasi terbaru: Android mengirim ulang Intent lama, jangan dipakai lagi.
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) { intent.action = null; return }
         val amount = intent.getLongExtra(EXTRA_AMOUNT, 0L)
         if (amount < 1L || amount > BankNotificationParser.MAX_AMOUNT) return
         val id = intent.getIntExtra(EXTRA_NOTIF_ID, 0)
         if (id != 0) NotificationManagerCompat.from(context).cancel(id)
+        intent.action = null // konsumsi sekali: Intent yang sama tidak bisa memicu pengisian kedua
         pending = Prefill(
             amount = amount,
             isExpense = intent.getBooleanExtra(EXTRA_EXPENSE, true),
