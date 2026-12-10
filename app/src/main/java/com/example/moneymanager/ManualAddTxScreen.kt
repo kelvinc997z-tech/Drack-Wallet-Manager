@@ -216,17 +216,17 @@ fun ManualAddTxScreen(
 
             QuickTabs(listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
 
-            // Nominal besar dalam panel
-            BankPanel {
-                BankLabel(tr("Nominal {0}", typeLabel))
-                Spacer(Modifier.height(6.dp))
+            // Nominal besar di tengah
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("Jumlah"), color = Dim, fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        color = if (amountLong > 0) Ink else Dim.copy(alpha = 0.55f), fontSize = 38.sp, fontWeight = FontWeight.ExtraBold,
+                        color = if (amountLong > 0) Ink else Dim.copy(alpha = 0.55f), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
                         maxLines = 1, modifier = Modifier.testTag("amount_display")
                     )
-                    Box(Modifier.padding(start = 3.dp).width(2.dp).height(32.dp).background(typeColor))
+                    Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
                 }
             }
 
@@ -283,39 +283,34 @@ fun ManualAddTxScreen(
                 }
             }
 
-            // Rekening, tujuan (transfer), dan tanggal dalam satu panel
-            BankPanel {
-                BankLabel(if (txTypeIndex == 1) tr("Rekening Tujuan (Penerima Pemasukan)") else if (txTypeIndex == 2) tr("Dari Rekening (Sumber)") else tr("Rekening Sumber (Keluar dari)"))
-                Spacer(Modifier.height(6.dp))
+            // Rekening + tanggal
+            if (txTypeIndex == 2) BankLabel(tr("Dari Rekening (Sumber)"))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccountDropdown(
                     label = null, accounts = s.accounts, selectedId = selectedFromAccountId, accent = if (txTypeIndex == 1) Mint else Sky,
-                    onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true }, tag = "dd_account_from"
+                    onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                    tag = "dd_account_from", pill = true, modifier = Modifier.weight(1f)
                 )
-                if (txTypeIndex == 2) {
-                    BankDivider(Modifier.padding(vertical = 10.dp))
-                    BankLabel(tr("Ke Rekening (Tujuan)"))
-                    Spacer(Modifier.height(6.dp))
-                    AccountDropdown(
-                        label = null, accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
-                        onSelect = { selectedToAccountId = it }, onAddAccount = { showAddAccountDialog = true }, tag = "dd_account_to"
-                    )
-                    if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
-                        Text(tr("Rekening asal dan tujuan tidak boleh sama"), color = Coral, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-                    }
+                QuickPill(Modifier.testTag("date_card"), onClick = { showDatePickerDialog = true }) {
+                    Icon(Icons.Default.DateRange, contentDescription = tr("Pilih Tanggal Kalender"), tint = Dim, modifier = Modifier.size(18.dp))
+                    Text(displayDateText, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                BankDivider(Modifier.padding(vertical = 10.dp))
-                Row(Modifier.fillMaxWidth().clickable { showDatePickerDialog = true }.padding(vertical = 4.dp).testTag("date_card"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Icon(Icons.Default.DateRange, contentDescription = tr("Pilih Tanggal Kalender"), tint = Dim, modifier = Modifier.size(20.dp))
-                    Column(Modifier.weight(1f)) {
-                        BankLabel(tr("Tanggal"))
-                        Text(displayDateText, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim, modifier = Modifier.size(20.dp))
+            }
+
+            if (txTypeIndex == 2) {
+                BankLabel(tr("Ke Rekening (Tujuan)"))
+                AccountDropdown(
+                    label = null, accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
+                    onSelect = { selectedToAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                    tag = "dd_account_to", pill = true
+                )
+                if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
+                    Text(tr("Rekening asal dan tujuan tidak boleh sama"), color = Coral, fontSize = 11.sp)
                 }
             }
 
             // Catatan
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(quickFill()).border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = note, onValueChange = { note = it.take(100) }, singleLine = true,
@@ -334,7 +329,7 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.clip(RoundedCornerShape(10.dp)).background(if (isValid) quickFill() else Color.Transparent)
+                    Modifier.clip(RoundedCornerShape(50)).background(if (isValid) quickFill() else Color.Transparent)
                         .clickable(enabled = isValid) { save(again = true) }.padding(horizontal = 16.dp, vertical = 10.dp).testTag("btn_save_again"),
                     contentAlignment = Alignment.Center
                 ) { Text(tr("Simpan & lagi"), color = if (isValid) Ink else Dim.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold) }

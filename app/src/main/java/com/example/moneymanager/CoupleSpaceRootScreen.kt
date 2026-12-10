@@ -178,19 +178,7 @@ fun CoupleSpaceRootScreen(
                 .padding(horizontal = AppSpace.screen, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.weight(1f)) { Column(Modifier.themeScrim(12.dp, 6.dp)) {
-                Text(tr("Ruang Pasangan"), color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
-                Text(
-                    text = when {
-                        readySpace?.isPaired == true -> tr("{0} dan {1}", readySpace.partner1Name, readySpace.partner2Name.orEmpty())
-                        readySpace != null -> tr("Menunggu pasangan bergabung")
-                        else -> tr("Kelola uang bersama pasangan")
-                    },
-                    color = Dim,
-                    fontSize = AppType.screenSubtitle,
-                    maxLines = 1
-                )
-            } }
+            Spacer(Modifier.weight(1f))
             if (readySpace != null && !readySpace.isPaired) {
                 IconButton(
                     onClick = { shareCoupleInvite(context, readySpace) },
