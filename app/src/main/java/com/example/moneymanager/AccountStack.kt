@@ -14,6 +14,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -163,7 +164,7 @@ private fun AccountCard(
                 if (showTransfer) CardPill(tr("Transfer"), fg, bg, filled = false, onClick = onTransfer, tag = "card_transfer_${acc.id}")
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(fg).clickable(onClickLabel = tr("Detail rekening"), onClick = onOpen).testTag("card_open_${acc.id}"),
+                    Modifier.minimumInteractiveComponentSize().size(40.dp).clip(CircleShape).background(fg).clickable(onClickLabel = tr("Detail rekening"), onClick = onOpen).testTag("card_open_${acc.id}"),
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = tr("Detail rekening"), tint = bg, modifier = Modifier.size(20.dp)) }
             }

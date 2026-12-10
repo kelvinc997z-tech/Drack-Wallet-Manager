@@ -99,11 +99,11 @@ internal fun CoupleWalletDetailSheet(
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(tr("Saldo Awal"), color = Dim, fontSize = 10.sp)
+                        Text(tr("Saldo Awal"), color = Dim, fontSize = 11.sp)
                         Text(wallet.initialBalance.rp(), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Column(horizontalAlignment = Alignment.End) {
-                        Text(tr("Tercatat di Database"), color = Dim, fontSize = 10.sp)
+                        Text(tr("Tercatat di Database"), color = Dim, fontSize = 11.sp)
                         Text(tr("{0} transaksi total", mine.size), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }

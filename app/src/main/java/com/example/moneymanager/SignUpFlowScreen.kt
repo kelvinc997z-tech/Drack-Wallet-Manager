@@ -707,7 +707,7 @@ fun FloatingLabelInput(
                     )
                 }
                 if (isPassword && onTogglePasswordVisibility != null) {
-                    IconButton(onClick = onTogglePasswordVisibility, modifier = Modifier.size(36.dp)) {
+                    IconButton(onClick = onTogglePasswordVisibility, modifier = Modifier.size(48.dp)) {
                         Icon(
                             if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (passwordVisible) tr("Sembunyikan kata sandi") else tr("Tampilkan kata sandi"),

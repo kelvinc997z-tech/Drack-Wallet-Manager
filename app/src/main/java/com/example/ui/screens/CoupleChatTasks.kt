@@ -261,7 +261,7 @@ fun CoupleChatView(
                                     if (st != null) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(st.res), contentDescription = st.label, modifier = Modifier.size(112.dp))
                                     else Text(tr("Stiker tidak dikenal"), color = Dim, fontSize = AppType.label)
                                     Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+                                        Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 11.sp)
                                         if (mine) DeliveryTick(m.delivery, Dim)
                                     }
                                 }
@@ -282,7 +282,7 @@ fun CoupleChatView(
                             ) {
                                 Text(m.body, color = if (mine) onInkColor() else appTextPrimary(), fontSize = 15.sp, lineHeight = 21.sp)
                                 Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(timeLabel(m.createdAt), color = (if (mine) onInkColor() else Dim).copy(alpha = 0.7f), fontSize = 10.sp)
+                                    Text(timeLabel(m.createdAt), color = (if (mine) onInkColor() else Dim).copy(alpha = 0.7f), fontSize = 11.sp)
                                     if (mine) DeliveryTick(m.delivery, onInkColor())
                                 }
                             }
@@ -649,7 +649,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
         )
         Text(listOf(tx.category, tx.wallet).filter { it.isNotBlank() }.joinToString(" · ") + " · " + dayLabel(tx.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label)
         Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 10.sp)
+            Text(timeLabel(m.createdAt), color = Dim.copy(alpha = 0.7f), fontSize = 11.sp)
             if (mine) DeliveryTick(m.delivery, Dim)
         }
     }

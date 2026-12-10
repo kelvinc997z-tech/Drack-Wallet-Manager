@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.report.PdfReportGenerator
@@ -49,7 +51,7 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        if (compact) MonthArrow("‹") { vm.shift(-1) } else GlassIconButton("‹") { vm.shift(-1) }
+        if (compact) MonthArrow("‹", tr("Bulan sebelumnya")) { vm.shift(-1) } else GlassIconButton("‹", desc = tr("Bulan sebelumnya")) { vm.shift(-1) }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
@@ -65,7 +67,7 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
                             .background(Sky.copy(alpha = 0.25f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(tr("Mendatang"), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Mendatang"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 } else if (isPast) {
                     Box(
@@ -74,22 +76,25 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
                             .background(appControlFill())
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(tr("Riwayat"), color = appTextDim(), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                        Text(tr("Riwayat"), color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }
             if (s.offset != 0) {
-                Text(tr("Ketuk untuk kembali ke bulan ini"), color = Sky, fontSize = 10.sp)
+                Text(tr("Ketuk untuk kembali ke bulan ini"), color = Sky, fontSize = 11.sp)
             }
         }
-        if (compact) MonthArrow("›") { vm.shift(1) } else GlassIconButton("›") { vm.shift(1) }
+        if (compact) MonthArrow("›", tr("Bulan berikutnya")) { vm.shift(1) } else GlassIconButton("›", desc = tr("Bulan berikutnya")) { vm.shift(1) }
     }
 }
 
 @Composable
-private fun MonthArrow(glyph: String, onClick: () -> Unit) {
+private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
+    // Lingkaran tetap 32dp, area sentuh diperluas ke 48dp
     Box(
-        Modifier.size(32.dp).glassSurface(CircleShape).clickable(onClick = onClick),
+        Modifier.minimumInteractiveComponentSize().size(32.dp).glassSurface(CircleShape)
+            .semantics { contentDescription = desc; role = Role.Button }
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) { Text(glyph, color = appTextPrimary(), fontSize = 18.sp) }
 }
@@ -168,12 +173,12 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                                 else -> tr("Rutin")
                             }
                             val unlimitedBadge = if (t.isUnlimitedRecurring) " ♾️" else ""
-                            Text("🔄 $freqText$unlimitedBadge", color = Sky, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                            Text("🔄 $freqText$unlimitedBadge", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 }
                 val accLabel = if (!accountName.isNullOrBlank()) " · 💳 $accountName" else ""
-                Text("${c.name}$accLabel · ${t.date.fmtDate()}", color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${c.name}$accLabel · ${t.date.fmtDateShort()}", color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontWeight = FontWeight.SemiBold)
         }
@@ -436,7 +441,7 @@ fun HomeScreen(
                                 Text(
                                     text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
                                     color = heroInk,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
@@ -590,7 +595,7 @@ fun HomeScreen(
                                             .background(badgeColor.copy(alpha = 0.2f))
                                             .padding(horizontal = 6.dp, vertical = 1.dp)
                                     ) {
-                                        Text("$percentUsed% terpakai", color = badgeColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        Text("$percentUsed% terpakai", color = badgeColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -637,11 +642,11 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column {
-                            Text(tr("Pengeluaran Bulan Ini"), color = appTextDim(), fontSize = 10.sp)
+                            Text(tr("Pengeluaran Bulan Ini"), color = appTextDim(), fontSize = 11.sp)
                             Text(h(s.expense), color = if (isOverLimit) Coral else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(if (isOverLimit) tr("Melebihi Limit") else tr("Sisa Anggaran"), color = appTextDim(), fontSize = 10.sp)
+                            Text(if (isOverLimit) tr("Melebihi Limit") else tr("Sisa Anggaran"), color = appTextDim(), fontSize = 11.sp)
                             Text(
                                 text = if (isOverLimit) "+ ${(s.expense - limitAmount).rp()}" else h(remainingBudget),
                                 color = if (isOverLimit) Coral else Mint,
@@ -684,7 +689,7 @@ fun HomeScreen(
                                 Text(
                                     text = tr("{0} kategori", categoryBreakdown.count { it.subcategory == null }),
                                     color = Sky,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -770,7 +775,7 @@ fun HomeScreen(
                                 Text(
                                     text = "${recurringList.size} aktif",
                                     color = if (recurringList.isNotEmpty()) appIncomeColor() else Dim,
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     softWrap = false
@@ -844,18 +849,18 @@ fun HomeScreen(
                                                 .background(Sky.copy(alpha = 0.2f))
                                                 .padding(horizontal = 4.dp, vertical = 1.dp)
                                         ) {
-                                            Text(freqText, color = Sky, fontSize = 9.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(freqText, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                     val nextDateStr = item.nextRecurringDate?.fmtDate() ?: "-"
-                                    Text(tr("Jatuh tempo berikutnya: {0}", nextDateStr), color = appTextDim(), fontSize = 10.sp)
+                                    Text(tr("Jatuh tempo berikutnya: {0}", nextDateStr), color = appTextDim(), fontSize = 11.sp)
                                 }
                                 Text("- " + item.amount.rp(), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "Berhenti",
                                     color = appTextDim(),
-                                    fontSize = 10.sp,
+                                    fontSize = 11.sp,
                                     modifier = Modifier
                                         .clickable { vm.stopRecurring(item) }
                                         .padding(4.dp)
@@ -1097,7 +1102,7 @@ fun HomeScreen(
                         if (selectedSub != null) {
                             Text(
                                 tr("Dihitung dari transaksi {0} yang memakai subkategori {1}.", selectedCat.name, selectedSub.name),
-                                color = appTextDim(), fontSize = 10.sp
+                                color = appTextDim(), fontSize = 11.sp
                             )
                         }
                     }
@@ -1255,7 +1260,7 @@ fun CategoryBudgetProgressRow(
                                     .background(Sky.copy(alpha = 0.18f))
                                     .padding(horizontal = 5.dp, vertical = 1.dp)
                             ) {
-                                Text(if (item.subcategory != null) tr("Subkategori") else tr("Limit Khusus"), color = Sky, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(if (item.subcategory != null) tr("Subkategori") else tr("Limit Khusus"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1280,7 +1285,7 @@ fun CategoryBudgetProgressRow(
                            else if (item.isNearLimit) "⚡ ${item.percentFormatted}"
                            else item.percentFormatted,
                     color = barColor,
-                    fontSize = 10.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -1319,14 +1324,14 @@ fun CategoryBudgetProgressRow(
                     tr("{0} transaksi", item.txCount)
                 },
                 color = if (item.isOverLimit) Coral else appTextDim(),
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = if (item.isOverLimit) FontWeight.SemiBold else FontWeight.Normal
             )
 
             Text(
                 text = if (item.customLimit != null) tr("Ubah limit ›") else tr("+ Atur limit ›"),
                 color = Sky,
-                fontSize = 10.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -1418,7 +1423,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                         Column(horizontalAlignment = Alignment.End) {
                             Text(tr("Saldo Awal: {0}", selAcc.first.initialBalance.rp()), color = appTextDim(), fontSize = 11.sp)
                             val totalRecorded = allDbTxs.count { it.accountId == selAcc.first.id }
-                            Text(tr("{0} total di DB", totalRecorded), color = Sky, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(tr("{0} total di DB", totalRecorded), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
                     Spacer(Modifier.height(8.dp))

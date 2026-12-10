@@ -67,7 +67,7 @@ private fun ManageRow(
                             .background(color.copy(alpha = 0.2f))
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     ) {
-                        Text(typeTitle, color = color, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(typeTitle, color = color, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -247,7 +247,7 @@ fun AccountDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 AppIcon(at.icon, tint = if (sel) c else Dim, size = 18.dp)
-                                Text(tr(at.title), color = if (sel) Ink else Dim, fontSize = 10.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
+                                Text(tr(at.title), color = if (sel) Ink else Dim, fontSize = 11.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
                             }
                         }
                         repeat(4 - rowTypes.size) { Spacer(Modifier.weight(1f)) }
@@ -290,7 +290,7 @@ fun AccountDialog(
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) { glyph() }
-                                Text(label, color = if (sel) Ink else Dim, fontSize = 9.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                                Text(label, color = if (sel) Ink else Dim, fontSize = 11.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                             }
                         }
                         repeat(4 - rowCells.size) { Spacer(Modifier.weight(1f)) }
@@ -317,7 +317,7 @@ fun AccountDialog(
                                         .background(Brush.linearGradient(t.skin.colors))
                                         .border(if (sel) 3.dp else 1.dp, if (sel) Ink else Hairline.copy(alpha = 0.3f), RoundedCornerShape(10.dp))
                                 )
-                                Text(t.name, color = if (sel) Ink else Dim, fontSize = 9.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
+                                Text(t.name, color = if (sel) Ink else Dim, fontSize = 11.sp, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 3.dp))
                             }
                         }
                     }
@@ -332,7 +332,7 @@ fun AccountDialog(
                                 .border(if (cardColor == null) 3.dp else 0.dp, Ink, CircleShape)
                                 .pressScale { cardColor = null }.testTag("card_color_default"),
                             contentAlignment = Alignment.Center
-                        ) { Text(tr("Auto"), color = Dim, fontSize = 9.sp) }
+                        ) { Text(tr("Auto"), color = Dim, fontSize = 11.sp) }
                         AccountCards.PALETTE.forEach { c ->
                             Box(
                                 Modifier.size(34.dp).clip(CircleShape).background(Color(c))
@@ -538,7 +538,7 @@ fun CategoryFoldDownRow(
                                 .background(Hairline.copy(alpha = 0.1f))
                                 .padding(horizontal = 6.dp, vertical = 1.dp)
                         ) {
-                            Text(tr("Arsip"), color = Dim, fontSize = 9.sp)
+                            Text(tr("Arsip"), color = Dim, fontSize = 11.sp)
                         }
                     }
                 }

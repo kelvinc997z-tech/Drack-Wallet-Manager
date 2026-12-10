@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -164,7 +165,7 @@ fun CoupleSpaceRootScreen(
                 SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true)
                 FlipKnopDayNight(isDark = ThemeState.isDark, onToggle = onToggleTheme)
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(appControlFill()).border(1.dp, appOutline(), CircleShape).clickable { onOpenReminders() },
+                    Modifier.minimumInteractiveComponentSize().size(36.dp).clip(CircleShape).background(appControlFill()).border(1.dp, appOutline(), CircleShape).clickable { onOpenReminders() },
                     contentAlignment = Alignment.Center
                 ) { AppIcon("🔔", tint = appTextPrimary(), size = 18.dp) }
                 val email = currentUser?.email
