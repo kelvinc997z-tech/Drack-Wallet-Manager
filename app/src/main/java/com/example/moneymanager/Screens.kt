@@ -413,10 +413,13 @@ fun HomeScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Column(Modifier.parallax(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(
+                        // FlowRow: bila lencana tidak muat berdampingan (layar sempit/streak), lencana turun satu baris, bukan terpotong dua baris
+                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                        androidx.compose.foundation.layout.FlowRow(
                             modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            itemVerticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(tr("Total Nilai Aset"), color = heroInk.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
@@ -442,7 +445,8 @@ fun HomeScreen(
                                     text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
                                     color = heroInk,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1
                                 )
                             }
                         }

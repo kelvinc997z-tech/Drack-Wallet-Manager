@@ -42,6 +42,55 @@ class UxShotsTest {
     @Test fun mutasiLight() = shot("mutasi-terang", false) { s, vm -> MutasiScreen(s, vm) }
     @Test fun mutasiDark() = shot("mutasi-gelap", true) { s, vm -> MutasiScreen(s, vm) }
 
+    @Test fun themeSweep() {
+        ThemeState.init(app)
+        val vm = MainViewModel(app)
+        val idx = androidx.compose.runtime.mutableIntStateOf(0)
+        ThemeState.setCustom(app, THEMES[0])
+        rule.setContent {
+            val t = THEMES[idx.intValue]
+            CompositionLocalProvider(LocalIsDark provides t.dark) {
+                MaterialTheme(colorScheme = if (t.dark) darkColorScheme() else lightColorScheme()) {
+                    GlassBackground { HomeScreen(s = st, vm = vm, isDarkMode = t.dark) }
+                }
+            }
+        }
+        for ((i, t) in THEMES.withIndex()) {
+            ThemeState.setCustom(app, t); idx.intValue = i
+            rule.waitForIdle()
+            val v = rule.activity.window.decorView
+            val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+            captureWindow(rule.activity.window, bmp)
+            val dir = File("build/themes").apply { mkdirs() }
+            File(dir, "${"%02d".format(i)}-${t.id}.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 85, it) }
+        }
+        ThemeState.setMode(app, "dark")
+    }
+
+    private fun one(id: String) {
+        val t = THEMES.first { it.id == id }
+        ThemeState.init(app); ThemeState.setCustom(app, t)
+        val vm = MainViewModel(app)
+        rule.setContent {
+            CompositionLocalProvider(LocalIsDark provides t.dark) {
+                MaterialTheme(colorScheme = if (t.dark) darkColorScheme() else lightColorScheme()) {
+                    GlassBackground { HomeScreen(s = st, vm = vm, isDarkMode = t.dark) }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        captureWindow(rule.activity.window, bmp)
+        File("build/one").apply { mkdirs() }
+        File("build/one/$id.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 85, it) }
+        ThemeState.setMode(app, "dark")
+    }
+    @Test fun oneLiquid() = one("liquid")
+    @Test fun oneBank() = one("bank")
+    @Test fun oneLaut() = one("laut")
+    @Test fun oneStroberi() = one("stroberi")
+
     private fun shot(file: String, dark: Boolean, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
         ThemeState.init(app); ThemeState.setMode(app, if (dark) "dark" else "light")
         try {
