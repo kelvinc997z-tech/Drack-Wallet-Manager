@@ -79,7 +79,8 @@ object NotifPrefs {
  * Catat Transaksi yang sudah terisi; TIDAK ADA yang tersimpan sebelum pengguna menekan Simpan di formulir.
  */
 object NotifOffer {
-    const val CHANNEL = "notif_capture_offer"
+    // v2: saluran lama berprioritas biasa; prioritas tinggi baru berlaku bila saluran dibuat ulang (agar muncul melayang seperti pulau)
+    const val CHANNEL = "notif_capture_offer_v2"
     const val ACTION_ACCEPT = "com.example.drack.notif.ACCEPT"
     const val ACTION_DISMISS = "com.example.drack.notif.DISMISS"
     private const val EXTRA_AMOUNT = "amount"
@@ -119,7 +120,7 @@ object NotifOffer {
     private fun ensureChannel(ctx: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        val ch = NotificationChannel(CHANNEL, tr("Tawaran catat dari notifikasi"), NotificationManager.IMPORTANCE_DEFAULT)
+        val ch = NotificationChannel(CHANNEL, tr("Tawaran catat dari notifikasi"), NotificationManager.IMPORTANCE_HIGH)
         ch.description = tr("Menawarkan mencatat transaksi dari notifikasi bank dan e-wallet. Tidak ada yang tersimpan sebelum Anda menekan Simpan.")
         nm.createNotificationChannel(ch)
     }
@@ -152,14 +153,15 @@ object NotifOffer {
 
         val title = if (d.isExpense) tr("Catat {0}?", Money.idr(d.amount)) else tr("Catat pemasukan {0}?", Money.idr(d.amount))
         val body = if (d.note.isBlank()) d.sourceLabel else d.note + " · " + d.sourceLabel
-        val n = NotificationCompat.Builder(ctx, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setContentIntent(accept)
-            .addAction(0, tr("Catat"), accept)
-            .addAction(0, tr("Abaikan"), dismiss)
-            .setAutoCancel(true)
+        val n = com.example.notification.IslandNotif.builder(
+            ctx, CHANNEL, title, body,
+            if (d.isExpense) com.example.notification.IslandNotif.Accent.BLUE else com.example.notification.IslandNotif.Accent.GREEN,
+            accept,
+            listOf(
+                com.example.notification.IslandNotif.Action(tr("Abaikan"), dismiss),
+                com.example.notification.IslandNotif.Action(tr("Catat"), accept, primary = true)
+            )
+        )
             .setOnlyAlertOnce(true)
             .setTimeoutAfter(OFFER_TIMEOUT_MS)
             // Nominal tidak tampil di layar kunci

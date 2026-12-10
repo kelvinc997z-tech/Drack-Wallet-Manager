@@ -402,6 +402,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Pencatatan langsung dari pulau pencatat otomatis. Mengembalikan null bila belum bisa dicatat tanpa bertanya
+     * (rekening asal tidak cocok, kategori tak terpilih, atau nominal ditolak): pemanggil lalu membuka formulir terisi.
+     * Hanya dipanggil setelah pengguna menekan "Tambah" di pulau, jadi tetap tidak ada yang tersimpan diam-diam.
+     */
+    suspend fun quickAddFromOffer(d: NotifDraft, pkg: String, categoryId: String?, at: Long = System.currentTimeMillis()): QuickAdded? {
+        val cat = categoryId ?: return null
+        return writeLock.withLock {
+            val accounts = dao.accountsOnce().filter { !it.isArchived }
+            val acc = NotifSources.pickAccount(accounts.map { it.id to it.name }, NotifSources.hintsFor(pkg, d.sourceLabel)) ?: return@withLock null
+            if (Ledger.checkTransaction(d.amount, true) !is Check.Ok) return@withLock null
+            val type = if (categoryOf(cat).income) TxType.IN else if (d.isExpense) TxType.OUT else TxType.IN
+            val entity = TxEntity(accountId = acc, categoryId = cat, amount = d.amount, type = type, note = d.note.trim(), date = at)
+            dao.insertTx(entity)
+            QuickAdded(entity.id, categoryOf(cat).name, budgetPercentAfter(cat, type))
+        }
+    }
+
+    /** Persen anggaran bulan ini untuk kategori (batas kategori, atau batas keseluruhan bila kategori tak punya); null bila tak ada batas. */
+    private suspend fun budgetPercentAfter(cat: String, type: TxType): Int? {
+        if (type != TxType.OUT) return null
+        val zone = ZoneId.systemDefault()
+        val ym = YearMonth.now(zone)
+        val from = ym.atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val to = ym.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val limits = dao.spendLimitsOnce().filter { it.periodMonth.isBlank() || it.periodMonth == ym.toString() }
+        val month = dao.txsOnce().filter { it.type == TxType.OUT && !it.isTransfer && it.date in from until to }
+        val catLimit = limits.firstOrNull { it.categoryId == cat }?.monthlyLimit?.takeIf { it > 0 }
+        if (catLimit != null) return (month.filter { it.categoryId == cat }.sumOf { it.amount } * 100 / catLimit).toInt()
+        val global = limits.firstOrNull { it.categoryId == null }?.monthlyLimit?.takeIf { it > 0 } ?: return null
+        return (month.sumOf { it.amount } * 100 / global).toInt()
+    }
+
+    /** Urungkan pencatatan dari pulau: hapus transaksi yang baru dibuat. */
+    fun undoQuickAdd(txId: Long) = viewModelScope.launch {
+        writeLock.withLock { dao.deleteByIds(listOf(txId)) }
+    }
+
     /** Streak pencatatan: hari berturut-turut yang ada transaksinya. */
     val streak: StateFlow<Streak> = dao.txDates().map { computeStreak(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Streak(0, 0, false))

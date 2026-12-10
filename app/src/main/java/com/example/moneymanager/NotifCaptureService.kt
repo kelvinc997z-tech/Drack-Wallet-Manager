@@ -39,7 +39,9 @@ class NotifCaptureService : NotificationListenerService() {
         val parsed = BankNotificationParser.parse(pkg, title, text) ?: return
         val draft = if (NotifSources.find(pkg) == null) parsed.copy(sourceLabel = appLabel(pkg)) else parsed
         if (!NotifPrefs.claimOffer(pkg, draft.amount)) return
-        NotifOffer.post(ctx, draft, pkg)
+        // Aplikasi sedang tampil: tawarkan lewat pulau (kutipan pesan hanya di memori). Selain itu: notifikasi sistem.
+        val quote = listOfNotNull(title, text).joinToString(" ").replace(Regex("\\s+"), " ").trim()
+        if (!CaptureIslandCenter.offer(draft, pkg, quote)) NotifOffer.post(ctx, draft, pkg)
     }
 
     private fun appLabel(pkg: String): String = try {

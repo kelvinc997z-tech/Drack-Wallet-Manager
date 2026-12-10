@@ -170,6 +170,23 @@ fun AppRoot(
     // Semua notifikasi in-app dialirkan ke GooseyCenter dan ditampilkan dengan efek Goosey Drop.
     val notify: (GooseyNotification) -> Unit = { GooseyCenter.show(it) }
 
+    // Pulau pencatat otomatis: menghubungkan pulau ke ViewModel selama layar utama tampil.
+    DisposableEffect(vm, context) {
+        val appCtx = context.applicationContext
+        CaptureIslandCenter.quickAdd = { o, cat -> vm.quickAddFromOffer(o.draft, o.pkg, cat, o.at) }
+        CaptureIslandCenter.onUndo = { vm.undoQuickAdd(it) }
+        CaptureIslandCenter.onOpenForm = { o ->
+            NotifOffer.pending = NotifOffer.Prefill(o.draft.amount, o.draft.isExpense, o.draft.note, o.pkg, o.draft.sourceLabel)
+        }
+        CaptureIslandCenter.onTimeout = { o -> NotifOffer.post(appCtx, o.draft, o.pkg) }
+        onDispose {
+            CaptureIslandCenter.quickAdd = null
+            CaptureIslandCenter.onUndo = null
+            CaptureIslandCenter.onOpenForm = null
+            CaptureIslandCenter.onTimeout = null
+        }
+    }
+
     // Ganti mode siang/malam tanpa notifikasi (perubahan tampilan sudah terlihat langsung)
     val handleToggleTheme: (Boolean) -> Unit = { newDark -> onToggleTheme(newDark) }
 
@@ -520,6 +537,8 @@ fun AppRoot(
 
         // Goosey Drop: satu host untuk semua notifikasi (pesan, hapus transaksi, pengingat, validasi)
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
+        // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
+        CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
     }
 
     UpdatePrompt()

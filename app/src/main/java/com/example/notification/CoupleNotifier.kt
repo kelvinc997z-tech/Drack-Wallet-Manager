@@ -47,12 +47,7 @@ object CoupleNotifier {
 
     private fun post(context: Context, notifId: Int, channel: String, title: String, text: String) {
         ensureChannels(context)
-        val n = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title).setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(openApp(context, notifId)).setAutoCancel(true).build()
+        val n = IslandNotif.builder(context, channel, title, text, IslandNotif.Accent.BLUE, openApp(context, notifId)).build()
         try { NotificationManagerCompat.from(context).notify(notifId, n) }
         catch (e: SecurityException) { Log.w(TAG, "POST_NOTIFICATIONS belum diizinkan", e) }
     }

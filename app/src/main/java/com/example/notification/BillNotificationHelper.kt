@@ -66,15 +66,10 @@ object BillNotificationHelper {
             "Tagihan $billTitle sebesar $amountStr jatuh tempo pada tanggal $dueDay. Yuk bayar sebelum terlambat!"
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(true)
-            .build()
+        val notification = IslandNotif.builder(
+            context, CHANNEL_ID, title, message,
+            if (isOverdue) IslandNotif.Accent.RED else IslandNotif.Accent.AMBER, pendingIntent
+        ).build()
 
         try {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID_BASE + billId.toInt(), notification)
