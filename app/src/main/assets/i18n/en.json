@@ -1941,5 +1941,17 @@
 "Saldo: {0} USDT": "Balance: {0} USDT",
 "Simulasi transfer gagal. Periksa saldo USDT dan alamat tujuan.": "Transfer simulation failed. Check your USDT balance and the destination address.",
 "Token TRC-20 · {0}": "TRC-20 token · {0}",
-"Foto belum diambil. Coba lagi atau pakai Galeri.": "Photo was not taken. Try again or use Gallery."
+"Foto belum diambil. Coba lagi atau pakai Galeri.": "Photo was not taken. Try again or use Gallery.",
+  "Catat hari ini agar tidak putus": "Log today to keep your streak",
+  "Catat transaksi pertamamu": "Log your first transaction",
+  "Detail lain": "More details",
+  "Hapus digit": "Delete digit",
+  "Kelola kategori": "Manage categories",
+  "Melewati batas bulanan {0} sebesar {1}": "Over the monthly limit of {0} by {1}",
+  "Mulai lagi hari ini · rekor {0} hari": "Start again today · best {0} days",
+  "Simpan & lagi": "Save & add another",
+  "Sisa batas bulanan: {0}": "Monthly limit left: {0}",
+  "Streak pencatatan": "Logging streak",
+  "Sudah dicatat hari ini · rekor {0} hari": "Logged today · best {0} days",
+  "{0} hari beruntun": "{0}-day streak"
 }

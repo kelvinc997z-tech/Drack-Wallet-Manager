@@ -483,6 +483,8 @@ fun AppRoot(
                         onSelect = { navMenuOpen = false; if (tab == 7) com.example.ui.screens.CoupleNav.openMenu(it) else go(it) },
                         items = if (tab == 7) com.example.ui.screens.coupleMenuItems() else DEAL_MENU_ITEMS
                     )
+                    // Catat Transaksi punya tombol angka sendiri di bawah, jadi bilah navigasi disembunyikan
+                    if (tab != 4) {
                     // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
                     if (tab == 7) com.example.ui.screens.CoupleBottomBar(
                         menuOpen = navMenuOpen,
@@ -509,6 +511,7 @@ fun AppRoot(
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
                     )
+                    }
                     if (navMenuOpen) androidx.activity.compose.BackHandler { navMenuOpen = false }
                 }
               } // CompositionLocalProvider(LocalHazeState)

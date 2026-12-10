@@ -351,6 +351,10 @@ fun HomeScreen(
             }
         }
         item {
+            val streak by vm.streak.collectAsState()
+            StreakChip(streak, onClick = onNavigateToAddTx)
+        }
+        item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.
             val isSurplus = s.income >= s.expense

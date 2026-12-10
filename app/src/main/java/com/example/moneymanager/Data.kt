@@ -252,6 +252,8 @@ interface AppDao {
     @Query("SELECT * FROM accounts") fun accounts(): Flow<List<AccountEntity>>
     @Query("SELECT * FROM pockets") fun pockets(): Flow<List<PocketEntity>>
     @Query("SELECT * FROM transactions ORDER BY date DESC") fun txs(): Flow<List<TxEntity>>
+    /** Tanggal transaksi nyata (bukan sisi transfer) untuk streak pencatatan. */
+    @Query("SELECT date FROM transactions WHERE isTransfer = 0 ORDER BY date DESC LIMIT 1500") fun txDates(): Flow<List<Long>>
     @Query("SELECT COUNT(*) FROM accounts") suspend fun accountCount(): Int
     @Insert suspend fun insertAccount(a: AccountEntity): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertAccounts(a: List<AccountEntity>)

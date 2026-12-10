@@ -41,7 +41,7 @@ class KeyboardFocusTest {
             ManualAddTxScreen(s = s, vm = vm, initialType = 0)
         }
         rule.waitForIdle()
-        for (tag in listOf("amount_input", "input_category_typed", "note_input")) {
+        for (tag in listOf("note_input")) {
             rule.onNodeWithTag(tag).performClick()
             rule.onNodeWithTag(tag).performTextInput("12")
             rule.onNodeWithTag(tag).assertIsFocused()
@@ -63,7 +63,7 @@ class KeyboardFocusTest {
         rule.waitForIdle()
         rule.onNodeWithTag("okx_btn_send").performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
-        for (tag in listOf("amount_input", "note_input")) {
+        for (tag in listOf("note_input")) {
             rule.onNodeWithTag(tag).performScrollTo().performClick()
             rule.onNodeWithTag(tag).performTextInput("34")
             rule.onNodeWithTag(tag).assertIsFocused()

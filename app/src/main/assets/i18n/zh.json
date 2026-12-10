@@ -1949,5 +1949,17 @@
 "Saldo: {0} USDT": "余额：{0} USDT",
 "Simulasi transfer gagal. Periksa saldo USDT dan alamat tujuan.": "转账模拟失败。请检查 USDT 余额和收款地址。",
 "Token TRC-20 · {0}": "TRC-20 代币 · {0}",
-"Foto belum diambil. Coba lagi atau pakai Galeri.": "尚未拍照。请重试或使用相册。"
+"Foto belum diambil. Coba lagi atau pakai Galeri.": "尚未拍照。请重试或使用相册。",
+  "Catat hari ini agar tidak putus": "今天记一笔，连续记录不中断",
+  "Catat transaksi pertamamu": "记下你的第一笔交易",
+  "Detail lain": "更多详情",
+  "Hapus digit": "删除数字",
+  "Kelola kategori": "管理类别",
+  "Melewati batas bulanan {0} sebesar {1}": "超出每月限额 {0}，超出 {1}",
+  "Mulai lagi hari ini · rekor {0} hari": "今天重新开始 · 最长 {0} 天",
+  "Simpan & lagi": "保存并再记",
+  "Sisa batas bulanan: {0}": "本月剩余限额：{0}",
+  "Streak pencatatan": "记账连续天数",
+  "Sudah dicatat hari ini · rekor {0} hari": "今天已记账 · 最长 {0} 天",
+  "{0} hari beruntun": "连续 {0} 天"
 }
