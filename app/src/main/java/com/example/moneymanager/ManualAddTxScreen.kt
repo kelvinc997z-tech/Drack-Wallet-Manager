@@ -54,30 +54,36 @@ fun ManualAddTxScreen(
     initialAccountId: Long? = null,
     /** Nominal dan catatan awal (dari tawaran catat notifikasi); 0 / kosong = tidak ada. Tidak menyimpan apa pun. */
     prefillAmount: Long = 0L,
-    prefillNote: String = ""
+    prefillNote: String = "",
+    /** Mode ubah: layar yang sama, terisi data transaksi ini. Tanpa transfer, suara, kamera, atau berulang. */
+    editTx: TxEntity? = null
 ) {
+    val isEdit = editTx != null
+    // Rekening aktif; dalam mode ubah ditambah rekening lama transaksi bila sudah diarsipkan
+    val accts = if (editTx != null) s.accounts + s.archivedAccounts.filter { it.first.id == editTx.accountId && s.accounts.none { a -> a.first.id == it.first.id } } else s.accounts
     val coroutineScope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
 
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
-    var txTypeIndex by rememberSaveable(initialType) { mutableIntStateOf(initialType.coerceIn(0, 2)) }
-    var amountString by rememberSaveable { mutableStateOf(if (prefillAmount > 0L) prefillAmount.toString() else "") }
+    var txTypeIndex by rememberSaveable(initialType, editTx?.id) { mutableIntStateOf(if (editTx != null) (if (editTx.type == TxType.IN) 1 else 0) else initialType.coerceIn(0, 2)) }
+    var amountString by rememberSaveable(editTx?.id) { mutableStateOf(if (editTx != null) editTx.amount.toString() else if (prefillAmount > 0L) prefillAmount.toString() else "") }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
-    var selectedFromAccountId by rememberSaveable { mutableStateOf(initialAccountId?.takeIf { id -> s.accounts.any { it.first.id == id } } ?: s.accounts.firstOrNull()?.first?.id) }
+    var selectedFromAccountId by rememberSaveable(editTx?.id) { mutableStateOf((editTx?.accountId ?: initialAccountId)?.takeIf { id -> accts.any { it.first.id == id } } ?: accts.firstOrNull()?.first?.id) }
     var selectedToAccountId by rememberSaveable { mutableStateOf(s.accounts.getOrNull(1)?.first?.id ?: s.accounts.firstOrNull()?.first?.id) }
-    LaunchedEffect(s.accounts) {
-        val ids = s.accounts.map { it.first.id }
+    LaunchedEffect(accts) {
+        val ids = accts.map { it.first.id }
         if (selectedFromAccountId !in ids) selectedFromAccountId = ids.firstOrNull()
         if (selectedToAccountId !in ids) selectedToAccountId = ids.getOrNull(1) ?: ids.firstOrNull()
     }
-    var selectedCategoryId by rememberSaveable { mutableStateOf<String?>(null) }
-    var note by rememberSaveable { mutableStateOf(prefillNote.take(100)) }
+    var selectedCategoryId by rememberSaveable(editTx?.id) { mutableStateOf<String?>(editTx?.categoryId) }
+    var note by rememberSaveable(editTx?.id) { mutableStateOf(editTx?.note ?: prefillNote.take(100)) }
 
     // Date selection: default to today (current time in millis)
-    var selectedDateMillis by rememberSaveable { mutableStateOf(System.currentTimeMillis()) }
+    var selectedDateMillis by rememberSaveable(editTx?.id) { mutableStateOf(editTx?.date ?: System.currentTimeMillis()) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     // Recurring Transaction & Spend Limit
     val spendLimit by vm.spendLimit.collectAsState()
@@ -109,7 +115,9 @@ fun ManualAddTxScreen(
     }
 
     // Dibaca langsung dari CategoryRegistry (state) agar kategori yang baru diketik langsung muncul
-    val availableCategories = CATEGORIES.filter { it.income == (txTypeIndex == 1) }
+    // (mode ubah: kategori lama transaksi tetap tampil walau sudah diarsipkan)
+    val availableCategories = CATEGORIES.filter { it.income == (txTypeIndex == 1) } +
+        (if (editTx != null) listOf(categoryOf(editTx.categoryId)).filter { it.archived && it.income == (txTypeIndex == 1) && CATEGORIES.none { c -> c.id == it.id } } else emptyList())
     // Kategori yang diketik sendiri: menyaring daftar, atau membuat kategori baru bila belum ada
     var categoryQuery by remember(txTypeIndex) { mutableStateOf("") }
     // Tekan lama kategori → hapus (bila tidak terpakai) atau arsipkan
@@ -158,6 +166,14 @@ fun ManualAddTxScreen(
 
     fun save(again: Boolean) {
         if (!isValid) return
+        if (editTx != null) {
+            vm.updateTx(editTx.copy(
+                accountId = selectedFromAccountId!!, categoryId = selectedCategoryId!!, amount = amountLong,
+                type = if (txTypeIndex == 1) TxType.IN else TxType.OUT, note = note.trim(), date = selectedDateMillis
+            ))
+            onSuccessSaved?.invoke()
+            return
+        }
         if (txTypeIndex == 2) {
             vm.transfer(from = selectedFromAccountId!!, to = selectedToAccountId!!, amount = amountLong, date = selectedDateMillis, note = note)
         } else {
@@ -189,20 +205,21 @@ fun ManualAddTxScreen(
         // Header: tutup, judul, suara, kamera
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themeScrim(4.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (onBack != null) QuickRoundButton(Icons.Default.Close, tr("Tutup"), "btn_close_add_tx") { onBack() } else Spacer(Modifier.size(40.dp))
-            Text(tr("Catat transaksi"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            if (txTypeIndex != 2) VoiceEntryButton(compact = true) { v ->
+            Text(if (isEdit) tr("Ubah Transaksi") else tr("Catat transaksi"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            if (!isEdit && txTypeIndex != 2) VoiceEntryButton(compact = true) { v ->
                 txTypeIndex = if (v.income) 1 else 0
                 if (v.amount > 0) amountString = v.amount.toString()
                 selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
                 note = v.title.take(100)
             }
-            if (txTypeIndex == 0) ScanReceiptButton(compact = true) { r ->
+            if (!isEdit && txTypeIndex == 0) ScanReceiptButton(compact = true) { r ->
                 amountString = r.total.toString()
                 matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }, { it.name }, (listOf(r.merchant) + r.items).joinToString(" "))?.let { selectedCategoryId = it.id }
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
                 receiptDateMillis(r.date)?.let { selectedDateMillis = it }
             }
-            if (txTypeIndex == 2) Spacer(Modifier.size(40.dp))
+            if (isEdit) QuickRoundButton(Icons.Default.Delete, tr("Hapus"), "btn_delete_edit_tx") { showDeleteConfirm = true }
+            else if (txTypeIndex == 2) Spacer(Modifier.size(40.dp))
         }
 
         Column(
@@ -214,7 +231,7 @@ fun ManualAddTxScreen(
                 Text(successNotice.orEmpty(), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
 
-            QuickTabs(listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
+            QuickTabs(if (isEdit) listOf(tr("Pengeluaran"), tr("Pemasukan")) else listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
 
             // Nominal besar di tengah
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -234,7 +251,7 @@ fun ManualAddTxScreen(
 
             // Batas pengeluaran: satu baris ringkas
             val currentLimit = spendLimit
-            if (txTypeIndex == 0 && currentLimit != null && currentLimit.monthlyLimit > 0) {
+            if (!isEdit && txTypeIndex == 0 && currentLimit != null && currentLimit.monthlyLimit > 0) {
                 val limit = currentLimit.monthlyLimit
                 val projected = s.expense + amountLong
                 val over = projected > limit
@@ -289,7 +306,7 @@ fun ManualAddTxScreen(
             if (txTypeIndex == 2) BankLabel(tr("Dari Rekening (Sumber)"))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccountDropdown(
-                    label = null, accounts = s.accounts, selectedId = selectedFromAccountId, accent = if (txTypeIndex == 1) Mint else Sky,
+                    label = null, accounts = accts, selectedId = selectedFromAccountId, accent = if (txTypeIndex == 1) Mint else Sky,
                     onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
                     tag = "dd_account_from", pill = true, modifier = Modifier.weight(1f)
                 )
@@ -323,8 +340,8 @@ fun ManualAddTxScreen(
                 )
             }
 
-            // Detail lain + Simpan & lagi
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Detail lain + Simpan & lagi (tidak ada pada mode ubah)
+            if (!isEdit) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDetail = !showDetail }.themeScrim(10.dp, 8.dp).testTag("btn_detail_lain"), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Detail lain"), color = Dim, fontSize = 13.sp)
                     Icon(if (showDetail) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
@@ -337,7 +354,7 @@ fun ManualAddTxScreen(
                 ) { Text(tr("Simpan & lagi"), color = if (isValid) Ink else Dim.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
             }
 
-            AnimatedVisibility(visible = showDetail, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            AnimatedVisibility(visible = showDetail && !isEdit, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (txTypeIndex != 2) {
                         Row(Modifier.fillMaxWidth().testTag("recurring_tx_card"), verticalAlignment = Alignment.CenterVertically) {
@@ -369,6 +386,18 @@ fun ManualAddTxScreen(
             modifier = Modifier.navigationBarsPadding()
         )
     }
+
+    if (showDeleteConfirm && editTx != null) AlertDialog(
+        onDismissRequest = { showDeleteConfirm = false },
+        containerColor = DialogSurface,
+        title = { Text(tr("Hapus transaksi?"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold) },
+        confirmButton = {
+            TextButton(onClick = { showDeleteConfirm = false; vm.deleteTx(editTx); onSuccessSaved?.invoke() }, modifier = Modifier.testTag("btn_confirm_delete_edit_tx")) {
+                Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(tr("Batal"), color = Dim) } }
+    )
 
     longPressedCategory?.let { c ->
         CategoryLongPressDialog(
@@ -426,7 +455,7 @@ fun ManualAddTxScreen(
     // Material 3 Date Picker Dialog
     if (showDatePickerDialog) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = selectedDateMillis
+            initialSelectedDateMillis = if (isEdit) currentLocalDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else selectedDateMillis
         )
         DatePickerDialog(
             onDismissRequest = { showDatePickerDialog = false },
@@ -434,7 +463,8 @@ fun ManualAddTxScreen(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let {
-                            selectedDateMillis = it
+                            // Mode ubah: ganti tanggalnya saja, jam & menit transaksi tetap
+                            selectedDateMillis = if (isEdit) replaceDate(selectedDateMillis, Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate()) else it
                         }
                         showDatePickerDialog = false
                     }
