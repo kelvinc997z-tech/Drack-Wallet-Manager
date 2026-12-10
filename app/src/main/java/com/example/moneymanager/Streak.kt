@@ -61,20 +61,20 @@ fun streakTier(days: Int): Int = when { days >= 100 -> 3; days >= 30 -> 2; days 
 /** Lencana streak ringkas (api + jumlah hari) di sebelah nama dompet. Animasi mulai 7 hari; 100 hari jadi piala. */
 @Composable
 fun StreakBadge(streak: Streak, modifier: Modifier = Modifier, tint: Color? = null) {
-    if (streak.current <= 0) return
+    val idle = streak.current <= 0 // belum ada rangkaian: tetap tampil, api abu-abu diam
     val tier = streakTier(streak.current)
     val tr0 = rememberInfiniteTransition(label = "streak")
     val pulse by tr0.animateFloat(1f, if (tier >= 2) 1.3f else 1.18f, infiniteRepeatable(tween(if (tier >= 2) 600 else 900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
     val glow by tr0.animateFloat(0.1f, if (tier >= 2) 0.7f else 0.45f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "glow")
-    val desc = tr("{0} hari beruntun", streak.current)
+    val desc = if (idle) tr("Belum ada streak") else tr("{0} hari beruntun", streak.current)
     Row(
         modifier.semantics { contentDescription = desc }.testTag("streak_badge"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
             if (tier >= 1) Box(Modifier.size(20.dp).alpha(glow).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFF9800), Color.Transparent))))
-            Box(Modifier.then(if (tier >= 1) Modifier.scale(pulse) else Modifier)) { AppIcon(if (tier >= 3) "🏆" else "🔥", size = 15.dp) }
+            Box(Modifier.then(if (tier >= 1) Modifier.scale(pulse) else Modifier)) { AppIcon(if (tier >= 3) "🏆" else "🔥", size = 15.dp, tint = if (idle) (tint ?: Dim).copy(alpha = 0.45f) else Color.Unspecified) }
         }
-        Text(streak.current.toString(), color = (tint ?: if (streak.loggedToday) Ink else Dim).copy(alpha = if (streak.loggedToday) 1f else 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(streak.current.toString(), color = (tint ?: if (streak.loggedToday) Ink else Dim).copy(alpha = if (idle) 0.5f else if (streak.loggedToday) 1f else 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
