@@ -255,6 +255,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Pencatat otomatis dari notifikasi bank dan e-wallet kini tampil sebagai pulau (island): ketuk untuk membuka, lalu Tambah dan bisa Urungkan dengan progres anggaran.",
         "Semua notifikasi aplikasi (tawaran catat, tagihan, pengingat, pasangan) kini berbentuk pil hitam island yang melayang di atas layar.",
     )),
+    58 to ("1.1.55" to listOf(
+        "Ubah transaksi kini memakai layar Catat transaksi yang baru, sudah terisi data transaksinya.",
+        "Tombol Back di ruang pasangan mundur satu layar, tidak lagi langsung ke ruang pribadi.",
+        "Perbaikan di Android 7: aplikasi tidak lagi tertutup sendiri saat memuat tanggal, logo rekening tampil, dan pembaruan dari dalam aplikasi bisa dipasang.",
+    )),
 )
 
 private const val PREFS = "drack_update"

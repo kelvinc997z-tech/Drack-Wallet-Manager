@@ -137,6 +137,18 @@ fun AccountLogo(icon: String, type: String, size: Dp = 22.dp, tint: Color = Sky,
  * Logo resmi merek dari drack.site/api/logo (kunci "bk:bca", "s:AAPL"; daftar tetap di Worker logo.js),
  * disimpan di memori + cacheDir/logos agar widget bisa memakainya tanpa jaringan. Tidak tersedia → null.
  */
+/** Baca paling banyak [max] byte. Pengganti InputStream.readNBytes (baru ada di API 33; minSdk aplikasi 24). */
+internal fun readAtMost(input: java.io.InputStream, max: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buf = ByteArray(8192)
+    while (out.size() < max) {
+        val n = input.read(buf, 0, minOf(buf.size, max - out.size()))
+        if (n < 0) break
+        out.write(buf, 0, n)
+    }
+    return out.toByteArray()
+}
+
 object RemoteLogos {
     private val mem = LruCache<String, Bitmap>(80)
     private val missing = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -152,7 +164,7 @@ object RemoteLogos {
             try {
                 conn.connectTimeout = 10_000; conn.readTimeout = 10_000
                 if (conn.responseCode != 200) { if (conn.responseCode == 404) missing.add(key); return@runCatching null }
-                val bytes = conn.inputStream.use { it.readNBytes(200_001) }
+                val bytes = conn.inputStream.use { readAtMost(it, 200_001) }
                 if (bytes.size > 200_000) return@runCatching null
                 val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@runCatching null
                 file(ctx, key).apply { parentFile?.mkdirs() }.writeBytes(bytes)
