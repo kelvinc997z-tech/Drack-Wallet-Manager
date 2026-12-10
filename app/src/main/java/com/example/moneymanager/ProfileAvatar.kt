@@ -108,7 +108,7 @@ fun AvatarChooser(initial: String, onUploaded: () -> Unit = {}) {
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { pick.launch("image/*") }) { Text(tr("Unggah foto"), color = Mint, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = { pick.launch("image/*") }) { Text(tr("Unggah foto"), color = appIncomeColor(), fontWeight = FontWeight.Bold) }
             if (AvatarStore.choice == "photo") TextButton(onClick = { AvatarStore.set(ctx, "") }) { Text(tr("Hapus foto"), color = Dim) }
         }
     }

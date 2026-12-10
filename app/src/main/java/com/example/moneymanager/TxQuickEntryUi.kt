@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** Teks/ikon di atas permukaan [Ink] (putih di mode gelap menjadi teks gelap, dan sebaliknya). */
-internal fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
 
 /** Warna isian tonal tipis untuk kontrol di atas latar layar. */
 @androidx.compose.runtime.Composable

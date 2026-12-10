@@ -355,7 +355,7 @@ internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"), tr("
 private fun androidx.compose.foundation.layout.RowScope.NavPillItem(icon: ImageVector, label: String, on: Boolean, badge: Int, tag: String, onClick: () -> Unit) {
     val fs = LocalDensity.current.fontScale
     val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
-    val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
+    val onInk = com.example.moneymanager.inverseOnInk()
     Column(
         Modifier
             .weight(1f)
@@ -471,7 +471,7 @@ internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) 
     ) {
         options.forEachIndexed { i, label ->
             val on = selected == i
-            val onInk = if (LocalIsDark.current) Color(0xFF14111F) else Color.White
+            val onInk = com.example.moneymanager.inverseOnInk()
             Box(
                 Modifier.defaultMinSize(minHeight = 48.dp)
                     .clickable(role = Role.Tab) { onSelect(i) }

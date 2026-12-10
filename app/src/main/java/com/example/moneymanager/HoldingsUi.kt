@@ -228,7 +228,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
             Box(
                 Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(appTextPrimary()).clickable(onClick = onAdd)
                     .padding(horizontal = 14.dp).testTag("btn_add_holding"), contentAlignment = Alignment.Center
-            ) { Text("+ " + tr("Aset"), color = if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
+            ) { Text("+ " + tr("Aset"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
         Spacer(Modifier.height(10.dp))
         PriceTicker(keys, q)
@@ -352,7 +352,7 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
                 placeholder = { Text(tr("Harga beli rata-rata per unit (opsional)")) }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 supportingText = { if (avg.isNotEmpty()) Text((avg.toLongOrNull() ?: 0L).idr()) }, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (existing != null) OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = Coral) }
+                if (existing != null) OutlinedButton(onDelete, Modifier.weight(1f)) { Text(tr("Hapus"), color = appExpenseColor()) }
                 Button({ onSave(kind, symbol, name, qty, avg.toLongOrNull() ?: 0L) }, Modifier.weight(1f).testTag("btn_save_holding"), enabled = sym != null && nq != null) { Text(tr("Simpan")) }
             }
         }

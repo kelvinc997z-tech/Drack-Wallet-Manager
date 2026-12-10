@@ -1037,7 +1037,7 @@ internal fun GroceriesContent(
                                 },
                                 modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("btn_clear_bought")
                             ) {
-                                Text(tr("Hapus yang sudah dibeli"), color = Coral, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+                                Text(tr("Hapus yang sudah dibeli"), color = appExpenseColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -1268,7 +1268,7 @@ private fun AddSharedTransactionSheet(
                 },
                 modifier = Modifier.fillMaxWidth(),
                 accentFor = { if (it == 0) appExpenseColor() else appIncomeColor() },
-                onAccentFor = { if (LocalIsDark.current) Color(0xFF14111F) else Color.White }
+                onAccentFor = { com.example.moneymanager.inverseOnInk() }
             )
 
             if (initial == null) com.example.moneymanager.VoiceEntryButton { v ->
@@ -1372,7 +1372,7 @@ private fun AddSharedTransactionSheet(
             )
             if (onDelete != null) {
                 TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("btn_delete_shared_tx")) {
-                    Text(tr("Hapus transaksi"), color = Coral, fontWeight = FontWeight.Bold)
+                    Text(tr("Hapus transaksi"), color = appExpenseColor(), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1456,7 +1456,7 @@ private fun GoalSheet(
             )
             if (onDelete != null) {
                 TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("btn_delete_goal")) {
-                    Text(tr("Hapus target"), color = Coral, fontWeight = FontWeight.Bold)
+                    Text(tr("Hapus target"), color = appExpenseColor(), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1612,7 +1612,7 @@ private fun WalletEditor(wallet: CoupleWallet, others: List<CoupleWallet>, onSav
             isError = problem != null, colors = appFieldColors(), shape = AppFieldShape,
             modifier = Modifier.fillMaxWidth().testTag("wallet_name_input")
         )
-        problem?.let { Text(tr(it), color = Coral, fontSize = AppType.caption, modifier = Modifier.padding(top = 4.dp)) }
+        problem?.let { Text(tr(it), color = appExpenseColor(), fontSize = AppType.caption, modifier = Modifier.padding(top = 4.dp)) }
         Spacer(Modifier.height(10.dp))
         IconChoiceRow(icon = icon, fallbackIcon = "👛", tint = Sky, onChange = { icon = it })
         Spacer(Modifier.height(10.dp))

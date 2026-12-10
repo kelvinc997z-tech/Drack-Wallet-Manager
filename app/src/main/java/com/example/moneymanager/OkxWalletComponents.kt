@@ -110,11 +110,13 @@ fun OkxSegmentedTabs(
 ) {
     val isDark = LocalIsDark.current
     // Gaya bersih: kapsul abu lembut, pilihan aktif kapsul hitam (Ink)
-    val onInk = if (isDark) Color(0xFF14111F) else Color.White
+    val onInk = inverseOnInk()
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .clip(RoundedCornerShape(50))
+            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier) // alas agar tab tak aktif terbaca di tema bermotif
             .glassSurface(RoundedCornerShape(50))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)

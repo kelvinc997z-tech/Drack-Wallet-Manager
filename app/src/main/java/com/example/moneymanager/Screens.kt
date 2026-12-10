@@ -267,9 +267,10 @@ fun HomeScreen(
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
+                        .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
                         .background(Hairline.copy(alpha = 0.08f))
                         .combinedClickable(onClick = { onOpenManageAccounts() }, onLongClick = { showRenameWallet = true })
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
+                        .padding(horizontal = 12.dp, vertical = 9.dp)
                         .semantics { contentDescription = tr("Dompet. Tekan lama untuk ubah nama") }
                         .testTag("okx_wallet_selector"),
                     contentAlignment = Alignment.Center
@@ -282,9 +283,10 @@ fun HomeScreen(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 84.dp)
+                            modifier = Modifier.widthIn(max = 60.dp)
                         )
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
+                        StreakBadge(vm.streak.collectAsState().value)
                     }
                 }
                 if (showRenameWallet) {
@@ -349,10 +351,6 @@ fun HomeScreen(
                     }
                 }
             }
-        }
-        item {
-            val streak by vm.streak.collectAsState()
-            StreakChip(streak, onClick = onNavigateToAddTx)
         }
         item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
@@ -852,7 +850,7 @@ fun HomeScreen(
                                     val nextDateStr = item.nextRecurringDate?.fmtDate() ?: "-"
                                     Text(tr("Jatuh tempo berikutnya: {0}", nextDateStr), color = appTextDim(), fontSize = 10.sp)
                                 }
-                                Text("- " + item.amount.rp(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text("- " + item.amount.rp(), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = "Berhenti",
@@ -959,7 +957,7 @@ fun HomeScreen(
                                 showSetLimitDialog = false
                             }
                         ) {
-                            Text(tr("Hapus Limit"), color = Coral)
+                            Text(tr("Hapus Limit"), color = appExpenseColor())
                         }
                     }
                     TextButton(onClick = { showSetLimitDialog = false }) {
@@ -1169,7 +1167,7 @@ fun HomeScreen(
                                 closeLimitDialog()
                             }
                         ) {
-                            Text(tr("Hapus"), color = Coral)
+                            Text(tr("Hapus"), color = appExpenseColor())
                         }
                     }
                     TextButton(onClick = closeLimitDialog) {

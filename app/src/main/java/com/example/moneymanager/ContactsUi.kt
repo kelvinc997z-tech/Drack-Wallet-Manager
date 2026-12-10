@@ -125,7 +125,7 @@ fun ContactsManagerSheet(vm: MainViewModel, onDismiss: () -> Unit, onPick: ((Str
                         Text(if (count > 0) tr("{0} catatan utang/piutang", count) else tr("Belum ada catatan"), color = appTextDim(), fontSize = 12.sp)
                     }
                     TextButton(onClick = { editing = c; editName = c.name }) { Text(tr("Ubah"), color = Sky) }
-                    TextButton(onClick = { confirmDelete = c }) { Text(tr("Hapus"), color = Coral) }
+                    TextButton(onClick = { confirmDelete = c }) { Text(tr("Hapus"), color = appExpenseColor()) }
                 }
             }
         }
@@ -151,7 +151,7 @@ fun ContactsManagerSheet(vm: MainViewModel, onDismiss: () -> Unit, onPick: ((Str
             onDismissRequest = { confirmDelete = null },
             title = { Text(tr("Hapus kontak \"{0}\"?", c.name)) },
             text = { Text(tr("Catatan utang/piutang dengan nama ini tidak ikut terhapus.")) },
-            confirmButton = { TextButton(onClick = { vm.deleteContact(c.id); confirmDelete = null }) { Text(tr("Hapus"), color = Coral) } },
+            confirmButton = { TextButton(onClick = { vm.deleteContact(c.id); confirmDelete = null }) { Text(tr("Hapus"), color = appExpenseColor()) } },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("Batal")) } }
         )
     }

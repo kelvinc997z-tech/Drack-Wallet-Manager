@@ -501,7 +501,7 @@ fun ExpenseAnalyticsScreen(
                             Text(tr("Nama File:"), color = Dim, fontSize = 10.sp)
                             Text(result.fileName, color = Sky, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (result.isSavedToDownloads) {
-                                Text(tr("✓ Tersimpan di folder Download perangkat"), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Text(tr("✓ Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -1265,7 +1265,7 @@ private fun CategoryTxList(txs: List<TxEntity>, accountNames: Map<Long, String>,
                     )
                 }
                 Spacer(Modifier.width(10.dp))
-                Text("- " + t.amount.idr(), color = Coral, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("- " + t.amount.idr(), color = appExpenseColor(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
             if (i < txs.lastIndex) HorizontalDivider(color = Hairline.copy(alpha = 0.12f))
         }

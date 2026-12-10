@@ -167,7 +167,7 @@ fun CoupleSpaceRootScreen(
                         .border(1.dp, if (email != null) Mint else appOutline(), CircleShape).clickable { onOpenProfile() },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (email != null) Text(email.take(1).uppercase(), color = Mint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (email != null) Text(email.take(1).uppercase(), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     else AppIcon("👤", size = 15.dp)
                 }
             }

@@ -535,7 +535,7 @@ fun SignUpFlowScreen(
                     )
 
                     AnimatedVisibility(visible = otpError != null) {
-                        Text(otpError.orEmpty(), color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
+                        Text(otpError.orEmpty(), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive })
                     }
 
                     Row(verticalAlignment = Alignment.CenterVertically) {

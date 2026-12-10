@@ -91,7 +91,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         if (type == 2) {
             Text(tr("Ke akun"), color = Dim, fontSize = 12.sp)
             AccChips(s, to) { to = it }
-            if (from == to) Text(tr("Akun asal dan tujuan harus berbeda"), color = Coral, fontSize = 12.sp)
+            if (from == to) Text(tr("Akun asal dan tujuan harus berbeda"), color = appExpenseColor(), fontSize = 12.sp)
         } else {
             Text(tr("Kategori"), color = Dim, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -186,7 +186,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
             Text(if (mode == "in") tr("Dari rekening") else tr("Ke rekening"), color = Dim, fontSize = 12.sp)
             AccChips(s, acc) { acc = it }
         }
-        if (tooMuch) Text(tr("Saldo kantong tidak cukup (tersedia {0})", pocket!!.available.rp()), color = Coral, fontSize = 12.sp)
+        if (tooMuch) Text(tr("Saldo kantong tidak cukup (tersedia {0})", pocket!!.available.rp()), color = appExpenseColor(), fontSize = 12.sp)
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
@@ -287,8 +287,8 @@ fun AccountDetailSheet(
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tr("Total Masuk: + {0}", totalIn.rp()), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Text(tr("Total Keluar: - {0}", totalOut.rp()), color = Coral, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 

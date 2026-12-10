@@ -212,6 +212,6 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, o
             })
             CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { ExternalPick.begin(context); gallery.launch("image/*") })
         }
-        error?.let { Text(it, color = Coral, fontSize = 12.sp) }
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
     }
 }

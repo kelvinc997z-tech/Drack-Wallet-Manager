@@ -4,6 +4,8 @@ import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -56,42 +58,23 @@ val STREAK_MILESTONES = listOf(7, 14, 30, 50, 100)
 /** Tingkat animasi: 0 = diam (<7), 1 = 7+, 2 = 30+, 3 = 100+. */
 fun streakTier(days: Int): Int = when { days >= 100 -> 3; days >= 30 -> 2; days >= 7 -> 1; else -> 0 }
 
-/** Chip streak di beranda: jumlah hari beruntun + ajakan mencatat bila hari ini belum. Animasi mulai 7 hari. */
+/** Lencana streak ringkas (api + jumlah hari) di sebelah nama dompet. Animasi mulai 7 hari; 100 hari jadi piala. */
 @Composable
-fun StreakChip(streak: Streak, onClick: () -> Unit) {
-    val active = streak.current > 0
+fun StreakBadge(streak: Streak, modifier: Modifier = Modifier) {
+    if (streak.current <= 0) return
     val tier = streakTier(streak.current)
-    val next = STREAK_MILESTONES.firstOrNull { it > streak.current }
-    val sub = when {
-        streak.current == 0 && streak.best == 0 -> tr("Catat transaksi pertamamu")
-        streak.current == 0 -> tr("Mulai lagi hari ini · rekor {0} hari", streak.best)
-        next == null -> tr("Tonggak 100 hari tercapai · rekor {0} hari", streak.best)
-        streak.loggedToday -> tr("Sudah dicatat hari ini · {0} hari lagi ke {1}", next - streak.current, next)
-        else -> tr("Catat hari ini agar tidak putus")
-    }
     val tr0 = rememberInfiniteTransition(label = "streak")
-    val pulse by tr0.animateFloat(1f, if (tier >= 2) 1.28f else 1.16f, infiniteRepeatable(tween(if (tier >= 2) 650 else 900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
-    val glow by tr0.animateFloat(0.15f, if (tier >= 2) 0.65f else 0.4f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "glow")
-    val ring = if (tier >= 3) Brush.sweepGradient(listOf(Color(0xFFFFD54F), Color(0xFFFF7043), Color(0xFFFFD54F))) else null
+    val pulse by tr0.animateFloat(1f, if (tier >= 2) 1.3f else 1.18f, infiniteRepeatable(tween(if (tier >= 2) 600 else 900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
+    val glow by tr0.animateFloat(0.1f, if (tier >= 2) 0.7f else 0.45f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "glow")
+    val desc = tr("{0} hari beruntun", streak.current)
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Hairline.copy(alpha = 0.08f))
-            .then(if (ring != null) Modifier.border(1.5.dp, ring, RoundedCornerShape(16.dp)) else Modifier)
-            .clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp).testTag("streak_chip"),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+        modifier.semantics { contentDescription = desc }.testTag("streak_badge"),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-            if (tier >= 1) Box(Modifier.size(38.dp).alpha(glow).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFF9800), Color.Transparent))))
-            Box(Modifier.then(if (tier >= 1) Modifier.scale(pulse) else Modifier)) { AppIcon(if (tier >= 3) "🏆" else if (active) "🔥" else "🌱", size = 26.dp) }
+        Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            if (tier >= 1) Box(Modifier.size(20.dp).alpha(glow).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFF9800), Color.Transparent))))
+            Box(Modifier.then(if (tier >= 1) Modifier.scale(pulse) else Modifier)) { AppIcon(if (tier >= 3) "🏆" else "🔥", size = 15.dp) }
         }
-        Column(Modifier.weight(1f)) {
-            Text(if (active) tr("{0} hari beruntun", streak.current) else tr("Streak pencatatan"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(sub, color = Dim, fontSize = 12.sp, maxLines = 1)
-            if (active && next != null) {
-                val prev = STREAK_MILESTONES.lastOrNull { it <= streak.current } ?: 0
-                Box(Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Hairline.copy(alpha = 0.12f))) {
-                    Box(Modifier.fillMaxWidth(((streak.current - prev).toFloat() / (next - prev)).coerceIn(0f, 1f)).fillMaxHeight().background(Color(0xFFFF9800)))
-                }
-            }
-        }
+        Text(streak.current.toString(), color = if (streak.loggedToday) Ink else Dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

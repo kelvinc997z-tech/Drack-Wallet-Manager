@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.appExpenseColor
+import com.example.moneymanager.appIncomeColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -107,8 +109,8 @@ internal fun CoupleWalletDetailSheet(
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(tr("Total Masuk: + {0}", totalIn.rp()), color = Mint, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                    Text(tr("Total Keluar: - {0}", totalOut.rp()), color = Coral, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
 

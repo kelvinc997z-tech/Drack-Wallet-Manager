@@ -218,6 +218,7 @@ fun ManualAddTxScreen(
 
             // Nominal besar di tengah
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+              Column(Modifier.themeScrim(28.dp, 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("Jumlah"), color = Dim, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,6 +229,7 @@ fun ManualAddTxScreen(
                     )
                     Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
                 }
+              }
             }
 
             // Batas pengeluaran: satu baris ringkas
@@ -267,7 +269,7 @@ fun ManualAddTxScreen(
             val currentCategorySubs = remember(selectedCategoryId, allSubs) { allSubs.filter { it.parentCategoryId == selectedCategoryId } }
             AnimatedVisibility(visible = txTypeIndex != 2 && currentCategorySubs.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 4.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         currentCategorySubs.forEach { sub ->
                             val picked = note.contains("[${sub.name}]")
@@ -305,7 +307,7 @@ fun ManualAddTxScreen(
                     tag = "dd_account_to", pill = true
                 )
                 if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
-                    Text(tr("Rekening asal dan tujuan tidak boleh sama"), color = Coral, fontSize = 11.sp)
+                    Text(tr("Rekening asal dan tujuan tidak boleh sama"), color = appExpenseColor(), fontSize = 11.sp)
                 }
             }
 
@@ -323,7 +325,7 @@ fun ManualAddTxScreen(
 
             // Detail lain + Simpan & lagi
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDetail = !showDetail }.padding(vertical = 8.dp, horizontal = 2.dp).testTag("btn_detail_lain"), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDetail = !showDetail }.themeScrim(10.dp, 8.dp).testTag("btn_detail_lain"), verticalAlignment = Alignment.CenterVertically) {
                     Text(tr("Detail lain"), color = Dim, fontSize = 13.sp)
                     Icon(if (showDetail) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 }

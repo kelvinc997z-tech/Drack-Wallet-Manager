@@ -219,5 +219,5 @@ private fun HeaderBtn(text: String, strong: Boolean, onClick: () -> Unit, tag: S
         Modifier.heightIn(min = minH).glassSurface(shape, tint = if (strong) appTextPrimary() else null, tintAlpha = 0.82f)
             .clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (strong) (if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(text, color = if (strong) (com.example.moneymanager.inverseOnInk()) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }

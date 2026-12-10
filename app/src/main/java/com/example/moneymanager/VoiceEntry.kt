@@ -115,7 +115,7 @@ fun VoiceEntryButton(modifier: Modifier = Modifier, compact: Boolean = false, on
             })
         }
         heard?.let { Text(tr("Terdengar: {0}", it), color = Dim, fontSize = 11.sp) }
-        error?.let { Text(it, color = Coral, fontSize = 12.sp) }
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
     }
 }
 

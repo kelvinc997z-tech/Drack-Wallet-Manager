@@ -230,7 +230,7 @@ fun DebtScreen(s: UiState, vm: MainViewModel, onBack: () -> Unit) {
             },
             confirmButton = {
                 TextButton(onClick = { vm.deleteDebt(d.id); confirmDelete = null }) {
-                    Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
+                    Text(tr("Hapus"), color = appExpenseColor(), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(tr("Batal"), color = Dim) } }
@@ -484,7 +484,7 @@ private fun DebtEntrySheet(
                 leadingIcon = { Text("Rp", color = accent, fontWeight = FontWeight.Bold) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = tooMuch,
-                supportingText = if (tooMuch) ({ Text(tr("Melebihi sisa {0}", remaining.rp()), color = Coral) }) else null,
+                supportingText = if (tooMuch) ({ Text(tr("Melebihi sisa {0}", remaining.rp()), color = appExpenseColor()) }) else null,
                 modifier = Modifier.fillMaxWidth().testTag("debt_entry_amount_input"),
                 shape = AppFieldShape
             )
@@ -712,7 +712,7 @@ private fun DebtEditorSheet(
                                 )
                             }
                             TextButton(onClick = { vm.deleteDebtEntry(e.id) }, modifier = Modifier.testTag("btn_delete_entry_${e.id}")) {
-                                Text(tr("Hapus"), color = Coral, fontSize = 12.sp)
+                                Text(tr("Hapus"), color = appExpenseColor(), fontSize = 12.sp)
                             }
                         }
                     }
