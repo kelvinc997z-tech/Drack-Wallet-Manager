@@ -1,5 +1,8 @@
 package com.example.moneymanager
 
+import androidx.compose.material3.minimumInteractiveComponentSize
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.example.R
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.drawBackdrop
@@ -122,6 +125,12 @@ fun Long.rp(): String = Money.format(this, DisplayCurrency.code, DisplayCurrency
 
 /** Selalu rupiah (input nominal, laporan PDF, pesan yang menyebut nominal yang diketik). */
 fun Long.idr(): String = Money.idr(this)
+
+/** Tanggal ringkas: tahun disembunyikan bila tahun berjalan (agar tidak terpotong di baris sempit). */
+fun Long.fmtDateShort(): String {
+    val d = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
+    return d.format(DateTimeFormatter.ofPattern(if (d.year == java.time.LocalDate.now().year) "d MMM" else "d MMM yyyy", I18n.locale))
+}
 
 fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
     .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
@@ -400,13 +409,15 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 }
 
 @Composable
-fun GlassIconButton(label: String, enabled: Boolean = true, onClick: () -> Unit) {
+fun GlassIconButton(label: String, enabled: Boolean = true, desc: String? = null, onClick: () -> Unit) {
     val isDark = LocalIsDark.current
     val bg = if (isDark) Color.White.copy(alpha = if (enabled) 0.12f else 0.05f) else Color(0xFFE2E8F0).copy(alpha = if (enabled) 0.85f else 0.40f)
     val fg = if (isDark) (if (enabled) Color.White else Dim) else (if (enabled) Color(0xFF0F172A) else Color(0xFF94A3B8))
     Box(
-        Modifier.size(40.dp)
+        // Lingkaran 40dp, area sentuh 48dp; desc dibaca TalkBack sebagai pengganti simbol
+        Modifier.minimumInteractiveComponentSize().size(40.dp)
             .glassSurface(CircleShape)
+            .semantics { if (desc != null) contentDescription = desc }
             .pressScale(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) { androidx.compose.material3.Text(label, color = fg) }

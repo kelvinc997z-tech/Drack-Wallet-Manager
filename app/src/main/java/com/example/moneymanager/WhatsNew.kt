@@ -261,6 +261,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Lencana streak (api) kini selalu tampil di samping ikon sembunyikan saldo, juga saat streak masih 0.",
         "Perbaikan di Android 7: aplikasi tidak lagi tertutup sendiri saat memuat tanggal, logo rekening tampil, dan pembaruan dari dalam aplikasi bisa dipasang.",
     )),
+    59 to ("1.1.56" to listOf(
+        "Tombol panah bulan dan beberapa tombol ikon kecil kini lebih mudah diketuk dan dibaca TalkBack; teks sangat kecil dinaikkan agar terbaca.",
+        "Tanggal transaksi tidak lagi terpotong di daftar; kartu Total Aset di tema berwarna tidak lagi bertumpuk dengan lencana streak.",
+        "Mutasi lebih rapi: pilihan Bulan Ini/Semua Database pindah di bawah judul. Hapus dari layar Ubah transaksi kini langsung dengan tombol Urungkan.",
+        "Transaksi berulang bulanan tidak lagi bergeser tanggalnya (31 Jan tetap kembali ke tanggal 31 di bulan yang punya), dan tombol Catat di notifikasi tidak terkirim ulang.",
+    )),
 )
 
 private const val PREFS = "drack_update"

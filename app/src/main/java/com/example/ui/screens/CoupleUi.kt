@@ -764,7 +764,7 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (
                     color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            onRename?.let { IconButton(onClick = it, modifier = Modifier.size(32.dp).testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = appTextDim(), modifier = Modifier.size(18.dp)) } }
+            onRename?.let { IconButton(onClick = it, modifier = Modifier.size(48.dp).testTag("btn_rename_couple")) { Icon(Icons.Default.Edit, contentDescription = tr("Ubah nama ruang"), tint = appTextDim(), modifier = Modifier.size(18.dp)) } }
             if (!big) StatusBadge(tr("Terhubung"), appIncomeColor())
         }
         if (big) StatusBadge(tr("Terhubung"), appIncomeColor(), Modifier.padding(top = 8.dp))

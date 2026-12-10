@@ -145,8 +145,8 @@ fun LiquidBulgeBottomBar(
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
         listOf(
-            NavBulgeItem("Beranda", Icons.Outlined.Home, Icons.Filled.Home, 0),
-            NavBulgeItem("Mutasi", Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
+            NavBulgeItem(tr("Beranda"), Icons.Outlined.Home, Icons.Filled.Home, 0),
+            NavBulgeItem(tr("Mutasi"), Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
             NavBulgeItem(tr("Aset"), Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
             // Menu kartu tinggal satu isi (Utang & Piutang), jadi langsung jadi tab
             NavBulgeItem(tr("Utang"), Icons.Outlined.Handshake, Icons.Filled.Handshake, 10)

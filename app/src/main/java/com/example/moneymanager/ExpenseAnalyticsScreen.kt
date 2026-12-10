@@ -498,7 +498,7 @@ fun ExpenseAnalyticsScreen(
                             .padding(10.dp)
                     ) {
                         Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(tr("Nama File:"), color = Dim, fontSize = 10.sp)
+                            Text(tr("Nama File:"), color = Dim, fontSize = 11.sp)
                             Text(result.fileName, color = Sky, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             if (result.isSavedToDownloads) {
                                 Text(tr("✓ Tersimpan di folder Download perangkat"), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
@@ -962,7 +962,7 @@ fun AiFinancialAnalysisCard(
                                         Text(
                                             text = "${idx + 1}",
                                             color = Mint,
-                                            fontSize = 10.sp,
+                                            fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
                                         )
                                     }
@@ -1192,7 +1192,7 @@ private fun KleponV2Sections(v: KleponV2Ui) {
             values.forEachIndexed { i, x ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(Modifier.fillMaxWidth(0.6f).height((height * x / max).toInt().coerceAtLeast(2).dp).clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)).background(color))
-                    Text(labels.getOrElse(i) { "" }, color = Dim, fontSize = 9.sp, maxLines = 1)
+                    Text(labels.getOrElse(i) { "" }, color = Dim, fontSize = 11.sp, maxLines = 1)
                 }
             }
         }

@@ -83,7 +83,6 @@ fun ManualAddTxScreen(
     var selectedDateMillis by rememberSaveable(editTx?.id) { mutableStateOf(editTx?.date ?: System.currentTimeMillis()) }
     var showDatePickerDialog by remember { mutableStateOf(false) }
     var showAddAccountDialog by remember { mutableStateOf(false) }
-    var showDeleteConfirm by remember { mutableStateOf(false) }
 
     // Recurring Transaction & Spend Limit
     val spendLimit by vm.spendLimit.collectAsState()
@@ -218,7 +217,7 @@ fun ManualAddTxScreen(
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
                 receiptDateMillis(r.date)?.let { selectedDateMillis = it }
             }
-            if (isEdit) QuickRoundButton(Icons.Default.Delete, tr("Hapus"), "btn_delete_edit_tx") { showDeleteConfirm = true }
+            if (isEdit) QuickRoundButton(Icons.Default.Delete, tr("Hapus"), "btn_delete_edit_tx") { vm.deleteTx(editTx!!); onSuccessSaved?.invoke() }
             else if (txTypeIndex == 2) Spacer(Modifier.size(40.dp))
         }
 
@@ -387,17 +386,6 @@ fun ManualAddTxScreen(
         )
     }
 
-    if (showDeleteConfirm && editTx != null) AlertDialog(
-        onDismissRequest = { showDeleteConfirm = false },
-        containerColor = DialogSurface,
-        title = { Text(tr("Hapus transaksi?"), color = Ink, fontSize = AppType.dialogTitle, fontWeight = FontWeight.Bold) },
-        confirmButton = {
-            TextButton(onClick = { showDeleteConfirm = false; vm.deleteTx(editTx); onSuccessSaved?.invoke() }, modifier = Modifier.testTag("btn_confirm_delete_edit_tx")) {
-                Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold)
-            }
-        },
-        dismissButton = { TextButton(onClick = { showDeleteConfirm = false }) { Text(tr("Batal"), color = Dim) } }
-    )
 
     longPressedCategory?.let { c ->
         CategoryLongPressDialog(
