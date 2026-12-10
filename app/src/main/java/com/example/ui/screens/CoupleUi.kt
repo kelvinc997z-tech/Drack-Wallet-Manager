@@ -418,6 +418,29 @@ class CoupleNavState {
             30 -> dest = CoupleDest.TALK
         }
     }
+    // Riwayat posisi di dalam Ruang Pasangan: Back kembali ke layar sebelumnya, bukan langsung keluar ke ruang pribadi
+    private val trail = ArrayList<Triple<CoupleDest, Int, Int>>()
+    private var lastPos = Triple(CoupleDest.HOME, 0, 0)
+    /** Catat posisi sekarang; bila berbeda dari yang terakhir, posisi lama masuk riwayat. */
+    fun record() {
+        val pos = Triple(dest, moneySub, planSub)
+        if (pos == lastPos) return
+        trail.add(lastPos)
+        if (trail.size > 20) trail.removeAt(0)
+        lastPos = pos
+    }
+    /** True bila ada layar sebelumnya di dalam Ruang Pasangan (jadi Back tidak boleh keluar ruang). */
+    fun canGoBack(): Boolean = trail.isNotEmpty() || Triple(dest, moneySub, planSub) != Triple(CoupleDest.HOME, 0, 0)
+    /** Kembali satu layar di dalam Ruang Pasangan; riwayat habis tapi bukan di Beranda -> Beranda. False bila sudah di Beranda. */
+    fun back(): Boolean {
+        record()
+        val pos = if (trail.isNotEmpty()) trail.removeAt(trail.size - 1)
+        else if (Triple(dest, moneySub, planSub) != Triple(CoupleDest.HOME, 0, 0)) Triple(CoupleDest.HOME, 0, 0)
+        else return false
+        dest = pos.first; moneySub = pos.second; planSub = pos.third
+        lastPos = pos
+        return true
+    }
     fun menuCode(): Int = when (dest) {
         CoupleDest.TALK -> 30
         CoupleDest.PLAN -> 20 + planSub

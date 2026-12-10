@@ -37,6 +37,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -115,7 +116,12 @@ fun CoupleSpaceRootScreen(
 
     var joinDialogCode by remember { mutableStateOf<String?>(null) }
 
-    BackHandler { onBack() }
+    // Back: mundur satu layar di dalam Ruang Pasangan; keluar ke ruang pribadi hanya dari Beranda pasangan
+    val coupleNav = com.example.ui.screens.CoupleNav
+    LaunchedEffect(Unit) {
+        snapshotFlow { Triple(coupleNav.dest, coupleNav.moneySub, coupleNav.planSub) }.collect { coupleNav.record() }
+    }
+    BackHandler { if (!coupleNav.back()) onBack() }
 
     // Tautan undangan dibuka saat sudah punya ruang: sudah berpasangan = beri tahu; belum = tawarkan bergabung
     LaunchedEffect(pendingInvite, uiState) {
