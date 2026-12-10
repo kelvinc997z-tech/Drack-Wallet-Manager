@@ -258,6 +258,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     58 to ("1.1.55" to listOf(
         "Ubah transaksi kini memakai layar Catat transaksi yang baru, sudah terisi data transaksinya.",
         "Tombol Back di ruang pasangan mundur satu layar, tidak lagi langsung ke ruang pribadi.",
+        "Lencana streak (api) kini selalu tampil di samping ikon sembunyikan saldo, juga saat streak masih 0.",
         "Perbaikan di Android 7: aplikasi tidak lagi tertutup sendiri saat memuat tanggal, logo rekening tampil, dan pembaruan dari dalam aplikasi bisa dipasang.",
     )),
 )
