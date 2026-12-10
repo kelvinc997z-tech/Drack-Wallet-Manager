@@ -482,6 +482,7 @@ internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) 
                     label, color = if (on) onInk else Dim, fontSize = AppType.label,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
                     modifier = Modifier.clip(RoundedCornerShape(50))
+                        .then(if (on) Modifier else ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
                         .background(if (on) Ink else appSubtleFill())
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
