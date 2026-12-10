@@ -43,3 +43,18 @@ class BrandLogosTest {
         assertEquals(BrandLogos.investGlyphs, glyphs)
     }
 }
+
+/** Pembacaan logo jarak jauh dibatasi ukuran tanpa InputStream.readNBytes (API 33). */
+class ReadAtMostTest {
+    @Test fun readsAllWhenShorterThanMax() {
+        val data = ByteArray(20_000) { (it % 251).toByte() }
+        assertTrue(data.contentEquals(readAtMost(data.inputStream(), 200_001)))
+    }
+    @Test fun stopsAtMax() {
+        val data = ByteArray(300_000)
+        assertEquals(200_001, readAtMost(data.inputStream(), 200_001).size)
+    }
+    @Test fun emptyStream() {
+        assertEquals(0, readAtMost(ByteArray(0).inputStream(), 10).size)
+    }
+}

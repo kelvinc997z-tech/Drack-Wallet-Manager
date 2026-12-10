@@ -103,7 +103,8 @@ private fun signedByUs(context: Context, apk: java.io.File, versionCode: Int): B
 
 /** Buka pemasang Android; bila izin "pasang dari sumber ini" belum ada, buka pengaturannya dulu. */
 private fun installApk(context: Context, apk: java.io.File): Boolean {
-    if (!context.packageManager.canRequestPackageInstalls()) {
+    // canRequestPackageInstalls baru ada di API 26; di API 24-25 izin ini tidak ada dan pemasang langsung terbuka
+    if (android.os.Build.VERSION.SDK_INT >= 26 && !context.packageManager.canRequestPackageInstalls()) {
         context.startActivity(Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return false
     }
