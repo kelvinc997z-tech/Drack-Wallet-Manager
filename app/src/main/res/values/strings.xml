@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">DRACK Wallet Manager</string>
+    <string name="app_name" translatable="false">DRACK Wallet Manager</string>
     <string name="channel_bills_id">channel_bills_reminder</string>
     <string name="channel_bills_name">Pengingat Tagihan</string>
     <string name="channel_bills_desc">Notifikasi untuk pembayaran tagihan rutin</string>

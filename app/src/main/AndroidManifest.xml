@@ -13,6 +13,8 @@
     <!-- Foto nota memakai aplikasi kamera sistem (TakePicture), jadi izin CAMERA tidak diperlukan. Bila ada pustaka yang
          menambahkannya, ACTION_IMAGE_CAPTURE melempar SecurityException selama izin itu belum diberikan. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <!-- Kamera hanya opsional (foto nota); perangkat tanpa kamera tetap bisa memasang aplikasi. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
 
     <queries>
         <intent>

@@ -42,7 +42,9 @@ abstract class AppDatabase : RoomDatabase() {
                     "kaspintar_database"
                 )
                     .addCallback(DatabaseCallback())
-                    .fallbackToDestructiveMigration()
+                    // Tidak ada fallback destruktif umum: kenaikan versi tanpa migrasi kini gagal keras,
+                    // bukan menghapus data diam-diam. Hanya prototipe lama (v1-v4, sebelum skema stabil) boleh dibuat ulang.
+                    .fallbackToDestructiveMigrationFrom(1, 2, 3, 4)
                     .build()
                 INSTANCE = instance
                 instance
