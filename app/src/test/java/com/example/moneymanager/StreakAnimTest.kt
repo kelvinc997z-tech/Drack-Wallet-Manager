@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -43,4 +44,10 @@ class StreakAnimTest {
 
     @Test fun movesFromSevenDays() { val n = frames(9); println("FRAMES_9=$n"); assertTrue("harus bergerak, bingkai unik=$n", n > 3) }
     @Test fun staticBelowSeven() { val n = frames(3); println("FRAMES_3=$n"); assertTrue("harus diam, bingkai unik=$n", n == 1) }
+
+    @Test fun shownEvenAtZero() {
+        ThemeState.init(ApplicationProvider.getApplicationContext())
+        rule.setContent { StreakBadge(Streak(0, 0, false)) }
+        rule.onNodeWithTag("streak_badge").assertIsDisplayed()
+    }
 }
