@@ -1,5 +1,9 @@
 package com.example.moneymanager
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.layout.Box
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -149,7 +153,7 @@ private suspend fun scanReceipt(context: android.content.Context, uri: Uri): Sca
 
 /** Tombol "Foto nota" (membuka kamera langsung) dan "Galeri": hasil dibaca Klepon lalu [onResult] mengisi form. */
 @Composable
-fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) -> Unit) {
+fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, onResult: (ScannedReceipt) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -180,6 +184,24 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) 
             }
         }
     }
+    if (compact) {
+        var menu by remember { mutableStateOf(false) }
+        LaunchedEffect(error) { error?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); error = null } }
+        Box(modifier) {
+            QuickRoundButton(null, tr("Foto nota"), "btn_scan_receipt", loading = busy, enabled = !busy, emoji = "📷") { menu = true }
+            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = DialogSurface) {
+                DropdownMenuItem(text = { Text(tr("Foto nota")) }, modifier = Modifier.testTag("btn_scan_camera"), onClick = {
+                    menu = false
+                    val f = shotFile().apply { delete() }
+                    ExternalPick.begin(context)
+                    try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
+                    catch (e: Exception) { ExternalPick.end(context); error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
+                })
+                DropdownMenuItem(text = { Text(tr("Galeri")) }, modifier = Modifier.testTag("btn_scan_gallery"), onClick = { menu = false; ExternalPick.begin(context); gallery.launch("image/*") })
+            }
+        }
+        return
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CapsuleAction(text = if (busy) tr("Membaca nota…") else tr("Foto nota"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_receipt"), onClick = {
@@ -190,6 +212,6 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, onResult: (ScannedReceipt) 
             })
             CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { ExternalPick.begin(context); gallery.launch("image/*") })
         }
-        error?.let { Text(it, color = Coral, fontSize = 12.sp) }
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
     }
 }

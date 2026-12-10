@@ -246,6 +246,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Scan nota kini memilih kategori otomatis dari isi nota (toko dan barang), bukan hanya dari kategori umum.",
         "Tema Thumbelina: judul Ruang Pasangan, kolom ketik obrolan, tab jenis transaksi, dan tombol scan lebih mudah dibaca; kartu kaca tidak lagi terpotong saat digulir.",
     )),
+    56 to ("1.1.53" to listOf(
+        "Catat transaksi dirombak: nominal besar dengan tombol angka sendiri, kategori berupa chip dengan subkategori di bawahnya, rekening dan tanggal ringkas, plus Simpan & lagi.",
+        "Streak pencatatan: lencana api di samping ikon sembunyikan saldo menghitung hari berturut-turut; mulai 7 hari apinya beranimasi, sampai tonggak 100 hari.",
+        "Tema Thumbelina terang dan malam lebih terbaca: warna masuk/keluar, tombol, tab, dan nama dompet. Judul Ruang Pasangan dihapus dari Couple Space.",
+    )),
 )
 
 private const val PREFS = "drack_update"

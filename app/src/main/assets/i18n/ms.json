@@ -1945,5 +1945,20 @@
 "Saldo: {0} USDT": "Baki: {0} USDT",
 "Simulasi transfer gagal. Periksa saldo USDT dan alamat tujuan.": "Simulasi pemindahan gagal. Semak baki USDT dan alamat destinasi.",
 "Token TRC-20 · {0}": "Token TRC-20 · {0}",
-"Foto belum diambil. Coba lagi atau pakai Galeri.": "Foto belum diambil. Cuba lagi atau guna Galeri."
+"Foto belum diambil. Coba lagi atau pakai Galeri.": "Foto belum diambil. Cuba lagi atau guna Galeri.",
+  "Catat hari ini agar tidak putus": "Catat hari ini supaya streak tidak putus",
+  "Catat transaksi pertamamu": "Catat transaksi pertama anda",
+  "Detail lain": "Butiran lain",
+  "Hapus digit": "Padam digit",
+  "Kelola kategori": "Urus kategori",
+  "Melewati batas bulanan {0} sebesar {1}": "Melebihi had bulanan {0} sebanyak {1}",
+  "Mulai lagi hari ini · rekor {0} hari": "Mulakan semula hari ini · rekod {0} hari",
+  "Simpan & lagi": "Simpan & tambah lagi",
+  "Sisa batas bulanan: {0}": "Baki had bulanan: {0}",
+  "Streak pencatatan": "Streak pencatatan",
+  "Sudah dicatat hari ini · rekor {0} hari": "Sudah dicatat hari ini · rekod {0} hari",
+  "{0} hari beruntun": "{0} hari berturut-turut",
+  "Tonggak 100 hari tercapai · rekor {0} hari": "Pencapaian 100 hari tercapai · rekod {0} hari",
+  "Sudah dicatat hari ini · {0} hari lagi ke {1}": "Sudah dicatat hari ini · {0} hari lagi ke {1}",
+  "Tanggal": "Tarikh"
 }

@@ -284,12 +284,12 @@ fun CloudBackupSection(
                         textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
                         modifier = Modifier.fillMaxWidth().testTag("input_restore_password")
                     )
-                    confirmError?.let { Text(it, color = Coral, fontSize = 12.sp) }
+                    confirmError?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = { confirmRestore() }, enabled = busy == null, modifier = Modifier.testTag("btn_confirm_restore_cloud")) {
-                    Text(tr("Pulihkan"), color = Mint, fontWeight = FontWeight.Bold)
+                    Text(tr("Pulihkan"), color = appIncomeColor(), fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmFor = null; confirmPassword = "" }, enabled = busy == null) { Text(tr("Batal"), color = Dim) } }

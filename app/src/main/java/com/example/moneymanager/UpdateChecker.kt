@@ -164,7 +164,7 @@ fun UpdatePrompt() {
                             color = Dim, fontSize = AppType.label
                         )
                     }
-                    error != null -> Text(error!!, color = Coral, fontSize = AppType.label)
+                    error != null -> Text(error!!, color = appExpenseColor(), fontSize = AppType.label)
                     else -> Text(tr("Data Anda tetap aman saat memperbarui."), color = Dim, fontSize = AppType.label)
                 }
             }

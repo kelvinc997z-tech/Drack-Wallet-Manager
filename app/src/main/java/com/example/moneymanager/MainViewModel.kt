@@ -402,6 +402,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Streak pencatatan: hari berturut-turut yang ada transaksinya. */
+    val streak: StateFlow<Streak> = dao.txDates().map { computeStreak(it) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Streak(0, 0, false))
+
     // Spend Limit Management (Batas Pengeluaran Bulanan)
     val spendLimit: StateFlow<SpendLimitEntity?> = dao.globalSpendLimit()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)

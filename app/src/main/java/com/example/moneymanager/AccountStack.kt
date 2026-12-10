@@ -199,14 +199,16 @@ private fun Sparkline(points: List<Long>, color: Color, modifier: Modifier) {
 /** Header tumpukan kartu: "N dompet · total saldo", angka besar, tombol filter & tambah. */
 @Composable
 fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () -> Unit, onAdd: () -> Unit, filterLabel: String) {
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("{0} dompet · total saldo", count), color = appTextDim(), fontSize = 12.sp, modifier = Modifier.weight(1f))
-            HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")
-            Spacer(Modifier.width(8.dp))
-            HeaderBtn("+ " + tr("Tambah"), true, onAdd, "btn_stack_add")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // Teks di atas wallpaper bermotif: dialasi panel tema supaya terbaca
+        Column(Modifier.weight(1f).themeScrim(14.dp, 10.dp)) {
+            Text(tr("{0} dompet · total saldo", count), color = appTextPrimary().copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"))
         }
-        RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"))
+        Spacer(Modifier.width(8.dp))
+        HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")
+        Spacer(Modifier.width(8.dp))
+        HeaderBtn("+ " + tr("Tambah"), true, onAdd, "btn_stack_add")
     }
 }
 
@@ -217,5 +219,5 @@ private fun HeaderBtn(text: String, strong: Boolean, onClick: () -> Unit, tag: S
         Modifier.heightIn(min = minH).glassSurface(shape, tint = if (strong) appTextPrimary() else null, tintAlpha = 0.82f)
             .clickable(onClick = onClick).padding(horizontal = 14.dp).testTag(tag),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (strong) (if (LocalIsDark.current) Color(0xFF0B0E14) else Color.White) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+    ) { Text(text, color = if (strong) (com.example.moneymanager.inverseOnInk()) else appTextPrimary(), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
 }

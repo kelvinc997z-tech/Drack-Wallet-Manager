@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.runtime.LaunchedEffect
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -73,7 +74,7 @@ fun <T> matchVoiceCategory(parsed: String, options: List<T>, nameOf: (T) -> Stri
  * Hasil hanya mengisi form; pengguna tetap bisa mengubah kategori dan nominal sebelum menyimpan.
  */
 @Composable
-fun VoiceEntryButton(modifier: Modifier = Modifier, onResult: (VoiceDraft) -> Unit) {
+fun VoiceEntryButton(modifier: Modifier = Modifier, compact: Boolean = false, onResult: (VoiceDraft) -> Unit) {
     var heard by rememberSaveable { mutableStateOf<String?>(null) }
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
@@ -84,6 +85,21 @@ fun VoiceEntryButton(modifier: Modifier = Modifier, onResult: (VoiceDraft) -> Un
             error = null; heard = text
             onResult(parseVoiceDraft(text))
         } else if (res.resultCode == Activity.RESULT_OK) error = tr("Suara tidak terdengar. Coba lagi.")
+    }
+    if (compact) {
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        LaunchedEffect(error) { error?.let { android.widget.Toast.makeText(ctx, it, android.widget.Toast.LENGTH_SHORT).show(); error = null } }
+        QuickRoundButton(null, tr("Suara"), "btn_voice_entry", accent = true, modifier = modifier, emoji = "🎤") {
+                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID")
+                    putExtra(RecognizerIntent.EXTRA_PROMPT, tr("Contoh: beli kopi 25 ribu"))
+                    putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                }
+                try { launcher.launch(intent) }
+                catch (e: ActivityNotFoundException) { error = tr("HP ini tidak punya pengenal suara.") }
+        }
+        return
     }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -99,7 +115,7 @@ fun VoiceEntryButton(modifier: Modifier = Modifier, onResult: (VoiceDraft) -> Un
             })
         }
         heard?.let { Text(tr("Terdengar: {0}", it), color = Dim, fontSize = 11.sp) }
-        error?.let { Text(it, color = Coral, fontSize = 12.sp) }
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
     }
 }
 

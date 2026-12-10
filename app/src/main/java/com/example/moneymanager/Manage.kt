@@ -384,11 +384,11 @@ fun AccountDialog(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     supportingText = { Text(init.idr()) }
                 )
-                if (err != null && name.isNotEmpty()) Text(err, color = Coral, fontSize = 12.sp)
+                if (err != null && name.isNotEmpty()) Text(err, color = appExpenseColor(), fontSize = 12.sp)
                 if (existing != null) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onArchiveToggle, Modifier.weight(1f)) { Text(if (existing.isArchived) tr("Aktifkan") else tr("Arsipkan")) }
-                        OutlinedButton({ confirmDelete = true }, Modifier.weight(1f).testTag("btn_delete_account")) { Text(tr("Hapus"), color = Coral) }
+                        OutlinedButton({ confirmDelete = true }, Modifier.weight(1f).testTag("btn_delete_account")) { Text(tr("Hapus"), color = appExpenseColor()) }
                     }
                 }
             }
@@ -401,7 +401,7 @@ fun AccountDialog(
         containerColor = DialogSurface,
         title = { DialogTitle(tr("Hapus \"{0}\"?", existing.name)) },
         text = { Text(tr("Rekening dihapus dari HP ini dan dari akun Anda. Tindakan ini tidak bisa dibatalkan."), color = Dim, fontSize = 13.sp) },
-        confirmButton = { TextButton({ confirmDelete = false; onDelete() }, modifier = Modifier.testTag("btn_confirm_delete_account")) { Text(tr("Ya, hapus"), color = Coral, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton({ confirmDelete = false; onDelete() }, modifier = Modifier.testTag("btn_confirm_delete_account")) { Text(tr("Ya, hapus"), color = appExpenseColor(), fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton({ confirmDelete = false }) { Text(tr("Batal"), color = Dim) } }
     )
 }
@@ -457,7 +457,7 @@ fun CategoryLongPressDialog(
                         else { vm.deleteCategory(category.id) { onDeleted(category.id) }; onDismiss() }
                     },
                     modifier = Modifier.testTag("btn_delete_category")
-                ) { Text(if (confirm) tr("Ya, hapus") else tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold) }
+                ) { Text(if (confirm) tr("Ya, hapus") else tr("Hapus"), color = appExpenseColor(), fontWeight = FontWeight.Bold) }
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Batal"), color = Dim) } }
@@ -961,7 +961,7 @@ private fun CategoryDialog(
                     shape = AppFieldShape
                 )
                 if (err != null && name.isNotEmpty()) {
-                    Text(err, color = Coral, fontSize = 12.sp)
+                    Text(err, color = appExpenseColor(), fontSize = 12.sp)
                 }
 
                 // Icon / Logo Selection Section
@@ -1011,7 +1011,7 @@ private fun CategoryDialog(
                             Text(if (existing.archived) tr("Aktifkan") else tr("Arsipkan"))
                         }
                         OutlinedButton(onDelete, Modifier.weight(1f)) {
-                            Text(tr("Hapus"), color = Coral)
+                            Text(tr("Hapus"), color = appExpenseColor())
                         }
                     }
                 }

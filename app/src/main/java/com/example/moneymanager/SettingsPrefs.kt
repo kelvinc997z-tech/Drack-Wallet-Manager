@@ -65,7 +65,7 @@ fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: St
                 Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Ink else Color.Transparent)
                     .clickable { onSelect(v) }.semantics { role = Role.RadioButton; this.selected = on }.testTag("${tag}_$v"),
                 contentAlignment = Alignment.Center
-            ) { Text(label, color = if (on) (if (ThemeState.isDark) Color(0xFF0B0E14) else Color.White) else Dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
+            ) { Text(label, color = if (on) (inverseOnInk()) else Dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
         }
     }
 }

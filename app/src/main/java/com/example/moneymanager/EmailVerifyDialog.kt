@@ -108,8 +108,8 @@ fun EmailVerifyDialog(email: String, onDismiss: () -> Unit, onVerified: () -> Un
                 )
                 Spacer(Modifier.height(10.dp))
                 when {
-                    error != null -> Text(error!!, color = Coral, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    info != null -> Text(info!!, color = Mint, fontSize = 12.sp)
+                    error != null -> Text(error!!, color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    info != null -> Text(info!!, color = appIncomeColor(), fontSize = 12.sp)
                 }
                 Spacer(Modifier.height(6.dp))
                 if (sending) CircularProgressIndicator(color = Sky, strokeWidth = 2.dp, modifier = Modifier.height(18.dp))

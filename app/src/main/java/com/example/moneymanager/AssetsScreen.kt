@@ -201,7 +201,7 @@ fun AssetsScreen(
             item {
                 // Kartu total: satu blok warna aksi (lavender), angka besar
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
-                val heroFg = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+                val heroFg = inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(heroBg).padding(20.dp).testTag("pocket_total_card")
                 ) {
@@ -308,7 +308,7 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+        val onInk = inverseOnInk()
         AppIcon(icon, tint = onInk, size = 16.dp)
         Spacer(Modifier.width(8.dp))
         Text("+ $text", color = onInk, fontSize = 13.sp, fontWeight = FontWeight.Bold)

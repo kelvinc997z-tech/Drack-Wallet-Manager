@@ -138,11 +138,15 @@ fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) 
 @Composable
 fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF64748B)
 
+/** Permukaan kartu terang? Tema bermotif (Thumbelina malam) punya kartu terang walau mode gelap. */
 @Composable
-fun appIncomeColor(): Color = if (LocalIsDark.current) Mint else Color(0xFF059669)
+internal fun onLightSurface(): Boolean = ThemeState.theme?.let { it.card.luminance() > 0.5f } ?: !LocalIsDark.current
 
 @Composable
-fun appExpenseColor(): Color = if (LocalIsDark.current) Coral else Color(0xFFDC2626)
+fun appIncomeColor(): Color = if (onLightSurface()) Color(0xFF047857) else Mint
+
+@Composable
+fun appExpenseColor(): Color = if (onLightSurface()) Color(0xFFC62828) else Coral
 
 /**
  * High-performance background optimized for 60Hz silky smooth scrolling.

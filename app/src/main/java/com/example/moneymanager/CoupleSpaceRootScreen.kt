@@ -167,7 +167,7 @@ fun CoupleSpaceRootScreen(
                         .border(1.dp, if (email != null) Mint else appOutline(), CircleShape).clickable { onOpenProfile() },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (email != null) Text(email.take(1).uppercase(), color = Mint, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    if (email != null) Text(email.take(1).uppercase(), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     else AppIcon("👤", size = 15.dp)
                 }
             }
@@ -178,19 +178,7 @@ fun CoupleSpaceRootScreen(
                 .padding(horizontal = AppSpace.screen, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.weight(1f)) { Column(Modifier.themeScrim(12.dp, 6.dp)) {
-                Text(tr("Ruang Pasangan"), color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
-                Text(
-                    text = when {
-                        readySpace?.isPaired == true -> tr("{0} dan {1}", readySpace.partner1Name, readySpace.partner2Name.orEmpty())
-                        readySpace != null -> tr("Menunggu pasangan bergabung")
-                        else -> tr("Kelola uang bersama pasangan")
-                    },
-                    color = Dim,
-                    fontSize = AppType.screenSubtitle,
-                    maxLines = 1
-                )
-            } }
+            Spacer(Modifier.weight(1f))
             if (readySpace != null && !readySpace.isPaired) {
                 IconButton(
                     onClick = { shareCoupleInvite(context, readySpace) },

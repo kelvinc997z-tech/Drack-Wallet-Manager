@@ -1,5 +1,7 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.appExpenseColor
+import com.example.moneymanager.appIncomeColor
 import com.example.moneymanager.themeScrim
 import android.Manifest
 import android.app.DatePickerDialog
@@ -185,7 +187,7 @@ fun CoupleChatView(
             containerColor = DialogSurface,
             title = { DialogTitle(tr("Hapus pesan ini?")) },
             text = { Text(tr("Pesan juga hilang dari layar pasangan."), color = Dim, fontSize = 13.sp) },
-            confirmButton = { TextButton(onClick = { onDelete(m.id); deleting = null }) { Text(tr("Hapus"), color = Coral, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton(onClick = { onDelete(m.id); deleting = null }) { Text(tr("Hapus"), color = appExpenseColor(), fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Batal"), color = Dim) } }
         )
     }
@@ -582,7 +584,7 @@ private fun TaskSheet(
                     REMIND_OPTIONS.forEach { m -> AppChip(text = remindLabel(m), selected = remind == m, onClick = { remind = m }) }
                 }
             }
-            if (tried && title.isBlank()) Text(tr("Isi nama tugas."), color = Coral, fontSize = AppType.label)
+            if (tried && title.isBlank()) Text(tr("Isi nama tugas."), color = appExpenseColor(), fontSize = AppType.label)
             AppPrimaryButton(
                 text = if (initial == null) tr("Simpan") else tr("Simpan perubahan"),
                 onClick = { tried = true; if (title.isNotBlank()) onSave(title.trim(), notes, who, due, if (due != null) remind else null) },
@@ -590,7 +592,7 @@ private fun TaskSheet(
             )
             if (onDelete != null) {
                 TextButton(onClick = onDelete, modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp).testTag("btn_delete_task")) {
-                    Text(tr("Hapus tugas"), color = Coral, fontWeight = FontWeight.Bold)
+                    Text(tr("Hapus tugas"), color = appExpenseColor(), fontWeight = FontWeight.Bold)
                 }
             }
         }

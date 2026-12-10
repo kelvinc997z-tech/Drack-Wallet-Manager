@@ -189,7 +189,7 @@ fun AppLockScreen(
             }
             Box(Modifier.height(44.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
                 if (checking) CircularProgressIndicator(Modifier.size(20.dp), color = Sky, strokeWidth = 2.dp)
-                else if (note != null) Text(note, color = Coral, fontSize = 12.sp, textAlign = TextAlign.Center)
+                else if (note != null) Text(note, color = appExpenseColor(), fontSize = 12.sp, textAlign = TextAlign.Center)
             }
         }
 
@@ -234,7 +234,7 @@ fun AppLockScreen(
                     color = Dim, fontSize = 13.sp, lineHeight = 18.sp
                 )
             },
-            confirmButton = { TextButton(onClick = { showForgot = false; onForgot() }) { Text(tr("Keluar & atur ulang"), color = Coral, fontWeight = FontWeight.Bold) } },
+            confirmButton = { TextButton(onClick = { showForgot = false; onForgot() }) { Text(tr("Keluar & atur ulang"), color = appExpenseColor(), fontWeight = FontWeight.Bold) } },
             dismissButton = { TextButton(onClick = { showForgot = false }) { Text(tr("Batal"), color = Dim) } }
         )
     }
@@ -312,7 +312,7 @@ fun PinSetupDialog(mode: PinSetupMode, onDismiss: () -> Unit, onDone: () -> Unit
                 PinDots(AppPinManager.PIN_LENGTH, entered.length, message != null && entered.isEmpty(), 0f)
                 Box(Modifier.height(48.dp).padding(top = 12.dp), contentAlignment = Alignment.Center) {
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), color = Sky, strokeWidth = 2.dp)
-                    else message?.let { Text(it, color = Coral, fontSize = 12.sp, textAlign = TextAlign.Center) }
+                    else message?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp, textAlign = TextAlign.Center) }
                 }
             }
             PinPad(

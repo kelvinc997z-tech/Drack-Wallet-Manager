@@ -375,6 +375,7 @@ fun AppTonalButton(
         modifier
             .height(height)
             .clip(AppButtonShape)
+            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier) // tema bermotif: alas agar terbaca
             .background(accent.copy(alpha = 0.12f))
             .border(1.dp, accent.copy(alpha = 0.30f), AppButtonShape)
             .pressScale(onClick = onClick)

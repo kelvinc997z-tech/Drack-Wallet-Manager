@@ -143,767 +143,283 @@ fun ManualAddTxScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .imePadding() // kolom & tombol tidak tertutup keyboard (edge-to-edge)
-            .verticalScroll(scrollState)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .padding(bottom = 120.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        // Top Header
-        ScreenHeader(
-            title = tr("Input Transaksi"),
-            subtitle = tr("Tersimpan di HP & tersinkron ke akun Anda"),
-            onBack = onBack
-        )
+    val currentLocalDate = remember(selectedDateMillis) {
+        Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+    }
+    val today = remember { LocalDate.now() }
+    val displayDateText = when (currentLocalDate) {
+        today -> tr("Hari ini")
+        today.minusDays(1) -> tr("Kemarin")
+        else -> selectedDateMillis.fmtDate()
+    }
+    var showDetail by remember { mutableStateOf(false) }
+    var showCategorySheet by remember { mutableStateOf(false) }
+    val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
 
-        // Success notice if recently saved
-        if (successNotice != null) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("success_notice")
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Default.CheckCircle,
-                        contentDescription = tr("Berhasil"),
-                        tint = Mint,
-                        modifier = Modifier.size(24.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = successNotice.orEmpty(),
-                        color = Ink,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+    fun save(again: Boolean) {
+        if (!isValid) return
+        if (txTypeIndex == 2) {
+            vm.transfer(from = selectedFromAccountId!!, to = selectedToAccountId!!, amount = amountLong, date = selectedDateMillis, note = note)
+        } else {
+            val nextDateMillis = if (isRecurring) {
+                val localDt = Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
+                val nextDt = when (recurringFrequency) {
+                    "DAILY" -> localDt.plusDays(1)
+                    "WEEKLY" -> localDt.plusWeeks(1)
+                    else -> localDt.plusMonths(1)
                 }
-            }
+                nextDt.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+            } else null
+            vm.addTx(
+                acc = selectedFromAccountId!!, cat = selectedCategoryId!!, amount = amountLong,
+                type = if (txTypeIndex == 1) TxType.IN else TxType.OUT, note = note, date = selectedDateMillis,
+                isRecurring = isRecurring, recurringFrequency = if (isRecurring) recurringFrequency else null,
+                nextRecurringDate = nextDateMillis, isUnlimitedRecurring = if (isRecurring) isUnlimitedRecurring else true
+            )
         }
+        val catName = if (txTypeIndex == 2) tr("Transfer") else categoryOf(selectedCategoryId!!).name
+        val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
+        successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
+        amountString = ""; note = ""; isRecurring = false
+        coroutineScope.launch { delay(2500); successNotice = null }
+        if (!again) onSuccessSaved?.invoke()
+    }
 
-        // 1. Jenis transaksi: segmented pil bersih, pilihan aktif hitam (Ink) seperti referensi desain
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(50))
-                .then(ThemeState.theme?.let { t -> Modifier.background(t.card.copy(alpha = if (t.fx == "flowers") 0.7f else 0.55f)) } ?: Modifier)
-                .background(Hairline.copy(alpha = 0.07f))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            val types = listOf(0 to tr("Pengeluaran"), 1 to tr("Pemasukan"), 2 to tr("Transfer"))
-            val onInk = if (ThemeState.isDark) Color(0xFF14111F) else Color.White
-            types.forEach { (index, title) ->
-                val isSelected = txTypeIndex == index
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(50))
-                        .background(if (isSelected) Ink else Color.Transparent)
-                        .clickable { txTypeIndex = index }
-                        .padding(vertical = 12.dp)
-                        .testTag("type_toggle_$index"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = title,
-                        color = if (isSelected) onInk else Dim,
-                        fontSize = 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        if (txTypeIndex != 2) Row(Modifier.fillMaxWidth().themeScrim(4.dp, 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-            VoiceEntryButton(Modifier.weight(if (txTypeIndex == 0) 1f else 3f)) { v ->
+    Column(Modifier.fillMaxSize().imePadding()) {
+        // Header: tutup, judul, suara, kamera
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themeScrim(4.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onBack != null) QuickRoundButton(Icons.Default.Close, tr("Tutup"), "btn_close_add_tx") { onBack() } else Spacer(Modifier.size(40.dp))
+            Text(tr("Catat transaksi"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            if (txTypeIndex != 2) VoiceEntryButton(compact = true) { v ->
                 txTypeIndex = if (v.income) 1 else 0
                 if (v.amount > 0) amountString = v.amount.toString()
                 selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
                 note = v.title.take(100)
             }
-            if (txTypeIndex == 0) ScanReceiptButton(Modifier.weight(2f)) { r ->
+            if (txTypeIndex == 0) ScanReceiptButton(compact = true) { r ->
                 amountString = r.total.toString()
                 matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }, { it.name }, (listOf(r.merchant) + r.items).joinToString(" "))?.let { selectedCategoryId = it.id }
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
                 receiptDateMillis(r.date)?.let { selectedDateMillis = it }
             }
+            if (txTypeIndex == 2) Spacer(Modifier.size(40.dp))
         }
 
-        // 2. Amount Input & Realtime Formatted Preview
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = tr("Nominal {0}", typeLabel),
-                color = Dim,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.height(4.dp))
-
-            // Large Formatted Display
-            Text(
-                text = amountLong.idr(),
-                color = if (amountLong > 0) typeColor else Ink.copy(alpha = 0.4f),
-                fontSize = 32.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-                textAlign = TextAlign.Start
-            )
-
-            // Direct input field
-            OutlinedTextField(
-                value = amountString,
-                onValueChange = { input ->
-                    amountString = input.filter { it.isDigit() }.take(12)
-                },
-                placeholder = { Text("0", color = Dim) },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("amount_input"),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                leadingIcon = {
-                    Text(
-                        "Rp",
-                        color = typeColor,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(start = 12.dp)
-                    )
-                },
-                colors = appFieldColors(typeColor),
-                shape = AppFieldShape
-            )
-
-            // Quick Amount Buttons (+10rb, +50rb, +100rb, +500rb, C)
-            Spacer(Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                val increments = listOf(10_000L to "+10rb", 50_000L to "+50rb", 100_000L to "+100rb", 500_000L to "+500rb")
-                increments.forEach { (inc, label) ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Hairline.copy(alpha = 0.08f))
-                            .clickable {
-                                val current = amountString.toLongOrNull() ?: 0L
-                                amountString = (current + inc).toString()
-                            }
-                            .padding(vertical = 8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(label, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Coral.copy(alpha = 0.15f))
-                        .clickable { amountString = "" }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("C", color = Coral, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
+        Column(
+            Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (successNotice != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint.copy(alpha = 0.14f)).padding(12.dp).testTag("success_notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Default.CheckCircle, contentDescription = tr("Berhasil"), tint = Mint, modifier = Modifier.size(22.dp))
+                Text(successNotice.orEmpty(), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             }
-        }
 
-        // Realtime Spend Limit Warning / Indicator
-        val currentLimit = spendLimit
-        if (txTypeIndex == 0 && currentLimit != null && currentLimit.monthlyLimit > 0) {
-            val currentExpense = s.expense
-            val projectedExpense = currentExpense + amountLong
-            val limit = currentLimit.monthlyLimit
-            val isOverLimit = projectedExpense > limit
-            val isNearLimit = !isOverLimit && (projectedExpense >= limit * 0.85f)
-            val remainingAfter = (limit - projectedExpense).coerceAtLeast(0)
-            val progress = (projectedExpense.toFloat() / limit).coerceIn(0f, 1f)
+            QuickTabs(listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
 
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        if (isOverLimit) Coral.copy(alpha = 0.8f) else if (isNearLimit) Warn.copy(alpha = 0.6f) else Hairline.copy(alpha = 0.12f),
-                        RoundedCornerShape(20.dp)
-                    )
-                    .testTag("spend_limit_warning_card")
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(
-                            text = if (isOverLimit) "⚠️" else if (isNearLimit) "⚡" else "🛡️",
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = tr("Batas Pengeluaran Bulanan"),
-                            color = Ink,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+            // Nominal besar di tengah
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+              Column(Modifier.themeScrim(28.dp, 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(tr("Jumlah"), color = Dim, fontSize = 13.sp)
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = tr("Limit: {0}", limit.rp()),
-                        color = Sky,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
+                        color = if (amountLong > 0) Ink else Dim.copy(alpha = 0.55f), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1, modifier = Modifier.testTag("amount_display")
                     )
+                    Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
                 }
+              }
+            }
 
-                Spacer(Modifier.height(8.dp))
-
-                // Progress bar
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = if (isOverLimit) Coral else if (isNearLimit) Warn else appTextPrimary(),
-                    trackColor = Hairline.copy(alpha = 0.1f)
+            // Batas pengeluaran: satu baris ringkas
+            val currentLimit = spendLimit
+            if (txTypeIndex == 0 && currentLimit != null && currentLimit.monthlyLimit > 0) {
+                val limit = currentLimit.monthlyLimit
+                val projected = s.expense + amountLong
+                val over = projected > limit
+                val near = !over && projected >= limit * 0.85f
+                val tint = if (over) Coral else if (near) Warn else Dim
+                Text(
+                    if (over) tr("Melewati batas bulanan {0} sebesar {1}", limit.rp(), (projected - limit).rp())
+                    else tr("Sisa batas bulanan: {0}", (limit - projected).rp()),
+                    color = tint, fontSize = 12.sp, fontWeight = if (over || near) FontWeight.SemiBold else FontWeight.Normal,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("spend_limit_warning_card")
                 )
+            }
 
-                Spacer(Modifier.height(8.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = tr("Saat ini: {0}", currentExpense.rp()),
-                        color = Dim,
-                        fontSize = 11.sp
-                    )
-                    Text(
-                        text = if (isOverLimit) {
-                            tr("Lebih: {0}", (projectedExpense - limit).rp())
-                        } else {
-                            tr("Sisa: {0}", remainingAfter.rp())
-                        },
-                        color = if (isOverLimit) Coral else Mint,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-
-                if (isOverLimit) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = tr("Peringatan: Nominal ini menyebabkan total pengeluaran melampaui batas anggaran bulanan!"),
-                        color = Coral,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                } else if (isNearLimit) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        text = tr("Perhatian: Pengeluaran sudah mendekati batas anggaran bulanan ({0}% terpakai).", (progress * 100).toInt()),
-                        color = Warn,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
+            // Kategori: chip bergulir; Transfer memilih rekening tujuan
+            if (txTypeIndex != 2) {
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val chips = availableCategories.take(8).let { top ->
+                        val sel = availableCategories.firstOrNull { it.id == selectedCategoryId }
+                        if (sel != null && top.none { it.id == sel.id }) top.dropLast(1) + sel else top
+                    }
+                    chips.forEach { cat ->
+                        QuickChip(cat.name, selectedCategoryId == cat.id, icon = cat.icon, iconTint = cat.color,
+                            onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat },
+                            onClick = { selectedCategoryId = cat.id }, modifier = Modifier.testTag("cat_${cat.id}"))
+                    }
+                    QuickChip(tr("Lainnya"), false, onClick = { showCategorySheet = true }, modifier = Modifier.testTag("btn_toggle_categories"))
                 }
             }
-        }
 
-        // 3. Pilih rekening: satu baris dropdown (bukan deretan chip), tombol "+ Rekening Baru" ada di dalam menu
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            val accountTitle = when (txTypeIndex) {
-                1 -> tr("Rekening Tujuan (Penerima Pemasukan)")
-                2 -> tr("Dari Rekening (Sumber)")
-                else -> tr("Rekening Sumber (Keluar dari)")
+            // Subkategori muncul tepat di bawah chip kategori yang dipilih
+            val allSubs by vm.subcategories.collectAsState()
+            val currentCategorySubs = remember(selectedCategoryId, allSubs) { allSubs.filter { it.parentCategoryId == selectedCategoryId } }
+            AnimatedVisibility(visible = txTypeIndex != 2 && currentCategorySubs.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 4.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        currentCategorySubs.forEach { sub ->
+                            val picked = note.contains("[${sub.name}]")
+                            QuickChip(sub.name, picked, icon = sub.displayIcon, iconTint = categoryOf(sub.parentCategoryId).color, onClick = {
+                                if (picked) note = note.replace("[${sub.name}]", "").trim()
+                                else {
+                                    val clean = note.replace(Regex("\\[[^\\]]+\\]"), "").trim()
+                                    note = if (clean.isNotBlank()) "[${sub.name}] $clean" else "[${sub.name}]"
+                                }
+                            }, modifier = Modifier.testTag("sub_${sub.name}"))
+                        }
+                    }
+                }
             }
-            val accent = if (txTypeIndex == 1) Mint else Sky
-            AccountDropdown(
-                label = accountTitle, accounts = s.accounts, selectedId = selectedFromAccountId, accent = accent,
-                onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
-                tag = "dd_account_from"
-            )
-            if (txTypeIndex == 2) {
-                Spacer(Modifier.height(12.dp))
+
+            // Rekening + tanggal
+            if (txTypeIndex == 2) BankLabel(tr("Dari Rekening (Sumber)"))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 AccountDropdown(
-                    label = tr("Ke Rekening (Tujuan)"), accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
+                    label = null, accounts = s.accounts, selectedId = selectedFromAccountId, accent = if (txTypeIndex == 1) Mint else Sky,
+                    onSelect = { selectedFromAccountId = it }, onAddAccount = { showAddAccountDialog = true },
+                    tag = "dd_account_from", pill = true, modifier = Modifier.weight(1f)
+                )
+                QuickPill(Modifier.testTag("date_card"), onClick = { showDatePickerDialog = true }) {
+                    Icon(Icons.Default.DateRange, contentDescription = tr("Pilih Tanggal Kalender"), tint = Dim, modifier = Modifier.size(18.dp))
+                    Text(displayDateText, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+            }
+
+            if (txTypeIndex == 2) {
+                BankLabel(tr("Ke Rekening (Tujuan)"))
+                AccountDropdown(
+                    label = null, accounts = s.accounts, selectedId = selectedToAccountId, accent = Mint,
                     onSelect = { selectedToAccountId = it }, onAddAccount = { showAddAccountDialog = true },
-                    tag = "dd_account_to"
+                    tag = "dd_account_to", pill = true
                 )
                 if (selectedFromAccountId != null && selectedFromAccountId == selectedToAccountId) {
-                    Text(
-                        text = tr("Rekening asal dan tujuan tidak boleh sama"),
-                        color = Coral,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
+                    Text(tr("Rekening asal dan tujuan tidak boleh sama"), color = appExpenseColor(), fontSize = 11.sp)
                 }
             }
-        }
 
-        // 4. Category Grid (for Expense and Income)
-        if (txTypeIndex != 2) {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = tr("Pilih Kategori"),
-                    color = Dim,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
+            // Catatan
+            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Default.Edit, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    value = note, onValueChange = { note = it.take(100) }, singleLine = true,
+                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
+                    modifier = Modifier.weight(1f).testTag("note_input"),
+                    decorationBox = { inner -> if (note.isEmpty()) Text(tr("Catatan (opsional)"), color = Dim, fontSize = 15.sp); inner() }
                 )
-                Spacer(Modifier.height(8.dp))
+            }
 
-                // Ketik kategori sendiri
-                OutlinedTextField(
-                    colors = appFieldColors(),
-                    value = categoryQuery,
-                    onValueChange = { categoryQuery = it.take(60) },
-                    singleLine = true,
-                    placeholder = {
-                        Text(if (txTypeIndex == 1) tr("Cari atau ketik kategori baru") else tr("Cari atau ketik kategori baru"), color = Dim, fontSize = 13.sp)
-                    },
-                    leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { useTypedCategory() }),
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp),
-                    shape = AppFieldShape,
-                    modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
-                )
-                if (typedName.isNotEmpty() && exactMatch == null) {
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(typeColor.copy(alpha = 0.14f))
-                            .border(1.dp, typeColor.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
-                            .clickable { useTypedCategory() }
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .testTag("btn_create_typed_category"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("＋", color = typeColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        Text(
-                            tr("Pakai kategori baru \"{0}\"", typedName),
-                            color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
-                    }
+            // Detail lain + Simpan & lagi
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.clip(RoundedCornerShape(8.dp)).clickable { showDetail = !showDetail }.themeScrim(10.dp, 8.dp).testTag("btn_detail_lain"), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Detail lain"), color = Dim, fontSize = 13.sp)
+                    Icon(if (showDetail) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 }
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.weight(1f))
+                Box(
+                    Modifier.clip(RoundedCornerShape(50)).background(if (isValid) quickFill() else Color.Transparent)
+                        .clickable(enabled = isValid) { save(again = true) }.padding(horizontal = 16.dp, vertical = 10.dp).testTag("btn_save_again"),
+                    contentAlignment = Alignment.Center
+                ) { Text(tr("Simpan & lagi"), color = if (isValid) Ink else Dim.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+            }
 
-                // Dua kolom sama lebar agar rata dan rapi
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    visibleCategories.chunked(2).forEach { rowCats ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            rowCats.forEach { cat ->
-                                val isSelected = selectedCategoryId == cat.id
-                                Row(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(48.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isSelected) cat.color.copy(alpha = 0.22f) else Hairline.copy(alpha = 0.06f))
-                                        .border(1.dp, if (isSelected) cat.color else Color.Transparent, RoundedCornerShape(16.dp))
-                                        .combinedClickable(
-                                            onClick = { selectedCategoryId = cat.id; categoryQuery = "" },
-                                            onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
-                                        )
-                                        .padding(horizontal = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                                        if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 20.dp)
-                                        else Text(cat.name.take(1), color = cat.color, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                                    }
-                                    Text(
-                                        text = cat.name,
-                                        color = if (isSelected) Ink else Dim,
-                                        fontSize = 14.sp,
-                                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+            AnimatedVisibility(visible = showDetail, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (txTypeIndex != 2) {
+                        Row(Modifier.fillMaxWidth().testTag("recurring_tx_card"), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Berulang"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                            AppSwitch(checked = isRecurring, onCheckedChange = { isRecurring = it }, modifier = Modifier.testTag("recurring_switch"), colors = appSwitchColors(Sky))
+                        }
+                        if (isRecurring) {
+                            QuickTabs(listOf(tr("Harian"), tr("Mingguan"), tr("Bulanan")), listOf("DAILY", "WEEKLY", "MONTHLY").indexOf(recurringFrequency),
+                                { recurringFrequency = listOf("DAILY", "WEEKLY", "MONTHLY")[it] }, "freq_i")
+                            Row(Modifier.fillMaxWidth().clickable { isUnlimitedRecurring = !isUnlimitedRecurring }, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(tr("Berulang Selamanya (Unlimited)"), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(tr("Otomatis ditambahkan setiap periode tanpa batas"), color = Dim, fontSize = 11.sp)
                                 }
-                            }
-                            if (rowCats.size < 2) Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                longPressedCategory?.let { c ->
-                    CategoryLongPressDialog(
-                        category = c,
-                        vm = vm,
-                        onDismiss = { longPressedCategory = null },
-                        onDeleted = { id ->
-                            if (selectedCategoryId == id) {
-                                selectedCategoryId = CATEGORIES.firstOrNull { it.income == (txTypeIndex == 1) && it.id != id }?.id
-                            }
-                        }
-                    )
-                }
-                if (typedName.isEmpty() && shownCategories.size > collapsedLimit) {
-                    Text(
-                        text = if (showAllCategories) tr("Tampilkan lebih sedikit") else tr("Lihat semua kategori ({0})", shownCategories.size.toString()),
-                        color = typeColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { showAllCategories = !showAllCategories }
-                            .padding(vertical = 8.dp, horizontal = 4.dp)
-                            .testTag("btn_toggle_categories")
-                    )
-                }
-
-                // Subkategori Fold-Down Effect
-                val allSubs by vm.subcategories.collectAsState()
-                val currentCategorySubs = remember(selectedCategoryId, allSubs) {
-                    allSubs.filter { it.parentCategoryId == selectedCategoryId }
-                }
-
-                AnimatedVisibility(
-                    visible = selectedCategoryId != null && currentCategorySubs.isNotEmpty(),
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    Column(modifier = Modifier.padding(top = 10.dp)) {
-                        Text(
-                            text = tr("Subkategori"),
-                            color = Dim,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Spacer(Modifier.height(6.dp))
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            currentCategorySubs.forEach { sub ->
-                                val isPicked = note.contains("[${sub.name}]")
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (isPicked) Sky.copy(alpha = 0.25f) else Hairline.copy(alpha = 0.08f),
-                                    border = BorderStroke(1.dp, if (isPicked) Sky else Hairline.copy(alpha = 0.15f)),
-                                    modifier = Modifier.clickable {
-                                        if (isPicked) {
-                                            note = note.replace("[${sub.name}]", "").trim()
-                                        } else {
-                                            val clean = note.replace(Regex("\\[[^\\]]+\\]"), "").trim()
-                                            note = if (clean.isNotBlank()) "[${sub.name}] $clean" else "[${sub.name}]"
-                                        }
-                                    }
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        AppIcon(sub.displayIcon, tint = if (isPicked) Sky else categoryOf(sub.parentCategoryId).color, size = 13.dp)
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = (if (isPicked) "✓ " else "") + sub.name,
-                                            color = if (isPicked) Sky else Ink,
-                                            fontSize = 11.sp,
-                                            fontWeight = if (isPicked) FontWeight.Bold else FontWeight.Normal
-                                        )
-                                    }
-                                }
+                                AppSwitch(checked = isUnlimitedRecurring, onCheckedChange = { isUnlimitedRecurring = it }, colors = appSwitchColors(Mint, OnBright))
                             }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(8.dp))
         }
 
-        // 5-6. Tanggal dan Transaksi Berulang: dua kolom dalam satu baris (kolom kanan hilang untuk Transfer)
-        val currentLocalDate = remember(selectedDateMillis) {
-            Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-        }
-        val today = remember { LocalDate.now() }
-        val isToday = currentLocalDate == today
-        val isYesterday = currentLocalDate == today.minusDays(1)
-        val displayDateText = when {
-            isToday -> tr("Hari ini")
-            isYesterday -> tr("Kemarin")
-            else -> selectedDateMillis.fmtDate()
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            GlassCard(
-                modifier = Modifier.weight(1f).fillMaxHeight().testTag("date_card"),
-                onClick = { showDatePickerDialog = true }
-            ) {
-                Row(Modifier.fillMaxWidth().fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-                    Icon(
-                        imageVector = Icons.Default.DateRange,
-                        contentDescription = tr("Pilih Tanggal Kalender"),
-                        tint = Sky,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(displayDateText, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            if (txTypeIndex != 2) {
-                GlassCard(modifier = Modifier.weight(1f).fillMaxHeight().testTag("recurring_tx_card")) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr("Berulang"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        AppSwitch(
-                            checked = isRecurring,
-                            onCheckedChange = { isRecurring = it },
-                            modifier = Modifier.testTag("recurring_switch"),
-                            colors = appSwitchColors(Sky)
-                        )
-                    }
-                }
-            }
-        }
-        if (txTypeIndex != 2 && isRecurring) {
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        text = tr("Frekuensi Pengulangan"),
-                        color = Dim,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Hairline.copy(alpha = 0.06f))
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        val frequencies = listOf(
-                            "DAILY" to "Harian",
-                            "WEEKLY" to "Mingguan",
-                            "MONTHLY" to "Bulanan"
-                        )
-                        frequencies.forEach { (freqKey, label) ->
-                            val isSelected = recurringFrequency == freqKey
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(if (isSelected) Sky.copy(alpha = 0.25f) else Color.Transparent)
-                                    .border(
-                                        width = if (isSelected) 1.dp else 0.dp,
-                                        color = if (isSelected) Sky.copy(alpha = 0.8f) else Color.Transparent,
-                                        shape = RoundedCornerShape(8.dp)
-                                    )
-                                    .clickable { recurringFrequency = freqKey }
-                                    .padding(vertical = 8.dp)
-                                    .testTag("freq_$freqKey"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = label,
-                                    color = if (isSelected) Sky else Dim,
-                                    fontSize = 12.sp,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
-                            }
-                        }
-                    }
+        if (!imeVisible) QuickNumPad(
+            onDigit = { d -> amountString = (amountString + d).trimStart('0').take(12) },
+            onBackspace = { amountString = amountString.dropLast(1) },
+            onClear = { amountString = "" },
+            canSave = isValid, onSave = { save(again = false) },
+            modifier = Modifier.navigationBarsPadding()
+        )
+    }
 
-                    val nextDateMillis = remember(selectedDateMillis, recurringFrequency) {
-                        val localDt = Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-                        val nextDt = when (recurringFrequency) {
-                            "DAILY" -> localDt.plusDays(1)
-                            "WEEKLY" -> localDt.plusWeeks(1)
-                            else -> localDt.plusMonths(1)
-                        }
-                        nextDt.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                    }
+    longPressedCategory?.let { c ->
+        CategoryLongPressDialog(
+            category = c, vm = vm, onDismiss = { longPressedCategory = null },
+            onDeleted = { id -> if (selectedCategoryId == id) selectedCategoryId = CATEGORIES.firstOrNull { it.income == (txTypeIndex == 1) && it.id != id }?.id }
+        )
+    }
 
-                    Spacer(Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = tr("Jadwal berikutnya:"),
-                            color = Dim,
-                            fontSize = 11.sp
-                        )
-                        Text(
-                            text = nextDateMillis.fmtDate(),
-                            color = Sky,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-
-                    Spacer(Modifier.height(8.dp))
-
-                    // Unlimited Recurring Toggle
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(if (isUnlimitedRecurring) Mint.copy(alpha = 0.15f) else Hairline.copy(alpha = 0.05f))
-                            .border(1.dp, if (isUnlimitedRecurring) Mint.copy(alpha = 0.4f) else Color.Transparent, RoundedCornerShape(10.dp))
-                            .clickable { isUnlimitedRecurring = !isUnlimitedRecurring }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            AppIcon("♾️", size = 18.dp)
-                            Column {
-                                Text(tr("Berulang Selamanya (Unlimited)"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                Text(tr("Otomatis ditambahkan setiap periode tanpa batas"), color = Dim, fontSize = 10.sp)
-                            }
-                        }
-                        AppSwitch(
-                            checked = isUnlimitedRecurring,
-                            onCheckedChange = { isUnlimitedRecurring = it },
-                            colors = appSwitchColors(Mint, OnBright)
-                        )
-                    }
-            }
-        }
-
-        // 7. Notes Field
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = tr("Catatan Transaksi"),
-                color = Dim,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.height(6.dp))
-
+    // Semua kategori: cari, buat baru, pilih
+    if (showCategorySheet) ModalBottomSheet(onDismissRequest = { showCategorySheet = false; categoryQuery = "" }, containerColor = SheetSurface) {
+        Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             OutlinedTextField(
-                value = note,
-                onValueChange = { note = it },
-                placeholder = { Text(tr("Contoh: Makan siang, bayar wifi, kopi..."), color = Dim) },
-                singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("note_input"),
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Edit,
-                        contentDescription = "Catatan",
-                        tint = Dim,
-                        modifier = Modifier.size(18.dp)
-                    )
-                },
-                colors = appFieldColors(),
-                shape = AppFieldShape
+                colors = appFieldColors(), value = categoryQuery, onValueChange = { categoryQuery = it.take(60) }, singleLine = true,
+                placeholder = { Text(tr("Cari atau ketik kategori baru"), color = Dim, fontSize = 13.sp) },
+                leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { useTypedCategory(); showCategorySheet = false }),
+                textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp), shape = AppFieldShape,
+                modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
             )
-        }
-
-        // 8. Submit Action
-        Button(
-            onClick = {
-                if (isValid) {
-                    if (txTypeIndex == 2) {
-                        vm.transfer(
-                            from = selectedFromAccountId!!,
-                            to = selectedToAccountId!!,
-                            amount = amountLong,
-                            date = selectedDateMillis,
-                            note = note
-                        )
-                    } else {
-                        val nextDateMillis = if (isRecurring) {
-                            val localDt = Instant.ofEpochMilli(selectedDateMillis).atZone(ZoneId.systemDefault()).toLocalDate()
-                            val nextDt = when (recurringFrequency) {
-                                "DAILY" -> localDt.plusDays(1)
-                                "WEEKLY" -> localDt.plusWeeks(1)
-                                else -> localDt.plusMonths(1)
-                            }
-                            nextDt.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
-                        } else null
-
-                        val type = if (txTypeIndex == 1) TxType.IN else TxType.OUT
-                        vm.addTx(
-                            acc = selectedFromAccountId!!,
-                            cat = selectedCategoryId!!,
-                            amount = amountLong,
-                            type = type,
-                            note = note,
-                            date = selectedDateMillis,
-                            isRecurring = isRecurring,
-                            recurringFrequency = if (isRecurring) recurringFrequency else null,
-                            nextRecurringDate = nextDateMillis,
-                            isUnlimitedRecurring = if (isRecurring) isUnlimitedRecurring else true
-                        )
-                    }
-
-                    val catName = if (txTypeIndex == 2) tr("Transfer") else categoryOf(selectedCategoryId!!).name
-                    val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
-                    successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
-
-                    // Reset fields
-                    amountString = ""
-                    note = ""
-                    isRecurring = false
-
-                    coroutineScope.launch {
-                        delay(2500)
-                        successNotice = null
-                    }
-
-                    onSuccessSaved?.invoke()
+            if (typedName.isNotEmpty() && exactMatch == null) {
+                Row(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).border(1.dp, typeColor.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
+                        .clickable { useTypedCategory(); showCategorySheet = false }.padding(12.dp).testTag("btn_create_typed_category"),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text("＋", color = typeColor, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text(tr("Pakai kategori baru \"{0}\"", typedName), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-            },
-            enabled = isValid,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .clip(AppButtonShape)
-                .testTag("save_transaction_button"),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = Sky,
-                contentColor = OnSky,
-                disabledContainerColor = Hairline.copy(alpha = 0.12f),
-                disabledContentColor = Dim
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Default.Check,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = tr("Simpan Transaksi"),
-                fontWeight = FontWeight.Bold,
-                fontSize = 15.sp
-            )
-        }
-
-        // Reset / Clear Button
-        if (amountString.isNotEmpty() || note.isNotEmpty()) {
-            OutlinedButton(
-                onClick = {
-                    amountString = ""
-                    note = ""
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AppButtonHeight),
-                shape = AppButtonShape,
-                border = BorderStroke(1.dp, appOutline()),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Dim)
-            ) {
-                Text(tr("Bersihkan Form"), fontSize = 13.sp)
             }
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp)) {
+                shownCategories.forEachIndexed { idx, cat ->
+                    val sel = selectedCategoryId == cat.id
+                    if (idx > 0) BankDivider()
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                            .combinedClickable(
+                                onClick = { selectedCategoryId = cat.id; categoryQuery = ""; showCategorySheet = false },
+                                onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); longPressedCategory = cat }
+                            ).padding(horizontal = 4.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(8.dp)).background(cat.color.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                            if (cat.icon.isNotBlank()) AppIcon(cat.icon, tint = cat.color, size = 18.dp) else Text(cat.name.take(1), color = cat.color, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        Text(cat.name, color = Ink, fontSize = 15.sp, fontWeight = if (sel) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        BankRadio(sel, typeColor)
+                    }
+                }
+            }
+            onManageCategories?.let { m -> TextButton(onClick = { showCategorySheet = false; m() }) { Text(tr("Kelola kategori"), color = Sky) } }
         }
     }
 
@@ -1073,59 +589,66 @@ fun ManualAddTxScreen(
 }
 
 
-/** Pilih rekening lewat satu baris dropdown: logo, nama, dan saldo; daftar lengkap dibuka saat diketuk. */
+/** Pilih rekening: baris formulir dengan logo, nama, dan saldo tersedia; daftar lengkap dibuka saat diketuk. */
 @Composable
 internal fun AccountDropdown(
-    label: String,
+    label: String?,
     accounts: List<Pair<AccountEntity, Long>>,
     selectedId: Long?,
     accent: Color,
     onSelect: (Long) -> Unit,
     onAddAccount: () -> Unit,
     tag: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Pil ringkas (titik warna + nama + panah) untuk layar catat cepat. */
+    pill: Boolean = false
 ) {
     var open by remember { mutableStateOf(false) }
     val selected = accounts.firstOrNull { it.first.id == selectedId }
     Column(modifier.fillMaxWidth()) {
-        Text(label, color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(6.dp))
+        if (label != null) { BankLabel(label); Spacer(Modifier.height(6.dp)) }
         Box {
-            Row(
+            if (pill) Row(
+                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(quickFill())
+                    .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label ?: tr("Rekening")) { open = true }
+                    .padding(horizontal = 16.dp).testTag(tag),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.size(10.dp).clip(CircleShape).background(accent))
+                Text(selected?.first?.name ?: tr("+ Rekening Baru"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim, modifier = Modifier.size(20.dp))
+            } else Row(
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .clip(AppFieldShape)
-                    .background(Hairline.copy(alpha = 0.08f))
-                    .border(1.dp, Hairline.copy(alpha = 0.15f), AppFieldShape)
-                    .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label) { open = true }
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label ?: tr("Rekening")) { open = true }
                     .testTag(tag),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                if (selected != null) AccountLogo(selected.first, size = 22.dp, tint = accent)
+                Box(Modifier.size(40.dp).clip(CircleShape).border(1.dp, Hairline.copy(alpha = 0.18f), CircleShape), contentAlignment = Alignment.Center) {
+                    if (selected != null) AccountLogo(selected.first, size = 22.dp, tint = accent)
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         selected?.first?.name ?: tr("+ Rekening Baru"),
                         color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                         maxLines = 1, overflow = TextOverflow.Ellipsis
                     )
-                    if (selected != null) Text(selected.second.rp(), color = Dim, fontSize = 12.sp, maxLines = 1)
+                    if (selected != null) Text(tr("Saldo tersedia {0}", selected.second.rp()), color = Dim, fontSize = 12.sp, maxLines = 1)
                 }
                 Icon(Icons.Default.KeyboardArrowDown, contentDescription = null, tint = Dim)
             }
-            // Menu bergaya kaca: sudut membulat besar, kartu tema semi-transparan dengan tepi terang (selaras Liquid Glass).
             val dark = LocalIsDark.current
-            val menuBg = (ThemeState.theme?.card ?: if (dark) Color(0xFF16223C) else Color.White).copy(alpha = if (dark) 0.94f else 0.9f)
+            val menuBg = (ThemeState.theme?.card ?: if (dark) Color(0xFF16223C) else Color.White).copy(alpha = if (dark) 0.97f else 0.96f)
             DropdownMenu(
                 expanded = open, onDismissRequest = { open = false },
-                modifier = Modifier.widthIn(min = 260.dp).padding(horizontal = 6.dp),
-                shape = RoundedCornerShape(26.dp),
+                modifier = Modifier.widthIn(min = 280.dp),
+                shape = RoundedCornerShape(12.dp),
                 containerColor = menuBg,
                 tonalElevation = 0.dp,
-                shadowElevation = 18.dp,
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = if (dark) 0.18f else 0.75f))
+                shadowElevation = 8.dp,
+                border = androidx.compose.foundation.BorderStroke(1.dp, Hairline.copy(alpha = 0.16f))
             ) {
                 accounts.forEach { (acc, bal) ->
                     val isSelected = acc.id == selectedId
@@ -1139,15 +662,14 @@ internal fun AccountDropdown(
                         leadingIcon = { AccountLogo(acc, size = 20.dp, tint = if (isSelected) accent else Dim) },
                         trailingIcon = { if (isSelected) Icon(Icons.Default.Check, contentDescription = null, tint = accent) },
                         onClick = { onSelect(acc.id); open = false },
-                        modifier = Modifier.heightIn(min = 52.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(18.dp))
-                            .then(if (isSelected) Modifier.background(accent.copy(alpha = 0.12f)) else Modifier)
+                        modifier = Modifier.heightIn(min = 52.dp)
                     )
                 }
-                Divider(color = Hairline.copy(alpha = 0.12f), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                Divider(color = Hairline.copy(alpha = 0.12f))
                 DropdownMenuItem(
                     text = { Text(tr("+ Rekening Baru"), color = Sky, fontWeight = FontWeight.SemiBold) },
                     onClick = { open = false; onAddAccount() },
-                    modifier = Modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp).clip(RoundedCornerShape(18.dp))
+                    modifier = Modifier.heightIn(min = 48.dp)
                 )
             }
         }
