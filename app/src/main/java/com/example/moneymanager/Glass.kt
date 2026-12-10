@@ -94,7 +94,7 @@ val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Color.Whi
 val Hairline: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Color.White else InkDay
 
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
-val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.4f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Color(0xFF14111F) else Color.White
+val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.195f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Color(0xFF14111F) else Color.White
 
 /**
  * Sumber blur (Haze) untuk efek kaca buram. Disediakan oleh AppRoot; konten layar ditandai
