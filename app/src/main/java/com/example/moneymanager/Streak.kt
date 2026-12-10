@@ -60,7 +60,7 @@ fun streakTier(days: Int): Int = when { days >= 100 -> 3; days >= 30 -> 2; days 
 
 /** Lencana streak ringkas (api + jumlah hari) di sebelah nama dompet. Animasi mulai 7 hari; 100 hari jadi piala. */
 @Composable
-fun StreakBadge(streak: Streak, modifier: Modifier = Modifier) {
+fun StreakBadge(streak: Streak, modifier: Modifier = Modifier, tint: Color? = null) {
     if (streak.current <= 0) return
     val tier = streakTier(streak.current)
     val tr0 = rememberInfiniteTransition(label = "streak")
@@ -75,6 +75,6 @@ fun StreakBadge(streak: Streak, modifier: Modifier = Modifier) {
             if (tier >= 1) Box(Modifier.size(20.dp).alpha(glow).clip(CircleShape).background(Brush.radialGradient(listOf(Color(0xFFFF9800), Color.Transparent))))
             Box(Modifier.then(if (tier >= 1) Modifier.scale(pulse) else Modifier)) { AppIcon(if (tier >= 3) "🏆" else "🔥", size = 15.dp) }
         }
-        Text(streak.current.toString(), color = if (streak.loggedToday) Ink else Dim, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(streak.current.toString(), color = (tint ?: if (streak.loggedToday) Ink else Dim).copy(alpha = if (streak.loggedToday) 1f else 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

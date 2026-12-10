@@ -270,7 +270,7 @@ fun HomeScreen(
                         .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
                         .background(Hairline.copy(alpha = 0.08f))
                         .combinedClickable(onClick = { onOpenManageAccounts() }, onLongClick = { showRenameWallet = true })
-                        .padding(horizontal = 12.dp, vertical = 9.dp)
+                        .padding(horizontal = 16.dp, vertical = 9.dp)
                         .semantics { contentDescription = tr("Dompet. Tekan lama untuk ubah nama") }
                         .testTag("okx_wallet_selector"),
                     contentAlignment = Alignment.Center
@@ -283,10 +283,9 @@ fun HomeScreen(
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 60.dp)
+                            modifier = Modifier.widthIn(max = 84.dp)
                         )
                         Text("▾", color = appTextDim(), fontSize = 12.sp)
-                        StreakBadge(vm.streak.collectAsState().value)
                     }
                 }
                 if (showRenameWallet) {
@@ -423,6 +422,7 @@ fun HomeScreen(
                                     contentDescription = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
                                     modifier = Modifier.clip(CircleShape).clickable { hide = !hide }
                                 )
+                                StreakBadge(vm.streak.collectAsState().value, tint = heroInk)
                             }
                             Row(
                                 modifier = Modifier
