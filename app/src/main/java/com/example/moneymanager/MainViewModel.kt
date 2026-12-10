@@ -1739,16 +1739,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val recurringTransactions: StateFlow<List<TxEntity>> = dao.recurringTxs()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    fun advanceRecurringDate(currentMillis: Long, frequency: String?): Long {
-        val zdt = java.time.Instant.ofEpochMilli(currentMillis).atZone(zone)
-        val nextZdt = when (frequency?.uppercase()) {
-            "DAILY" -> zdt.plusDays(1)
-            "WEEKLY" -> zdt.plusWeeks(1)
-            "MONTHLY" -> zdt.plusMonths(1)
-            else -> zdt.plusMonths(1)
-        }
-        return nextZdt.toInstant().toEpochMilli()
-    }
+    fun advanceRecurringDate(currentMillis: Long, frequency: String?, anchorDay: Int? = null): Long =
+        RecurringDates.next(currentMillis, frequency, zone, anchorDay)
 
     suspend fun processDueRecurringTransactions(): Int {
         return writeLock.withLock {
@@ -1759,6 +1751,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             for (rule in rules) {
                 if (!rule.isRecurring || rule.nextRecurringDate == null) continue
                 var nextDue = rule.nextRecurringDate
+                val anchorDay = RecurringDates.anchorDayOf(rule.date, zone)
                 val newInstances = mutableListOf<TxEntity>()
                 var cycleCount = 0
 
@@ -1788,7 +1781,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             isUnlimitedRecurring = rule.isUnlimitedRecurring
                         )
                     )
-                    nextDue = advanceRecurringDate(instanceDate, rule.recurringFrequency)
+                    nextDue = advanceRecurringDate(instanceDate, rule.recurringFrequency, anchorDay)
                     cycleCount++
                 }
 

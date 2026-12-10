@@ -241,7 +241,7 @@ fun HomeScreen(
     var showSetLimitDialog by remember { mutableStateOf(false) }
     var showRenameWallet by remember { mutableStateOf(false) }
     val walletCtx = LocalContext.current
-    remember { WalletProfile.init(walletCtx) }
+    remember { WalletProfile.init(walletCtx); true }
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
     var selectedCategoryForEdit by remember { mutableStateOf<Category?>(null) }
     var selectedSubForEdit by remember { mutableStateOf<String?>(null) }
