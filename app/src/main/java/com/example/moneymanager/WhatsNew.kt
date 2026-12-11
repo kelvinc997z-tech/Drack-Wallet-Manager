@@ -267,6 +267,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Mutasi lebih rapi: pilihan Bulan Ini/Semua Database pindah di bawah judul. Hapus dari layar Ubah transaksi kini langsung dengan tombol Urungkan.",
         "Transaksi berulang bulanan tidak lagi bergeser tanggalnya (31 Jan tetap kembali ke tanggal 31 di bulan yang punya), dan tombol Catat di notifikasi tidak terkirim ulang.",
     )),
+    60 to ("1.1.57" to listOf(
+        "Database di HP kini dienkripsi (SQLCipher), kuncinya dijaga Android Keystore. Data lama dipindahkan otomatis saat pertama dibuka; file lama baru dihapus setelah salinan terenkripsinya terbukti identik.",
+        "Cadangan file kini selalu terenkripsi dengan kata sandi (.drack). File .json lama tetap bisa dipulihkan.",
+        "Saldo tidak lagi tampil di layar aplikasi terbaru saat kunci PIN aktif, dan log di versi rilis tidak lagi memuat data pengingat.",
+    )),
 )
 
 private const val PREFS = "drack_update"
