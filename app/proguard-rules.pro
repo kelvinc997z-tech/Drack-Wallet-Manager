@@ -49,3 +49,9 @@
 
 # SQLCipher: kelas JNI harus dipertahankan (aturan bawaan pustaka ikut, ini hanya pengaman)
 -keep class net.zetetic.database.** { *; }
+# Keamanan: buang log debug/verbose/info di rilis agar detail transaksi tidak bocor lewat logcat
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}

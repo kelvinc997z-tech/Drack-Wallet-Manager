@@ -53,8 +53,8 @@ class MainActivity : FragmentActivity() {
             WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
         )
 
-        // Secure screen if biometric lock is active (prevents leaking balances in recent apps)
-        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this)) {
+        // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik ATAU PIN aktif
+        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
         ThemeState.init(this)
