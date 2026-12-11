@@ -243,6 +243,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             code == "weak_password" -> tr("Kata sandi terlalu lemah. Gunakan minimal 6 karakter.")
             code == "email_address_invalid" || code == "validation_failed" -> tr("Format email tidak valid.")
             code == "invalid_credentials" -> tr("Email atau kata sandi tidak sesuai. Pengguna lama dari sebelum pembaruan sistem perlu membuat kata sandi baru lewat \"Lupa kata sandi?\".")
+            code == "unexpected_failure" || code == "email_address_not_authorized" || (exc as? AuthRestException)?.description?.contains("sending", true) == true ->
+                tr("Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.")
             code == "signup_disabled" -> tr("Pendaftaran akun baru sedang ditutup.")
             else -> fallback
         }
@@ -303,7 +305,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _user.value = Supa.currentUser()
                 onSuccess()
             } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
-                _authError.value = authErrorMessage(e, tr("Gagal mendaftar. Periksa koneksi internet Anda."))
+                _authError.value = authErrorMessage(e, tr("Gagal mendaftar. Coba lagi sebentar lagi."))
             } finally { _authLoading.value = false }
         }
     }
