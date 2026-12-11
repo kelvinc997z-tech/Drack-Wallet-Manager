@@ -136,3 +136,18 @@ test('auth: Basic base64(user:key) diterima; kegagalan tidak mencatat nilai kunc
   const line = logs.join('\n')
   assert.match(line, /"scheme":"Bearer"/); assert.ok(!line.includes('rahasia-salah') && !line.includes('k-test'))
 })
+
+test('threads_search menerima q maupun query; keduanya kosong ditolak', async () => {
+  const seen = []
+  const f = async (url) => { seen.push(new URL(url).searchParams.get('q')); return j({ data: [{ id: '1', username: 'u', text: 't', timestamp: 'ts', permalink: 'p' }] }) }
+  for (const args of [{ q: 'btc' }, { query: 'btc' }]) {
+    const out = JSON.parse((await (await rpc(call('threads_search', args), { f })).json()).result.content[0].text)
+    assert.equal(out.results[0].id, '1')
+  }
+  assert.deepEqual(seen, ['btc', 'btc'])
+  const none = await (await rpc(call('threads_search', {}), { f })).json()
+  assert.equal(none.result.isError, true); assert.equal(seen.length, 2)
+  const list = await (await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).json()
+  const sch = list.result.tools.find((t) => t.name === 'threads_search').inputSchema
+  assert.ok(sch.properties.q && sch.properties.query && !(sch.required || []).includes('query'))
+})
