@@ -126,7 +126,7 @@ object ReminderScheduler {
                     pendingIntent
                 )
             }
-            Log.d(TAG, "Scheduled reminder '${reminder.title}' at millis: $triggerAtMillis")
+            Log.d(TAG, "Scheduled reminder ${reminder.id} at millis: $triggerAtMillis")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to schedule alarm for reminder ${reminder.id}", e)
         }
@@ -182,7 +182,7 @@ object ReminderScheduler {
 
         try {
             NotificationManagerCompat.from(context).notify(2000 + reminderId.toInt(), notification)
-            Log.d(TAG, "Notification dispatched successfully for $title")
+            Log.d(TAG, "Notification dispatched for reminder $reminderId")
         } catch (e: SecurityException) {
             Log.w(TAG, "POST_NOTIFICATIONS permission not granted", e)
         }

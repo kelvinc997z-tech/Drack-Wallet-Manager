@@ -46,3 +46,10 @@
 
 # WebView Kaspa: aset disajikan dari APK, tanpa JavaScript interface
 -dontwarn androidx.webkit.**
+
+# Keamanan: buang log debug/verbose/info di rilis agar detail transaksi tidak bocor lewat logcat
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
