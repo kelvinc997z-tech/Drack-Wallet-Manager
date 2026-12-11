@@ -87,3 +87,11 @@ test('status: tidak membocorkan token; melaporkan koneksi & ketidakcocokan user 
   assert.equal(s.connected, true); assert.ok(s.warning)
   assert.equal((await threadsStatus({}, f)).tokenConfigured, false)
 })
+
+test('search raw: respons Meta apa adanya dari /keyword_search (bukan /me/threads); host bisa diganti', async () => {
+  const meta = { data: [{ id: '9', text: 'x', extra: 1 }], paging: { cursors: {} } }
+  const f = fake({ 'GET /keyword_search': j(meta) })
+  const r = await searchPosts({ ...env, THREADS_API_BASE: 'https://graph.threads.net/v1.0/' }, { query: 'a', raw: true }, f)
+  assert.deepEqual(r.metaResponse, meta)
+  assert.equal(f.calls.length, 1); assert.match(f.calls[0].url, /^https:\/\/graph\.threads\.net\/v1\.0\/keyword_search\?/)
+})

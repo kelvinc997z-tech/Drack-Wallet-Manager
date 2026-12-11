@@ -95,12 +95,13 @@ export function buildServer(env, fetchImpl = fetch) {
       since: z.union([z.string(), z.number()]).optional().describe('Unix timestamp atau tanggal (>= 1688540400)'),
       until: z.union([z.string(), z.number()]).optional(),
       limit: z.number().int().min(1).max(100).optional(),
+      raw: z.boolean().optional().describe('true: kembalikan respons JSON Meta apa adanya (tanpa pemetaan)'),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async ({ query, q, search_type, search_mode, media_type, author_username, since, until, limit }) => {
+  }, async ({ query, q, search_type, search_mode, media_type, author_username, since, until, limit, raw }) => {
     query = (query ?? q ?? '').trim()
     if (!query) return reply({ status: 'failed', error: 'Parameter query (atau q) wajib diisi.' }, true)
-    try { return reply(await searchPosts(env, { query, searchType: search_type, searchMode: search_mode, mediaType: media_type, authorUsername: author_username, since, until, limit }, fetchImpl)) } catch (e) { return failure(e) }
+    try { return reply(await searchPosts(env, { query, searchType: search_type, searchMode: search_mode, mediaType: media_type, authorUsername: author_username, since, until, limit, raw }, fetchImpl)) } catch (e) { return failure(e) }
   })
 
   server.registerTool('threads_reply', {

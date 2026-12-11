@@ -28,7 +28,7 @@ function cfg(env) {
 
 async function call(env, fetchImpl, method, path, params = {}) {
   const { token } = cfg(env)
-  const url = new URL(`${THREADS_BASE}${path}`)
+  const url = new URL(`${(env.THREADS_API_BASE || THREADS_BASE).replace(/\/+$/, '')}${path}`)
   const init = { method, headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT_MS) }
   if (method === 'GET') for (const [k, v] of Object.entries(params)) url.searchParams.set(k, String(v))
   else {
@@ -84,7 +84,7 @@ async function createAndPublish(env, fetchImpl, text, replyToId) {
 export const publishPost = (env, text, fetchImpl = fetch) => createAndPublish(env, fetchImpl, text, null)
 export const replyToPost = (env, replyToId, text, fetchImpl = fetch) => createAndPublish(env, fetchImpl, text, replyToId)
 
-export async function searchPosts(env, { query, searchType = 'TOP', searchMode, mediaType, since, until, authorUsername, limit = 10 }, fetchImpl = fetch) {
+export async function searchPosts(env, { query, searchType = 'TOP', searchMode, mediaType, since, until, authorUsername, limit = 10, raw = false }, fetchImpl = fetch) {
   const params = { q: query, search_type: searchType, limit, fields: `${POST_FIELDS},media_type,has_replies,is_reply,is_quote_post` }
   if (searchMode) params.search_mode = searchMode
   if (mediaType) params.media_type = mediaType
@@ -92,6 +92,7 @@ export async function searchPosts(env, { query, searchType = 'TOP', searchMode, 
   if (until) params.until = until
   if (authorUsername) params.author_username = authorUsername.replace(/^@/, '')
   const r = await call(env, fetchImpl, 'GET', '/keyword_search', params)
+  if (raw) return { endpoint: '/keyword_search', metaResponse: r } // respons Meta apa adanya, tanpa pemetaan
   const results = (r.data || []).slice(0, limit).map((p) => ({ ...mapPost(p), mediaType: p.media_type ?? null, hasReplies: p.has_replies ?? null, isReply: p.is_reply ?? null }))
   const out = { results }
   if (!results.length) out.note = 'Tidak ada hasil. Kemungkinan: tidak ada postingan cocok, kata kunci dianggap sensitif oleh Threads, atau token belum punya permission threads_keyword_search (tanpa itu pencarian hanya mencakup postingan akun sendiri).'
