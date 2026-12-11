@@ -277,6 +277,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     )),
     62 to ("1.1.59" to listOf(
         "Saat daftar akun gagal karena server tidak bisa mengirim email kode verifikasi, aplikasi kini menjelaskannya dengan jelas dan tidak lagi salah menyebut masalah koneksi internet.",
+        "Unduh Laporan PDF bulanan tidak lagi gagal saat laporannya lebih dari satu halaman.",
     )),
 )
 
