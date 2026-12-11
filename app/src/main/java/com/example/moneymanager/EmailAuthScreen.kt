@@ -66,6 +66,7 @@ fun EmailAuthScreen(
     var isSuccessNotice by remember { mutableStateOf(false) }
     var showForgotPasswordDialog by remember { mutableStateOf(false) }
     var showSignOutConfirm by remember { mutableStateOf(false) }
+    var showDeleteAccount by remember { mutableStateOf(false) }
     var pinDialog by remember { mutableStateOf<PinSetupMode?>(null) }
     val lockContext = LocalContext.current
     LaunchedEffect(Unit) { AppLockState.refresh(lockContext) }
@@ -699,6 +700,16 @@ fun EmailAuthScreen(
                     onClick = { showSignOutConfirm = true },
                     modifier = Modifier.testTag("btn_sign_out")
                 )
+                SettingsDivider()
+                SettingsRow(
+                    icon = "🗑",
+                    accent = Coral,
+                    title = tr("Hapus Akun"),
+                    titleColor = Coral,
+                    subtitle = tr("Hapus akun dan semua datanya secara permanen"),
+                    onClick = { showDeleteAccount = true },
+                    modifier = Modifier.testTag("btn_delete_cloud_account")
+                )
             }
         }
 
@@ -732,6 +743,14 @@ fun EmailAuthScreen(
 
     pinDialog?.let { mode ->
         PinSetupDialog(mode = mode, onDismiss = { pinDialog = null }, onDone = { pinDialog = null })
+    }
+
+    if (showDeleteAccount) {
+        DeleteAccountDialog(
+            email = currentUser?.email, vm = vm,
+            onDismiss = { showDeleteAccount = false },
+            onDeleted = { showDeleteAccount = false; localNotice = tr("Akun dihapus"); isSuccessNotice = true }
+        )
     }
 
     // Konfirmasi keluar akun

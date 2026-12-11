@@ -248,3 +248,43 @@ test('Klepon v2 (migrasi 0010): akun Gratis 3× per bulan lalu 429 dengan pesan 
   assert.equal(r.status, 429)
   assert.match(r.body.error.message, /DRACK Pro/)
 })
+
+// ------------------------------------------------------------ hapus akun (account.js)
+const acall = async (calls, over = {}, body = { confirm: 'HAPUS' }, env = { ...KENV, SUPABASE_SERVICE_KEY: 'sb_secret_x' }, token = 'sb-user-token') => {
+  const f = async (url, init) => {
+    const u = String(url)
+    calls.push(`${init?.method ?? 'GET'} ${u}`)
+    if (u === `${SB}/auth/v1/user`) return init.headers.Authorization === 'Bearer sb-user-token' ? new Response(JSON.stringify({ id: 'uuid-9', email: 'u@contoh.com' })) : new Response('{}', { status: 401 })
+    if (u === `${SB}/rest/v1/rpc/drack_account_delete_prepare`) { assert.equal(JSON.parse(init.body).p_uid, 'uuid-9'); return over.prep ?? new Response('"couple_kept_for_partner"') }
+    if (u === `${SB}/auth/v1/admin/users/uuid-9`) { assert.equal(init.headers.apikey, 'sb_secret_x'); return over.del ?? new Response('{}') }
+    throw new Error('panggilan tak terduga ' + u)
+  }
+  const r = await handle(new Request('https://otp.test/account/delete', { method: 'POST', headers: { Authorization: `Bearer ${token}`, Origin: 'https://drack.site', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), env, f)
+  return { status: r.status, body: await r.json() }
+}
+
+test('hapus akun: siapkan ruang pasangan lalu hapus pengguna', async () => {
+  const calls = []
+  const r = await acall(calls)
+  assert.equal(r.status, 200); assert.deepEqual(r.body, { deleted: true, couple: 'couple_kept_for_partner' })
+  assert.ok(calls.indexOf(`POST ${SB}/rest/v1/rpc/drack_account_delete_prepare`) < calls.indexOf(`DELETE ${SB}/auth/v1/admin/users/uuid-9`))
+})
+
+test('hapus akun: tanpa konfirmasi, tanpa sesi, atau tanpa kunci server → tidak ada yang dihapus', async () => {
+  let calls = []
+  assert.equal((await acall(calls, {}, { confirm: 'hapus' })).status, 400)
+  assert.ok(!calls.some((c) => c.startsWith('DELETE')))
+  calls = []
+  assert.equal((await acall(calls, {}, { confirm: 'HAPUS' }, undefined, 'token-salah')).status, 401)
+  assert.ok(!calls.some((c) => c.startsWith('DELETE')))
+  calls = []
+  assert.equal((await acall(calls, {}, { confirm: 'HAPUS' }, KENV)).status, 503)
+  assert.ok(!calls.some((c) => c.startsWith('DELETE')))
+})
+
+test('hapus akun: gagal tertutup bila persiapan ruang pasangan gagal (migrasi belum jalan)', async () => {
+  const calls = []
+  const r = await acall(calls, { prep: new Response('{"code":"PGRST202"}', { status: 404 }) })
+  assert.equal(r.status, 503)
+  assert.ok(!calls.some((c) => c.startsWith('DELETE')))
+})

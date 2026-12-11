@@ -1984,5 +1984,20 @@
 "File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan.": "此文件已用密码加密。请输入保存时使用的密码。",
 "File cadangan terenkripsi rusak atau terpotong.": "加密备份文件已损坏或不完整。",
 "Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "此备份文件版本较新，请更新 DRACK 应用。",
-"File cadangan terenkripsi rusak.": "加密备份文件已损坏。"
+"File cadangan terenkripsi rusak.": "加密备份文件已损坏。",
+"Hapus Akun": "删除账户",
+"Hapus akun dan semua datanya secara permanen": "永久删除账户及其所有数据",
+"Hapus akun?": "删除账户？",
+"Hapus akun": "删除账户",
+"Menghapus…": "正在删除…",
+"Akun dan semua datanya di cloud DRACK dihapus permanen, dan tidak bisa dikembalikan: rekening, transaksi, anggaran, tagihan, utang, dan semua Cadangan Cloud.": "您的账户及其在 DRACK 云端的所有数据将被永久删除且无法恢复：账户、交易、预算、账单、债务以及所有云备份。",
+"Data di HP ini juga dibersihkan. Simpan dulu cadangan file (.drack) atau ekspor bila masih perlu.": "本手机上的数据也会被清除。如仍需要，请先保存文件备份 (.drack) 或导出。",
+"Ruang Pasangan: bila Anda punya pasangan di ruang itu, ruang dan data bersamanya tetap ada untuk pasangan Anda. Bila Anda sendirian di ruang itu, ruangnya ikut terhapus.": "情侣空间：如果您的伴侣在该空间中，空间及共享数据将保留给您的伴侣。如果只有您一人，空间也会一并删除。",
+"Dompet kripto tidak terpengaruh, tetapi frasa pemulihannya hanya ada di HP ini. Catat dulu di kertas.": "加密钱包不受影响，但其助记词只保存在本手机上。请先抄写在纸上。",
+"Akun: {0}": "账户：{0}",
+"Ketik {0} untuk melanjutkan": "输入 {0} 以继续",
+"Sesi berakhir. Masuk lagi lalu coba hapus akun.": "会话已过期。请重新登录后再试。",
+"Tidak bisa terhubung. Periksa internet lalu coba lagi.": "无法连接。请检查网络后重试。",
+"Akun dihapus. Data akun di cloud dan di HP ini sudah dibersihkan.": "账户已删除。云端和本手机上的账户数据已清除。",
+"Akun dihapus": "账户已删除"
 }

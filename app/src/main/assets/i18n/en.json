@@ -1976,5 +1976,20 @@
 "File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan.": "This file is password-protected. Enter the password used when saving.",
 "File cadangan terenkripsi rusak atau terpotong.": "The encrypted backup file is damaged or truncated.",
 "Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "This backup file is from a newer version. Update the DRACK app.",
-"File cadangan terenkripsi rusak.": "The encrypted backup file is damaged."
+"File cadangan terenkripsi rusak.": "The encrypted backup file is damaged.",
+"Hapus Akun": "Delete Account",
+"Hapus akun dan semua datanya secara permanen": "Permanently delete your account and all its data",
+"Hapus akun?": "Delete account?",
+"Hapus akun": "Delete account",
+"Menghapus…": "Deleting…",
+"Akun dan semua datanya di cloud DRACK dihapus permanen, dan tidak bisa dikembalikan: rekening, transaksi, anggaran, tagihan, utang, dan semua Cadangan Cloud.": "Your account and all its data in the DRACK cloud are deleted permanently and cannot be restored: accounts, transactions, budgets, bills, debts, and every Cloud Backup.",
+"Data di HP ini juga dibersihkan. Simpan dulu cadangan file (.drack) atau ekspor bila masih perlu.": "Data on this phone is cleared too. Save a file backup (.drack) or export first if you still need it.",
+"Ruang Pasangan: bila Anda punya pasangan di ruang itu, ruang dan data bersamanya tetap ada untuk pasangan Anda. Bila Anda sendirian di ruang itu, ruangnya ikut terhapus.": "Couple Space: if your partner is in the space, the space and its shared data stay with your partner. If you are alone in it, the space is deleted too.",
+"Dompet kripto tidak terpengaruh, tetapi frasa pemulihannya hanya ada di HP ini. Catat dulu di kertas.": "Your crypto wallet is not affected, but its recovery phrase exists only on this phone. Write it down on paper first.",
+"Akun: {0}": "Account: {0}",
+"Ketik {0} untuk melanjutkan": "Type {0} to continue",
+"Sesi berakhir. Masuk lagi lalu coba hapus akun.": "Session expired. Sign in again, then try deleting the account.",
+"Tidak bisa terhubung. Periksa internet lalu coba lagi.": "Can't connect. Check your internet and try again.",
+"Akun dihapus. Data akun di cloud dan di HP ini sudah dibersihkan.": "Account deleted. Account data in the cloud and on this phone has been cleared.",
+"Akun dihapus": "Account deleted"
 }
