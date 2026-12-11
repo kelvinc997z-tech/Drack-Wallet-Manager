@@ -275,6 +275,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     61 to ("1.1.58" to listOf(
         "Cadangan Cloud kini otomatis tiap 4 jam di latar belakang saat ada internet, dan dilewati bila data tidak berubah. Tombol Backup sekarang tetap ada.",
     )),
+    62 to ("1.1.59" to listOf(
+        "Saat daftar akun gagal karena server tidak bisa mengirim email kode verifikasi, aplikasi kini menjelaskannya dengan jelas dan tidak lagi salah menyebut masalah koneksi internet.",
+        "Unduh Laporan PDF bulanan tidak lagi gagal saat laporannya lebih dari satu halaman.",
+    )),
 )
 
 private const val PREFS = "drack_update"
