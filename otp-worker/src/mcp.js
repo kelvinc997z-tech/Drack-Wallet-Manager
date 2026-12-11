@@ -5,7 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js'
 import { z } from 'zod'
 import { allow } from './ratelimit.js'
-import { MAX_TEXT, publishPost, replyToPost, searchPosts, textLength, ThreadsError, threadsStatus } from './threads.js'
+import { MAX_TEXT, publishPost, replyToPost, searchPosts, textLength, ThreadsError, threadsProfile, threadsStatus } from './threads.js'
 
 const enc = new TextEncoder()
 async function sameSecret(a, b) {
@@ -18,13 +18,27 @@ async function sameSecret(a, b) {
 const rpcError = (status, message, headers = {}) =>
   new Response(JSON.stringify({ jsonrpc: '2.0', error: { code: -32001, message }, id: null }), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers } })
 
-/** null bila lolos; Response bila ditolak. */
+const KEY_HEADERS = ['x-api-key', 'api-key', 'x-mcp-api-key', 'x-auth-token', 'x-api-token', 'x-access-token', 'apikey']
+const clean = (v) => String(v ?? '').trim().replace(/^((bearer|token|apikey|api-key)\s+)+/i, '').replace(/^["']|["']$/g, '').trim()
+
+/** Kandidat kunci dari header yang lazim dipakai klien MCP (nama header saja yang dicatat, tidak pernah nilainya). */
+function presented(req) {
+  const out = []
+  const auth = req.headers.get('Authorization')
+  if (auth) out.push(clean(auth))
+  for (const h of KEY_HEADERS) { const v = req.headers.get(h); if (v) out.push(clean(v)) }
+  return out.filter(Boolean)
+}
+
+/** null bila lolos; Response bila ditolak. Rahasia dibandingkan dengan waktu konstan; spasi/newline/awalan "Bearer " pada Secret diabaikan. */
 export async function authenticate(req, env) {
-  if (!env.MCP_API_KEY) return rpcError(503, 'MCP belum dikonfigurasi (MCP_API_KEY).')
-  const h = req.headers.get('Authorization') || ''
-  const given = h.startsWith('Bearer ') ? h.slice(7).trim() : (req.headers.get('X-API-Key') || '').trim()
-  if (!given || !(await sameSecret(given, env.MCP_API_KEY))) return rpcError(401, 'Tidak berwenang.', { 'WWW-Authenticate': 'Bearer realm="drack-mcp"' })
-  return null
+  const want = clean(env.MCP_API_KEY)
+  if (!want) return rpcError(503, 'MCP belum dikonfigurasi (MCP_API_KEY).')
+  const given = presented(req)
+  for (const g of given) if (await sameSecret(g, want)) return null
+  const seen = ['authorization', ...KEY_HEADERS].filter((h) => req.headers.has(h))
+  console.warn('MCP ditolak; header kredensial yang diterima:', seen.join(',') || '(tidak ada)')
+  return rpcError(401, 'Tidak berwenang.', { 'WWW-Authenticate': 'Bearer realm="drack-mcp"' })
 }
 
 const text = z.string().min(1).refine((s) => textLength(s) <= MAX_TEXT, `Maksimum ${MAX_TEXT} karakter.`)
@@ -78,6 +92,12 @@ export function buildServer(env, fetchImpl = fetch) {
     if (confirm !== true) return refused()
     try { return reply(await replyToPost(env, post_id, text, fetchImpl)) } catch (e) { return failure(e) }
   })
+
+  server.registerTool('threads_profile', {
+    description: 'Profil akun Threads yang tersambung (read-only): id, username, nama, bio. Tidak menampilkan token.',
+    inputSchema: {},
+    annotations: { readOnlyHint: true, openWorldHint: true },
+  }, async () => { try { return reply(await threadsProfile(env, fetchImpl)) } catch (e) { return failure(e) } })
 
   server.registerTool('threads_status', {
     description: 'Periksa konfigurasi dan konektivitas Threads API (read-only; tidak memublikasikan, tidak menampilkan token).',
