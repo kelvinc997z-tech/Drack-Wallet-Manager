@@ -1959,5 +1959,22 @@
   "Tanggal": "Date",
 "Mutasi": "Statement",
 "Bulan sebelumnya": "Previous month",
-"Bulan berikutnya": "Next month"
+"Bulan berikutnya": "Next month",
+"File manual (.drack / .json)": "Manual file (.drack / .json)",
+"Simpan ke file dikunci dengan kata sandi (AES-256). File .json lama tetap bisa dibuka.": "Saved files are locked with a password (AES-256). Old .json files can still be opened.",
+"File cadangan terenkripsi (.drack) berhasil disimpan.": "Encrypted backup file (.drack) saved.",
+"Kata sandi minimal {0} karakter.": "Password must be at least {0} characters.",
+"Konfirmasi kata sandi tidak sama.": "Passwords do not match.",
+"Masukkan kata sandi file.": "Enter the file password.",
+"Kata sandi salah. Coba lagi.": "Wrong password. Try again.",
+"Kunci file cadangan": "Lock backup file",
+"File disimpan terenkripsi (.drack). Tanpa kata sandi ini file tidak bisa dibuka, dan kata sandi tidak bisa dipulihkan. Catat di tempat aman.": "The file is saved encrypted (.drack). It cannot be opened without this password, and the password cannot be recovered. Keep it somewhere safe.",
+"Kata sandi file": "File password",
+"Simpan tanpa enkripsi (.json)": "Save without encryption (.json)",
+"Simpan terenkripsi": "Save encrypted",
+"Buka file terenkripsi": "Open encrypted file",
+"File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan.": "This file is password-protected. Enter the password used when saving.",
+"File cadangan terenkripsi rusak atau terpotong.": "The encrypted backup file is damaged or truncated.",
+"Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "This backup file is from a newer version. Update the DRACK app.",
+"File cadangan terenkripsi rusak.": "The encrypted backup file is damaged."
 }

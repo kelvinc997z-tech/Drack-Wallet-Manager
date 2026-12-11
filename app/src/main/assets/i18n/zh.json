@@ -1967,5 +1967,22 @@
   "Tanggal": "日期",
 "Mutasi": "流水",
 "Bulan sebelumnya": "上个月",
-"Bulan berikutnya": "下个月"
+"Bulan berikutnya": "下个月",
+"File manual (.drack / .json)": "手动文件 (.drack / .json)",
+"Simpan ke file dikunci dengan kata sandi (AES-256). File .json lama tetap bisa dibuka.": "保存的文件用密码加密（AES-256）。旧的 .json 文件仍可打开。",
+"File cadangan terenkripsi (.drack) berhasil disimpan.": "加密备份文件 (.drack) 已保存。",
+"Kata sandi minimal {0} karakter.": "密码至少 {0} 个字符。",
+"Konfirmasi kata sandi tidak sama.": "两次输入的密码不一致。",
+"Masukkan kata sandi file.": "请输入文件密码。",
+"Kata sandi salah. Coba lagi.": "密码错误，请重试。",
+"Kunci file cadangan": "加密备份文件",
+"File disimpan terenkripsi (.drack). Tanpa kata sandi ini file tidak bisa dibuka, dan kata sandi tidak bisa dipulihkan. Catat di tempat aman.": "文件将以加密形式（.drack）保存。没有此密码无法打开，且密码无法找回。请妥善保管。",
+"Kata sandi file": "文件密码",
+"Simpan tanpa enkripsi (.json)": "不加密保存 (.json)",
+"Simpan terenkripsi": "加密保存",
+"Buka file terenkripsi": "打开加密文件",
+"File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan.": "此文件已用密码加密。请输入保存时使用的密码。",
+"File cadangan terenkripsi rusak atau terpotong.": "加密备份文件已损坏或不完整。",
+"Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "此备份文件版本较新，请更新 DRACK 应用。",
+"File cadangan terenkripsi rusak.": "加密备份文件已损坏。"
 }
