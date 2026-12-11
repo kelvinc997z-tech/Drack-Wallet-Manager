@@ -128,3 +128,11 @@ test('threads_profile read-only', async () => {
   assert.equal(JSON.parse(b.result.content[0].text).username, 'drack')
   assert.deepEqual(f.calls, ['GET /me'])
 })
+
+test('auth: Basic base64(user:key) diterima; kegagalan tidak mencatat nilai kunci', async () => {
+  assert.equal((await rpc(init, { key: null, headers: { Authorization: 'Basic ' + btoa('x:k-test') } })).status, 200)
+  const logs = []; const w = console.warn; console.warn = (...a) => logs.push(a.join(' '))
+  try { assert.equal((await rpc(init, { key: 'rahasia-salah' })).status, 401) } finally { console.warn = w }
+  const line = logs.join('\n')
+  assert.match(line, /"scheme":"Bearer"/); assert.ok(!line.includes('rahasia-salah') && !line.includes('k-test'))
+})

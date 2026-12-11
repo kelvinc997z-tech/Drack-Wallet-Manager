@@ -21,14 +21,22 @@ const rpcError = (status, message, headers = {}) =>
 const KEY_HEADERS = ['x-api-key', 'api-key', 'x-mcp-api-key', 'x-auth-token', 'x-api-token', 'x-access-token', 'apikey']
 const clean = (v) => String(v ?? '').trim().replace(/^((bearer|token|apikey|api-key)\s+)+/i, '').replace(/^["']|["']$/g, '').trim()
 
-/** Kandidat kunci dari header yang lazim dipakai klien MCP (nama header saja yang dicatat, tidak pernah nilainya). */
+/** Kandidat kunci dari header yang lazim dipakai klien MCP (nilai tidak pernah dicatat). */
 function presented(req) {
   const out = []
   const auth = req.headers.get('Authorization')
-  if (auth) out.push(clean(auth))
+  if (auth) {
+    out.push(clean(auth))
+    const basic = /^basic\s+(\S+)/i.exec(auth.trim())
+    if (basic) { // "Basic base64(user:key)" atau base64(key): coba tiap bagian
+      try { const d = atob(basic[1]); out.push(clean(d), ...d.split(':').map(clean)) } catch { /* bukan base64 */ }
+    }
+  }
   for (const h of KEY_HEADERS) { const v = req.headers.get(h); if (v) out.push(clean(v)) }
   return out.filter(Boolean)
 }
+
+const hex4 = async (s) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(String(s)))).slice(0, 2)].map((b) => b.toString(16).padStart(2, '0')).join('')
 
 /** null bila lolos; Response bila ditolak. Rahasia dibandingkan dengan waktu konstan; spasi/newline/awalan "Bearer " pada Secret diabaikan. */
 export async function authenticate(req, env) {
@@ -36,8 +44,11 @@ export async function authenticate(req, env) {
   if (!want) return rpcError(503, 'MCP belum dikonfigurasi (MCP_API_KEY).')
   const given = presented(req)
   for (const g of given) if (await sameSecret(g, want)) return null
+  // Diagnosa aman: skema, panjang, dan 4 heks awal SHA-256 (16 bit; tidak bisa dipakai menebak kunci) — bukan nilai kunci.
+  const auth = req.headers.get('Authorization') || ''
+  const scheme = /^(\S+)\s/.exec(auth)?.[1] ?? (auth ? '(tanpa skema)' : '-')
   const seen = ['authorization', ...KEY_HEADERS].filter((h) => req.headers.has(h))
-  console.warn('MCP ditolak; header kredensial yang diterima:', seen.join(',') || '(tidak ada)')
+  console.warn('MCP ditolak', JSON.stringify({ headers: seen, scheme, givenLen: given.map((g) => g.length), givenHash: await Promise.all(given.map(hex4)), wantLen: want.length, wantHash: await hex4(want) }))
   return rpcError(401, 'Tidak berwenang.', { 'WWW-Authenticate': 'Bearer realm="drack-mcp"' })
 }
 
