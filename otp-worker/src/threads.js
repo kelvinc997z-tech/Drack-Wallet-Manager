@@ -1,7 +1,7 @@
 // Integrasi Meta Threads API resmi (graph.threads.net) untuk tool MCP pemasaran.
 // Aturan: tidak ada retry otomatis pada operasi tulis; hasil yang tidak pasti (timeout) dilaporkan apa adanya.
 // Token dikirim lewat header Authorization (bukan URL) dan tidak pernah dikembalikan ke klien.
-export const THREADS_BASE = 'https://graph.threads.net/v1.0'
+export const THREADS_BASE = 'https://graph.threads.com/v1.0'
 export const MAX_TEXT = 500
 const TIMEOUT_MS = 15_000
 const DUP_WINDOW_MS = 24 * 3600 * 1000
@@ -84,9 +84,18 @@ async function createAndPublish(env, fetchImpl, text, replyToId) {
 export const publishPost = (env, text, fetchImpl = fetch) => createAndPublish(env, fetchImpl, text, null)
 export const replyToPost = (env, replyToId, text, fetchImpl = fetch) => createAndPublish(env, fetchImpl, text, replyToId)
 
-export async function searchPosts(env, { query, searchType = 'TOP', limit = 10 }, fetchImpl = fetch) {
-  const r = await call(env, fetchImpl, 'GET', '/keyword_search', { q: query, search_type: searchType, fields: `${POST_FIELDS},media_type` })
-  return (r.data || []).slice(0, limit).map(mapPost)
+export async function searchPosts(env, { query, searchType = 'TOP', searchMode, mediaType, since, until, authorUsername, limit = 10 }, fetchImpl = fetch) {
+  const params = { q: query, search_type: searchType, limit, fields: `${POST_FIELDS},media_type,has_replies,is_reply,is_quote_post` }
+  if (searchMode) params.search_mode = searchMode
+  if (mediaType) params.media_type = mediaType
+  if (since) params.since = since
+  if (until) params.until = until
+  if (authorUsername) params.author_username = authorUsername.replace(/^@/, '')
+  const r = await call(env, fetchImpl, 'GET', '/keyword_search', params)
+  const results = (r.data || []).slice(0, limit).map((p) => ({ ...mapPost(p), mediaType: p.media_type ?? null, hasReplies: p.has_replies ?? null, isReply: p.is_reply ?? null }))
+  const out = { results }
+  if (!results.length) out.note = 'Tidak ada hasil. Kemungkinan: tidak ada postingan cocok, kata kunci dianggap sensitif oleh Threads, atau token belum punya permission threads_keyword_search (tanpa itu pencarian hanya mencakup postingan akun sendiri).'
+  return out
 }
 
 /** Read-only: konfigurasi + konektivitas. Tidak pernah memuat token. */

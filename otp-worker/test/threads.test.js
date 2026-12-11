@@ -65,11 +65,19 @@ test('reply: memakai reply_to_id; duplikat dicek pada balasan ke ID yang sama', 
   assert.match(f.calls.find((c) => c.key === 'POST /555/threads').body, /reply_to_id=777/)
 })
 
-test('search: data asli dipetakan; error permission diteruskan', async () => {
-  const f = fake({ 'GET /keyword_search': j({ data: [{ id: '1', username: 'u', text: 't', timestamp: 'ts', permalink: 'p', media_type: 'TEXT_POST' }] }) })
-  assert.deepEqual(await searchPosts(env, { query: 'crypto' }, f), [{ id: '1', username: 'u', text: 't', timestamp: 'ts', permalink: 'p' }])
+test('search: parameter resmi dikirim, data asli dipetakan; error permission diteruskan', async () => {
+  const f = fake({ 'GET /keyword_search': j({ data: [{ id: '1', username: 'u', text: 't', timestamp: 'ts', permalink: 'p', media_type: 'TEXT_POST', has_replies: true, is_reply: false }] }) })
+  const r = await searchPosts(env, { query: 'crypto', searchType: 'RECENT', authorUsername: '@bob', limit: 5 }, f)
+  assert.deepEqual(r.results, [{ id: '1', username: 'u', text: 't', timestamp: 'ts', permalink: 'p', mediaType: 'TEXT_POST', hasReplies: true, isReply: false }])
+  assert.match(f.calls[0].search, /q=crypto/); assert.match(f.calls[0].search, /search_type=RECENT/); assert.match(f.calls[0].search, /author_username=bob/); assert.match(f.calls[0].search, /limit=5/)
+  assert.match(f.calls[0].url, /^https:\/\/graph\.threads\.com\/v1\.0\//)
   const g = fake({ 'GET /keyword_search': j({ error: { message: 'Requires threads_keyword_search permission', code: 10 } }, 403) })
   await assert.rejects(searchPosts(env, { query: 'x' }, g), /threads_keyword_search/)
+})
+
+test('search: hasil kosong memberi catatan penyebab yang mungkin, bukan data palsu', async () => {
+  const r = await searchPosts(env, { query: 'zzz' }, fake({ 'GET /keyword_search': j({ data: [] }) }))
+  assert.deepEqual(r.results, []); assert.match(r.note, /threads_keyword_search/)
 })
 
 test('status: tidak membocorkan token; melaporkan koneksi & ketidakcocokan user id', async () => {
