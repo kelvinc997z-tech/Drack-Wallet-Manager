@@ -73,7 +73,17 @@ fun CloudBackupSection(
     var confirmFor by remember { mutableStateOf<CloudBackup.Backup?>(null) }
     var confirmPassword by remember { mutableStateOf("") }
     var confirmError by remember { mutableStateOf<String?>(null) }
-    var pendingJsonData by remember { mutableStateOf<String?>(null) }
+    var pendingJsonData by remember { mutableStateOf<ByteArray?>(null) }
+    var pendingEncrypted by remember { mutableStateOf(false) }
+    // Dialog kata sandi untuk menyimpan file terenkripsi
+    var showExport by remember { mutableStateOf(false) }
+    var exportPass by remember { mutableStateOf("") }
+    var exportPass2 by remember { mutableStateOf("") }
+    var exportError by remember { mutableStateOf<String?>(null) }
+    // File terenkripsi yang menunggu kata sandi untuk dibuka
+    var pendingEnc by remember { mutableStateOf<ByteArray?>(null) }
+    var openPass by remember { mutableStateOf("") }
+    var openError by remember { mutableStateOf<String?>(null) }
     val signedIn = signedInEmail != null
 
     fun ok(title: String, msg: String, emoji: String = "☁️") =
@@ -106,26 +116,76 @@ fun CloudBackupSection(
     }
 
     // ---- file manual (.json) ----
-    val createDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
+    val createDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri: Uri? ->
         val data = pendingJsonData
         pendingJsonData = null
         if (uri == null || data == null) { busy = null; return@rememberLauncherForActivityResult }
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { it.write(data.toByteArray(Charsets.UTF_8)) }
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(data) }
                         ?: throw IllegalStateException(tr("Tidak dapat menulis file."))
                 }
-                ok(tr("File Tersimpan"), tr("File cadangan .json berhasil disimpan."), "💾")
+                ok(tr("File Tersimpan"), if (pendingEncrypted) tr("File cadangan terenkripsi (.drack) berhasil disimpan.") else tr("File cadangan .json berhasil disimpan."), "💾")
             } catch (e: Exception) { fail(tr("Gagal Menyimpan"), e) } finally { busy = null }
         }
     }
     val openDocLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
         runOp("file") {
-            val stream = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri) }
+            val bytes = withContext(Dispatchers.IO) { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
                 ?: throw IllegalStateException(tr("Gagal membaca berkas."))
-            GoogleDriveBackupManager.restoreFromInputStream(context, stream)
+            if (BackupCrypto.isEncrypted(bytes)) {
+                // File .drack: minta kata sandi dulu (dialog di bawah)
+                openPass = ""; openError = null; pendingEnc = bytes
+                return@runOp
+            }
+            GoogleDriveBackupManager.restoreFromInputStream(context, bytes.inputStream())
+                .onSuccess { ok(tr("Restore Berhasil!"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
+                .onFailure { fail(tr("Gagal Memulihkan"), it) }
+        }
+    }
+
+    fun startExport(password: CharArray) {
+        busy = "file"
+        scope.launch {
+            try {
+                val plain = GoogleDriveBackupManager.createBackupPayload(context).toByteArray(Charsets.UTF_8)
+                val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
+                pendingJsonData = withContext(Dispatchers.Default) { BackupCrypto.encrypt(plain, password) }
+                pendingEncrypted = true
+                createDocLauncher.launch("drack_wallet_backup_$stamp.drack")
+            } catch (e: Exception) { busy = null; fail(tr("Gagal Membuat Cadangan"), e) }
+        }
+    }
+
+    fun confirmExport() {
+        when {
+            exportPass.length < BackupCrypto.MIN_PASSWORD -> exportError = tr("Kata sandi minimal {0} karakter.", BackupCrypto.MIN_PASSWORD)
+            exportPass != exportPass2 -> exportError = tr("Konfirmasi kata sandi tidak sama.")
+            else -> {
+                val pw = exportPass.toCharArray()
+                showExport = false; exportPass = ""; exportPass2 = ""
+                startExport(pw)
+            }
+        }
+    }
+
+    fun confirmOpenEncrypted() {
+        val data = pendingEnc ?: return
+        if (openPass.isEmpty()) { openError = tr("Masukkan kata sandi file."); return }
+        runOp("file") {
+            val plain = try {
+                withContext(Dispatchers.Default) { BackupCrypto.decrypt(data, openPass.toCharArray()) }
+            } catch (_: BackupCrypto.WrongPasswordException) {
+                openError = tr("Kata sandi salah. Coba lagi."); return@runOp
+            } catch (e: BackupCrypto.UnsupportedFormatException) {
+                pendingEnc = null; openPass = ""
+                fail(tr("Gagal Memulihkan"), IllegalArgumentException(tr(e.message ?: "File rusak.")))
+                return@runOp
+            }
+            pendingEnc = null; openPass = ""
+            GoogleDriveBackupManager.restoreFromInputStream(context, plain.inputStream())
                 .onSuccess { ok(tr("Restore Berhasil!"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
                 .onFailure { fail(tr("Gagal Memulihkan"), it) }
         }
@@ -200,29 +260,59 @@ fun CloudBackupSection(
 
             // File manual
             Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline.copy(alpha = 0.12f)))
-            Text(tr("File manual (.json)"), color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("File manual (.drack / .json)"), color = appTextDim(), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text(tr("Simpan ke file dikunci dengan kata sandi (AES-256). File .json lama tetap bisa dibuka."), color = appTextDim(), fontSize = 11.sp, lineHeight = 15.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 TextButton(
-                    onClick = {
-                        busy = "file"
-                        scope.launch {
-                            try {
-                                pendingJsonData = GoogleDriveBackupManager.createBackupPayload(context)
-                                val name = "drack_wallet_backup_${SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())}.json"
-                                createDocLauncher.launch(name)
-                            } catch (e: Exception) { busy = null; fail(tr("Gagal Membuat Cadangan"), e) }
-                        }
-                    },
+                    onClick = { exportPass = ""; exportPass2 = ""; exportError = null; showExport = true },
                     enabled = busy == null,
                     modifier = Modifier.weight(1f).testTag("btn_export_json")
                 ) { Text(tr("Simpan ke file"), color = Sky, fontSize = 12.sp) }
                 TextButton(
-                    onClick = { openDocLauncher.launch(arrayOf("application/json", "*/*")) },
+                    onClick = { openDocLauncher.launch(arrayOf("*/*")) },
                     enabled = busy == null,
                     modifier = Modifier.weight(1f).testTag("btn_import_json")
                 ) { Text(tr("Buka file"), color = Sky, fontSize = 12.sp) }
             }
         }
+    }
+
+    // Kata sandi untuk menyimpan file terenkripsi
+    if (showExport) {
+        AlertDialog(
+            onDismissRequest = { showExport = false },
+            containerColor = DialogSurface,
+            title = { DialogTitle(tr("Kunci file cadangan")) },
+            text = {
+                ExportPasswordContent(
+                    pass = exportPass, onPass = { exportPass = it; exportError = null },
+                    pass2 = exportPass2, onPass2 = { exportPass2 = it; exportError = null },
+                    error = exportError
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { confirmExport() }, enabled = busy == null, modifier = Modifier.testTag("btn_export_encrypted")) {
+                    Text(tr("Simpan terenkripsi"), color = appIncomeColor(), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { showExport = false }) { Text(tr("Batal"), color = Dim) } }
+        )
+    }
+
+    // Kata sandi untuk membuka file .drack
+    if (pendingEnc != null) {
+        AlertDialog(
+            onDismissRequest = { if (busy == null) { pendingEnc = null; openPass = "" } },
+            containerColor = DialogSurface,
+            title = { DialogTitle(tr("Buka file terenkripsi")) },
+            text = { OpenPasswordContent(pass = openPass, onPass = { openPass = it; openError = null }, error = openError) },
+            confirmButton = {
+                TextButton(onClick = { confirmOpenEncrypted() }, enabled = busy == null, modifier = Modifier.testTag("btn_confirm_open_encrypted")) {
+                    Text(tr("Pulihkan"), color = appIncomeColor(), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = { TextButton(onClick = { pendingEnc = null; openPass = "" }, enabled = busy == null) { Text(tr("Batal"), color = Dim) } }
+        )
     }
 
     // Daftar cadangan
@@ -295,4 +385,42 @@ fun CloudBackupSection(
             dismissButton = { TextButton(onClick = { confirmFor = null; confirmPassword = "" }, enabled = busy == null) { Text(tr("Batal"), color = Dim) } }
         )
     }
+}
+
+@Composable
+internal fun ExportPasswordContent(
+    pass: String, onPass: (String) -> Unit, pass2: String, onPass2: (String) -> Unit,
+    error: String?
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            tr("File disimpan terenkripsi (.drack). Tanpa kata sandi ini file tidak bisa dibuka, dan kata sandi tidak bisa dipulihkan. Catat di tempat aman."),
+            color = Dim, fontSize = 13.sp
+        )
+        PasswordField(tr("Kata sandi file"), pass, onPass, "input_export_password")
+        PasswordField(tr("Ulangi kata sandi"), pass2, onPass2, "input_export_password2")
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
+    }
+}
+
+@Composable
+internal fun OpenPasswordContent(pass: String, onPass: (String) -> Unit, error: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(tr("File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan."), color = Dim, fontSize = 13.sp)
+        PasswordField(tr("Kata sandi file"), pass, onPass, "input_open_password")
+        error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
+    }
+}
+
+@Composable
+private fun PasswordField(label: String, value: String, onChange: (String) -> Unit, tag: String) {
+    OutlinedTextField(
+        colors = appFieldColors(), shape = AppFieldShape,
+        value = value, onValueChange = onChange,
+        singleLine = true, label = { Text(label) },
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+        modifier = Modifier.fillMaxWidth().testTag(tag)
+    )
 }
