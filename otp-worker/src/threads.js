@@ -101,3 +101,8 @@ export async function threadsStatus(env, fetchImpl = fetch) {
   } catch (e) { out.error = e.message }
   return out
 }
+
+export async function threadsProfile(env, fetchImpl = fetch) {
+  const me = await call(env, fetchImpl, 'GET', '/me', { fields: 'id,username,name,threads_biography,threads_profile_picture_url' })
+  return { id: me.id, username: me.username ?? null, name: me.name ?? null, biography: me.threads_biography ?? null, profilePictureUrl: me.threads_profile_picture_url ?? null }
+}

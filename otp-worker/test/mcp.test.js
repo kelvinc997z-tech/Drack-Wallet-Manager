@@ -42,10 +42,10 @@ test('notifications/initialized → 202', async () => {
   assert.equal((await rpc({ jsonrpc: '2.0', method: 'notifications/initialized' })).status, 202)
 })
 
-test('tools/list memuat 4 tool dengan schema', async () => {
+test('tools/list memuat 5 tool dengan schema', async () => {
   const b = await (await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/list' })).json()
   const names = b.result.tools.map((t) => t.name).sort()
-  assert.deepEqual(names, ['threads_publish', 'threads_reply', 'threads_search', 'threads_status'])
+  assert.deepEqual(names, ['threads_profile', 'threads_publish', 'threads_reply', 'threads_search', 'threads_status'])
   const pub = b.result.tools.find((t) => t.name === 'threads_publish')
   assert.deepEqual(pub.inputSchema.required.sort(), ['confirm', 'text'])
 })
@@ -112,4 +112,19 @@ test('endpoint lama tetap jalan; rute asing tetap 404', async () => {
   assert.equal((await root.json()).service, 'drack-otp')
   assert.equal((await handle(new Request('https://w.test/nope'), env, threadsFake())).status, 404)
   assert.equal((await handle(new Request('https://w.test/otp/request', { method: 'POST', body: '{}' }), env, threadsFake())).status, 401)
+})
+
+test('auth toleran: header alternatif, Secret berspasi/berawalan Bearer, tetap menolak yang salah', async () => {
+  for (const h of ['x-api-key', 'api-key', 'x-mcp-api-key']) assert.equal((await rpc(init, { key: null, headers: { [h]: 'k-test' } })).status, 200, h)
+  assert.equal((await rpc(init, { key: 'Bearer k-test' })).status, 200) // klien mengirim "Bearer " dua kali
+  assert.equal((await rpc(init, { e: { ...env, MCP_API_KEY: ' Bearer k-test\n' } })).status, 200)
+  assert.equal((await rpc(init, { key: 'k-tes' })).status, 401)
+  assert.equal((await rpc(init, { key: null })).status, 401)
+})
+
+test('threads_profile read-only', async () => {
+  const f = threadsFake()
+  const b = await (await rpc(call('threads_profile', {}), { f })).json()
+  assert.equal(JSON.parse(b.result.content[0].text).username, 'drack')
+  assert.deepEqual(f.calls, ['GET /me'])
 })
