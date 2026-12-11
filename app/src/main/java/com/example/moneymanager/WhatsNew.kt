@@ -272,6 +272,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Cadangan file kini selalu terenkripsi dengan kata sandi (.drack). File .json lama tetap bisa dipulihkan.",
         "Saldo tidak lagi tampil di layar aplikasi terbaru saat kunci PIN aktif, dan log di versi rilis tidak lagi memuat data pengingat.",
     )),
+    61 to ("1.1.58" to listOf(
+        "Cadangan Cloud kini otomatis tiap 4 jam di latar belakang saat ada internet, dan dilewati bila data tidak berubah. Tombol Backup sekarang tetap ada.",
+    )),
 )
 
 private const val PREFS = "drack_update"
