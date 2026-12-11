@@ -9,12 +9,14 @@
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
 // POST /klepon        Authorization: Bearer <Supabase access token>   body { mode: 'analyze'|'analyze2'|'chat', stats?, input?, question?, history? }
+// POST /account/delete  Authorization: Bearer <Supabase access token>   body { confirm: 'HAPUS' }   hapus akun (account.js)
 //   → Klepon 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
 //   → bila benar: akun ditandai emailVerified = true (Firebase Auth admin) + profil users/{uid}.
 //     200 { verified: true } | { verified: false, reason: 'wrong'|'locked'|'expired', attemptsLeft? }
 // Error: { error: { code, message, retryAfterS? } } dengan status HTTP yang sesuai.
 import { accessToken, authAdmin, firestore, HttpError, verifyIdToken } from './google.js'
 import { klepon } from './klepon.js'
+import { deleteAccount } from './account.js'
 import { pricesResponse } from './prices.js'
 import { logoResponse } from './logo.js'
 import { saweriaWebhook } from './pro.js'
@@ -207,15 +209,17 @@ export async function handle(req, env, fetchImpl = fetch) {
       return json({ error: { code: 'internal', message: 'Gagal.' } }, 500, cors)
     }
   }
-  if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
+  if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon', '/account/delete'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
   try {
     const raw = await req.text()
     if (raw.length > (url.pathname === '/klepon' ? 700_000 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')
     let body = {}
     if (raw) { try { body = JSON.parse(raw) } catch { throw new HttpError(400, 'invalid-argument', 'Format permintaan tidak valid.') } }
-    const ctx = url.pathname === '/klepon' ? await supabaseContext(req, env, fetchImpl) : await context(req, env, fetchImpl)
+    if (url.pathname === '/account/delete' && !allow(req, 'account-delete', 5)) return tooMany()
+    const ctx = url.pathname === '/klepon' || url.pathname === '/account/delete' ? await supabaseContext(req, env, fetchImpl) : await context(req, env, fetchImpl)
     const out = url.pathname === '/otp/request' ? await requestOtp(ctx, env, fetchImpl)
       : url.pathname === '/klepon' ? await klepon(ctx, env, body, fetchImpl)
+      : url.pathname === '/account/delete' ? await deleteAccount(ctx, env, body, fetchImpl)
       : await verifyOtp(ctx, body)
     return json(out, 200, cors)
   } catch (e) {

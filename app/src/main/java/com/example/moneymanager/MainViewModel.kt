@@ -360,6 +360,48 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /**
+     * Hapus akun cloud lewat Worker (POST /account/delete), lalu bersihkan data akun dari HP seperti keluar akun.
+     * [done] dipanggil dengan null bila berhasil, atau pesan galat untuk ditampilkan.
+     */
+    fun deleteCloudAccount(done: (String?) -> Unit) {
+        if (_signingOut.value) return
+        viewModelScope.launch {
+            _signingOut.value = true
+            try {
+                val token = Supa.client.auth.currentAccessTokenOrNull()
+                if (token == null) { done(tr("Sesi berakhir. Masuk lagi lalu coba hapus akun.")); return@launch }
+                val err = runCatching {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        val conn = java.net.URL("https://drack.site/api/account/delete").openConnection() as java.net.HttpURLConnection
+                        try {
+                            conn.requestMethod = "POST"; conn.connectTimeout = 10_000; conn.readTimeout = 30_000; conn.doOutput = true
+                            conn.setRequestProperty("Authorization", "Bearer $token")
+                            conn.setRequestProperty("Content-Type", "application/json")
+                            conn.outputStream.use { it.write(JSONObject().put("confirm", DELETE_ACCOUNT_CONFIRM).toString().toByteArray()) }
+                            val text = (if (conn.responseCode in 200..299) conn.inputStream else conn.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                            val root = JSONObject(text.ifBlank { "{}" })
+                            root.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "")) }
+                            if (!root.optBoolean("deleted")) throw IllegalStateException("")
+                        } finally { conn.disconnect() }
+                    }
+                }.exceptionOrNull()
+                if (err != null) {
+                    done(err.message?.takeIf { it.isNotBlank() && err is IllegalStateException } ?: tr("Tidak bisa terhubung. Periksa internet lalu coba lagi."))
+                    return@launch
+                }
+                runCatching { Supa.client.auth.signOut() }
+                _user.value = null
+                _authError.value = null
+                cloudSync.clearAfterSignOut()
+                GooseyCenter.toast(tr("Akun dihapus. Data akun di cloud dan di HP ini sudah dibersihkan."))
+                done(null)
+            } finally {
+                _signingOut.value = false
+            }
+        }
+    }
+
     fun shift(d: Int) { offset.value = offset.value + d }
     fun resetToCurrentMonth() { offset.value = 0 }
     fun setAllTime(b: Boolean) { allTime.value = b }
