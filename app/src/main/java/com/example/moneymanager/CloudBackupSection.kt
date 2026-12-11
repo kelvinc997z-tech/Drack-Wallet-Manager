@@ -246,8 +246,8 @@ fun CloudBackupSection(
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(tr("Backup otomatis harian"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Text(tr("Saat aplikasi ditutup, paling sering sekali sehari"), color = appTextDim(), fontSize = 11.sp)
+                        Text(tr("Backup otomatis tiap 4 jam"), color = appTextPrimary(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Di latar belakang saat ada internet, hanya bila data berubah"), color = appTextDim(), fontSize = 11.sp)
                     }
                     AppSwitch(
                         checked = auto,

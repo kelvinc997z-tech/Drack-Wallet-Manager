@@ -27,6 +27,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -50,7 +52,9 @@ object CloudBackup {
     const val KEEP = 10
     private const val PART_CHARS = 700_000
     private const val MAX_PARTS = 20
-    private const val AUTO_INTERVAL_MS = 24L * 60 * 60 * 1000
+    /** Selang cadangan otomatis: tiap 4 jam. */
+    const val AUTO_INTERVAL_HOURS = 4L
+    private const val AUTO_INTERVAL_MS = AUTO_INTERVAL_HOURS * 60 * 60 * 1000
     private const val NETWORK_TIMEOUT_MS = 60_000L
     private const val PREFS = "drack_cloud_backup"
 
@@ -72,7 +76,11 @@ object CloudBackup {
     // ---------------- status lokal (per perangkat) ----------------
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun autoEnabled(c: Context): Boolean = prefs(c).getBoolean("auto", true)
-    fun setAutoEnabled(c: Context, on: Boolean) = prefs(c).edit().putBoolean("auto", on).apply()
+    fun setAutoEnabled(c: Context, on: Boolean) {
+        prefs(c).edit().putBoolean("auto", on).apply()
+        CloudBackupWorker.sync(c, on)
+    }
+    private fun lastHash(c: Context): String? = prefs(c).getString("hash_${uid() ?: "-"}", null)
     fun lastBackupAt(c: Context): Long = prefs(c).getLong("last_${uid() ?: "-"}", 0L)
     private fun markBackedUp(c: Context) = prefs(c).edit().putLong("last_${uid() ?: "-"}", System.currentTimeMillis()).apply()
 
@@ -112,9 +120,21 @@ object CloudBackup {
     // ---------------- operasi ----------------
 
     /** Membuat cadangan baru dari data di HP ini, lalu menghapus cadangan lama di luar [KEEP] terbaru. */
-    suspend fun backupNow(c: Context): Backup = lock.withLock {
+    suspend fun backupNow(c: Context): Backup = backupInternal(c, onlyIfChanged = false)!!
+
+    /** Hash isi data tanpa cap waktu ekspor, untuk melewati cadangan otomatis bila data tidak berubah. */
+    private fun contentHash(json: String): String {
+        val o = JSONObject(json)
+        o.remove("exported_at"); o.remove("date_formatted")
+        return sha256(o.toString())
+    }
+
+    /** Null bila [onlyIfChanged] dan data sama dengan cadangan terakhir dari HP ini. */
+    private suspend fun backupInternal(c: Context, onlyIfChanged: Boolean): Backup? = lock.withLock {
         val u = requireUid()
         val json = GoogleDriveBackupManager.createBackupPayload(c)
+        val hash = contentHash(json)
+        if (onlyIfChanged && hash == lastHash(c) && lastBackupAt(c) > 0L) return@withLock null
         val meta = JSONObject(json)
         val encoded = withContext(Dispatchers.Default) { gzipBase64(json) }
         val chunks = encoded.chunked(PART_CHARS)
@@ -143,6 +163,7 @@ object CloudBackup {
             }
         }
         markBackedUp(c)
+        prefs(c).edit().putString("hash_$u", hash).apply()
         runCatching { list(c).drop(KEEP).forEach { delete(c, it) } }
         Backup(id, System.currentTimeMillis(), device, json.length.toLong(), chunks.size,
             (meta.optJSONArray("transactions")?.length() ?: 0).toLong(), (meta.optJSONArray("accounts")?.length() ?: 0).toLong())
@@ -220,18 +241,33 @@ object CloudBackup {
         }
     }
 
-    /** Cadangan otomatis harian (saat aplikasi ke latar belakang), hanya bila masuk akun dan ada transaksi. */
+    /**
+     * Satu putaran cadangan otomatis (dipanggil [CloudBackupWorker] tiap 4 jam dan saat aplikasi ke latar belakang).
+     * Dilewati bila belum masuk akun, dimatikan pengguna, belum ada transaksi, atau data tidak berubah.
+     * Mengembalikan false bila gagal dan perlu dicoba lagi.
+     */
+    suspend fun autoBackupRun(app: Context): Boolean {
+        if (!autoEnabled(app)) return true
+        // Tunggu sesi tersimpan dimuat (proses latar belakang baru mulai)
+        withTimeoutOrNull(15_000) {
+            Supa.client.auth.sessionStatus.first { it !is io.github.jan.supabase.auth.status.SessionStatus.Initializing }
+        }
+        if (!isSignedIn) return true
+        if (System.currentTimeMillis() - lastBackupAt(app) < AUTO_INTERVAL_MS - 10 * 60 * 1000) return true
+        return try {
+            if (AppDb.build(app).dao().txsOnce().isEmpty()) return true
+            backupInternal(app, onlyIfChanged = true)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /** Cadangan otomatis saat aplikasi ke latar belakang bila sudah lewat 4 jam (cadangan latar belakang ditangani [CloudBackupWorker]). */
     fun autoBackupIfDue(context: Context) {
         val app = context.applicationContext
         if (!isSignedIn || !autoEnabled(app)) return
         if (System.currentTimeMillis() - lastBackupAt(app) < AUTO_INTERVAL_MS) return
-        appScope.launch {
-            try {
-                if (AppDb.build(app).dao().txsOnce().isEmpty()) return@launch
-                backupNow(app)
-            } catch (_: Exception) {
-                // Diam-diam: dicoba lagi saat aplikasi berikutnya ke latar belakang
-            }
-        }
+        appScope.launch { autoBackupRun(app) }
     }
 }

@@ -131,6 +131,7 @@ dependencies {
   // implementation(libs.androidx.navigation.compose)
   coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
   implementation(libs.androidx.room.ktx)
+  implementation(libs.androidx.work.runtime.ktx)
   implementation(libs.androidx.room.runtime)
   // Enkripsi database lokal (SQLCipher); kunci dibungkus Android Keystore, lihat security/DbEncryption.kt
   implementation(libs.sqlcipher.android)
