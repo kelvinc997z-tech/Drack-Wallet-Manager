@@ -3,6 +3,7 @@
 // POST /otp/request   Authorization: Bearer <Firebase ID token>
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
+// POST /mcp    Authorization: Bearer <MCP_API_KEY>   MCP pemasaran Threads (mcp.js, Streamable HTTP stateless)
 // POST /saweria                  webhook donasi Saweria → aktivasi DRACK Pro (pro.js)
 // GET  /logo?k=bk:bca            logo merek dari daftar tetap, PNG ≥ 32 px, cache 30 hari (logo.js)
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
@@ -17,6 +18,7 @@ import { klepon } from './klepon.js'
 import { pricesResponse } from './prices.js'
 import { logoResponse } from './logo.js'
 import { saweriaWebhook } from './pro.js'
+import { handleMcp } from './mcp.js'
 import { allow, maskUid } from './ratelimit.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
@@ -183,6 +185,7 @@ export async function handle(req, env, fetchImpl = fetch) {
   const cors = corsHeaders(req, env)
   if (cors === null) return json({ error: { code: 'forbidden', message: 'Origin tidak diizinkan.' } }, 403)
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors })
+  if (url.pathname === '/mcp') return handleMcp(req, env, fetchImpl) // sebelum validasi rute lain; autentikasi di mcp.js
   if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'drack-otp', klepon: 2 }, 200, cors)
   const tooMany = () => json({ error: { code: 'resource-exhausted', message: 'Terlalu banyak permintaan. Coba lagi sebentar.', retryAfterS: 60 } }, 429, { ...cors, 'Retry-After': '60' })
   if (req.method === 'GET' && url.pathname === '/logo') {

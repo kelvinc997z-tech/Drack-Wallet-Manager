@@ -2,6 +2,9 @@
 # Rahasia (atur di dasbor Cloudflare → Workers → drack-otp → Settings → Variables and Secrets, tipe "Secret"):
 #   RESEND_API_KEY            kunci API Resend
 #   FIREBASE_SERVICE_ACCOUNT  isi lengkap file JSON service account Firebase
+#   MCP_API_KEY               kunci Bearer/X-API-Key untuk POST /mcp (MCP pemasaran); tanpa ini /mcp menolak semua (503)
+#   THREADS_ACCESS_TOKEN      token Meta Threads (threads_basic, threads_content_publish, threads_manage_replies, threads_keyword_search)
+#   THREADS_USER_ID           (opsional) ID akun Threads; bila kosong dipakai "me"
 name = "drack-otp"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
