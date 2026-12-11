@@ -86,7 +86,8 @@ export function buildServer(env, fetchImpl = fetch) {
   server.registerTool('threads_search', {
     description: 'Cari postingan publik Threads lewat API resmi (butuh permission threads_keyword_search; tanpanya hanya postingan akun sendiri yang tercari). Mengembalikan data asli (id, username, text, timestamp, permalink) atau error sebenarnya. Batas Threads: 2.200 pencarian per 24 jam.',
     inputSchema: {
-      query: z.string().min(1).max(200).describe('Kata kunci atau tag'),
+      query: z.string().min(1).max(200).optional().describe('Kata kunci atau tag (wajib salah satu: query atau q)'),
+      q: z.string().min(1).max(200).optional().describe('Alias dari query (kompatibilitas klien); salah satu dari q/query wajib'),
       search_type: z.enum(['TOP', 'RECENT']).optional(),
       search_mode: z.enum(['KEYWORD', 'TAG']).optional().describe('TAG untuk mencari topic tag'),
       media_type: z.enum(['TEXT', 'IMAGE', 'VIDEO']).optional(),
@@ -96,7 +97,9 @@ export function buildServer(env, fetchImpl = fetch) {
       limit: z.number().int().min(1).max(100).optional(),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async ({ query, search_type, search_mode, media_type, author_username, since, until, limit }) => {
+  }, async ({ query, q, search_type, search_mode, media_type, author_username, since, until, limit }) => {
+    query = (query ?? q ?? '').trim()
+    if (!query) return reply({ status: 'failed', error: 'Parameter query (atau q) wajib diisi.' }, true)
     try { return reply(await searchPosts(env, { query, searchType: search_type, searchMode: search_mode, mediaType: media_type, authorUsername: author_username, since, until, limit }, fetchImpl)) } catch (e) { return failure(e) }
   })
 
