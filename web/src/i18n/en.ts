@@ -1456,5 +1456,15 @@ const d: Record<string, string> = {
   "Kirim USDT (TRC-20)": "Send USDT (TRC-20)",
   "Biaya dibayar dengan TRX, alamat dan nominal diperiksa dulu": "Fees are paid in TRX; the address and amount are checked first",
   "Saldo TRX, USDT, dan jaringan lain dalam satu layar": "TRX, USDT, and other network balances on one screen",
+  "Database terenkripsi": "Encrypted database",
+  "Catatan di ponsel disimpan terenkripsi (SQLCipher), kuncinya dijaga Android Keystore.": "Records on your phone are stored encrypted (SQLCipher); the key is guarded by Android Keystore.",
+  "Cadangan berkata sandi": "Password-protected backups",
+  "File cadangan .drack dienkripsi AES-256 dengan kata sandi Anda. Cadangan Cloud berjalan otomatis tiap 4 jam.": ".drack backup files are AES-256 encrypted with your password. Cloud backup runs automatically every 4 hours.",
+  "Baca rincian keamanan dan batasnya": "Read the security details and limits",
+  "Izin aplikasi": "App permissions",
+  "Pertanyaan umum": "FAQ",
+  "Catatan rilis": "Release notes",
+  "Hapus akun dan data": "Delete account and data",
+  "Hubungi kami": "Contact us",
 }
 export default d

@@ -1338,5 +1338,15 @@ const d: Record<string, string> = {
   "Kirim USDT (TRC-20)": "Hantar USDT (TRC-20)",
   "Biaya dibayar dengan TRX, alamat dan nominal diperiksa dulu": "Yuran dibayar dengan TRX, alamat dan jumlah disemak dahulu",
   "Saldo TRX, USDT, dan jaringan lain dalam satu layar": "Baki TRX, USDT, dan rangkaian lain dalam satu skrin",
+  "Database terenkripsi": "Pangkalan data disulitkan",
+  "Catatan di ponsel disimpan terenkripsi (SQLCipher), kuncinya dijaga Android Keystore.": "Rekod di telefon disimpan dalam bentuk disulitkan (SQLCipher); kuncinya dijaga Android Keystore.",
+  "Cadangan berkata sandi": "Sandaran berkata laluan",
+  "File cadangan .drack dienkripsi AES-256 dengan kata sandi Anda. Cadangan Cloud berjalan otomatis tiap 4 jam.": "Fail sandaran .drack disulitkan AES-256 dengan kata laluan anda. Sandaran Cloud berjalan automatik setiap 4 jam.",
+  "Baca rincian keamanan dan batasnya": "Baca butiran keselamatan dan hadnya",
+  "Izin aplikasi": "Kebenaran aplikasi",
+  "Pertanyaan umum": "Soalan lazim",
+  "Catatan rilis": "Nota keluaran",
+  "Hapus akun dan data": "Padam akaun dan data",
+  "Hubungi kami": "Hubungi kami",
 }
 export default d

@@ -119,6 +119,8 @@ const SECURITY: [ReactNode, string, string][] = [
   [I.lock, 'PIN 6 digit', 'Salah PIN berulang kali, aplikasi terkunci makin lama.'],
   [I.finger, 'Biometrik', 'Buka aplikasi dengan biometrik perangkat. Kiriman kripto juga minta sidik jari atau PIN.'],
   [I.key, 'Android Keystore', 'Frasa pemulihan dienkripsi di ponsel Anda dan tidak pernah dikirim ke server.'],
+  [I.shield, 'Database terenkripsi', 'Catatan di ponsel disimpan terenkripsi (SQLCipher), kuncinya dijaga Android Keystore.'],
+  [I.doc, 'Cadangan berkata sandi', 'File cadangan .drack dienkripsi AES-256 dengan kata sandi Anda. Cadangan Cloud berjalan otomatis tiap 4 jam.'],
   [I.shield, 'Akses khusus pemilik', 'Dasbor web keluar sendiri setelah 30 menit tidak dipakai. Situs memakai kebijakan keamanan yang ketat.'],
 ]
 
@@ -273,7 +275,7 @@ export default function Landing() {
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
-          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#widget">{tr('Widget')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
+          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#widget">{tr('Widget')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="/keamanan">{tr('Keamanan')}</a></div>
           <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
@@ -450,7 +452,8 @@ export default function Landing() {
       <section id="keamanan" className="mm-sec mm-security mm-security-split">
         <div className="mm-wrap">
           <div className="mm-sec-head" data-anim="up"><h2>{tr('Data Anda')} {tr('hanya untuk Anda')}</h2>
-            <p className="mm-p">{tr('Data keuangan hanya bisa dibuka oleh pemilik akun. Aturan basis data diuji otomatis, dan semua koneksi memakai HTTPS.')}</p></div>
+            <p className="mm-p">{tr('Data keuangan hanya bisa dibuka oleh pemilik akun. Aturan basis data diuji otomatis, dan semua koneksi memakai HTTPS.')}</p>
+            <p className="mm-note" style={{ marginTop: 18 }}><a href="/keamanan">{tr('Baca rincian keamanan dan batasnya')}</a> · <a href="/izin">{tr('Izin aplikasi')}</a></p></div>
           <div className="mm-sec-cards" data-anim="grid">
             {SECURITY.map(([ic, t, d]) => <article className="mm-feat card" key={t}><div className="mm-feat-ic"><Line d={ic} /></div><h3>{tr(t)}</h3><p>{tr(d)}</p></article>)}
           </div>
@@ -469,7 +472,7 @@ export default function Landing() {
         <div className="mm-wrap">
           <div className="mm-foot-top">
             <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
-            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/syarat">{tr('Syarat & Ketentuan')}</a><a href="mailto:support@drack.site">support@drack.site</a><a href="/app">{tr('Masuk')}</a></div>
+            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="/keamanan">{tr('Keamanan')}</a><a href="/faq">{tr('Pertanyaan umum')}</a><a href="/izin">{tr('Izin aplikasi')}</a><a href="/rilis">{tr('Catatan rilis')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/syarat">{tr('Syarat & Ketentuan')}</a><a href="/hapus-akun">{tr('Hapus akun dan data')}</a><a href="/kontak">{tr('Hubungi kami')}</a><a href="mailto:support@drack.site">support@drack.site</a><a href="/app">{tr('Masuk')}</a></div>
           </div>
           <div className="mm-foot-bot"><span>© {new Date().getFullYear()} PT DRACK THINGS INDONESIA. {tr('Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
         </div>
