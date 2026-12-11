@@ -146,22 +146,15 @@ fun CloudBackupSection(
         }
     }
 
-    fun startExport(password: CharArray?) {
+    fun startExport(password: CharArray) {
         busy = "file"
         scope.launch {
             try {
-                val json = GoogleDriveBackupManager.createBackupPayload(context)
-                val plain = json.toByteArray(Charsets.UTF_8)
+                val plain = GoogleDriveBackupManager.createBackupPayload(context).toByteArray(Charsets.UTF_8)
                 val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-                if (password != null) {
-                    pendingJsonData = withContext(Dispatchers.Default) { BackupCrypto.encrypt(plain, password) }
-                    pendingEncrypted = true
-                    createDocLauncher.launch("drack_wallet_backup_$stamp.drack")
-                } else {
-                    pendingJsonData = plain
-                    pendingEncrypted = false
-                    createDocLauncher.launch("drack_wallet_backup_$stamp.json")
-                }
+                pendingJsonData = withContext(Dispatchers.Default) { BackupCrypto.encrypt(plain, password) }
+                pendingEncrypted = true
+                createDocLauncher.launch("drack_wallet_backup_$stamp.drack")
             } catch (e: Exception) { busy = null; fail(tr("Gagal Membuat Cadangan"), e) }
         }
     }
@@ -294,7 +287,7 @@ fun CloudBackupSection(
                 ExportPasswordContent(
                     pass = exportPass, onPass = { exportPass = it; exportError = null },
                     pass2 = exportPass2, onPass2 = { exportPass2 = it; exportError = null },
-                    error = exportError, onPlain = { showExport = false; startExport(null) }
+                    error = exportError
                 )
             },
             confirmButton = {
@@ -397,7 +390,7 @@ fun CloudBackupSection(
 @Composable
 internal fun ExportPasswordContent(
     pass: String, onPass: (String) -> Unit, pass2: String, onPass2: (String) -> Unit,
-    error: String?, onPlain: () -> Unit
+    error: String?
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -407,9 +400,6 @@ internal fun ExportPasswordContent(
         PasswordField(tr("Kata sandi file"), pass, onPass, "input_export_password")
         PasswordField(tr("Ulangi kata sandi"), pass2, onPass2, "input_export_password2")
         error?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
-        TextButton(onClick = onPlain, modifier = Modifier.testTag("btn_export_plain")) {
-            Text(tr("Simpan tanpa enkripsi (.json)"), color = Dim, fontSize = 12.sp)
-        }
     }
 }
 

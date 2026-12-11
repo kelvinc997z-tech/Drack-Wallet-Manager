@@ -47,7 +47,7 @@ class BackupPasswordShotsTest {
                         GlassBackground {
                             Column(Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(DialogSurface).padding(24.dp)) {
                                 DialogTitle(if (export) tr("Kunci file cadangan") else tr("Buka file terenkripsi"))
-                                if (export) ExportPasswordContent("rahasia123", {}, "rahasia12", {}, tr("Konfirmasi kata sandi tidak sama."), {})
+                                if (export) ExportPasswordContent("rahasia123", {}, "rahasia12", {}, tr("Konfirmasi kata sandi tidak sama."))
                                 else OpenPasswordContent("salahsandi", {}, tr("Kata sandi salah. Coba lagi."))
                                 TextButton(onClick = {}) { Text(if (export) tr("Simpan terenkripsi") else tr("Pulihkan"), color = appIncomeColor()) }
                             }
