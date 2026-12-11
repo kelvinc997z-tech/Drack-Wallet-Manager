@@ -71,7 +71,29 @@ object PdfReportGenerator {
         accountNames: Map<Long, String> = emptyMap(),
         periodLabel: String = monthTitle
     ): GeneratedPdfResult {
+        // Render dua kali: lintasan pertama menghitung jumlah halaman (untuk "Halaman i dari N"),
+        // karena kanvas halaman yang sudah di-finishPage bernilai null dan tak bisa digambar lagi.
+        val counter = PdfDocument()
+        val pageCount = try {
+            renderMonthlyReport(context, counter, 0, monthTitle, txs, totalIncome, totalExpense, accountNames, periodLabel)
+        } finally { counter.close() }
         val pdfDocument = PdfDocument()
+        renderMonthlyReport(context, pdfDocument, pageCount, monthTitle, txs, totalIncome, totalExpense, accountNames, periodLabel)
+        return saveMonthlyReport(context, pdfDocument, monthTitle)
+    }
+
+    /** Menggambar laporan ke [pdfDocument]; mengembalikan jumlah halaman. */
+    private fun renderMonthlyReport(
+        context: Context,
+        pdfDocument: PdfDocument,
+        totalPages: Int,
+        monthTitle: String,
+        txs: List<TxEntity>,
+        totalIncome: Long,
+        totalExpense: Long,
+        accountNames: Map<Long, String>,
+        periodLabel: String
+    ): Int {
         val pageW = 595f
         val pageH = 842f
         val m = 40f
@@ -112,7 +134,7 @@ object PdfReportGenerator {
         val colTime = m + 6f; val colNote = m + 46f; val colCat = m + 200f; val colKind = m + 380f; val colAmt = pageW - m - 6f
         val rowH = 22f; val dayH = 24f; val footerTop = pageH - 52f
 
-        val pages = mutableListOf<PdfDocument.Page>()
+        var pageNo = 0
         var page: PdfDocument.Page? = null
         var canvas: Canvas? = null
         var y = 0f
@@ -125,10 +147,17 @@ object PdfReportGenerator {
             c.drawRect(m, y + 19f, pageW - m, y + 19.8f, fill(PdfColors.line))
             y += 24f
         }
+        val divider = fill(PdfColors.line)
+        fun drawFooter(c: Canvas, no: Int) {
+            c.drawRect(m, pageH - 36f, pageW - m, pageH - 35.4f, divider)
+            c.drawText("DRACK Wallet · drack.site · data yang sama dengan dasbor web", m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim))
+            c.drawText("Halaman $no dari $totalPages", pageW - m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim, Paint.Align.RIGHT))
+        }
         fun newPage(first: Boolean) {
-            page?.let { pdfDocument.finishPage(it) }
-            val p = pdfDocument.startPage(PdfDocument.PageInfo.Builder(pageW.toInt(), pageH.toInt(), pages.size + 1).create())
-            pages += p; page = p; canvas = p.canvas
+            page?.let { drawFooter(it.canvas, pageNo); pdfDocument.finishPage(it) }
+            pageNo++
+            val p = pdfDocument.startPage(PdfDocument.PageInfo.Builder(pageW.toInt(), pageH.toInt(), pageNo).create())
+            page = p; canvas = p.canvas
             y = if (first) 0f else 44f
             if (!first) {
                 canvas!!.drawText(ellipsize("Laporan Transaksi · $periodLabel", text(tfSemi, 8.5f, PdfColors.dim), pageW - 2 * m), m, 30f, text(tfSemi, 8.5f, PdfColors.dim))
@@ -204,7 +233,6 @@ object PdfReportGenerator {
         y += 18f
         drawTableHead(c0)
         if (lines.isEmpty()) c0.drawText("Tidak ada transaksi pada periode ini.", m, y + 16f, text(tfRegular, 10f, PdfColors.dim))
-        val divider = fill(PdfColors.line)
         lines.forEachIndexed { idx, ln ->
             val h = if (ln.dayLabel != null) dayH else rowH
             // Kepala hari tidak boleh sendirian di bawah halaman
@@ -246,16 +274,11 @@ object PdfReportGenerator {
             c.drawText(signed(net), colAmt, y + 17f, text(tfBold, 9f, PdfColors.ink, Paint.Align.RIGHT))
         }
 
-        // ---- Kaki halaman (semua halaman) ----
-        val total = pages.size
-        pages.forEachIndexed { i, p ->
-            val c = p.canvas
-            c.drawRect(m, pageH - 36f, pageW - m, pageH - 35.4f, divider)
-            c.drawText("DRACK Wallet · drack.site · data yang sama dengan dasbor web", m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim))
-            c.drawText("Halaman ${i + 1} dari $total", pageW - m, pageH - 22f, text(tfRegular, 8f, PdfColors.dim, Paint.Align.RIGHT))
-        }
-        page?.let { pdfDocument.finishPage(it) }
+        page?.let { drawFooter(it.canvas, pageNo); pdfDocument.finishPage(it) }
+        return pageNo
+    }
 
+    private fun saveMonthlyReport(context: Context, pdfDocument: PdfDocument, monthTitle: String): GeneratedPdfResult {
         // Save internal file
         val reportsDir = File(context.filesDir, "reports")
         if (!reportsDir.exists()) reportsDir.mkdirs()
