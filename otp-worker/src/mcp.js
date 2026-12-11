@@ -84,15 +84,20 @@ export function buildServer(env, fetchImpl = fetch) {
   })
 
   server.registerTool('threads_search', {
-    description: 'Cari postingan publik Threads lewat API resmi (butuh permission threads_keyword_search). Mengembalikan data asli atau error sebenarnya.',
+    description: 'Cari postingan publik Threads lewat API resmi (butuh permission threads_keyword_search; tanpanya hanya postingan akun sendiri yang tercari). Mengembalikan data asli (id, username, text, timestamp, permalink) atau error sebenarnya. Batas Threads: 2.200 pencarian per 24 jam.',
     inputSchema: {
-      query: z.string().min(1).max(200).describe('Kata kunci pencarian'),
-      search_type: z.enum(['TOP', 'RECENT']).default('TOP').optional(),
-      limit: z.number().int().min(1).max(25).default(10).optional(),
+      query: z.string().min(1).max(200).describe('Kata kunci atau tag'),
+      search_type: z.enum(['TOP', 'RECENT']).optional(),
+      search_mode: z.enum(['KEYWORD', 'TAG']).optional().describe('TAG untuk mencari topic tag'),
+      media_type: z.enum(['TEXT', 'IMAGE', 'VIDEO']).optional(),
+      author_username: z.string().max(50).optional().describe('Username persis, tanpa @'),
+      since: z.union([z.string(), z.number()]).optional().describe('Unix timestamp atau tanggal (>= 1688540400)'),
+      until: z.union([z.string(), z.number()]).optional(),
+      limit: z.number().int().min(1).max(100).optional(),
     },
     annotations: { readOnlyHint: true, openWorldHint: true },
-  }, async ({ query, search_type, limit }) => {
-    try { return reply({ results: await searchPosts(env, { query, searchType: search_type, limit }, fetchImpl) }) } catch (e) { return failure(e) }
+  }, async ({ query, search_type, search_mode, media_type, author_username, since, until, limit }) => {
+    try { return reply(await searchPosts(env, { query, searchType: search_type, searchMode: search_mode, mediaType: media_type, authorUsername: author_username, since, until, limit }, fetchImpl)) } catch (e) { return failure(e) }
   })
 
   server.registerTool('threads_reply', {
