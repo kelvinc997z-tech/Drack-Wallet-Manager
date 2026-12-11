@@ -63,7 +63,7 @@ Semua langkah di **Firebase Console** pada project yang sama dengan aplikasi And
   Untuk mengaktifkannya lagi: pasang pengirim email (langkah di bawah), lalu ubah nilai itu menjadi `true`.
 - **Cadangan Cloud DRACK** (Profil → Data → Cadangan & Pulihkan):
   - salinan data disimpan di database Firestore aplikasi, di `users/{uid}/backups`, hanya bisa dibaca pemilik akun;
-  - *Backup sekarang*, *backup otomatis harian* (saat aplikasi ditutup), 10 cadangan terbaru disimpan;
+  - *Backup sekarang*, *backup otomatis tiap 4 jam* (latar belakang, hanya bila data berubah), 10 cadangan terbaru disimpan;
   - *Pulihkan…* → pilih cadangan → **masukkan kata sandi akun** → data dipulihkan.
   - File `.json` manual tetap tersedia.
 

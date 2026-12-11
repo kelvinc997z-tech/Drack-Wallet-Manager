@@ -43,6 +43,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
 
         // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -233,7 +234,7 @@ fun AppRoot(
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_STOP -> {
                     stoppedAt = android.os.SystemClock.elapsedRealtime()
-                    // Cadangan Cloud DRACK otomatis (maks. sekali sehari, hanya bila masuk akun email)
+                    // Cadangan Cloud DRACK otomatis (tiap 4 jam, hanya bila masuk akun email)
                     CloudBackup.autoBackupIfDue(context)
                     DrackWidget.updateAll(context)
                 }
