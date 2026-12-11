@@ -26,7 +26,9 @@ class ShadowPdfDocumentFake {
         val bmp = Bitmap.createBitmap(info.pageWidth * 2, info.pageHeight * 2, Bitmap.Config.ARGB_8888)
         bitmaps += bmp
         val canvas = Canvas(bmp).also { it.scale(2f, 2f); it.drawColor(android.graphics.Color.WHITE) }
-        val ctor = PdfDocument.Page::class.java.declaredConstructors.first().apply { isAccessible = true }
+        val ctor = PdfDocument.Page::class.java.declaredConstructors
+            .first { c -> c.parameterTypes.contentEquals(arrayOf(Canvas::class.java, PdfDocument.PageInfo::class.java)) }
+            .apply { isAccessible = true }
         val page = ctor.newInstance(canvas, info) as PdfDocument.Page
         open = page
         return page
