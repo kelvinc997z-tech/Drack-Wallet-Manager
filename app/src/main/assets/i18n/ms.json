@@ -1980,5 +1980,7 @@
 "File ini dikunci dengan kata sandi. Masukkan kata sandi yang dipakai saat menyimpan.": "Fail ini dikunci dengan kata laluan. Masukkan kata laluan yang digunakan semasa menyimpan.",
 "File cadangan terenkripsi rusak atau terpotong.": "Fail sandaran disulitkan rosak atau terpotong.",
 "Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "Versi fail sandaran ini lebih baharu. Kemas kini aplikasi DRACK.",
-"File cadangan terenkripsi rusak.": "Fail sandaran disulitkan rosak."
+"File cadangan terenkripsi rusak.": "Fail sandaran disulitkan rosak.",
+"Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.": "Pelayan gagal menghantar e-mel kod pengesahan. Ini masalah di pihak pelayan, bukan sambungan anda. Cuba lagi sebentar lagi.",
+"Gagal mendaftar. Coba lagi sebentar lagi.": "Gagal mendaftar. Cuba lagi sebentar lagi."
 }
