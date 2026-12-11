@@ -21,7 +21,7 @@ class PaymentReminderReceiver : BroadcastReceiver() {
         val amount = intent.getLongExtra(ReminderScheduler.EXTRA_AMOUNT, 0L)
         val frequency = intent.getStringExtra(ReminderScheduler.EXTRA_FREQUENCY) ?: "DAILY"
 
-        Log.d("PaymentReminderReceiver", "Alarm fired for reminder: $title ($amount) - id: $reminderId")
+        Log.d("PaymentReminderReceiver", "Alarm fired for reminder id: $reminderId")
 
         // 1. Dispatch the rich system notification
         ReminderScheduler.sendImmediateReminderNotification(
