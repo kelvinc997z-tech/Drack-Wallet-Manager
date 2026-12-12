@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
  */
 @Composable
 fun CleanBalanceCard(
-    total: String,
+    total: Long,
     breakdown: String,
     cashflowText: String,
     isSurplus: Boolean,
@@ -64,7 +64,7 @@ fun CleanBalanceCard(
             }
         }
         Spacer(Modifier.height(6.dp))
-        Text(total, color = appTextPrimary(), fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp)
+        AnimatedRp(value = total, hide = hidden, color = appTextPrimary(), fontSize = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-1).sp, once = "home_total")
         Spacer(Modifier.height(2.dp))
         Text(breakdown, color = appTextDim(), fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))

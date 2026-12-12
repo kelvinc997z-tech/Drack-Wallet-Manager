@@ -364,7 +364,7 @@ fun HomeScreen(
             // Teks kartu saldo: putih, kecuali hero terang (Thumbelina) memakai ink tema
             if (ThemeState.theme == null) {
                 CleanBalanceCard(
-                    total = h(s.wealth + market),
+                    total = s.wealth + market,
                     breakdown = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
                                 else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
                     cashflowText = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
@@ -450,12 +450,9 @@ fun HomeScreen(
                                 )
                             }
                         }
-                        Text(
-                            text = h(s.wealth + market),
-                            color = heroInk,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = (-0.5).sp
+                        AnimatedRp(
+                            value = s.wealth + market, hide = hide, color = heroInk,
+                            fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, once = "home_total"
                         )
                         Text(
                             text = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
@@ -522,9 +519,13 @@ fun HomeScreen(
                     }
                     val txPool = s.recent + s.monthTx
                     val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
-                    mergeTransferRows(s.recent).forEach { t ->
+                    mergeTransferRows(s.recent).forEachIndexed { i, t ->
                         val accName = nameOf(t.accountId)
-                        TxRow(t = t, accountName = accName, route = transferRoute(t, txPool, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                        key(t.id) {
+                            Box(Modifier.entrance(i)) {
+                                TxRow(t = t, accountName = accName, route = transferRoute(t, txPool, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                            }
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -631,8 +632,16 @@ fun HomeScreen(
 
                 if (hasLimit) {
                     Spacer(Modifier.height(12.dp))
+                    val reduceMo = rememberReduceMotion()
+                    var armed by remember { mutableStateOf(reduceMo) }
+                    LaunchedEffect(Unit) { armed = true }
+                    val shownProgress by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (armed) progress else 0f,
+                        animationSpec = androidx.compose.animation.core.tween((600 * AppPrefs.animScale).toInt(), easing = EaseOutEntrance),
+                        label = "limitProgress"
+                    )
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { shownProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(7.dp)
