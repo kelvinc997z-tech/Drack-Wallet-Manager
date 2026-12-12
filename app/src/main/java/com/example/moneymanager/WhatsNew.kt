@@ -279,6 +279,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Saat daftar akun gagal karena server tidak bisa mengirim email kode verifikasi, aplikasi kini menjelaskannya dengan jelas dan tidak lagi salah menyebut masalah koneksi internet.",
         "Unduh Laporan PDF bulanan tidak lagi gagal saat laporannya lebih dari satu halaman.",
     )),
+    63 to ("1.1.60" to listOf(
+        "Gerak bergaya perbankan: total aset, ringkasan bulan, dan saldo rekening menghitung ke nilai barunya, berkilat hijau saat naik dan merah saat turun.",
+        "Simpan transaksi kini berkonfirmasi lingkaran dan centang tergambar dengan getar singkat; hapus transaksi lebih tenang (geser dan memudar). Ikuti Pengaturan Animasi.",
+        "Tab Pengeluaran/Pemasukan/Transfer berindikator geser, nominal pemasukan berwarna hijau, ganti bulan bergeser searah, dan isian daftar yang salah bergetar singkat.",
+    )),
 )
 
 private const val PREFS = "drack_update"
