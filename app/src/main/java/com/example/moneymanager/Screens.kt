@@ -2,6 +2,8 @@ package com.example.moneymanager
 
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,7 +61,20 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
                 .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 16.sp)
+                val calm = rememberReduceMotion()
+                androidx.compose.animation.AnimatedContent(
+                    targetState = label to s.offset,
+                    transitionSpec = {
+                        val dir = if (targetState.second >= initialState.second) 1 else -1
+                        val k = AppPrefs.animScale
+                        if (calm) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        else (androidx.compose.animation.slideInHorizontally(tween((220 * k).toInt(), easing = EaseOutEntrance)) { it / 3 * dir } + androidx.compose.animation.fadeIn(tween((180 * k).toInt())))
+                            .togetherWith(androidx.compose.animation.slideOutHorizontally(tween((140 * k).toInt(), easing = EaseInOutMove)) { -it / 3 * dir } + androidx.compose.animation.fadeOut(tween((100 * k).toInt())))
+                    },
+                    label = "monthLabel"
+                ) { (text, _) ->
+                    Text(text, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 16.sp)
+                }
                 if (isFuture) {
                     Box(
                         modifier = Modifier
@@ -364,10 +379,10 @@ fun HomeScreen(
             // Teks kartu saldo: putih, kecuali hero terang (Thumbelina) memakai ink tema
             if (ThemeState.theme == null) {
                 CleanBalanceCard(
-                    total = h(s.wealth + market),
+                    total = s.wealth + market,
                     breakdown = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
                                 else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
-                    cashflowText = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
+                    cashflow = kotlin.math.abs(cashflowDiff),
                     isSurplus = isSurplus,
                     hidden = hide,
                     onToggleHide = { hide = !hide },
@@ -441,21 +456,15 @@ fun HomeScreen(
                             ) {
                                 AppIcon(if (isSurplus) "📈" else "📉", tint = heroInk, size = 12.dp)
                                 Spacer(Modifier.width(4.dp))
-                                Text(
-                                    text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
-                                    color = heroInk,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
+                                AnimatedRp(
+                                    value = kotlin.math.abs(cashflowDiff), hide = false, color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                                    prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow"
                                 )
                             }
                         }
-                        Text(
-                            text = h(s.wealth + market),
-                            color = heroInk,
-                            fontSize = 32.sp,
-                            fontWeight = FontWeight.Black,
-                            letterSpacing = (-0.5).sp
+                        AnimatedRp(
+                            value = s.wealth + market, hide = hide, color = heroInk,
+                            fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, once = "home_total"
                         )
                         Text(
                             text = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
@@ -492,12 +501,12 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                        Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        AnimatedRp(s.income, hide, appIncomeColor(), 14.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
                     }
                     Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                        Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
                     }
                 }
             }
@@ -522,9 +531,13 @@ fun HomeScreen(
                     }
                     val txPool = s.recent + s.monthTx
                     val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
-                    mergeTransferRows(s.recent).forEach { t ->
+                    mergeTransferRows(s.recent).forEachIndexed { i, t ->
                         val accName = nameOf(t.accountId)
-                        TxRow(t = t, accountName = accName, route = transferRoute(t, txPool, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                        key(t.id) {
+                            Box(Modifier.entrance(i)) {
+                                TxRow(t = t, accountName = accName, route = transferRoute(t, txPool, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                            }
+                        }
                     }
                     Box(
                         modifier = Modifier
@@ -631,8 +644,16 @@ fun HomeScreen(
 
                 if (hasLimit) {
                     Spacer(Modifier.height(12.dp))
+                    val reduceMo = rememberReduceMotion()
+                    var armed by remember { mutableStateOf(reduceMo) }
+                    LaunchedEffect(Unit) { armed = true }
+                    val shownProgress by androidx.compose.animation.core.animateFloatAsState(
+                        targetValue = if (armed) progress else 0f,
+                        animationSpec = androidx.compose.animation.core.tween((600 * AppPrefs.animScale).toInt(), easing = EaseOutEntrance),
+                        label = "limitProgress"
+                    )
                     LinearProgressIndicator(
-                        progress = { progress },
+                        progress = { shownProgress },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(7.dp)

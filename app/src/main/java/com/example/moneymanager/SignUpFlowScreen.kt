@@ -531,7 +531,8 @@ fun SignUpFlowScreen(
                         },
                         isError = otpError != null,
                         isDark = isDark,
-                        errorTick = otpErrorTick
+                        errorTick = otpErrorTick,
+                        verified = verifyPhase == ButtonPhase.Success
                     )
 
                     AnimatedVisibility(visible = otpError != null) {
@@ -655,9 +656,18 @@ fun FloatingLabelInput(
     )
     val textColor = if (isDark) Color.White else Color(0xFF0F172A)
 
+    // Isian ditolak: getar horizontal singkat sekali (kecuali "kurangi gerakan")
+    val reduceMo = rememberReduceMotion()
+    val nudge = remember { Animatable(0f) }
+    val hasError = errorText != null
+    LaunchedEffect(hasError) {
+        if (hasError && !reduceMo) for (x in listOf(-6f, 6f, -4f, 3f, 0f)) nudge.animateTo(x, tween(50))
+    }
+
     Column {
         Box(
             modifier = Modifier
+                .graphicsLayer { translationX = nudge.value.dp.toPx() }
                 .fillMaxWidth()
                 .height(60.dp)
                 .clip(RoundedCornerShape(16.dp))
@@ -1008,7 +1018,9 @@ fun BoxBounceOtpGroup(
     onDigitsChange: (List<String>) -> Unit,
     isError: Boolean,
     isDark: Boolean,
-    errorTick: Int = 0
+    errorTick: Int = 0,
+    /** true saat kode terverifikasi: kotak menyala berurutan dari kiri ke kanan. */
+    verified: Boolean = false
 ) {
     val length = digits.size
     val value = digits.joinToString("")
@@ -1067,15 +1079,19 @@ fun BoxBounceOtpGroup(
                 val filled = d.isNotEmpty()
                 val active = focused && index == value.length.coerceAtMost(length - 1) && !(value.length == length && index == length - 1 && filled)
                 val bounce = remember { Animatable(1f) }
-                val lift = remember { Animatable(0f) }
+                val reduceMo = rememberReduceMotion()
                 LaunchedEffect(filled) {
-                    if (filled) {
-                        launch {
-                            bounce.snapTo(0.78f)
-                            bounce.animateTo(1f, spring(dampingRatio = 0.32f, stiffness = Spring.StiffnessMedium))
-                        }
-                        lift.snapTo(-8f)
-                        lift.animateTo(0f, spring(dampingRatio = 0.35f, stiffness = Spring.StiffnessMedium))
+                    // Tegas dan tanpa pantulan: mengecil sedikit lalu kembali
+                    if (filled && !reduceMo) {
+                        bounce.snapTo(0.94f)
+                        bounce.animateTo(1f, tween(120, easing = EaseOutEntrance))
+                    }
+                }
+                LaunchedEffect(verified) {
+                    if (verified && !reduceMo) {
+                        delay(index * 55L)
+                        bounce.animateTo(1.07f, tween(110, easing = EaseOutEntrance))
+                        bounce.animateTo(1f, tween(160, easing = EaseInOutMove))
                     }
                 }
                 val border by animateColorAsState(
@@ -1094,7 +1110,6 @@ fun BoxBounceOtpGroup(
                         .graphicsLayer {
                             scaleX = bounce.value
                             scaleY = bounce.value
-                            translationY = lift.value.dp.toPx()
                         }
                         .clip(RoundedCornerShape(14.dp))
                         .background(
@@ -1139,11 +1154,13 @@ fun CheckDrawCelebrationCard(
     val check = remember { Animatable(0f) }
     val ripple = remember { Animatable(0f) }
     val content = remember { Animatable(0f) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     LaunchedEffect(Unit) {
         ring.animateTo(1f, tween(520, easing = FastOutSlowInEasing))
         launch { ripple.animateTo(1f, tween(900, easing = LinearOutSlowInEasing)) }
         check.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
         content.animateTo(1f, tween(320, easing = EaseOutEntrance))
     }
     val text = if (isDark) Color.White else Color(0xFF0F172A)

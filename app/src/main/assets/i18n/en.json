@@ -1978,5 +1978,6 @@
 "Versi file cadangan ini lebih baru. Perbarui aplikasi DRACK.": "This backup file is from a newer version. Update the DRACK app.",
 "File cadangan terenkripsi rusak.": "The encrypted backup file is damaged.",
 "Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.": "Server failed to send the verification code email. This is a server-side problem, not your connection. Try again in a moment.",
-"Gagal mendaftar. Coba lagi sebentar lagi.": "Sign-up failed. Try again in a moment."
+"Gagal mendaftar. Coba lagi sebentar lagi.": "Sign-up failed. Try again in a moment.",
+  "Tersimpan": "Saved"
 }

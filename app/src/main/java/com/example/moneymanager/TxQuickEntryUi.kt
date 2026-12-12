@@ -1,5 +1,8 @@
 package com.example.moneymanager
 
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,18 +61,32 @@ fun QuickRoundButton(
 /** Tab jenis transaksi berbentuk pil; yang aktif berisi penuh. */
 @Composable
 fun QuickTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, tagPrefix: String, modifier: Modifier = Modifier) {
+    val reduce = rememberReduceMotion()
+    val pos by androidx.compose.animation.core.animateFloatAsState(
+        selected.toFloat(),
+        if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween((240 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseOutEntrance),
+        label = "tabPos"
+    )
+    val ink = Ink
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(quickFill()).padding(4.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(quickFill())
+            .padding(4.dp)
+            .drawBehind {
+                val gap = 4.dp.toPx()
+                val w = (size.width - gap * (titles.size - 1)) / titles.size
+                drawRoundRect(ink, Offset((w + gap) * pos, 0f), androidx.compose.ui.geometry.Size(w, size.height), androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            },
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         titles.forEachIndexed { i, t ->
             val on = i == selected
+            val near = (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
             Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(50)).background(if (on) Ink else Color.Transparent)
+                Modifier.weight(1f).clip(RoundedCornerShape(50))
                     .clickable(role = Role.Tab) { onSelect(i) }.padding(vertical = 12.dp).testTag("$tagPrefix$i"),
                 contentAlignment = Alignment.Center
             ) {
-                Text(t, color = if (on) inverseOnInk() else Dim, fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                Text(t, color = androidx.compose.ui.graphics.lerp(Dim, inverseOnInk(), near), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
             }
         }
     }

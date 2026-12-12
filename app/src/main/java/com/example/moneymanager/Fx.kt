@@ -140,7 +140,58 @@ fun Modifier.popoverEntrance(): Modifier = composed {
     }
 }
 
-/** Angka rupiah yang menghitung naik/turun ke nilai baru. Selesai tepat di nilai akhir. */
+/** Kunci animasi yang sudah diputar sekali di proses ini, supaya hitung-naik tidak berulang tiap pindah tab. */
+private val playedOnce = mutableSetOf<String>()
+
+/**
+ * Angka rupiah yang menghitung naik/turun ke nilai baru. Selesai tepat di nilai akhir.
+ * [once]: bila diisi, hitung dari nol hanya pada tampilan pertama; selanjutnya langsung di nilai
+ * dan hanya menganimasikan perubahan nilai. Sembunyi/tampil saldo bertukar dengan memudar singkat.
+ */
+/**
+ * Kilat warna arah saat nilai berubah setelah tampil: naik yang baik hijau, turun yang buruk merah,
+ * lalu kembali ke [base] perlahan. [upIsGood] false untuk angka pengeluaran (naik = buruk).
+ * Tidak berkedip pada pemuatan awal (dari 0) dan diam bila "kurangi gerakan".
+ */
+@Composable
+fun rememberFlashColor(value: Long, base: Color, upIsGood: Boolean = true): Color {
+    val reduce = rememberReduceMotion()
+    val a = remember { Animatable(0f) }
+    var prev by remember { mutableLongStateOf(value) }
+    var tone by remember { mutableStateOf(base) }
+    val good = appIncomeColor()
+    val bad = appExpenseColor()
+    LaunchedEffect(value) {
+        if (!reduce && prev != 0L && value != prev) {
+            tone = if ((value > prev) == upIsGood) good else bad
+            prev = value
+            a.snapTo(1f)
+            a.animateTo(0f, tween((1100 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseInOutMove))
+        } else prev = value
+    }
+    return androidx.compose.ui.graphics.lerp(base, tone, a.value)
+}
+
+/** Nilai yang menghitung ke [value]. Lihat [AnimatedRp] untuk arti [once]. */
+@Composable
+fun rememberCountUp(value: Long, once: String? = null): Long {
+    val reduce = rememberReduceMotion()
+    val first = remember { once == null || playedOnce.add(once) }
+    var shown by remember { mutableLongStateOf(if (reduce || !first) value else 0L) }
+    LaunchedEffect(value) {
+        val from = shown
+        if (reduce || from == value) {
+            shown = value
+        } else {
+            Animatable(0f).animateTo(1f, tween((560 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseOutEntrance)) {
+                shown = from + ((value - from).toDouble() * this.value).toLong()
+            }
+            shown = value
+        }
+    }
+    return shown
+}
+
 @Composable
 fun AnimatedRp(
     value: Long,
@@ -148,26 +199,29 @@ fun AnimatedRp(
     color: Color,
     fontSize: TextUnit,
     fontWeight: FontWeight,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    once: String? = null,
+    prefix: String = "",
+    suffix: String = "",
+    upIsGood: Boolean = true
 ) {
     val reduce = rememberReduceMotion()
-    var shown by remember { mutableLongStateOf(if (reduce) value else 0L) }
-    LaunchedEffect(value) {
-        val from = shown
-        if (reduce || from == value) {
-            shown = value
-        } else {
-            Animatable(0f).animateTo(1f, tween(500, easing = EaseOutEntrance)) {
-                shown = from + ((value - from).toDouble() * this.value).toLong()
-            }
-            shown = value
-        }
-    }
-    Text(
-        text = if (hide) "Rp ••••••••" else shown.rp(),
-        color = color,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
+    val shown = rememberCountUp(value, once)
+    val tint = rememberFlashColor(value, color, upIsGood)
+    androidx.compose.animation.Crossfade(
+        targetState = hide,
+        animationSpec = tween(if (reduce) 0 else 140),
+        label = "rpHide",
         modifier = modifier
-    )
+    ) { hidden ->
+        Text(
+            text = prefix + (if (hidden) "Rp ••••••" else shown.rp()) + suffix,
+            color = tint,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            letterSpacing = letterSpacing,
+            maxLines = 1
+        )
+    }
 }

@@ -92,6 +92,9 @@ fun ManualAddTxScreen(
 
     // Feedback message
     var successNotice by remember { mutableStateOf<String?>(null) }
+    var doneDetail by remember { mutableStateOf<String?>(null) }
+    val reduceMo = rememberReduceMotion()
+    var lastNotice by remember { mutableStateOf("") }
 
     val amountLong = amountString.toLongOrNull() ?: 0L
 
@@ -196,10 +199,13 @@ fun ManualAddTxScreen(
         val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
         successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
         amountString = ""; note = ""; isRecurring = false
+        lastNotice = successNotice.orEmpty()
+        if (again) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
         coroutineScope.launch { delay(2500); successNotice = null }
-        if (!again) onSuccessSaved?.invoke()
+        if (!again) { if (reduceMo) onSuccessSaved?.invoke() else doneDetail = "$catName · ${amountLong.rp()}" }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().imePadding()) {
         // Header: tutup, judul, suara, kamera
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themeScrim(4.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -225,9 +231,15 @@ fun ManualAddTxScreen(
             Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (successNotice != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint.copy(alpha = 0.14f)).padding(12.dp).testTag("success_notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.CheckCircle, contentDescription = tr("Berhasil"), tint = Mint, modifier = Modifier.size(22.dp))
-                Text(successNotice.orEmpty(), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = successNotice != null,
+                enter = if (reduceMo) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220, easing = EaseOutEntrance)) { -it / 2 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220, easing = EaseOutEntrance)),
+                exit = if (reduceMo) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) + androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(180, easing = EaseInOutMove))
+            ) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint.copy(alpha = 0.14f)).padding(12.dp).testTag("success_notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = tr("Berhasil"), tint = appIncomeColor(), modifier = Modifier.size(22.dp))
+                    Text(successNotice ?: lastNotice, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
             }
 
             QuickTabs(if (isEdit) listOf(tr("Pengeluaran"), tr("Pemasukan")) else listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
@@ -237,10 +249,14 @@ fun ManualAddTxScreen(
               Column(Modifier.themeScrim(28.dp, 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("Jumlah"), color = Dim, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
+                val amountTone by androidx.compose.animation.animateColorAsState(
+                    if (amountLong > 0) (if (txTypeIndex == 1) appIncomeColor() else Ink) else Dim.copy(alpha = 0.55f),
+                    androidx.compose.animation.core.tween(if (reduceMo) 0 else 200), label = "amountTone"
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        color = if (amountLong > 0) Ink else Dim.copy(alpha = 0.55f), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
+                        color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
                         maxLines = 1, modifier = Modifier.testTag("amount_display")
                     )
                     Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
@@ -384,6 +400,8 @@ fun ManualAddTxScreen(
             canSave = isValid, onSave = { save(again = false) },
             modifier = Modifier.navigationBarsPadding()
         )
+    }
+        doneDetail?.let { d -> SaveDoneOverlay(title = tr("Tersimpan"), detail = d) { doneDetail = null; onSuccessSaved?.invoke() } }
     }
 
 
