@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.min
@@ -52,6 +53,9 @@ private fun easeInOut(t: Float): Float = if (t < 0.5f) 4f * t * t * t else 1f - 
  * Catatan: pemanggil wajib membungkus baris dengan `key(id)` di dalam daftar,
  * agar state animasi tidak berpindah ke baris lain setelah item terhapus.
  */
+/** true = efek cairan lama (jelly, banjir, percikan); false = geser-memudar yang tenang. */
+const val LIQUID_DELETE = false
+
 @Composable
 fun LiquidDeleteContainer(
     isDeleting: Boolean,
@@ -88,6 +92,13 @@ fun LiquidDeleteContainer(
             latestOnDeleted()
             return@LaunchedEffect
         }
+        if (!LIQUID_DELETE) {
+            // Gaya perbankan: baris bergeser sedikit ke kiri sambil memudar, lalu daftar menutup celahnya
+            progress.animateTo(1f, tween(durationMillis = (160 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
+            collapse.animateTo(0f, tween(durationMillis = (200 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseInOutMove))
+            latestOnDeleted()
+            return@LaunchedEffect
+        }
         progress.animateTo(1f, tween(durationMillis = 640, easing = LinearEasing))
         collapse.animateTo(0f, tween(durationMillis = 200, easing = EaseInOutMove))
         latestOnDeleted()
@@ -116,7 +127,10 @@ fun LiquidDeleteContainer(
             Modifier
                 .fillMaxWidth()
                 .graphicsLayer {
-                    if (p > 0f) {
+                    if (p > 0f && !LIQUID_DELETE) {
+                        alpha = 1f - p
+                        translationX = -24.dp.toPx() * p
+                    } else if (p > 0f) {
                         scaleX = 1f + 0.035f * wobble - 0.08f * gather
                         scaleY = 1f - 0.08f * wobble - 0.25f * gather
                         alpha = 1f - seg(p, 0.30f, 0.55f)
@@ -127,7 +141,7 @@ fun LiquidDeleteContainer(
             content()
         }
 
-        if (p > 0f) {
+        if (p > 0f && LIQUID_DELETE) {
             Canvas(Modifier.matchParentSize()) {
                 val w = size.width
                 val h = size.height

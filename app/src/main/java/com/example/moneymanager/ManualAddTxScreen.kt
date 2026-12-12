@@ -92,6 +92,8 @@ fun ManualAddTxScreen(
 
     // Feedback message
     var successNotice by remember { mutableStateOf<String?>(null) }
+    var doneDetail by remember { mutableStateOf<String?>(null) }
+    val reduceMo = rememberReduceMotion()
 
     val amountLong = amountString.toLongOrNull() ?: 0L
 
@@ -197,9 +199,10 @@ fun ManualAddTxScreen(
         successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
         amountString = ""; note = ""; isRecurring = false
         coroutineScope.launch { delay(2500); successNotice = null }
-        if (!again) onSuccessSaved?.invoke()
+        if (!again) { if (reduceMo) onSuccessSaved?.invoke() else doneDetail = "$catName · ${amountLong.rp()}" }
     }
 
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().imePadding()) {
         // Header: tutup, judul, suara, kamera
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).themeScrim(4.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -384,6 +387,8 @@ fun ManualAddTxScreen(
             canSave = isValid, onSave = { save(again = false) },
             modifier = Modifier.navigationBarsPadding()
         )
+    }
+        doneDetail?.let { d -> SaveDoneOverlay(title = tr("Tersimpan"), detail = d) { doneDetail = null; onSuccessSaved?.invoke() } }
     }
 
 

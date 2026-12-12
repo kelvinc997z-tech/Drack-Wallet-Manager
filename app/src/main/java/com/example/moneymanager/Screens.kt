@@ -489,12 +489,12 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                        Text("+ " + h(s.income), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        AnimatedRp(s.income, hide, appIncomeColor(), 14.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
                     }
                     Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                        Text("- " + h(s.expense), color = appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense")
                     }
                 }
             }

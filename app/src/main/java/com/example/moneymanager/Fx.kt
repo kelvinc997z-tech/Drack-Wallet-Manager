@@ -157,7 +157,8 @@ fun AnimatedRp(
     fontWeight: FontWeight,
     modifier: Modifier = Modifier,
     letterSpacing: TextUnit = TextUnit.Unspecified,
-    once: String? = null
+    once: String? = null,
+    prefix: String = ""
 ) {
     val reduce = rememberReduceMotion()
     val first = remember { once == null || playedOnce.add(once) }
@@ -180,7 +181,7 @@ fun AnimatedRp(
         modifier = modifier
     ) { hidden ->
         Text(
-            text = if (hidden) "Rp ••••••" else shown.rp(),
+            text = prefix + if (hidden) "Rp ••••••" else shown.rp(),
             color = color,
             fontSize = fontSize,
             fontWeight = fontWeight,
