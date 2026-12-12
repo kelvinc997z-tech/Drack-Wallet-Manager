@@ -1,5 +1,10 @@
 package com.example.moneymanager
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
@@ -198,4 +203,54 @@ class MotionVideoTest {
         rule.onNodeWithTag("save_transaction_button").performClick()
         frame(48)                                                            // Simpan: lingkaran, centang, riak
     }
+
+    @Test fun rekam_daftar() {
+        ThemeState.init(app); ThemeState.setMode(app, "dark")
+        AppPrefs.init(app)
+        var scene by androidx.compose.runtime.mutableStateOf(0)
+        var err by androidx.compose.runtime.mutableStateOf<String?>(null)
+        var digits by androidx.compose.runtime.mutableStateOf("")
+        var verified by androidx.compose.runtime.mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().androidxBg(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+                            when (scene) {
+                                0 -> {
+                                    androidx.compose.material3.Text("Buat Akun", color = androidx.compose.ui.graphics.Color.White, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                                    FloatingLabelInput(label = "Email", value = "kelvin@", onValueChange = {}, icon = "✉", isDark = true, errorText = err)
+                                }
+                                1 -> {
+                                    androidx.compose.material3.Text("Verifikasi", color = androidx.compose.ui.graphics.Color.White, fontSize = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold)
+                                    BoxBounceOtpGroup(digits = List(6) { digits.getOrNull(it)?.toString() ?: "" }, onDigitsChange = {}, isError = false, isDark = true, verified = verified)
+                                }
+                                else -> CheckDrawCelebrationCard(fullName = "Kelvin", email = "kelvin@contoh.com", isDark = true, onFinish = {})
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val dir = File(System.getProperty("motion.dir5") ?: "build/motion-frames5").apply { deleteRecursively(); mkdirs() }
+        var i = 0
+        fun frame(times: Int) = repeat(times) {
+            Thread.sleep(30)
+            rule.mainClock.advanceTimeBy(33)
+            val v = rule.activity.window.decorView
+            val bmp = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            captureWindow(rule.activity.window, bmp)
+            File(dir, "f%04d.png".format(i++)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        frame(10)
+        rule.runOnIdle { err = "Format email belum lengkap" }; frame(22)          // isian ditolak: getar
+        rule.runOnIdle { scene = 1 }; frame(10)
+        for (c in "482915") { rule.runOnIdle { digits += c }; frame(6) }           // tiap digit: pop tegas
+        frame(6)
+        rule.runOnIdle { verified = true }; frame(24)                              // terverifikasi: gelombang
+        rule.runOnIdle { scene = 2 }; frame(60)                                    // selesai
+    }
 }
+
+private fun androidx.compose.ui.Modifier.androidxBg() = this.then(androidx.compose.ui.Modifier.background(androidx.compose.ui.graphics.Color(0xFF0B0B0F)))
