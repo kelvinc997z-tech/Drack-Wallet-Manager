@@ -456,18 +456,9 @@ fun HomeScreen(
                             ) {
                                 AppIcon(if (isSurplus) "📈" else "📉", tint = heroInk, size = 12.dp)
                                 Spacer(Modifier.width(4.dp))
-<<<<<<< HEAD
-                                Text(
-                                    text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
-                                    color = heroInk,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1
-=======
                                 AnimatedRp(
-                                    value = kotlin.math.abs(cashflowDiff), hide = false, color = heroInk, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    value = kotlin.math.abs(cashflowDiff), hide = false, color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                                     prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow"
->>>>>>> b149d6b (Gerak pergantian bulan dan layar Aset: label bulan geser searah, saldo rekening dan total hitung-naik, chip arus kas bergerak)
                                 )
                             }
                         }
