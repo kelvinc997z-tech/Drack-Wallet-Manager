@@ -77,4 +77,47 @@ class MotionVideoTest {
         rule.onNodeWithText(tr("Hapus")).performClick()
         frame(60)                                                   // hapus: geser-memudar, celah menutup, total turun
     }
+
+    @Test fun rekam_lain() {
+        ThemeState.init(app); ThemeState.setMode(app, "dark")
+        AppPrefs.init(app)
+        val dao = AppDb.build(app).dao()
+        val day = 86_400_000L
+        kotlinx.coroutines.runBlocking {
+            dao.insertAccounts(listOf(
+                AccountEntity(id = 77, name = "BCA", initialBalance = 15_000_000L, type = "BANK"),
+                AccountEntity(id = 78, name = "GoPay", initialBalance = 1_200_000L, type = "EWALLET")))
+            dao.insertTxs((1..5).map { TxEntity(id = 8000L + it, accountId = 77, categoryId = "food", amount = 60_000L + it * 15_000, type = TxType.OUT, date = System.currentTimeMillis() - it * day, note = "Makan") } +
+                (1..7).map { TxEntity(id = 8100L + it, accountId = 77, categoryId = "food", amount = 120_000L + it * 20_000, type = TxType.OUT, date = System.currentTimeMillis() - (33 + it) * day, note = "Bulan lalu") } +
+                TxEntity(id = 8200L, accountId = 77, categoryId = "salary", amount = 7_500_000L, type = TxType.IN, date = System.currentTimeMillis() - 36 * day, note = "Gaji"))
+        }
+        val vm = MainViewModel(app)
+        var screen by androidx.compose.runtime.mutableStateOf(0)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            val s by vm.state.collectAsState()
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    GlassBackground {
+                        if (screen == 0) HomeScreen(s = s, vm = vm, isDarkMode = true)
+                        else AssetsScreen(s, vm, onMove = { _, _ -> }, onNew = {}, onOpenAccountDetail = { _, _ -> }, onOpenManageAccounts = {})
+                    }
+                }
+            }
+        }
+        val dir = File(System.getProperty("motion.dir2") ?: "build/motion-frames2").apply { deleteRecursively(); mkdirs() }
+        var i = 0
+        fun frame(times: Int) = repeat(times) {
+            Thread.sleep(40)
+            rule.mainClock.advanceTimeBy(33)
+            val v = rule.activity.window.decorView
+            val bmp = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            captureWindow(rule.activity.window, bmp)
+            File(dir, "f%04d.png".format(i++)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        frame(40)
+        rule.runOnIdle { vm.shift(-1) }; frame(40)      // bulan lalu: label geser, angka menghitung
+        rule.runOnIdle { vm.shift(1) }; frame(40)       // kembali
+        rule.runOnIdle { screen = 1 }; frame(50)        // layar Aset: total dan saldo kartu menghitung
+    }
 }

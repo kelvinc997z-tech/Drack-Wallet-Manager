@@ -47,8 +47,8 @@ import androidx.compose.ui.zIndex
 
 /** Angka rupiah dengan ribuan terakhir lebih tipis/redup, mis. "Rp 48.750" + ".000". */
 @Composable
-fun RpSplit(value: Long, color: Color, size: TextUnit, modifier: Modifier = Modifier) {
-    val (head, tail) = AccountCards.splitThousands(value.rp())
+fun RpSplit(value: Long, color: Color, size: TextUnit, modifier: Modifier = Modifier, once: String? = null) {
+    val (head, tail) = AccountCards.splitThousands(rememberCountUp(value, once).rp())
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(head) }
@@ -146,7 +146,7 @@ private fun AccountCard(
         if (open) {
             Spacer(Modifier.height(14.dp))
             Text(tr("Saldo"), color = fg, fontSize = 11.sp)
-            RpSplit(bal, fg, 28.sp)
+            RpSplit(bal, fg, 28.sp, once = "card_${acc.id}")
             if (skin != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
                 CardChip()
                 Spacer(Modifier.width(10.dp))
@@ -204,7 +204,7 @@ fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () 
         // Teks di atas wallpaper bermotif: dialasi panel tema supaya terbaca
         Column(Modifier.weight(1f).themeScrim(14.dp, 10.dp)) {
             Text(tr("{0} dompet · total saldo", count), color = appTextPrimary().copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"))
+            RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"), once = "stack_total")
         }
         Spacer(Modifier.width(8.dp))
         HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")

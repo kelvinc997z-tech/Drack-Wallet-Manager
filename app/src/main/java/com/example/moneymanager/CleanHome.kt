@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 fun CleanBalanceCard(
     total: Long,
     breakdown: String,
-    cashflowText: String,
+    cashflow: Long,
     isSurplus: Boolean,
     hidden: Boolean,
     onToggleHide: () -> Unit,
@@ -60,7 +60,7 @@ fun CleanBalanceCard(
                     .background((if (isSurplus) appIncomeColor() else appExpenseColor()).copy(alpha = 0.14f))
                     .padding(horizontal = 10.dp, vertical = 4.dp)
             ) {
-                Text(cashflowText, color = if (isSurplus) appIncomeColor() else appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                AnimatedRp(value = cashflow, hide = false, color = if (isSurplus) appIncomeColor() else appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Bold, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow")
             }
         }
         Spacer(Modifier.height(6.dp))

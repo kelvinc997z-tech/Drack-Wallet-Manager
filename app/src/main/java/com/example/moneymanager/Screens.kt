@@ -2,6 +2,8 @@ package com.example.moneymanager
 
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -59,7 +61,20 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
                 .padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 16.sp)
+                val calm = rememberReduceMotion()
+                androidx.compose.animation.AnimatedContent(
+                    targetState = label to s.offset,
+                    transitionSpec = {
+                        val dir = if (targetState.second >= initialState.second) 1 else -1
+                        val k = AppPrefs.animScale
+                        if (calm) androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
+                        else (androidx.compose.animation.slideInHorizontally(tween((220 * k).toInt(), easing = EaseOutEntrance)) { it / 3 * dir } + androidx.compose.animation.fadeIn(tween((180 * k).toInt())))
+                            .togetherWith(androidx.compose.animation.slideOutHorizontally(tween((140 * k).toInt(), easing = EaseInOutMove)) { -it / 3 * dir } + androidx.compose.animation.fadeOut(tween((100 * k).toInt())))
+                    },
+                    label = "monthLabel"
+                ) { (text, _) ->
+                    Text(text, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = if (compact) 14.sp else 16.sp)
+                }
                 if (isFuture) {
                     Box(
                         modifier = Modifier
@@ -367,7 +382,7 @@ fun HomeScreen(
                     total = s.wealth + market,
                     breakdown = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
                                 else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
-                    cashflowText = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
+                    cashflow = kotlin.math.abs(cashflowDiff),
                     isSurplus = isSurplus,
                     hidden = hide,
                     onToggleHide = { hide = !hide },
@@ -441,12 +456,18 @@ fun HomeScreen(
                             ) {
                                 AppIcon(if (isSurplus) "📈" else "📉", tint = heroInk, size = 12.dp)
                                 Spacer(Modifier.width(4.dp))
+<<<<<<< HEAD
                                 Text(
                                     text = (if (isSurplus) "+ " else "- ") + kotlin.math.abs(cashflowDiff).rp() + tr(" bulan ini"),
                                     color = heroInk,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1
+=======
+                                AnimatedRp(
+                                    value = kotlin.math.abs(cashflowDiff), hide = false, color = heroInk, fontSize = 10.sp, fontWeight = FontWeight.Bold,
+                                    prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow"
+>>>>>>> b149d6b (Gerak pergantian bulan dan layar Aset: label bulan geser searah, saldo rekening dan total hitung-naik, chip arus kas bergerak)
                                 )
                             }
                         }

@@ -148,18 +148,9 @@ private val playedOnce = mutableSetOf<String>()
  * [once]: bila diisi, hitung dari nol hanya pada tampilan pertama; selanjutnya langsung di nilai
  * dan hanya menganimasikan perubahan nilai. Sembunyi/tampil saldo bertukar dengan memudar singkat.
  */
+/** Nilai yang menghitung ke [value]. Lihat [AnimatedRp] untuk arti [once]. */
 @Composable
-fun AnimatedRp(
-    value: Long,
-    hide: Boolean,
-    color: Color,
-    fontSize: TextUnit,
-    fontWeight: FontWeight,
-    modifier: Modifier = Modifier,
-    letterSpacing: TextUnit = TextUnit.Unspecified,
-    once: String? = null,
-    prefix: String = ""
-) {
+fun rememberCountUp(value: Long, once: String? = null): Long {
     val reduce = rememberReduceMotion()
     val first = remember { once == null || playedOnce.add(once) }
     var shown by remember { mutableLongStateOf(if (reduce || !first) value else 0L) }
@@ -174,6 +165,24 @@ fun AnimatedRp(
             shown = value
         }
     }
+    return shown
+}
+
+@Composable
+fun AnimatedRp(
+    value: Long,
+    hide: Boolean,
+    color: Color,
+    fontSize: TextUnit,
+    fontWeight: FontWeight,
+    modifier: Modifier = Modifier,
+    letterSpacing: TextUnit = TextUnit.Unspecified,
+    once: String? = null,
+    prefix: String = "",
+    suffix: String = ""
+) {
+    val reduce = rememberReduceMotion()
+    val shown = rememberCountUp(value, once)
     androidx.compose.animation.Crossfade(
         targetState = hide,
         animationSpec = tween(if (reduce) 0 else 140),
@@ -181,7 +190,7 @@ fun AnimatedRp(
         modifier = modifier
     ) { hidden ->
         Text(
-            text = prefix + if (hidden) "Rp ••••••" else shown.rp(),
+            text = prefix + (if (hidden) "Rp ••••••" else shown.rp()) + suffix,
             color = color,
             fontSize = fontSize,
             fontWeight = fontWeight,
