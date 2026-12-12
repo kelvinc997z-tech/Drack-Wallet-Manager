@@ -240,10 +240,14 @@ fun ManualAddTxScreen(
               Column(Modifier.themeScrim(28.dp, 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(tr("Jumlah"), color = Dim, fontSize = 13.sp)
                 Spacer(Modifier.height(4.dp))
+                val amountTone by androidx.compose.animation.animateColorAsState(
+                    if (amountLong > 0) (if (txTypeIndex == 1) appIncomeColor() else Ink) else Dim.copy(alpha = 0.55f),
+                    androidx.compose.animation.core.tween(if (reduceMo) 0 else 200), label = "amountTone"
+                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        color = if (amountLong > 0) Ink else Dim.copy(alpha = 0.55f), fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
+                        color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
                         maxLines = 1, modifier = Modifier.testTag("amount_display")
                     )
                     Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))

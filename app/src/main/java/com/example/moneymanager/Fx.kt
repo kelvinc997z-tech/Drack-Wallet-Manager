@@ -148,6 +148,30 @@ private val playedOnce = mutableSetOf<String>()
  * [once]: bila diisi, hitung dari nol hanya pada tampilan pertama; selanjutnya langsung di nilai
  * dan hanya menganimasikan perubahan nilai. Sembunyi/tampil saldo bertukar dengan memudar singkat.
  */
+/**
+ * Kilat warna arah saat nilai berubah setelah tampil: naik yang baik hijau, turun yang buruk merah,
+ * lalu kembali ke [base] perlahan. [upIsGood] false untuk angka pengeluaran (naik = buruk).
+ * Tidak berkedip pada pemuatan awal (dari 0) dan diam bila "kurangi gerakan".
+ */
+@Composable
+fun rememberFlashColor(value: Long, base: Color, upIsGood: Boolean = true): Color {
+    val reduce = rememberReduceMotion()
+    val a = remember { Animatable(0f) }
+    var prev by remember { mutableLongStateOf(value) }
+    var tone by remember { mutableStateOf(base) }
+    val good = appIncomeColor()
+    val bad = appExpenseColor()
+    LaunchedEffect(value) {
+        if (!reduce && prev != 0L && value != prev) {
+            tone = if ((value > prev) == upIsGood) good else bad
+            prev = value
+            a.snapTo(1f)
+            a.animateTo(0f, tween((1100 * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseInOutMove))
+        } else prev = value
+    }
+    return androidx.compose.ui.graphics.lerp(base, tone, a.value)
+}
+
 /** Nilai yang menghitung ke [value]. Lihat [AnimatedRp] untuk arti [once]. */
 @Composable
 fun rememberCountUp(value: Long, once: String? = null): Long {
@@ -179,10 +203,12 @@ fun AnimatedRp(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     once: String? = null,
     prefix: String = "",
-    suffix: String = ""
+    suffix: String = "",
+    upIsGood: Boolean = true
 ) {
     val reduce = rememberReduceMotion()
     val shown = rememberCountUp(value, once)
+    val tint = rememberFlashColor(value, color, upIsGood)
     androidx.compose.animation.Crossfade(
         targetState = hide,
         animationSpec = tween(if (reduce) 0 else 140),
@@ -191,7 +217,7 @@ fun AnimatedRp(
     ) { hidden ->
         Text(
             text = prefix + (if (hidden) "Rp ••••••" else shown.rp()) + suffix,
-            color = color,
+            color = tint,
             fontSize = fontSize,
             fontWeight = fontWeight,
             letterSpacing = letterSpacing,

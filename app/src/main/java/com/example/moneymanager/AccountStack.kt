@@ -49,6 +49,7 @@ import androidx.compose.ui.zIndex
 @Composable
 fun RpSplit(value: Long, color: Color, size: TextUnit, modifier: Modifier = Modifier, once: String? = null) {
     val (head, tail) = AccountCards.splitThousands(rememberCountUp(value, once).rp())
+    val color = rememberFlashColor(value, color)
     Text(
         buildAnnotatedString {
             withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold)) { append(head) }

@@ -120,4 +120,47 @@ class MotionVideoTest {
         rule.runOnIdle { vm.shift(1) }; frame(40)       // kembali
         rule.runOnIdle { screen = 1 }; frame(50)        // layar Aset: total dan saldo kartu menghitung
     }
+
+    @Test fun rekam_arah() {
+        ThemeState.init(app); ThemeState.setMode(app, "dark")
+        AppPrefs.init(app)
+        val dao = AppDb.build(app).dao()
+        kotlinx.coroutines.runBlocking {
+            dao.insertAccounts(listOf(AccountEntity(id = 77, name = "BCA", initialBalance = 15_000_000L, type = "BANK")))
+            dao.insertTxs((1..4).map { TxEntity(id = 9000L + it, accountId = 77, categoryId = "food", amount = 60_000L + it * 15_000, type = TxType.OUT, date = System.currentTimeMillis() - it * 86_400_000L, note = "Makan") })
+        }
+        val vm = MainViewModel(app)
+        var home by androidx.compose.runtime.mutableStateOf(false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            val s by vm.state.collectAsState()
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    GlassBackground {
+                        if (home) HomeScreen(s = s, vm = vm, isDarkMode = true)
+                        else ManualAddTxScreen(s, vm, onBack = {}, prefillAmount = 125_000L, prefillNote = "Contoh")
+                    }
+                }
+            }
+        }
+        val dir = File(System.getProperty("motion.dir3") ?: "build/motion-frames3").apply { deleteRecursively(); mkdirs() }
+        var i = 0
+        fun frame(times: Int) = repeat(times) {
+            Thread.sleep(40)
+            rule.mainClock.advanceTimeBy(33)
+            val v = rule.activity.window.decorView
+            val bmp = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            captureWindow(rule.activity.window, bmp)
+            File(dir, "f%04d.png".format(i++)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        frame(15)
+        rule.onNodeWithTag("type_toggle_1").performClick(); frame(24)   // Pemasukan: indikator geser, nominal jadi hijau
+        rule.onNodeWithTag("type_toggle_2").performClick(); frame(24)   // Transfer
+        rule.onNodeWithTag("type_toggle_0").performClick(); frame(24)   // kembali ke Pengeluaran
+        rule.runOnIdle { home = true }; frame(40)
+        rule.runOnIdle { vm.addTx(acc = 77, cat = "salary", amount = 2_000_000L, type = TxType.IN, note = "Bonus", date = System.currentTimeMillis()) }
+        frame(50)                                                         // pemasukan: angka naik, kilat hijau
+        rule.runOnIdle { vm.addTx(acc = 77, cat = "food", amount = 900_000L, type = TxType.OUT, note = "Belanja", date = System.currentTimeMillis()) }
+        frame(50)                                                         // pengeluaran: angka turun, kilat merah
+    }
 }

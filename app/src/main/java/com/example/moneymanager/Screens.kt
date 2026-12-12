@@ -515,7 +515,7 @@ fun HomeScreen(
                     Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
                         Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense")
+                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
                     }
                 }
             }
