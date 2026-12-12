@@ -760,12 +760,7 @@ fun ZigzagStepIndicator(
         animationSpec = tween(700, easing = EaseInOutMove),
         label = "zigzagDrawn"
     )
-    val infinite = rememberInfiniteTransition(label = "zigzagPulse")
-    val pulse by infinite.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing)),
-        label = "zigzagPulseT"
-    )
+    val pulse = rememberOneShot(restartKey = currentStep, millis = 1400, delayMs = 700)
     val track = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF0F172A).copy(alpha = 0.10f)
     val textColor = if (isDark) Color.White else Color(0xFF0F172A)
     val sub = if (isDark) Dim else Color(0xFF64748B)
@@ -872,12 +867,7 @@ fun FlowFillWaveCanvas(
         animationSpec = spring(dampingRatio = 0.75f, stiffness = Spring.StiffnessLow),
         label = "flowFill"
     )
-    val infinite = rememberInfiniteTransition(label = "flowWave")
-    val phase by infinite.animateFloat(
-        initialValue = 0f, targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2200, easing = LinearEasing)),
-        label = "flowPhase"
-    )
+    val phase = rememberSettlingPhase(cycles = 1f, millis = 2200)
     Canvas(modifier) {
         if (fill <= 0.001f) return@Canvas
         val w = size.width

@@ -101,11 +101,7 @@ fun ExpenseTrendLineChart(
             reveal.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
     }
-    val pulse by rememberInfiniteTransition(label = "trendPulse").animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
-        label = "trendPulseT"
-    )
+    val pulse = rememberOneShot(millis = 1600, delayMs = 900)
 
     val textMeasurer = rememberTextMeasurer()
     val ink = Ink
