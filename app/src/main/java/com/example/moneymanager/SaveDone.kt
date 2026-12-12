@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -41,6 +42,8 @@ fun SaveDoneOverlay(title: String, detail: String, onDone: () -> Unit) {
     val ring = remember { Animatable(0f) }
     val tick = remember { Animatable(0f) }
     val text = remember { Animatable(0f) }
+    val ripple = remember { Animatable(0f) }
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val latest = rememberUpdatedState(onDone)
     var fired by remember { androidx.compose.runtime.mutableStateOf(false) }
     val finish: () -> Unit = { if (!fired) { fired = true; latest.value() } }
@@ -48,7 +51,11 @@ fun SaveDoneOverlay(title: String, detail: String, onDone: () -> Unit) {
     LaunchedEffect(Unit) {
         ring.animateTo(1f, tween((260 * k).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
         tick.animateTo(1f, tween((180 * k).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
-        text.animateTo(1f, tween((140 * k).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
+        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
+        kotlinx.coroutines.coroutineScope {
+            launch { ripple.animateTo(1f, tween((360 * k).toInt().coerceAtLeast(1), easing = EaseOutEntrance)) }
+            text.animateTo(1f, tween((140 * k).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
+        }
         kotlinx.coroutines.delay((260 * k).toLong())
         finish()
     }
@@ -62,6 +69,7 @@ fun SaveDoneOverlay(title: String, detail: String, onDone: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Canvas(Modifier.size(84.dp)) {
                 val w = 4.dp.toPx()
+                if (ripple.value > 0f && ripple.value < 1f) drawCircle(tone.copy(alpha = 0.35f * (1f - ripple.value)), radius = size.minDimension / 2f * (1f + 0.45f * ripple.value), style = Stroke(width = 2.dp.toPx()))
                 val inset = w / 2
                 drawArc(
                     color = tone, startAngle = -90f, sweepAngle = 360f * ring.value, useCenter = false,

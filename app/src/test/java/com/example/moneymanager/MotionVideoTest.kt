@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -162,5 +163,39 @@ class MotionVideoTest {
         frame(50)                                                         // pemasukan: angka naik, kilat hijau
         rule.runOnIdle { vm.addTx(acc = 77, cat = "food", amount = 900_000L, type = TxType.OUT, note = "Belanja", date = System.currentTimeMillis()) }
         frame(50)                                                         // pengeluaran: angka turun, kilat merah
+    }
+
+    @Test fun rekam_simpan() {
+        ThemeState.init(app); ThemeState.setMode(app, "dark")
+        AppPrefs.init(app)
+        val dao = AppDb.build(app).dao()
+        kotlinx.coroutines.runBlocking { dao.insertAccounts(listOf(AccountEntity(id = 77, name = "BCA", initialBalance = 15_000_000L, type = "BANK"))) }
+        val vm = MainViewModel(app)
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            val s by vm.state.collectAsState()
+            CompositionLocalProvider(LocalIsDark provides true) {
+                MaterialTheme(colorScheme = lightColorScheme()) {
+                    GlassBackground { ManualAddTxScreen(s, vm, onBack = {}, onSuccessSaved = {}, prefillAmount = 85_000L, prefillNote = "Makan malam") }
+                }
+            }
+        }
+        val dir = File(System.getProperty("motion.dir4") ?: "build/motion-frames4").apply { deleteRecursively(); mkdirs() }
+        var i = 0
+        fun frame(times: Int) = repeat(times) {
+            Thread.sleep(40)
+            rule.mainClock.advanceTimeBy(33)
+            val v = rule.activity.window.decorView
+            val bmp = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), android.graphics.Bitmap.Config.ARGB_8888)
+            captureWindow(rule.activity.window, bmp)
+            File(dir, "f%04d.png".format(i++)).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 90, it) }
+        }
+        frame(12)
+        rule.onNodeWithTag("cat_food").performClick(); frame(8)
+        rule.onNodeWithTag("btn_save_again").performClick(); frame(30)     // Simpan & lagi: pemberitahuan masuk
+        frame(70)                                                            // lalu keluar
+        rule.onAllNodesWithText("5")[0].performClick(); frame(8)
+        rule.onNodeWithTag("save_transaction_button").performClick()
+        frame(48)                                                            // Simpan: lingkaran, centang, riak
     }
 }

@@ -94,6 +94,7 @@ fun ManualAddTxScreen(
     var successNotice by remember { mutableStateOf<String?>(null) }
     var doneDetail by remember { mutableStateOf<String?>(null) }
     val reduceMo = rememberReduceMotion()
+    var lastNotice by remember { mutableStateOf("") }
 
     val amountLong = amountString.toLongOrNull() ?: 0L
 
@@ -198,6 +199,8 @@ fun ManualAddTxScreen(
         val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
         successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
         amountString = ""; note = ""; isRecurring = false
+        lastNotice = successNotice.orEmpty()
+        if (again) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
         coroutineScope.launch { delay(2500); successNotice = null }
         if (!again) { if (reduceMo) onSuccessSaved?.invoke() else doneDetail = "$catName · ${amountLong.rp()}" }
     }
@@ -228,9 +231,15 @@ fun ManualAddTxScreen(
             Modifier.weight(1f).verticalScroll(scrollState).padding(horizontal = 16.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            if (successNotice != null) Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint.copy(alpha = 0.14f)).padding(12.dp).testTag("success_notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Icon(Icons.Default.CheckCircle, contentDescription = tr("Berhasil"), tint = Mint, modifier = Modifier.size(22.dp))
-                Text(successNotice.orEmpty(), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            androidx.compose.animation.AnimatedVisibility(
+                visible = successNotice != null,
+                enter = if (reduceMo) androidx.compose.animation.EnterTransition.None else androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(220, easing = EaseOutEntrance)) { -it / 2 } + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(180)) + androidx.compose.animation.expandVertically(androidx.compose.animation.core.tween(220, easing = EaseOutEntrance)),
+                exit = if (reduceMo) androidx.compose.animation.ExitTransition.None else androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(140)) + androidx.compose.animation.shrinkVertically(androidx.compose.animation.core.tween(180, easing = EaseInOutMove))
+            ) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Mint.copy(alpha = 0.14f)).padding(12.dp).testTag("success_notice"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Default.CheckCircle, contentDescription = tr("Berhasil"), tint = appIncomeColor(), modifier = Modifier.size(22.dp))
+                    Text(successNotice ?: lastNotice, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                }
             }
 
             QuickTabs(if (isEdit) listOf(tr("Pengeluaran"), tr("Pemasukan")) else listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
