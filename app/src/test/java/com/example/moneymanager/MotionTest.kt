@@ -35,4 +35,18 @@ class MotionTest {
         rule.mainClock.advanceTimeBy(500); rule.waitForIdle()
         rule.onNodeWithText("Rp ••••••").assertExists()
     }
+
+    @Test fun gelombang_dan_riak_berhenti_sendiri() {
+        AppPrefs.init(ApplicationProvider.getApplicationContext())
+        var phase = -1f; var shot = -1f
+        rule.mainClock.autoAdvance = false
+        rule.setContent { phase = rememberSettlingPhase(cycles = 1f, millis = 1000); shot = rememberOneShot(millis = 500) }
+        rule.mainClock.advanceTimeBy(300); rule.waitForIdle()
+        val mid = phase
+        rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+        val end = phase
+        rule.mainClock.advanceTimeBy(2000); rule.waitForIdle()
+        org.junit.Assert.assertTrue("gelombang harus bergerak lalu berhenti", mid > 0f && end > mid && phase == end)
+        org.junit.Assert.assertEquals("riak tunggal berakhir di 1", 1f, shot, 0.001f)
+    }
 }

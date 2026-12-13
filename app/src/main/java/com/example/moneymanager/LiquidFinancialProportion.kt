@@ -106,11 +106,7 @@ fun LiquidDonut(
         label = "donutLevel"
     )
     val coreColor by animateColorAsState(centerColor, tween(300), label = "donutCore")
-    val phase by rememberInfiniteTransition(label = "donutWave").animateFloat(
-        initialValue = 0f, targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing)),
-        label = "donutWavePhase"
-    )
+    val phase = rememberSettlingPhase(cycles = 1.5f, millis = 2600)
     val latestSlices by rememberUpdatedState(slices)
     val latestOnTap by rememberUpdatedState(onTap)
     val track = Hairline.copy(alpha = 0.06f)
@@ -389,11 +385,7 @@ fun MultiSegmentLiquidBar(
             grow.animateTo(1f, tween(900, easing = FastOutSlowInEasing))
         }
     }
-    val phase by rememberInfiniteTransition(label = "liquidBarWave").animateFloat(
-        initialValue = 0f, targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(3200, easing = LinearEasing)),
-        label = "wavePhase"
-    )
+    val phase = rememberSettlingPhase(cycles = 1.5f, millis = 3200)
     val dim by animateFloatAsState(if (selectedId != null) 1f else 0f, tween(220), label = "barDim")
     val latestItems by rememberUpdatedState(items)
     val latestClick by rememberUpdatedState(onItemClick)
@@ -469,11 +461,7 @@ fun LiquidCategoryProportionRow(
     LaunchedEffect(item.percentage) {
         fill.animateTo(item.percentage.coerceIn(0f, 1f), spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessLow))
     }
-    val phase by rememberInfiniteTransition(label = "rowWave").animateFloat(
-        initialValue = 0f, targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing)),
-        label = "rowWavePhase"
-    )
+    val phase = rememberSettlingPhase(cycles = 1.5f, millis = 2600)
     val bg by animateColorAsState(
         if (isSelected) item.color.copy(alpha = if (isDark) 0.12f else 0.08f) else Color.Transparent,
         tween(220), label = "rowBg"

@@ -225,3 +225,35 @@ fun AnimatedRp(
         )
     }
 }
+
+/**
+ * Fase gelombang yang berputar beberapa kali lalu melambat dan berhenti, bukan terus-menerus.
+ * Diam (nol) bila "kurangi gerakan". [restartKey] berubah = ulangi sekali.
+ */
+@Composable
+fun rememberSettlingPhase(cycles: Float = 1.5f, millis: Int = 2400, restartKey: Any? = Unit): Float {
+    val reduce = rememberReduceMotion()
+    val a = remember { Animatable(0f) }
+    LaunchedEffect(restartKey) {
+        if (!reduce) {
+            a.snapTo(0f)
+            a.animateTo((2 * Math.PI * cycles).toFloat(), tween((millis * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+        }
+    }
+    return a.value
+}
+
+/** Satu kali 0 → 1 (mis. riak tunggal), bukan berulang. Langsung 1 bila "kurangi gerakan". */
+@Composable
+fun rememberOneShot(restartKey: Any? = Unit, millis: Int = 1400, delayMs: Int = 0): Float {
+    val reduce = rememberReduceMotion()
+    val a = remember { Animatable(if (reduce) 1f else 0f) }
+    LaunchedEffect(restartKey) {
+        if (!reduce) {
+            a.snapTo(0f)
+            kotlinx.coroutines.delay(delayMs.toLong())
+            a.animateTo(1f, tween((millis * AppPrefs.animScale).toInt().coerceAtLeast(1), easing = EaseOutEntrance))
+        }
+    }
+    return a.value
+}
