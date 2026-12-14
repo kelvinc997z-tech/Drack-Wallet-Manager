@@ -493,18 +493,17 @@ fun HomeScreen(
         if (AppPrefs.tickerOn) item(key = "home_ticker") { HomeMarketTicker(vm) }
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
-            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 10.dp) {
+            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 8.dp) {
                 MonthNav(s, vm, compact = true)
-                Spacer(Modifier.height(2.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = 10.sp)
-                        AnimatedRp(s.income, hide, appIncomeColor(), 13.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
+                // Satu baris: angka berwarna (+/−); label lewat deskripsi aksesibilitas supaya kartu tetap pendek
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val inLabel = tr("Pemasukan"); val outLabel = tr("Pengeluaran")
+                    Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = inLabel }, verticalAlignment = Alignment.CenterVertically) {
+                                                AnimatedRp(s.income, hide, appIncomeColor(), 13.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
                     }
-                    Box(Modifier.width(1.dp).height(22.dp).background(Hairline.copy(alpha = 0.08f)))
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 10.sp)
-                        AnimatedRp(s.expense, hide, appExpenseColor(), 13.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
+                    Box(Modifier.width(1.dp).height(16.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Row(Modifier.weight(1f).padding(start = 14.dp).semantics(mergeDescendants = true) { contentDescription = outLabel }, verticalAlignment = Alignment.CenterVertically) {
+                                                AnimatedRp(s.expense, hide, appExpenseColor(), 13.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
                     }
                 }
             }
