@@ -290,6 +290,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Layar masuk bergaya kaca; total di header Aset tidak lagi terpotong; subtotal investasi lebih rapi; centang ganda di notifikasi simpan dihapus.",
         "Gelombang animasi yang berjalan terus kini berhenti sendiri.",
     )),
+    65 to ("1.1.62" to listOf(
+        "Tampilan bawaan mode terang lebih bersih: latar polos, kartu putih bersudut lembut tanpa garis tepi.",
+        "Layar Catat punya tombol nominal cepat (+10rb, +50rb, +100rb, +500rb) yang menambah ke jumlah.",
+        "Pintasan Beranda kembali ke tombol kapsul 2x2.",
+    )),
 )
 
 private const val PREFS = "drack_update"
