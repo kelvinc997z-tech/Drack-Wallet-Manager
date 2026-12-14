@@ -27,3 +27,13 @@ test('/prices dibatasi 60/menit per IP: ke-61 mendapat 429', async () => {
   assert.equal(last.status, 429)
   assert.equal(last.headers.get('Retry-After'), '60')
 })
+
+test('allowEdge: binding RATE_LIMITER menolak, galat binding tidak menolak, tanpa binding pakai hitungan memori', async () => {
+  const { allowEdge } = await import('../src/ratelimit.js')
+  resetRateLimits()
+  const r = reqIp('9.9.9.9')
+  assert.equal(await allowEdge(r, { RATE_LIMITER: { limit: async () => ({ success: false }) } }, 'e1', 100), false)
+  assert.equal(await allowEdge(r, { RATE_LIMITER: { limit: async () => { throw new Error('x') } } }, 'e2', 100), true)
+  assert.equal(await allowEdge(r, {}, 'e3', 1), true)
+  assert.equal(await allowEdge(r, {}, 'e3', 1), false)
+})

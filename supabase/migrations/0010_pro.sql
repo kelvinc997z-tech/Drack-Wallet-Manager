@@ -69,8 +69,8 @@ begin
   return 'ok';
 end;
 $$;
-revoke execute on function public.pro_grant_saweria(text, text, text, int) from public;
-grant execute on function public.pro_grant_saweria(text, text, text, int) to anon, authenticated;
+revoke execute on function public.pro_grant_saweria(text, text, text, int) from public, anon, authenticated;
+grant execute on function public.pro_grant_saweria(text, text, text, int) to service_role; -- dulu anon+authenticated (dicabut 0012); instalasi baru langsung tertutup
 
 /** Kuota Klepon v2: Pro 60×/hari, Gratis 3×/bulan. Mengembalikan {used, limit, pro} atau NULL bila habis. */
 create or replace function public.klepon_consume_v2(p_day text) returns json

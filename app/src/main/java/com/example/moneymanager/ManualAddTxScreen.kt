@@ -276,7 +276,7 @@ fun ManualAddTxScreen(
                     val label = tr("+{0}rb", k)
                     val desc = tr("Tambah {0} ribu rupiah", k)
                     Box(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(appSubtleFill())
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(appSubtleFill())
                             .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
                             .semantics { contentDescription = desc }.testTag("quick_amount_$v"),
                         contentAlignment = Alignment.Center

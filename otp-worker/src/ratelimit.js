@@ -24,3 +24,15 @@ export const resetRateLimits = () => buckets.clear()
 /** Samarkan pengenal di log: "DRK-1A2B3C4D" menjadi "DRK-******4D"; uid menjadi 6 karakter awal + "…". */
 export const maskCode = (c) => (typeof c === 'string' && c.length > 6 ? `${c.slice(0, 4)}${'*'.repeat(c.length - 6)}${c.slice(-2)}` : '***')
 export const maskUid = (u) => (typeof u === 'string' && u.length > 6 ? `${u.slice(0, 6)}…` : '***')
+
+/**
+ * Batas laju lintas isolate: dulu hitungan memori isolate ([allow]), lalu binding Rate Limiting Cloudflare (RATE_LIMITER di
+ * wrangler.toml) bila tersedia. Binding gagal atau tidak ada (uji lokal) = hanya hitungan memori, tidak menolak permintaan.
+ */
+export async function allowEdge(req, env, name, limit, windowMs = 60_000) {
+  if (!allow(req, name, limit, windowMs)) return false
+  const rl = env?.RATE_LIMITER
+  const ip = req.headers.get('CF-Connecting-IP')
+  if (!rl || !ip) return true
+  try { return (await rl.limit({ key: `${name}|${ip}` })).success !== false } catch { return true }
+}

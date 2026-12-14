@@ -304,9 +304,14 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+fun GlassCard(
+    modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    /** Panel tembus pandang dengan tepi kaca (mis. layar masuk di atas bola warna); null = isi kartu biasa. */
+    frostAlpha: Float? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
-    val flatLight = ThemeState.theme == null && !(LocalIsDark.current)
+    val flatLight = ThemeState.theme == null && !(LocalIsDark.current) && frostAlpha == null
     val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
     // Gaya Apple: tema bawaan memakai permukaan solid datar (tanpa kilau, garis cahaya, atau tepi bergradien); tema bergaya kaca tetap
@@ -318,6 +323,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
+    val fill = if (frostAlpha != null) cardBg.copy(alpha = frostAlpha) else cardBg
     val sheen = if (flat) {
         Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
     } else if (isDark) {
@@ -346,7 +352,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
     // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
-    if (lg != null && !flatLight && ThemeState.theme?.fx != "nature") {
+    if (lg != null && !flatLight && frostAlpha == null && ThemeState.theme?.fx != "nature") {
         Column(
             base
                 .drawBackdrop(
@@ -371,7 +377,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
         base
             .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
             .clip(shape)
-            .background(cardBg)
+            .background(fill)
             .background(sheen)
             .drawBehind {
                 if (flat) return@drawBehind
