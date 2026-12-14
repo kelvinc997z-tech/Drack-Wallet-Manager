@@ -405,6 +405,7 @@ fun ManualAddTxScreen(
             Spacer(Modifier.height(8.dp))
         }
 
+        SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
         if (!imeVisible) QuickNumPad(
             onDigit = { d -> amountString = (amountString + d).trimStart('0').take(12) },
             onBackspace = { amountString = amountString.dropLast(1) },

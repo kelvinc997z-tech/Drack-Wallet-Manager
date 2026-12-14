@@ -1987,5 +1987,6 @@
 "File cadangan terenkripsi rusak.": "加密备份文件已损坏。",
 "Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.": "服务器发送验证码邮件失败。这是服务器端问题，与您的网络无关。请稍后再试。",
 "Gagal mendaftar. Coba lagi sebentar lagi.": "注册失败。请稍后再试。",
-  "Tersimpan": "已保存"
+  "Tersimpan": "已保存",
+  "Geser untuk simpan": "滑动保存"
 }
