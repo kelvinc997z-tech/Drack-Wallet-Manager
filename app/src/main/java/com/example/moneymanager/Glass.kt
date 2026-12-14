@@ -342,7 +342,8 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
-    if (lg != null && !flatLight) {
+    // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
+    if (lg != null && !flatLight && ThemeState.theme?.fx != "nature") {
         Column(
             base
                 .drawBackdrop(
