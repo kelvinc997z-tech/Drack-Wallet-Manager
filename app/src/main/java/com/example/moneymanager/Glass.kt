@@ -168,15 +168,10 @@ val LocalGlassBackdrop = androidx.compose.runtime.staticCompositionLocalOf<com.k
 fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
-        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFF2F2F7),
+        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFEDF1F3),
         animationSpec = tween(280),
         label = "bgColorAnim"
     )
-    // Mode malam: latar hitam polos tanpa cahaya warna.
-    // Mode siang: cahaya warna lembut agar kartu kaca tetap terasa.
-    val blob1 = Color(0xFFBAE6FD).copy(alpha = 0.75f)
-    val blob2 = Color(0xFFE0F2FE).copy(alpha = 0.90f)
-    val blob3 = Color(0xFFE9D5FF).copy(alpha = 0.55f)
 
     // Latar direkam sebagai "backdrop" agar semua kartu kaca bisa membiaskan dan mengaburkannya (Liquid Glass).
     val glassBackdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
@@ -203,28 +198,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                if (isDark || ThemeState.theme != null || size.width < 1f) return@drawBehind // gelap/bertema: latar polos; terang bawaan: cahaya pastel lembut
-                drawCircle(
-                    Brush.radialGradient(listOf(blob1, Color.Transparent), Offset(size.width * 0.20f, size.height * 0.10f), size.width * 0.85f),
-                    size.width * 0.85f,
-                    Offset(size.width * 0.20f, size.height * 0.10f)
-                )
-                drawCircle(
-                    Brush.radialGradient(listOf(blob2, Color.Transparent), Offset(size.width * 0.85f, size.height * 0.38f), size.width * 0.75f),
-                    size.width * 0.75f,
-                    Offset(size.width * 0.85f, size.height * 0.38f)
-                )
-                drawCircle(
-                    Brush.radialGradient(listOf(blob3, Color.Transparent), Offset(size.width * 0.30f, size.height * 0.92f), size.width * 0.85f),
-                    size.width * 0.85f,
-                    Offset(size.width * 0.30f, size.height * 0.92f)
-                )
-                // Sentuhan emas lembut
-                drawCircle(
-                    Brush.radialGradient(listOf(Color(0xFFF6DFA4).copy(alpha = 0.55f), Color.Transparent), Offset(size.width * 0.92f, size.height * 0.72f), size.width * 0.7f),
-                    size.width * 0.7f,
-                    Offset(size.width * 0.92f, size.height * 0.72f)
-                )
+                // Gaya bank digital: latar polos tanpa cahaya pastel
             }
     ) {
         if (ThemeState.theme?.fx == "flowers") {
@@ -329,7 +303,8 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 @Composable
 fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
-    val shape = RoundedCornerShape(28.dp)
+    val flatLight = ThemeState.theme == null && !(LocalIsDark.current)
+    val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
     // Gaya Apple: tema bawaan memakai permukaan solid datar (tanpa kilau, garis cahaya, atau tepi bergradien); tema bergaya kaca tetap
     val flat = ThemeState.theme == null
@@ -367,7 +342,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
-    if (lg != null) {
+    if (lg != null && !flatLight) {
         Column(
             base
                 .drawBackdrop(
@@ -390,7 +365,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(if (flat) 3.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = 0.35f)))
+            .then(if (isDark) Modifier else Modifier.shadow(if (flat) 8.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
             .clip(shape)
             .background(cardBg)
             .background(sheen)
@@ -402,7 +377,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
                     start = Offset(size.width * 0.12f, 0.75f), end = Offset(size.width * 0.88f, 0.75f), strokeWidth = 1.5f
                 )
             }
-            .border(1.dp, borderBrush, shape)
+            .then(if (flatLight) Modifier else Modifier.border(1.dp, borderBrush, shape))
             .padding(contentPadding),
         content = content
     )
