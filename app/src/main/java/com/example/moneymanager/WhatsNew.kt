@@ -295,6 +295,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Layar Catat punya tombol nominal cepat (+10rb, +50rb, +100rb, +500rb) yang menambah ke jumlah.",
         "Pintasan Beranda kembali ke tombol kapsul 2x2.",
     )),
+    66 to ("1.1.63" to listOf(
+        "Pintasan Pengeluaran, Pemasukan, Transfer, dan Analisis di Beranda kembali ke tombol kapsul 2x2 (di 1.1.62 masih tombol bulat).",
+    )),
 )
 
 private const val PREFS = "drack_update"
