@@ -369,7 +369,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(if (flat) 8.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
+            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
             .clip(shape)
             .background(cardBg)
             .background(sheen)
