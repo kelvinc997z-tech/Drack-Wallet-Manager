@@ -264,6 +264,18 @@ fun ManualAddTxScreen(
               }
             }
 
+            // Nominal cepat (uji gaya bank digital): menambah ke jumlah yang sudah ada
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(10_000L to "+10rb", 50_000L to "+50rb", 100_000L to "+100rb", 500_000L to "+500rb").forEach { (v, label) ->
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.06f))
+                            .clickable { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
+                            .padding(vertical = 10.dp).testTag("quick_amount_$v"),
+                        contentAlignment = Alignment.Center
+                    ) { Text(label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+                }
+            }
+
             // Batas pengeluaran: satu baris ringkas
             val currentLimit = spendLimit
             if (!isEdit && txTypeIndex == 0 && currentLimit != null && currentLimit.monthlyLimit > 0) {
