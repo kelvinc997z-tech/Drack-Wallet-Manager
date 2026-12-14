@@ -105,13 +105,10 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
 
 @Composable
 private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
-    // Lingkaran tetap 32dp, area sentuh diperluas ke 48dp
-    Box(
-        Modifier.minimumInteractiveComponentSize().size(32.dp).glassSurface(CircleShape)
-            .semantics { contentDescription = desc; role = Role.Button }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Text(glyph, color = appTextPrimary(), fontSize = 18.sp) }
+    // Ringkas: lingkaran 28dp di dalam area sentuh 40dp
+    Box(Modifier.size(40.dp).clickable(onClick = onClick).semantics { contentDescription = desc; role = Role.Button }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).glassSurface(CircleShape), contentAlignment = Alignment.Center) { Text(glyph, color = appTextPrimary(), fontSize = 16.sp) }
+    }
 }
 
 @Composable
@@ -385,6 +382,7 @@ fun HomeScreen(
                     cashflow = kotlin.math.abs(cashflowDiff),
                     isSurplus = isSurplus,
                     hidden = hide,
+                    streak = vm.streak.collectAsState().value,
                     onToggleHide = { hide = !hide },
                     onExpense = { onNavigateToAddTxType(0) },
                     onIncome = { onNavigateToAddTxType(1) },
@@ -495,18 +493,17 @@ fun HomeScreen(
         if (AppPrefs.tickerOn) item(key = "home_ticker") { HomeMarketTicker(vm) }
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
-            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {
+            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 8.dp) {
                 MonthNav(s, vm, compact = true)
-                Spacer(Modifier.height(6.dp))
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                        AnimatedRp(s.income, hide, appIncomeColor(), 14.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
+                // Satu baris: angka berwarna (+/−); label lewat deskripsi aksesibilitas supaya kartu tetap pendek
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val inLabel = tr("Pemasukan"); val outLabel = tr("Pengeluaran")
+                    Row(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = inLabel }, verticalAlignment = Alignment.CenterVertically) {
+                                                AnimatedRp(s.income, hide, appIncomeColor(), 13.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
                     }
-                    Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
+                    Box(Modifier.width(1.dp).height(16.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Row(Modifier.weight(1f).padding(start = 14.dp).semantics(mergeDescendants = true) { contentDescription = outLabel }, verticalAlignment = Alignment.CenterVertically) {
+                                                AnimatedRp(s.expense, hide, appExpenseColor(), 13.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
                     }
                 }
             }

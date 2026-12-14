@@ -317,15 +317,16 @@ private fun AssetActionButton(text: String, icon: String, onClick: () -> Unit, t
 
 @Composable
 fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = null, pnl: Pnl? = null) {
-    Row(Modifier.fillMaxWidth().themeScrim().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(icon, tint = appTextDim(), size = 16.dp)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(label, color = appTextDim(), fontSize = 13.sp)
-            if (detail != null) Text(detail, color = appTextDim(), fontSize = 11.sp)
-            if (pnl != null) PnlLine(tr("Untung/rugi berjalan"), pnl, Modifier.padding(top = 2.dp))
+    // Nilai di baris judul, rincian dan untung/rugi di bawahnya selebar kartu (dulu terjepit di kolom sempit dan membungkus tiga baris)
+    Column(Modifier.fillMaxWidth().themeScrim().padding(horizontal = 4.dp).testTag("assets_subtotal"), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(icon, tint = appTextDim(), size = 16.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = appTextDim(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Text(value.rp(), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
-        Text(value.rp(), color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        if (detail != null) Text(detail, color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 24.dp))
+        if (pnl != null) PnlLine(tr("Untung/rugi berjalan"), pnl, Modifier.padding(start = 24.dp, top = 2.dp))
     }
 }
 

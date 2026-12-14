@@ -284,6 +284,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Simpan transaksi kini berkonfirmasi lingkaran dan centang tergambar dengan getar singkat; hapus transaksi lebih tenang (geser dan memudar). Ikuti Pengaturan Animasi.",
         "Tab Pengeluaran/Pemasukan/Transfer berindikator geser, nominal pemasukan berwarna hijau, ganti bulan bergeser searah, dan isian daftar yang salah bergetar singkat.",
     )),
+    64 to ("1.1.61" to listOf(
+        "Lencana streak kini tampil juga di kartu Total Nilai Aset tema bawaan.",
+        "Beranda lebih ringkas: pintasan Pengeluaran, Pemasukan, Transfer, dan Analisis jadi satu baris tombol bulat, dan kartu bulan lebih pendek.",
+        "Layar masuk bergaya kaca; total di header Aset tidak lagi terpotong; subtotal investasi lebih rapi; centang ganda di notifikasi simpan dihapus.",
+        "Gelombang animasi yang berjalan terus kini berhenti sendiri.",
+    )),
 )
 
 private const val PREFS = "drack_update"

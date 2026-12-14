@@ -197,7 +197,7 @@ fun ManualAddTxScreen(
         }
         val catName = if (txTypeIndex == 2) tr("Transfer") else categoryOf(selectedCategoryId!!).name
         val recurringSuffix = if (isRecurring && txTypeIndex != 2) " (Berulang ${if (isUnlimitedRecurring) "♾️ " else ""}$recurringFrequency)" else ""
-        successNotice = tr("✓ Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
+        successNotice = tr("Transaksi {0} {1}{2} berhasil disimpan!", catName, amountLong.rp(), recurringSuffix)
         amountString = ""; note = ""; isRecurring = false
         lastNotice = successNotice.orEmpty()
         if (again) haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)

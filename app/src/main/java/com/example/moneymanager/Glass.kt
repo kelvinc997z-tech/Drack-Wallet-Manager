@@ -327,7 +327,7 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
     val shape = RoundedCornerShape(28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
@@ -383,7 +383,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
                     innerShadow = { if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
                     onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.55f else 0.62f))) }
                 )
-                .padding(16.dp),
+                .padding(contentPadding),
             content = content
         )
         return
@@ -403,7 +403,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
                 )
             }
             .border(1.dp, borderBrush, shape)
-            .padding(16.dp),
+            .padding(contentPadding),
         content = content
     )
 }

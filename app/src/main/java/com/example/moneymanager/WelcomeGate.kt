@@ -136,6 +136,20 @@ private fun GateButton(text: String, onClick: () -> Unit, modifier: Modifier = M
     }
 }
 
+/** Dua bola warna di belakang panel kaca (merek: biru-teal dan mint) supaya blur dan bias kaca punya sesuatu untuk dibiaskan. */
+@Composable
+private fun AuthOrbs(settle: Float) {
+    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+        val r1 = size.minDimension * 0.34f
+        val c1 = androidx.compose.ui.geometry.Offset(size.width * 0.78f, size.height * (0.20f + 0.04f * (1f - settle)))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFF5BD3F0), GateGreen, Color(0xFF0B3C7A)), center = c1 - androidx.compose.ui.geometry.Offset(r1 * 0.35f, r1 * 0.4f), radius = r1 * 1.5f), r1, c1)
+        val r2 = size.minDimension * 0.17f
+        val c2 = androidx.compose.ui.geometry.Offset(size.width * 0.17f, size.height * (0.40f - 0.04f * (1f - settle)))
+        drawCircle(Brush.radialGradient(listOf(Color(0xFFB9F7DC), Color(0xFF5BE6A8), Color(0xFF0E8F63)), center = c2 - androidx.compose.ui.geometry.Offset(r2 * 0.35f, r2 * 0.4f), radius = r2 * 1.5f), r2, c2)
+    }
+}
+
+/** Layar masuk bergaya Liquid Glass: panel kaca tunggal di atas bola warna; muncul dengan pegas. */
 @Composable
 fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
     val loading by vm.authLoading.collectAsState()
@@ -146,45 +160,65 @@ fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
     var notice by remember { mutableStateOf<String?>(null) }
     val canSubmit = email.isNotBlank() && password.isNotEmpty()
     val submit = { vm.signInWithEmail(email, password) }
-    Column(Modifier.fillMaxSize().background(Color.White).statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 24.dp).testTag("signin_screen")) {
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.padding(top = 12.dp).size(44.dp).clip(CircleShape).background(Color(0xFFF1F3F5)).testTag("signin_back")
-        ) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Kembali"), tint = Color(0xFF0F1B2D)) }
-        Spacer(Modifier.height(36.dp))
-        Text(tr("Selamat datang kembali"), color = Color(0xFF0F1B2D), fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold)
-        Spacer(Modifier.height(8.dp))
-        Text(tr("Masuk untuk melanjutkan"), color = Color(0xFF5B6575), fontSize = 18.sp)
-        Spacer(Modifier.height(32.dp))
-        GateField(email, { email = it; notice = null }, tr("Email"), Icons.Default.Person, KeyboardType.Email, Modifier.testTag("signin_email"))
-        Spacer(Modifier.height(14.dp))
-        GateField(
-            password, { password = it }, tr("Kata sandi"), Icons.Default.Lock, KeyboardType.Password, Modifier.testTag("signin_password"),
-            visual = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-            trailing = {
-                IconButton(onClick = { visible = !visible }) {
-                    Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, contentDescription = if (visible) tr("Sembunyikan kata sandi") else tr("Tampilkan kata sandi"), tint = Color(0xFF0F1B2D))
+    val calm = rememberReduceMotion()
+    var shown by remember { mutableStateOf(calm) }
+    LaunchedEffect(Unit) { shown = true }
+    val settle by androidx.compose.animation.core.animateFloatAsState(
+        if (shown) 1f else 0f,
+        if (calm) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.68f, stiffness = androidx.compose.animation.core.Spring.StiffnessLow),
+        label = "signinSettle"
+    )
+    val ink = appTextPrimary()
+    val dim = appTextDim()
+    Box(Modifier.fillMaxSize().testTag("signin_screen")) {
+        AuthOrbs(settle)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().padding(horizontal = 20.dp)) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.padding(top = 12.dp).size(44.dp).clip(CircleShape).background(ink.copy(alpha = 0.08f)).testTag("signin_back")
+            ) { Icon(Icons.Default.ArrowBack, contentDescription = tr("Kembali"), tint = ink) }
+            Spacer(Modifier.weight(1f))
+            GlassCard(
+                Modifier.fillMaxWidth().graphicsLayer {
+                    val k = settle.coerceAtLeast(0f)
+                    alpha = k.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * k; scaleY = 0.94f + 0.06f * k; translationY = (1f - k) * 48.dp.toPx()
+                },
+                contentPadding = 22.dp
+            ) {
+                Text(tr("Selamat datang kembali"), color = ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
+                Spacer(Modifier.height(6.dp))
+                Text(tr("Masuk untuk melanjutkan"), color = dim, fontSize = 15.sp)
+                Spacer(Modifier.height(22.dp))
+                GateField(email, { email = it; notice = null }, tr("Email"), Icons.Default.Person, KeyboardType.Email, Modifier.testTag("signin_email"))
+                Spacer(Modifier.height(12.dp))
+                GateField(
+                    password, { password = it }, tr("Kata sandi"), Icons.Default.Lock, KeyboardType.Password, Modifier.testTag("signin_password"),
+                    visual = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailing = {
+                        IconButton(onClick = { visible = !visible }) {
+                            Icon(if (visible) Icons.Default.Visibility else Icons.Default.VisibilityOff, contentDescription = if (visible) tr("Sembunyikan kata sandi") else tr("Tampilkan kata sandi"), tint = ink)
+                        }
+                    }
+                )
+                Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.End) {
+                    Text(
+                        tr("Lupa kata sandi?"), color = if (LocalIsDark.current) Color(0xFF7CC0FF) else GateGreen, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = email.isNotBlank()) {
+                            vm.sendPasswordReset(email) { notice = tr("Tautan ganti kata sandi dikirim ke email Anda.") }
+                        }.padding(horizontal = 8.dp, vertical = 10.dp).testTag("signin_forgot")
+                    )
                 }
+                val msg = notice ?: error
+                if (msg != null) Text(msg, color = if (notice != null) (if (LocalIsDark.current) Color(0xFF7CC0FF) else GateGreen) else Color(0xFFE5645A), fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp).testTag("signin_message"))
+                GateButton(tr("Masuk"), { submit() }, Modifier.testTag("signin_submit"), enabled = canSubmit, loading = loading)
             }
-        )
-        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.End) {
-            Text(
-                tr("Lupa kata sandi?"), color = GateGreen, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = email.isNotBlank()) {
-                    vm.sendPasswordReset(email) { notice = tr("Tautan ganti kata sandi dikirim ke email Anda.") }
-                }.padding(horizontal = 8.dp, vertical = 10.dp).testTag("signin_forgot")
-            )
-        }
-        val msg = notice ?: error
-        if (msg != null) Text(msg, color = if (notice != null) GateGreen else Color(0xFFC0392B), fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp).testTag("signin_message"))
-        GateButton(tr("Masuk"), { submit() }, Modifier.testTag("signin_submit"), enabled = canSubmit, loading = loading)
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().padding(bottom = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            Text(tr("Belum punya akun?") + " ", color = Color(0xFF3B4658), fontSize = 15.sp)
-            Text(
-                tr("Daftar"), color = GateGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSignUp).padding(horizontal = 4.dp, vertical = 12.dp).testTag("signin_signup")
-            )
+            Row(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                Text(tr("Belum punya akun?") + " ", color = dim, fontSize = 15.sp)
+                Text(
+                    tr("Daftar"), color = if (LocalIsDark.current) Color(0xFF7CC0FF) else GateGreen, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onSignUp).padding(horizontal = 4.dp, vertical = 12.dp).testTag("signin_signup")
+                )
+            }
         }
     }
 }
@@ -195,17 +229,19 @@ private fun GateField(
     keyboard: KeyboardType, modifier: Modifier = Modifier, visual: VisualTransformation = VisualTransformation.None,
     trailing: (@Composable () -> Unit)? = null
 ) {
+    val ink = appTextPrimary()
+    val fill = ink.copy(alpha = 0.07f)
     OutlinedTextField(
         value = value, onValueChange = onChange, singleLine = true, visualTransformation = visual,
-        placeholder = { Text(placeholder, color = Color(0xFF8A94A3)) },
-        leadingIcon = { Icon(icon, contentDescription = null, tint = Color(0xFF0F1B2D)) },
+        placeholder = { Text(placeholder, color = appTextDim()) },
+        leadingIcon = { Icon(icon, contentDescription = null, tint = ink) },
         trailingIcon = trailing,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard),
-        shape = RoundedCornerShape(50),
+        shape = RoundedCornerShape(16.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = Color.White, unfocusedContainerColor = Color.White,
-            focusedIndicatorColor = GateGreen, unfocusedIndicatorColor = Color(0xFFE3E7EB),
-            focusedTextColor = Color(0xFF0F1B2D), unfocusedTextColor = Color(0xFF0F1B2D), cursorColor = GateGreen
+            focusedContainerColor = fill, unfocusedContainerColor = fill,
+            focusedIndicatorColor = GateGreen, unfocusedIndicatorColor = ink.copy(alpha = 0.14f),
+            focusedTextColor = ink, unfocusedTextColor = ink, cursorColor = GateGreen
         ),
         modifier = modifier.fillMaxWidth().heightIn(min = 58.dp)
     )
