@@ -203,6 +203,7 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         if (sm == null || acc == null) { hasSensor = false; onDispose { } } else {
             val l = object : SensorEventListener {
                 override fun onSensorChanged(e: SensorEvent) {
+                    if (NatureMotion.scrolling) return // saat digulir, adegan tidak digambar ulang karena kemiringan
                     val x = (-e.values[0] / 6f).coerceIn(-1f, 1f)
                     val y = (e.values[1] / 9.8f - 0.55f).coerceIn(-1f, 1f)
                     tiltX += (x - tiltX) * 0.08f; tiltY += (y - tiltY) * 0.08f

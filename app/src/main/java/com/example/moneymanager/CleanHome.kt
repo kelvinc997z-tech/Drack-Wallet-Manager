@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,7 @@ fun CleanBalanceCard(
                     tint = appTextDim(),
                     size = 16.dp,
                     contentDescription = if (hidden) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
-                    modifier = Modifier.clip(CircleShape).clickable { onToggleHide() }
+                    modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button) { onToggleHide() }
                 )
                 StreakBadge(streak, tint = appTextDim())
             }

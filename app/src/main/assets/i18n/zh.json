@@ -1988,5 +1988,9 @@
 "Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.": "服务器发送验证码邮件失败。这是服务器端问题，与您的网络无关。请稍后再试。",
 "Gagal mendaftar. Coba lagi sebentar lagi.": "注册失败。请稍后再试。",
   "Tersimpan": "已保存",
-  "Geser untuk simpan": "滑动保存"
+  "Geser untuk simpan": "滑动保存",
+  "+{0}rb": "+{0}千",
+  "Tambah {0} ribu rupiah": "增加 {0} 千印尼盾",
+  "{0}rb": "{0}千",
+  "{0} Jt": "{0}百万"
 }

@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -166,8 +168,11 @@ fun ManualAddTxScreen(
     var showCategorySheet by remember { mutableStateOf(false) }
     val imeVisible = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
 
+    var saveLock by remember { mutableStateOf(false) }
+    LaunchedEffect(amountString, doneDetail) { saveLock = false }
     fun save(again: Boolean) {
-        if (!isValid) return
+        if (!isValid || saveLock) return
+        saveLock = true
         if (editTx != null) {
             vm.updateTx(editTx.copy(
                 accountId = selectedFromAccountId!!, categoryId = selectedCategoryId!!, amount = amountLong,
@@ -264,13 +269,16 @@ fun ManualAddTxScreen(
               }
             }
 
-            // Nominal cepat (uji gaya bank digital): menambah ke jumlah yang sudah ada
+            // Nominal cepat: menambah ke jumlah yang sudah ada
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(10_000L to "+10rb", 50_000L to "+50rb", 100_000L to "+100rb", 500_000L to "+500rb").forEach { (v, label) ->
+                listOf(10L, 50L, 100L, 500L).forEach { k ->
+                    val v = k * 1_000L
+                    val label = tr("+{0}rb", k)
+                    val desc = tr("Tambah {0} ribu rupiah", k)
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.06f))
-                            .clickable { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
-                            .padding(vertical = 10.dp).testTag("quick_amount_$v"),
+                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(Ink.copy(alpha = 0.06f))
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
+                            .semantics { contentDescription = desc }.testTag("quick_amount_$v"),
                         contentAlignment = Alignment.Center
                     ) { Text(label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
                 }
@@ -405,7 +413,7 @@ fun ManualAddTxScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
+        if (!imeVisible) SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
         if (!imeVisible) QuickNumPad(
             onDigit = { d -> amountString = (amountString + d).trimStart('0').take(12) },
             onBackspace = { amountString = amountString.dropLast(1) },

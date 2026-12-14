@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -56,6 +57,7 @@ fun SlideToConfirm(label: String, enabled: Boolean, onConfirm: () -> Unit, modif
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     var width by remember { mutableFloatStateOf(0f) }
+    var raw by remember { mutableFloatStateOf(0f) }
     val maxPx = (width - with(density) { (knob + pad * 2).toPx() }).coerceAtLeast(1f)
     val progress = (offset.value / maxPx).coerceIn(0f, 1f)
     val track = if (enabled) Sky else Hairline.copy(alpha = 0.14f)
@@ -66,7 +68,7 @@ fun SlideToConfirm(label: String, enabled: Boolean, onConfirm: () -> Unit, modif
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 contentDescription = label
-                if (enabled) onClick(label) { onConfirm(); true }
+                if (enabled) onClick(label) { onConfirm(); true } else disabled()
             },
         contentAlignment = Alignment.CenterStart
     ) {
@@ -77,7 +79,8 @@ fun SlideToConfirm(label: String, enabled: Boolean, onConfirm: () -> Unit, modif
                 .size(knob).clip(CircleShape).background(if (enabled) Color.White else Color.White.copy(alpha = 0.6f))
                 .draggable(
                     enabled = enabled, orientation = Orientation.Horizontal,
-                    state = rememberDraggableState { d -> scope.launch { offset.snapTo((offset.value + d).coerceIn(0f, maxPx)) } },
+                    onDragStarted = { raw = offset.value },
+                    state = rememberDraggableState { d -> raw = (raw + d).coerceIn(0f, maxPx); val to = raw; scope.launch { offset.snapTo(to) } },
                     onDragStopped = {
                         if (offset.value >= maxPx * 0.85f) {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)

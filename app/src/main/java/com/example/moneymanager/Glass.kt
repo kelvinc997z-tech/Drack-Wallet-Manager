@@ -22,6 +22,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
@@ -145,7 +146,7 @@ fun appSurfaceColor(): Color = ThemeState.theme?.card ?: if (LocalIsDark.current
 fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Color.White else Color(0xFF0F172A)
 
 @Composable
-fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF64748B)
+fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF56657A)
 
 /** Permukaan kartu terang? Tema bermotif (Thumbelina malam) punya kartu terang walau mode gelap. */
 @Composable
@@ -256,11 +257,13 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
     // Saat daftar digulir, animasi latar Alam Live dibekukan sejenak: kaca di atasnya tidak perlu diburamkan ulang tiap frame.
     val scrollPulse = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(scrollPulse.intValue) {
-        if (scrollPulse.intValue == 0) return@LaunchedEffect
-        NatureMotion.scrolling = true
-        kotlinx.coroutines.delay(220)
-        NatureMotion.scrolling = false
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { scrollPulse.intValue }.collectLatest { v ->
+            if (v == 0) return@collectLatest
+            NatureMotion.scrolling = true
+            kotlinx.coroutines.delay(220)
+            NatureMotion.scrolling = false
+        }
     }
     val scrollSpy = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -428,7 +431,7 @@ fun Modifier.glassSurface(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
     )
     val lg = LocalGlassBackdrop.current
-    val surface = if (lg != null) this.drawBackdrop(
+    val surface = if (lg != null && ThemeState.theme?.fx != "nature") this.drawBackdrop(
         backdrop = lg,
         shape = { shape },
         effects = {

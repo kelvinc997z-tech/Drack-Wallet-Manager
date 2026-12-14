@@ -1984,5 +1984,9 @@
 "Server gagal mengirim email kode verifikasi. Ini masalah di sisi server, bukan koneksi Anda. Coba lagi beberapa saat lagi.": "Pelayan gagal menghantar e-mel kod pengesahan. Ini masalah di pihak pelayan, bukan sambungan anda. Cuba lagi sebentar lagi.",
 "Gagal mendaftar. Coba lagi sebentar lagi.": "Gagal mendaftar. Cuba lagi sebentar lagi.",
   "Tersimpan": "Disimpan",
-  "Geser untuk simpan": "Geser untuk simpan"
+  "Geser untuk simpan": "Leret untuk simpan",
+  "+{0}rb": "+{0}k",
+  "Tambah {0} ribu rupiah": "Tambah {0} ribu rupiah",
+  "{0}rb": "{0}k",
+  "{0} Jt": "{0} juta"
 }
