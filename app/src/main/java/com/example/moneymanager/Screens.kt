@@ -105,13 +105,10 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
 
 @Composable
 private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
-    // Lingkaran tetap 32dp, area sentuh diperluas ke 48dp
-    Box(
-        Modifier.minimumInteractiveComponentSize().size(32.dp).glassSurface(CircleShape)
-            .semantics { contentDescription = desc; role = Role.Button }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { Text(glyph, color = appTextPrimary(), fontSize = 18.sp) }
+    // Ringkas: lingkaran 28dp di dalam area sentuh 40dp
+    Box(Modifier.size(40.dp).clickable(onClick = onClick).semantics { contentDescription = desc; role = Role.Button }, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(28.dp).glassSurface(CircleShape), contentAlignment = Alignment.Center) { Text(glyph, color = appTextPrimary(), fontSize = 16.sp) }
+    }
 }
 
 @Composable
@@ -496,18 +493,18 @@ fun HomeScreen(
         if (AppPrefs.tickerOn) item(key = "home_ticker") { HomeMarketTicker(vm) }
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
-            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary")) {
+            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 10.dp) {
                 MonthNav(s, vm, compact = true)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(2.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = 11.sp)
-                        AnimatedRp(s.income, hide, appIncomeColor(), 14.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
+                        Text(tr("Pemasukan"), color = appTextDim(), fontSize = 10.sp)
+                        AnimatedRp(s.income, hide, appIncomeColor(), 13.sp, FontWeight.Bold, prefix = "+ ", once = "home_income")
                     }
-                    Box(Modifier.width(1.dp).height(26.dp).background(Hairline.copy(alpha = 0.08f)))
+                    Box(Modifier.width(1.dp).height(22.dp).background(Hairline.copy(alpha = 0.08f)))
                     Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 11.sp)
-                        AnimatedRp(s.expense, hide, appExpenseColor(), 14.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
+                        Text(tr("Pengeluaran"), color = appTextDim(), fontSize = 10.sp)
+                        AnimatedRp(s.expense, hide, appExpenseColor(), 13.sp, FontWeight.Bold, prefix = "- ", once = "home_expense", upIsGood = false)
                     }
                 }
             }

@@ -201,18 +201,21 @@ private fun Sparkline(points: List<Long>, color: Color, modifier: Modifier) {
 /** Header tumpukan kartu: "N dompet · total saldo", angka besar, tombol filter & tambah. */
 @Composable
 fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () -> Unit, onAdd: () -> Unit, filterLabel: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // FlowRow: bila angka panjang tidak muat di samping tombol, tombol turun satu baris (bukan memotong angka)
+    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+    androidx.compose.foundation.layout.FlowRow(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically
+    ) {
         // Teks di atas wallpaper bermotif: dialasi panel tema supaya terbaca
-        Column(Modifier.weight(1f).themeScrim(14.dp, 10.dp)) {
+        Column(Modifier.themeScrim(14.dp, 10.dp)) {
             Text(tr("{0} dompet · total saldo", count), color = appTextPrimary().copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            // Angka panjang dikecilkan supaya tidak terpotong tombol di sebelahnya
-            val digits = total.rp().length
-            RpSplit(total, appTextPrimary(), when { digits >= 15 -> 22.sp; digits >= 13 -> 26.sp; digits >= 11 -> 29.sp; else -> 32.sp }, Modifier.testTag("stack_total"), once = "stack_total")
+            RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"), once = "stack_total")
         }
-        Spacer(Modifier.width(8.dp))
-        HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")
-        Spacer(Modifier.width(8.dp))
-        HeaderBtn("+ " + tr("Tambah"), true, onAdd, "btn_stack_add")
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")
+            HeaderBtn("+ " + tr("Tambah"), true, onAdd, "btn_stack_add")
+        }
     }
 }
 
