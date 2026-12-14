@@ -37,6 +37,7 @@ fun CleanBalanceCard(
     cashflow: Long,
     isSurplus: Boolean,
     hidden: Boolean,
+    streak: Streak = Streak(0, 0, false),
     onToggleHide: () -> Unit,
     onExpense: () -> Unit,
     onIncome: () -> Unit,
@@ -54,6 +55,7 @@ fun CleanBalanceCard(
                     contentDescription = if (hidden) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
                     modifier = Modifier.clip(CircleShape).clickable { onToggleHide() }
                 )
+                StreakBadge(streak, tint = appTextDim())
             }
             Box(
                 Modifier.clip(RoundedCornerShape(50))

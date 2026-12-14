@@ -385,6 +385,7 @@ fun HomeScreen(
                     cashflow = kotlin.math.abs(cashflowDiff),
                     isSurplus = isSurplus,
                     hidden = hide,
+                    streak = vm.streak.collectAsState().value,
                     onToggleHide = { hide = !hide },
                     onExpense = { onNavigateToAddTxType(0) },
                     onIncome = { onNavigateToAddTxType(1) },

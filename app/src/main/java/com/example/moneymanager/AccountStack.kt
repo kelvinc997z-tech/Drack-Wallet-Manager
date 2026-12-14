@@ -205,7 +205,9 @@ fun AccountStackHeader(count: Int, total: Long, filterOn: Boolean, onFilter: () 
         // Teks di atas wallpaper bermotif: dialasi panel tema supaya terbaca
         Column(Modifier.weight(1f).themeScrim(14.dp, 10.dp)) {
             Text(tr("{0} dompet · total saldo", count), color = appTextPrimary().copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-            RpSplit(total, appTextPrimary(), 32.sp, Modifier.testTag("stack_total"), once = "stack_total")
+            // Angka panjang dikecilkan supaya tidak terpotong tombol di sebelahnya
+            val digits = total.rp().length
+            RpSplit(total, appTextPrimary(), when { digits >= 15 -> 22.sp; digits >= 13 -> 26.sp; digits >= 11 -> 29.sp; else -> 32.sp }, Modifier.testTag("stack_total"), once = "stack_total")
         }
         Spacer(Modifier.width(8.dp))
         HeaderBtn(filterLabel, filterOn, onFilter, "btn_stack_filter")
