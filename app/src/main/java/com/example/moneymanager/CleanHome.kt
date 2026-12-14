@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,7 +46,8 @@ fun CleanBalanceCard(
     onAnalytics: () -> Unit
 ) {
     GlassCard(Modifier.fillMaxWidth().testTag("okx_balance_hero")) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(tr("Total Nilai Aset"), color = appTextDim(), fontSize = 13.sp, fontWeight = FontWeight.Medium)
                 AppIcon(
@@ -70,16 +72,27 @@ fun CleanBalanceCard(
         Spacer(Modifier.height(2.dp))
         Text(breakdown, color = appTextDim(), fontSize = 12.sp)
         Spacer(Modifier.height(16.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { TxGlyph(TxKind.EXPENSE, it, 18.dp) }
-                CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { TxGlyph(TxKind.INCOME, it, 18.dp) }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { TxGlyph(TxKind.TRANSFER, it, 18.dp) }
-                CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { AppIcon("📊", tint = it, size = 18.dp) }
-            }
+        // Gaya aplikasi bank digital: satu baris pintasan bulat dengan label di bawahnya
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BankQuickAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { TxGlyph(TxKind.EXPENSE, it, 22.dp) }
+            BankQuickAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { TxGlyph(TxKind.INCOME, it, 22.dp) }
+            BankQuickAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { TxGlyph(TxKind.TRANSFER, it, 22.dp) }
+            BankQuickAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { AppIcon("📊", tint = it, size = 22.dp) }
         }
+    }
+}
+
+/** Pintasan bulat ala aplikasi bank digital: lingkaran 52dp berisi ikon, label satu baris di bawahnya. */
+@Composable
+private fun BankQuickAction(modifier: Modifier, label: String, tag: String, filled: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    val ink = appTextPrimary()
+    val onInk = if (ink.luminance() > 0.5f) Color(0xFF14111F) else Color.White
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(vertical = 4.dp).testTag(tag),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Box(Modifier.size(52.dp).clip(CircleShape).background(if (filled) ink else Hairline.copy(alpha = 0.09f)), contentAlignment = Alignment.Center) { icon(if (filled) onInk else ink) }
+        Text(label, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false)
     }
 }
 
