@@ -3,7 +3,7 @@
  * Isi harus sesuai praktik nyata aplikasi (Supabase, Cloudflare, Resend, Gemini, node blockchain publik).
  * Ubah halaman ini setiap kali ada layanan pihak ketiga baru atau data baru yang dikumpulkan.
  */
-const UPDATED = '7 Desember 2026'
+const UPDATED = '11 Desember 2026'
 const COMPANY = 'PT DRACK THINGS INDONESIA'
 const CONTACT_EMAIL = 'support@drack.site'
 
@@ -32,6 +32,7 @@ export default function Privacy() {
 
         <h2 style={S.h2}>2. Data yang tetap di perangkat Anda</h2>
         <ul>
+          <li style={S.li}>Database catatan keuangan di HP, dienkripsi (SQLCipher) dengan kunci yang dijaga Android Keystore. Cadangan berupa file (.drack) selalu dienkripsi dengan kata sandi pilihan Anda.</li>
           <li style={S.li}>Frasa pemulihan dan kunci privat dompet kripto, dienkripsi dengan Android Keystore. Kami tidak bisa memulihkannya bila hilang, jadi simpan frasa pemulihan Anda secara offline.</li>
           <li style={S.li}>PIN aplikasi dan data sidik jari. Sidik jari diperiksa oleh sistem Android dan tidak pernah sampai ke aplikasi maupun ke kami.</li>
           <li style={S.li}>Hasil pemindaian kode QR (misalnya QRIS) dibaca di perangkat dan hanya ditampilkan, tidak dikirim ke kami.</li>
@@ -47,6 +48,7 @@ export default function Privacy() {
           <li style={S.li}><b>Google (Gemini API), scan nota:</b> saat Anda menekan "Scan nota", foto nota dikecilkan di perangkat lalu dikirim lewat layanan kami ke Gemini untuk dibaca (total, nama toko, tanggal, kategori, daftar barang). Foto tidak kami simpan di server kami; hasil bacaan hanya mengisi formulir dan baru tersimpan bila Anda menyimpannya. Jangan memotret nota yang memuat data pribadi yang tidak ingin Anda kirim, misalnya nama atau nomor kartu. Scan nota memakai kuota Klepon Anda.</li>
           <li style={S.li}><b>Unduhan dan pembaruan aplikasi:</b> file APK dan informasi versi (dl.drack.site) disajikan lewat Cloudflare. Saat aplikasi dibuka, aplikasi membaca informasi versi untuk memberi tahu bila ada pembaruan. Permintaan ini tidak membawa data akun Anda; seperti semua layanan web, alamat IP Anda terlihat oleh Cloudflare.</li>
           <li style={S.li}><b>Logo merek:</b> logo bank, e-wallet, aplikasi investasi, saham, dan ETF diambil server kami dari layanan ikon situs Google (gstatic.com) berdasarkan daftar merek tetap, lalu disimpan sementara di server kami. Perangkat Anda tidak terhubung langsung ke Google untuk ini, dan yang diminta hanya domain merek, tanpa data akun atau identitas Anda.</li>
+          <li style={S.li}><b>Open-Meteo (cuaca):</b> hanya bila Anda memilih tema Alam Live. Aplikasi mengirim koordinat kasar (dari izin lokasi kasar bila Anda memberikannya, atau titik Jakarta bila tidak) untuk mendapat cuaca dan jam setempat. Tidak ada data akun yang ikut dikirim.</li>
           <li style={S.li}><b>Node blockchain publik</b> (misalnya publicnode.com, Solana, XRP Ledger, Kaspa): saat Anda melihat saldo atau mengirim kripto, alamat publik dan transaksi yang sudah Anda tandatangani dikirim ke jaringan. Transaksi di blockchain bersifat publik dan permanen.</li>
         </ul>
 
@@ -65,7 +67,7 @@ export default function Privacy() {
           <li style={S.li}>Melihat dan mengubah data Anda kapan saja di aplikasi atau dasbor web.</li>
           <li style={S.li}>Mengekspor data ke CSV, Excel, atau PDF dari dasbor web dan aplikasi.</li>
           <li style={S.li}>Menghapus catatan tertentu. Penghapusan ikut tersinkron ke semua perangkat Anda.</li>
-          <li style={S.li}>Meminta penghapusan akun beserta semua datanya dengan mengirim email ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> dari alamat email akun Anda. Kami memprosesnya paling lambat 30 hari.</li>
+          <li style={S.li}>Meminta penghapusan akun beserta semua datanya dengan mengikuti langkah di <a href="/hapus-akun">halaman Hapus akun dan data</a> (kirim email ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> dari alamat email akun Anda). Kami memprosesnya paling lambat 30 hari.</li>
         </ul>
 
         <h2 style={S.h2}>6. Penyimpanan data</h2>
