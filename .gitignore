@@ -21,3 +21,14 @@ debug.keystore
 .firebase/
 /drack-tiktok-*.mp4
 __pycache__/
+
+# Jaring pengaman rahasia (repo publik)
+*.jks
+*.keystore
+*.p12
+*.pem
+.dev.vars
+.env.local
+.env.*.local
+google-services.json
+service-account*.json
