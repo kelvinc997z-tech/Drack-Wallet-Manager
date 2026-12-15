@@ -306,6 +306,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Kartu kredit: catat limit, pemakaian, dan tanggal jatuh tempo. Liabilitas dan sisa limit tampil di tab Rekening dalam kartu bertumpuk bergaya kartu aset.",
         "Cicilan bulanan di tiap kartu kredit: tenor, tagihan ke-N, dan sisa nominal.",
     )),
+    69 to ("1.1.66" to listOf(
+        "Layar Catat: nominal besar seperti Rp500.000.000.000 kini mengecil agar muat satu baris.",
+        "Beranda berdua: judul Belanja dan Transaksi terbaru tidak lagi menempel ke kartunya.",
+    )),
 )
 
 private const val PREFS = "drack_update"
