@@ -2,14 +2,22 @@ name: Android unit tests
 on:
   workflow_dispatch:
   pull_request:
-    paths: ['app/**', 'build.gradle.kts', 'settings.gradle.kts']
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/android-tests.yml'
+permissions:
+  contents: read
 concurrency:
   group: android-tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,18 +25,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.3.1 }
       - run: gradle :app:testDebugUnitTest --no-daemon --continue
+      # Laporan hanya diunggah saat gagal (hemat penyimpanan); gambar uji tetap tersedia 3 hari.
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: { name: test-reports, path: app/build/reports/tests/testDebugUnitTest, retention-days: 3 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: test-reports, path: app/build/reports/tests/testDebugUnitTest, retention-days: 7 }
+        with: { name: notif-shots, path: app/build/notif-shots, if-no-files-found: ignore, retention-days: 3 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: notif-shots, path: app/build/notif-shots, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: dropdown-shots, path: app/build/dropdown-shots, if-no-files-found: ignore, retention-days: 3 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: dropdown-shots, path: app/build/dropdown-shots, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: slim-shots, path: app/build/slim-shots, if-no-files-found: ignore, retention-days: 3 }
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: slim-shots, path: app/build/slim-shots, if-no-files-found: ignore, retention-days: 7 }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: accounts-shots, path: app/build/accounts-shots, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: accounts-shots, path: app/build/accounts-shots, if-no-files-found: ignore, retention-days: 3 }
