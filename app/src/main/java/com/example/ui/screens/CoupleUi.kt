@@ -659,6 +659,7 @@ internal fun CoupleHome(
                     Text(tr("Buka daftar"), color = Sky, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
                 }
             }
+            Spacer(Modifier.height(8.dp))
             GlassCard(Modifier.fillMaxWidth().testTag("home_groceries"), onClick = { onOpen(CoupleDest.PLAN, 1) }) {
                 if (open.isEmpty()) {
                     Text(
@@ -681,6 +682,7 @@ internal fun CoupleHome(
                     Text(tr("Lihat semua"), color = Sky, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
                 }
             }
+            Spacer(Modifier.height(8.dp))
             if (recent.isEmpty()) {
                 GlassCard(Modifier.fillMaxWidth().testTag("home_tx_empty")) {
                     EmptyState(

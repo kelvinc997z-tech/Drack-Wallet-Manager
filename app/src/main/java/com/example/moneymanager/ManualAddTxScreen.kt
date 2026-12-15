@@ -259,10 +259,13 @@ fun ManualAddTxScreen(
                     androidx.compose.animation.core.tween(if (reduceMo) 0 else 200), label = "amountTone"
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    // Nominal panjang (mis. Rp500.000.000.000) mengecil supaya tetap satu baris di dalam kartu
+                    androidx.compose.foundation.text.BasicText(
                         "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1, modifier = Modifier.testTag("amount_display")
+                        style = androidx.compose.ui.text.TextStyle(color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold),
+                        maxLines = 1, softWrap = false,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 44.sp, stepSize = 2.sp),
+                        modifier = Modifier.weight(1f, fill = false).testTag("amount_display")
                     )
                     Box(Modifier.padding(start = 4.dp).width(3.dp).height(38.dp).background(typeColor))
                 }
