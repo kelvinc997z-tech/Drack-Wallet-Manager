@@ -24,3 +24,13 @@ __pycache__/
 
 # Prompt agen pihak ketiga tidak disimpan di repo
 .claude/
+# Jaring pengaman rahasia (repo publik)
+*.jks
+*.keystore
+*.p12
+*.pem
+.dev.vars
+.env.local
+.env.*.local
+google-services.json
+service-account*.json
