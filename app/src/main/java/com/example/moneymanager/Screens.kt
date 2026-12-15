@@ -105,8 +105,8 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
 
 @Composable
 private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
-    // Ringkas: lingkaran 28dp di dalam area sentuh 40dp
-    Box(Modifier.size(40.dp).clickable(onClick = onClick).semantics { contentDescription = desc; role = Role.Button }, contentAlignment = Alignment.Center) {
+    // Ringkas: lingkaran 28dp di dalam area sentuh 48dp
+    Box(Modifier.size(48.dp).clickable(onClick = onClick).semantics { contentDescription = desc; role = Role.Button }, contentAlignment = Alignment.Center) {
         Box(Modifier.size(28.dp).glassSurface(CircleShape), contentAlignment = Alignment.Center) { Text(glyph, color = appTextPrimary(), fontSize = 16.sp) }
     }
 }
@@ -1154,7 +1154,7 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        val presets = listOf(300_000L to "300rb", 500_000L to "500rb", 1_000_000L to "1 Jt", 2_000_000L to "2 Jt")
+                        val presets = listOf(300_000L to tr("{0}rb", 300), 500_000L to tr("{0}rb", 500), 1_000_000L to tr("{0} Jt", 1), 2_000_000L to tr("{0} Jt", 2))
                         presets.forEach { (amt, label) ->
                             Box(
                                 modifier = Modifier

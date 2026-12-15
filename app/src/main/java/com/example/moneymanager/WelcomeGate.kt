@@ -183,7 +183,8 @@ fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
                     val k = settle.coerceAtLeast(0f)
                     alpha = k.coerceIn(0f, 1f); scaleX = 0.94f + 0.06f * k; scaleY = 0.94f + 0.06f * k; translationY = (1f - k) * 48.dp.toPx()
                 },
-                contentPadding = 22.dp
+                contentPadding = 22.dp,
+                frostAlpha = if (LocalIsDark.current) 0.62f else 0.55f
             ) {
                 Text(tr("Selamat datang kembali"), color = ink, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
                 Spacer(Modifier.height(6.dp))

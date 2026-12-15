@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,7 +85,7 @@ fun QuickTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, tagP
             val near = (1f - kotlin.math.abs(pos - i)).coerceIn(0f, 1f)
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(50))
-                    .clickable(role = Role.Tab) { onSelect(i) }.padding(vertical = 12.dp).testTag("$tagPrefix$i"),
+                    .clickable(role = Role.Tab) { onSelect(i) }.semantics { this.selected = on }.padding(vertical = 12.dp).testTag("$tagPrefix$i"),
                 contentAlignment = Alignment.Center
             ) {
                 Text(t, color = androidx.compose.ui.graphics.lerp(Dim, inverseOnInk(), near), fontSize = 14.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
@@ -102,7 +104,8 @@ fun QuickChip(
     Row(
         modifier.height(40.dp).clip(RoundedCornerShape(50))
             .background(if (selected) Sky else quickFill())
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
+            .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -128,7 +131,7 @@ private val KeyGap = 8.dp
 @Composable
 private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Box(
-        modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(onClick = onClick).testTag("key_$label"),
+        modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).testTag("key_$label"),
         contentAlignment = Alignment.Center
     ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
 }

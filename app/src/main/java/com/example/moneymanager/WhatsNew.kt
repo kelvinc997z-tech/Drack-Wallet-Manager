@@ -293,10 +293,14 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     65 to ("1.1.62" to listOf(
         "Tampilan bawaan mode terang lebih bersih: latar polos, kartu putih bersudut lembut tanpa garis tepi.",
         "Layar Catat punya tombol nominal cepat (+10rb, +50rb, +100rb, +500rb) yang menambah ke jumlah.",
-        "Pintasan Beranda kembali ke tombol kapsul 2x2.",
     )),
     66 to ("1.1.63" to listOf(
         "Pintasan Pengeluaran, Pemasukan, Transfer, dan Analisis di Beranda kembali ke tombol kapsul 2x2 (di 1.1.62 masih tombol bulat).",
+    )),
+    67 to ("1.1.64" to listOf(
+        "Layar Catat: geser untuk simpan, dan nominal cepat sekarang mengikuti bahasa serta lebih mudah diketuk.",
+        "Tema Alam Live lebih ringan saat digulir.",
+        "Aksesibilitas: area sentuh lebih besar (ikon mata saldo, panah bulan, nominal cepat), tombol keypad dan tab dibaca benar, teks redup lebih terbaca.",
     )),
 )
 

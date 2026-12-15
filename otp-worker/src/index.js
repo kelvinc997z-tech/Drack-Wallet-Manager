@@ -19,7 +19,7 @@ import { pricesResponse } from './prices.js'
 import { logoResponse } from './logo.js'
 import { saweriaWebhook } from './pro.js'
 import { handleMcp } from './mcp.js'
-import { allow, maskUid } from './ratelimit.js'
+import { allow, allowEdge, maskUid } from './ratelimit.js'
 import { checkCode, isCode, MAX_ATTEMPTS, newCode, nextOtpDoc, otpEmail, sendBlocked } from './otp.js'
 
 const json = (body, status = 200, headers = {}) =>
@@ -201,6 +201,7 @@ export async function handle(req, env, fetchImpl = fetch) {
     }
   }
   if (req.method === 'POST' && url.pathname === '/saweria') {
+    if (!(await allowEdge(req, env, 'saweria', 30))) return tooMany()
     try { return json(await saweriaWebhook(req, env, fetchImpl), 200, cors) } catch (e) {
       if (e instanceof HttpError) return json({ error: { code: e.code, message: e.message } }, e.status, cors)
       console.error('Saweria gagal', e?.stack || e)
@@ -208,6 +209,7 @@ export async function handle(req, env, fetchImpl = fetch) {
     }
   }
   if (req.method !== 'POST' || !['/otp/request', '/otp/verify', '/klepon'].includes(url.pathname)) return json({ error: { code: 'not-found', message: 'Tidak ditemukan.' } }, 404, cors)
+  if (!(await allowEdge(req, env, url.pathname === '/klepon' ? 'klepon' : 'otp', url.pathname === '/klepon' ? 30 : 20))) return tooMany()
   try {
     const raw = await req.text()
     if (raw.length > (url.pathname === '/klepon' ? 700_000 : 1024)) throw new HttpError(413, 'invalid-argument', 'Permintaan terlalu besar.')

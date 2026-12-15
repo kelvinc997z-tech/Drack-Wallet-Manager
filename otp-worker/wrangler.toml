@@ -21,5 +21,11 @@ SUPABASE_PUBLISHABLE_KEY = "sb_publishable_aZXKuOmWTj31jNiy1duCTA_5pnPf4jt"
 MAIL_FROM = "DRACK Wallet <no-reply@drack.site>"
 ALLOWED_ORIGINS = "https://drack.site,https://www.drack.site,https://gen-lang-client-0404618107.web.app,https://gen-lang-client-0404618107.firebaseapp.com"
 
+# Batas laju per IP lintas isolate untuk /otp/*, /klepon, /saweria (lihat allowEdge di src/ratelimit.js).
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 30, period = 60 }
+
 [observability]
 enabled = true

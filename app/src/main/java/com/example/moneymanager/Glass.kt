@@ -22,6 +22,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.background
@@ -145,7 +146,7 @@ fun appSurfaceColor(): Color = ThemeState.theme?.card ?: if (LocalIsDark.current
 fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Color.White else Color(0xFF0F172A)
 
 @Composable
-fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF64748B)
+fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Color(0xFF56657A)
 
 /** Permukaan kartu terang? Tema bermotif (Thumbelina malam) punya kartu terang walau mode gelap. */
 @Composable
@@ -256,11 +257,13 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
     // Saat daftar digulir, animasi latar Alam Live dibekukan sejenak: kaca di atasnya tidak perlu diburamkan ulang tiap frame.
     val scrollPulse = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    androidx.compose.runtime.LaunchedEffect(scrollPulse.intValue) {
-        if (scrollPulse.intValue == 0) return@LaunchedEffect
-        NatureMotion.scrolling = true
-        kotlinx.coroutines.delay(220)
-        NatureMotion.scrolling = false
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        androidx.compose.runtime.snapshotFlow { scrollPulse.intValue }.collectLatest { v ->
+            if (v == 0) return@collectLatest
+            NatureMotion.scrolling = true
+            kotlinx.coroutines.delay(220)
+            NatureMotion.scrolling = false
+        }
     }
     val scrollSpy = androidx.compose.runtime.remember {
         object : androidx.compose.ui.input.nestedscroll.NestedScrollConnection {
@@ -301,9 +304,14 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
 
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
-fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp, content: @Composable ColumnScope.() -> Unit) {
+fun GlassCard(
+    modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, contentPadding: androidx.compose.ui.unit.Dp = 16.dp,
+    /** Panel tembus pandang dengan tepi kaca (mis. layar masuk di atas bola warna); null = isi kartu biasa. */
+    frostAlpha: Float? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
-    val flatLight = ThemeState.theme == null && !(LocalIsDark.current)
+    val flatLight = ThemeState.theme == null && !(LocalIsDark.current) && frostAlpha == null
     val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
     // Gaya Apple: tema bawaan memakai permukaan solid datar (tanpa kilau, garis cahaya, atau tepi bergradien); tema bergaya kaca tetap
@@ -315,6 +323,7 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
+    val fill = if (frostAlpha != null) cardBg.copy(alpha = frostAlpha) else cardBg
     val sheen = if (flat) {
         Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
     } else if (isDark) {
@@ -342,7 +351,8 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
-    if (lg != null && !flatLight) {
+    // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
+    if (lg != null && !flatLight && frostAlpha == null && ThemeState.theme?.fx != "nature") {
         Column(
             base
                 .drawBackdrop(
@@ -365,9 +375,9 @@ fun GlassCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     }
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(if (flat) 8.dp else 8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
+            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Color(0xFF94A3B8).copy(alpha = if (flat) 0.22f else 0.35f)))
             .clip(shape)
-            .background(cardBg)
+            .background(fill)
             .background(sheen)
             .drawBehind {
                 if (flat) return@drawBehind
@@ -427,7 +437,7 @@ fun Modifier.glassSurface(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
     )
     val lg = LocalGlassBackdrop.current
-    val surface = if (lg != null) this.drawBackdrop(
+    val surface = if (lg != null && ThemeState.theme?.fx != "nature") this.drawBackdrop(
         backdrop = lg,
         shape = { shape },
         effects = {
