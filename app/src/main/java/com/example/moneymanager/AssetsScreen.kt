@@ -164,17 +164,21 @@ fun AssetsScreen(
         if (segment != 1) {
             // ---------------- REKENING / INVESTASI ----------------
             val inv = segment == 2
-            val list = if (inv) invest else regular
+            // Kartu kredit tampil sebagai kartunya sendiri (dengan limit & cicilan), bukan di tumpukan rekening biasa
+            val list = if (inv) invest else regular.filter { AccountType.from(it.first.type) != AccountType.KARTU_KREDIT }
             val arc = if (inv) investArc else regularArc
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
                 item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
                 item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
-            } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
+            } else item { AssetSubtotal(tr("Total rekening"), regular.sumOf { it.second }, "🏦") }
             if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
-                CreditSummarySection(cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id })
+                CreditSummarySection(
+                    cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id },
+                    onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) }
+                )
             }
-            if (list.isEmpty()) {
+            if (list.isEmpty() && (inv || cardUis.isEmpty())) {
                 item {
                     if (inv) AssetEmptyState("📈", tr("Belum ada akun investasi"), tr("Catat saldo reksa dana, saham, emas, atau kripto Anda."))
                     else AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai."))

@@ -2,6 +2,13 @@
 package com.example.moneymanager
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -103,11 +110,14 @@ data class CreditCardUi(val account: AccountEntity, val balance: Long, val card:
 
 private fun creditLine(c: CreditCardUi) = CreditCards.usage(c.card?.creditLimit ?: 0L, c.balance)
 
-/** Ringkasan semua kartu kredit di tab Rekening: limit, liabilitas, sisa limit, cicilan bulanan. */
+/** Ringkasan semua kartu kredit di tab Rekening: total liabilitas, lalu satu kartu bergaya kartu aset per rekening. */
 @Composable
 fun CreditSummarySection(
     cards: List<CreditCardUi>, installments: List<InstallmentEntity>,
-    today: LocalDate, zone: ZoneId, onOpen: (CreditCardUi) -> Unit
+    today: LocalDate, zone: ZoneId,
+    onOpen: (CreditCardUi) -> Unit,
+    onRecord: (CreditCardUi) -> Unit = {},
+    onDetail: (CreditCardUi) -> Unit = {}
 ) {
     val usages = cards.map { creditLine(it) }
     val totalLimit = usages.sumOf { it.limit }
@@ -118,50 +128,108 @@ fun CreditSummarySection(
     val mine = installments.filter { it.accountId in ids }
     val monthDue = CreditCards.monthlyDue(mine, YearMonth.from(today), zone)
     val remain = CreditCards.remainingTotal(mine, today, zone)
-    val dueWarn = Warn
 
-    Column(Modifier.fillMaxWidth().themeScrim().testTag("credit_summary"), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            AppIcon("💳", tint = appExpenseColor(), size = 18.dp)
-            Spacer(Modifier.width(8.dp))
-            Text(tr("Kartu Kredit"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
-            Text(tr("Liabilitas"), color = appTextDim(), fontSize = 11.sp)
-        }
-        Text(totalUsed.rp(), color = appExpenseColor(), fontSize = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.testTag("credit_total_used"))
-        CreditBar(if (totalLimit > 0) CreditUsage(totalLimit, totalUsed, totalLimit - totalUsed).fraction else 0f, totalUsed > totalLimit && totalLimit > 0)
-        Row(Modifier.fillMaxWidth()) {
-            CreditStat(tr("Total limit"), if (totalLimit > 0) totalLimit.rp() else "-", Modifier.weight(1f))
-            CreditStat(tr("Sisa limit"), if (withLimit.isNotEmpty()) avail.rp() else "-", Modifier.weight(1f), if (avail < 0) appExpenseColor() else Mint)
-        }
-        Row(Modifier.fillMaxWidth()) {
-            CreditStat(tr("Cicilan bulan ini"), monthDue.rp(), Modifier.weight(1f), if (monthDue > 0) dueWarn else appTextPrimary())
-            CreditStat(tr("Sisa cicilan"), remain.rp(), Modifier.weight(1f))
-        }
-        cards.forEach { c ->
-            val u = creditLine(c)
-            val due = c.card?.let { CreditCards.nextDue(it.dueDay, today) }
-            Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Hairline.copy(alpha = 0.06f))
-                    .clickable { onOpen(c) }.padding(12.dp).testTag("credit_row_${c.account.id}"),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(c.account.name, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text(tr("Atur"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                if (u.limit > 0) {
-                    CreditBar(u.fraction, u.over)
-                    Row {
-                        Text(tr("Terpakai {0}", u.used.rp()), color = appTextDim(), fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
-                        Text(if (u.over) tr("Lewat {0}", (-u.available).rp()) else tr("Sisa {0}", u.available.rp()), color = if (u.over) appExpenseColor() else Mint, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    }
-                } else {
-                    Text(tr("Terpakai {0} · limit belum diisi", u.used.rp()), color = appTextDim(), fontSize = 12.sp)
-                }
-                if (due != null) Text(tr("Jatuh tempo {0}", due.dayOfMonth.toString() + " " + due.month.getDisplayName(java.time.format.TextStyle.SHORT, I18n.locale)), color = appTextDim(), fontSize = 11.sp)
+    Column(Modifier.fillMaxWidth().testTag("credit_summary"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().themeScrim(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(tr("{0} kartu kredit · total liabilitas", cards.size), color = appTextPrimary().copy(alpha = 0.75f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            RpSplit(totalUsed, appTextPrimary(), 28.sp, Modifier.testTag("credit_total_used"))
+            Row(Modifier.fillMaxWidth()) {
+                CreditStat(tr("Total limit"), if (totalLimit > 0) totalLimit.rp() else "-", Modifier.weight(1f))
+                CreditStat(tr("Sisa limit"), if (withLimit.isNotEmpty()) avail.rp() else "-", Modifier.weight(1f))
+            }
+            Row(Modifier.fillMaxWidth()) {
+                CreditStat(tr("Cicilan bulan ini"), monthDue.rp(), Modifier.weight(1f))
+                CreditStat(tr("Sisa cicilan"), remain.rp(), Modifier.weight(1f))
             }
         }
+        cards.forEach { c ->
+            val due = c.card?.let { CreditCards.nextDue(it.dueDay, today) }
+            val monthly = CreditCards.monthlyDue(installments.filter { it.accountId == c.account.id }, YearMonth.from(today), zone)
+            CreditCardFace(c, monthly, due, onInstallments = { onOpen(c) }, onRecord = { onRecord(c) }, onDetail = { onDetail(c) })
+        }
     }
+}
+
+/** Satu kartu kredit dengan tampilan yang sama dengan kartu aset (gradien/motif bank, teks kontras, tombol pil). */
+@Composable
+fun CreditCardFace(
+    c: CreditCardUi, monthlyDue: Long, due: LocalDate?,
+    onInstallments: () -> Unit, onRecord: () -> Unit, onDetail: () -> Unit
+) {
+    val acc = c.account
+    val u = creditLine(c)
+    val brand = BrandLogos.find(acc.icon)
+    val variant = BankSkins.variantsOf(brand?.key).firstOrNull { it.id == AppPrefs.cardTemplates[acc.id] }
+    val skin = BankSkins.of(brand, variant?.id)
+    val cardColor = if (skin != null) skin.colors[1].toArgb().toLong() and 0xFFFFFFFFL else AppPrefs.cardColors[acc.id]
+    val (top0, bottom) = AccountCards.gradient(acc.type, true, cardColor)
+    val top = skin?.colors?.get(1)?.let { it.toArgb().toLong() and 0xFFFFFFFFL } ?: top0
+    val fg = Color(AccountCards.textOn(top))
+    val bg = Color(if (cardColor != null) top else AccountCards.CARD_BASE)
+    val shape = RoundedCornerShape(24.dp)
+    Column(
+        Modifier.fillMaxWidth().shadow(14.dp, shape).clip(shape)
+            .background(if (skin != null) Brush.linearGradient(skin.colors) else Brush.verticalGradient(listOf(Color(top), Color(bottom))))
+            .then(if (skin != null) Modifier.drawBehind { drawBankPattern(skin) } else Modifier)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+            .padding(horizontal = 18.dp, vertical = 14.dp).testTag("credit_card_${acc.id}")
+    ) {
+        Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(28.dp).clip(CircleShape).background(fg.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                AccountLogo(acc, size = if (brand != null) 28.dp else 16.dp, tint = fg)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(acc.name, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(variant?.name ?: tr("Kartu Kredit"), color = fg, fontSize = 11.sp, maxLines = 1)
+            }
+            if (skin != null) ContactlessMark(fg)
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(tr("Terpakai (liabilitas)"), color = fg, fontSize = 11.sp)
+        RpSplit(u.used, fg, 28.sp, once = "credit_${acc.id}")
+        if (skin != null) Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+            CardChip()
+            Spacer(Modifier.width(10.dp))
+            Text("•••• •••• •••• " + BankSkins.last4(acc.id), color = fg.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
+        }
+        Spacer(Modifier.height(10.dp))
+        if (u.limit > 0) {
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(fg.copy(alpha = 0.22f))) {
+                Box(Modifier.fillMaxWidth(u.fraction).fillMaxHeight().clip(CircleShape).background(fg))
+            }
+            Spacer(Modifier.height(6.dp))
+            Row {
+                Text(tr("Limit {0}", u.limit.rp()), color = fg, fontSize = 12.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(if (u.over) tr("Lewat {0}", (-u.available).rp()) else tr("Sisa {0}", u.available.rp()), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+        } else Text(tr("Limit belum diisi"), color = fg, fontSize = 12.sp)
+        val extra = buildList {
+            if (monthlyDue > 0) add(tr("Cicilan bulan ini {0}", monthlyDue.rp()))
+            if (due != null) add(tr("Jatuh tempo {0}", due.dayOfMonth.toString() + " " + due.month.getDisplayName(java.time.format.TextStyle.SHORT, I18n.locale)))
+        }
+        if (extra.isNotEmpty()) Text(extra.joinToString(" · "), color = fg, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            CreditPill("+ " + tr("Catat"), fg, bg, filled = true, onClick = onRecord, tag = "credit_record_${acc.id}")
+            CreditPill(tr("Cicilan"), fg, bg, filled = false, onClick = onInstallments, tag = "credit_installments_${acc.id}")
+            Spacer(Modifier.weight(1f))
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(fg).clickable(onClickLabel = tr("Detail rekening"), onClick = onDetail).testTag("credit_open_${acc.id}"),
+                contentAlignment = Alignment.Center
+            ) { androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = tr("Detail rekening"), tint = bg, modifier = Modifier.size(20.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun CreditPill(text: String, fg: Color, bg: Color, filled: Boolean, onClick: () -> Unit, tag: String) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier.height(40.dp).clip(shape).background(if (filled) fg else Color.Transparent).border(1.5.dp, fg, shape)
+            .clickable(onClick = onClick).padding(horizontal = 16.dp).testTag(tag),
+        contentAlignment = Alignment.Center
+    ) { Text(text, color = if (filled) bg else fg, fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
 
 @Composable

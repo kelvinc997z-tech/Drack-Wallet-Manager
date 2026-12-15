@@ -2018,5 +2018,10 @@
   "Limit kartu (Rp)": "Card limit (Rp)",
   "Terpakai saat ini (Rp)": "Currently used (Rp)",
   "Utang kartu sekarang. Belanja berikutnya menambah, pembayaran menguranginya.": "Current card debt. New purchases add to it, payments reduce it.",
-  "Tanggal jatuh tempo (1-31)": "Due date (1-31)"
+  "Tanggal jatuh tempo (1-31)": "Due date (1-31)",
+  "{0} kartu kredit · total liabilitas": "{0} credit cards · total liability",
+  "Terpakai (liabilitas)": "Used (liability)",
+  "Limit {0}": "Limit {0}",
+  "Limit belum diisi": "Limit not set",
+  "Cicilan bulan ini {0}": "Installments this month {0}"
 }

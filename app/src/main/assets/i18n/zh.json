@@ -2026,5 +2026,10 @@
   "Limit kartu (Rp)": "卡片额度 (Rp)",
   "Terpakai saat ini (Rp)": "当前已用 (Rp)",
   "Utang kartu sekarang. Belanja berikutnya menambah, pembayaran menguranginya.": "当前卡片欠款。新消费增加，还款减少。",
-  "Tanggal jatuh tempo (1-31)": "到期日 (1-31)"
+  "Tanggal jatuh tempo (1-31)": "到期日 (1-31)",
+  "{0} kartu kredit · total liabilitas": "{0} 张信用卡 · 总负债",
+  "Terpakai (liabilitas)": "已用（负债）",
+  "Limit {0}": "额度 {0}",
+  "Limit belum diisi": "未设额度",
+  "Cicilan bulan ini {0}": "本月分期 {0}"
 }
