@@ -99,4 +99,4 @@ Jangan membuka Issue publik untuk celah keamanan. Kirim detailnya lewat halaman 
 
 ## Lisensi
 
-Belum ditentukan. Selama belum ada berkas `LICENSE`, seluruh hak dilindungi oleh pemilik repo.
+© 2026 PT. Drack Things Indonesia. Seluruh hak dilindungi. Kode dipublikasikan untuk transparansi dan peninjauan, bukan untuk disalin atau dipakai ulang tanpa izin tertulis. Rincian di [`LICENSE`](LICENSE). Komponen pihak ketiga di `third_party/` mengikuti lisensinya masing-masing.
