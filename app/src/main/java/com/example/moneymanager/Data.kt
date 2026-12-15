@@ -351,6 +351,16 @@ interface AppDao {
     @Query("DELETE FROM holdings") suspend fun clearHoldings()
     @Query("DELETE FROM debts") suspend fun clearDebts()
 
+    // Kartu kredit & cicilan
+    @Query("SELECT * FROM credit_cards") fun creditCards(): Flow<List<CreditCardEntity>>
+    @Query("SELECT * FROM credit_cards") suspend fun creditCardsOnce(): List<CreditCardEntity>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertCreditCard(c: CreditCardEntity)
+    @Query("DELETE FROM credit_cards WHERE accountId = :accountId") suspend fun deleteCreditCard(accountId: Long)
+    @Query("SELECT * FROM installments ORDER BY startDate") fun installments(): Flow<List<InstallmentEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertInstallment(i: InstallmentEntity)
+    @Query("DELETE FROM installments WHERE id = :id") suspend fun deleteInstallment(id: Long)
+    @Query("DELETE FROM installments WHERE accountId = :accountId") suspend fun deleteInstallmentsOf(accountId: Long)
+
     // Riwayat pembayaran / penambahan utang-piutang
     @Query("SELECT * FROM debt_entries ORDER BY date DESC") fun debtEntries(): Flow<List<DebtEntryEntity>>
     @Query("SELECT * FROM debt_entries") suspend fun debtEntriesOnce(): List<DebtEntryEntity>
@@ -362,9 +372,36 @@ interface AppDao {
     @Query("DELETE FROM debt_entries") suspend fun clearDebtEntries()
 }
 
+/**
+ * Pengaturan kartu kredit untuk rekening berjenis KARTU_KREDIT (satu baris per rekening).
+ * Pemakaian = -saldo rekening (belanja kartu mencatat pengeluaran), sisa limit = limit - pemakaian.
+ * [dueDay] = tanggal jatuh tempo tagihan tiap bulan (1..31, 0 = tidak diatur).
+ */
+@Entity(tableName = "credit_cards")
+data class CreditCardEntity(
+    @PrimaryKey val accountId: Long,
+    val creditLimit: Long,
+    @ColumnInfo(defaultValue = "0") val dueDay: Int = 0
+)
+
+/**
+ * Cicilan bulanan di kartu kredit. Tagihan ke-i jatuh pada [startDate] + i bulan (i = 0 until [months]).
+ * Nilai pokok pembelian sudah tercatat sebagai pengeluaran di kartu; cicilan hanya pelacak tagihan bulanan.
+ */
+@Entity(tableName = "installments", indices = [Index("accountId")])
+data class InstallmentEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = LocalIds.next(),
+    val accountId: Long,
+    val name: String,
+    val monthlyAmount: Long,
+    val months: Int,
+    val startDate: Long,
+    @ColumnInfo(defaultValue = "''") val note: String = ""
+)
+
 @Database(
-    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class, ContactEntity::class, HoldingEntity::class],
-    version = 13,
+    entities = [CategoryEntity::class, AccountEntity::class, PocketEntity::class, TxEntity::class, PaymentReminderEntity::class, SpendLimitEntity::class, SubcategoryEntity::class, DebtEntity::class, DebtEntryEntity::class, ContactEntity::class, HoldingEntity::class, CreditCardEntity::class, InstallmentEntity::class],
+    version = 14,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -453,6 +490,15 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        // v14: pengaturan kartu kredit (limit, jatuh tempo) + cicilan bulanan
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("CREATE TABLE IF NOT EXISTS `credit_cards` (`accountId` INTEGER PRIMARY KEY NOT NULL, `creditLimit` INTEGER NOT NULL, `dueDay` INTEGER NOT NULL DEFAULT 0)")
+                db.execSQL("CREATE TABLE IF NOT EXISTS `installments` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `accountId` INTEGER NOT NULL, `name` TEXT NOT NULL, `monthlyAmount` INTEGER NOT NULL, `months` INTEGER NOT NULL, `startDate` INTEGER NOT NULL, `note` TEXT NOT NULL DEFAULT '')")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_installments_accountId` ON `installments` (`accountId`)")
+            }
+        }
+
         @Volatile private var instance: AppDb? = null
 
         /**
@@ -465,7 +511,7 @@ abstract class AppDb : RoomDatabase() {
             instance ?: com.example.security.DbEncryption.setup(c.applicationContext).let { enc ->
               Room.databaseBuilder(c.applicationContext, AppDb::class.java, enc.name)
                 .apply { enc.factory?.let { openHelperFactory(it) } }
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14)
                 .build()
             }.also { instance = it }
         }

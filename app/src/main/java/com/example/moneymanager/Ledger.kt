@@ -90,9 +90,9 @@ object Ledger {
         }
     }
 
-    fun checkInitialBalance(initial: Long): Check {
+    fun checkInitialBalance(initial: Long, allowNegative: Boolean = false): Check {
         return when {
-            initial < 0 || initial > MAX_AMOUNT -> Check.Error(tr("Saldo awal tidak valid"))
+            (initial < 0 && !allowNegative) || initial < -MAX_AMOUNT || initial > MAX_AMOUNT -> Check.Error(tr("Saldo awal tidak valid"))
             else -> Check.Ok
         }
     }

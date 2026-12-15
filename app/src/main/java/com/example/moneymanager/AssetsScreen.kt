@@ -66,8 +66,35 @@ fun AssetsScreen(
         AccountDialog(
             existing = null, otherNames = (s.accounts + s.archivedAccounts).map { it.first.name },
             onDismiss = { addType = null },
-            onSave = { name, init, type, icon -> vm.addAccount(name, init, type, icon); addType = null },
+            onSave = { name, init, type, icon, cr -> vm.addAccount(name, init, type, icon, cr); addType = null },
             onArchiveToggle = {}, onDelete = {}, initialType = t
+        )
+    }
+    // Kartu kredit: ringkasan liabilitas, sisa limit, cicilan bulanan
+    val creditCards by vm.creditCards.collectAsState()
+    val installments by vm.installments.collectAsState()
+    var creditSheet by remember { mutableStateOf<Long?>(null) }
+    var creditEdit by remember { mutableStateOf<AccountEntity?>(null) }
+    val zone = remember { java.time.ZoneId.systemDefault() }
+    val today = remember { java.time.LocalDate.now(zone) }
+    val cardUis = s.accounts.filter { AccountType.from(it.first.type) == AccountType.KARTU_KREDIT }
+        .map { (a, bal) -> CreditCardUi(a, bal, creditCards.firstOrNull { it.accountId == a.id }) }
+    creditSheet?.let { id -> cardUis.firstOrNull { it.account.id == id }?.let { c ->
+        CreditCardSheet(
+            card = c, installments = installments, today = today, zone = zone,
+            onDismiss = { creditSheet = null }, onEdit = { creditEdit = c.account; creditSheet = null },
+            onSaveInstallment = { n, m, mo, st -> vm.saveInstallment(c.account.id, n, m, mo, st) },
+            onDeleteInstallment = { vm.deleteInstallment(it) }
+        )
+    } }
+    creditEdit?.let { acc ->
+        AccountDialog(
+            existing = acc, otherNames = (s.accounts + s.archivedAccounts).map { it.first.name }.filter { !it.equals(acc.name, true) },
+            onDismiss = { creditEdit = null },
+            onSave = { name, init, type, icon, cr -> vm.updateAccount(acc.id, name, init, type, icon, cr); creditEdit = null },
+            onArchiveToggle = { vm.setAccountArchived(acc.id, !acc.isArchived); creditEdit = null },
+            onDelete = { vm.deleteAccount(acc.id); creditEdit = null },
+            existingCard = creditCards.firstOrNull { it.accountId == acc.id }
         )
     }
     // Crypto & ETF: harga live dipakai di header (total aset) dan tab Investasi
@@ -137,14 +164,22 @@ fun AssetsScreen(
         if (segment != 1) {
             // ---------------- REKENING / INVESTASI ----------------
             val inv = segment == 2
-            val list = if (inv) invest else regular
+            // Kartu kredit tampil sebagai kartunya sendiri (dengan limit & cicilan), bukan di tumpukan rekening biasa
+            val list = if (inv) invest else regular.filter { AccountType.from(it.first.type) != AccountType.KARTU_KREDIT }
             val arc = if (inv) investArc else regularArc
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
                 item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
                 item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
-            } else item { AssetSubtotal(tr("Total rekening"), list.sumOf { it.second }, "🏦") }
-            if (list.isEmpty()) {
+            } else item { AssetSubtotal(tr("Total rekening"), regular.sumOf { it.second }, "🏦") }
+            if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
+                CreditSummarySection(
+                    cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id },
+                    onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) },
+                    onEdit = { creditEdit = it.account }
+                )
+            }
+            if (list.isEmpty() && (inv || cardUis.isEmpty())) {
                 item {
                     if (inv) AssetEmptyState("📈", tr("Belum ada akun investasi"), tr("Catat saldo reksa dana, saham, emas, atau kripto Anda."))
                     else AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai."))
