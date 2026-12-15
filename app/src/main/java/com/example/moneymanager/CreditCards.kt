@@ -119,6 +119,7 @@ fun CreditSummarySection(
     onOpen: (CreditCardUi) -> Unit,
     onRecord: (CreditCardUi) -> Unit = {},
     onDetail: (CreditCardUi) -> Unit = {},
+    onEdit: (CreditCardUi) -> Unit = {},
     initialSelected: Long? = null
 ) {
     val usages = cards.map { creditLine(it) }
@@ -163,7 +164,7 @@ fun CreditSummarySection(
                     c, monthly, due, open = isSel,
                     modifier = Modifier.offset(y = y).zIndex(if (isSel) 100f else slot.toFloat()),
                     onSelect = { selectedId = c.account.id },
-                    onInstallments = { onOpen(c) }, onRecord = { onRecord(c) }, onDetail = { onDetail(c) }
+                    onInstallments = { onOpen(c) }, onRecord = { onRecord(c) }, onDetail = { onDetail(c) }, onEdit = { onEdit(c) }
                 )
             }
         }
@@ -177,7 +178,7 @@ private val CREDIT_CARD = 300.dp
 @Composable
 fun CreditCardFace(
     c: CreditCardUi, monthlyDue: Long, due: LocalDate?, open: Boolean = true, modifier: Modifier = Modifier, onSelect: () -> Unit = {},
-    onInstallments: () -> Unit, onRecord: () -> Unit, onDetail: () -> Unit
+    onInstallments: () -> Unit, onRecord: () -> Unit, onDetail: () -> Unit, onEdit: () -> Unit = {}
 ) {
     val acc = c.account
     val u = creditLine(c)
@@ -208,7 +209,14 @@ fun CreditCardFace(
                 if (open) Text(variant?.name ?: tr("Kartu Kredit"), color = fg, fontSize = 11.sp, maxLines = 1)
             }
             if (!open) Text(u.used.rp(), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
-            else if (skin != null) ContactlessMark(fg)
+            else {
+                Box(
+                    Modifier.height(30.dp).clip(RoundedCornerShape(15.dp)).border(1.dp, fg.copy(alpha = 0.7f), RoundedCornerShape(15.dp))
+                        .clickable(onClickLabel = tr("Ubah kartu"), onClick = onEdit).padding(horizontal = 12.dp).testTag("credit_edit_${acc.id}"),
+                    contentAlignment = Alignment.Center
+                ) { Text(tr("Ubah"), color = fg, fontSize = 12.sp, fontWeight = FontWeight.Bold) }
+                if (skin != null) { Spacer(Modifier.width(8.dp)); ContactlessMark(fg) }
+            }
         }
         if (!open) return@Column
         Spacer(Modifier.height(14.dp))

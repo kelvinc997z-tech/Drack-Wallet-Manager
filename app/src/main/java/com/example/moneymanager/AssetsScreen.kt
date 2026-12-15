@@ -175,7 +175,8 @@ fun AssetsScreen(
             if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
                 CreditSummarySection(
                     cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id },
-                    onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) }
+                    onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) },
+                    onEdit = { creditEdit = it.account }
                 )
             }
             if (list.isEmpty() && (inv || cardUis.isEmpty())) {
