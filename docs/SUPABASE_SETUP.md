@@ -79,19 +79,9 @@ Tanpa langkah ini Klepon tetap jalan dengan analisis lokal (tanpa AI). Edge Func
 2. Supabase → Authentication → Providers → Google: aktifkan, isi Client ID dan Client Secret.
 3. Isi Client ID yang sama di `app/src/main/res/values/supabase_config.xml` (`google_web_client_id`).
 
-## 7. Pindahkan data lama dari Firebase
+## 7. Data lama dari Firebase
 
-Setelah langkah 1 selesai:
-
-```bash
-firebase login
-firebase auth:export /tmp/fb-users.json --format=json --project gen-lang-client-0404618107
-SUPABASE_SECRET_KEY=sb_secret_... node tools/migrate-firebase-to-supabase.mjs --users /tmp/fb-users.json --dry-run
-SUPABASE_SECRET_KEY=sb_secret_... node tools/migrate-firebase-to-supabase.mjs --users /tmp/fb-users.json
-```
-
-Kunci secret ada di Project Settings → API Keys. Jangan simpan kunci itu di repo.
-Pengguna lama membuat kata sandi baru lewat "Lupa kata sandi?" (hash kata sandi Firebase tidak bisa dipindahkan).
+Migrasi data dari Firebase sudah selesai dan skripnya dihapus. Pengguna lama membuat kata sandi baru lewat "Lupa kata sandi?" (hash kata sandi Firebase tidak bisa dipindahkan).
 
 ## 8. Hosting website di Cloudflare Pages
 

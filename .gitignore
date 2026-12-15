@@ -21,3 +21,6 @@ debug.keystore
 .firebase/
 /drack-tiktok-*.mp4
 __pycache__/
+
+# Prompt agen pihak ketiga tidak disimpan di repo
+.claude/
