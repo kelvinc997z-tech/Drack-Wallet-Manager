@@ -302,6 +302,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tema Alam Live lebih ringan saat digulir.",
         "Aksesibilitas: area sentuh lebih besar (ikon mata saldo, panah bulan, nominal cepat), tombol keypad dan tab dibaca benar, teks redup lebih terbaca.",
     )),
+    68 to ("1.1.65" to listOf(
+        "Kartu kredit: catat limit, pemakaian, dan tanggal jatuh tempo. Liabilitas dan sisa limit tampil di tab Rekening dalam kartu bertumpuk bergaya kartu aset.",
+        "Cicilan bulanan di tiap kartu kredit: tenor, tagihan ke-N, dan sisa nominal.",
+    )),
 )
 
 private const val PREFS = "drack_update"
