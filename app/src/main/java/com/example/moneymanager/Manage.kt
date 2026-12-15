@@ -83,6 +83,7 @@ private fun ManageRow(
 fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
     var editing by remember { mutableStateOf<AccountEntity?>(null) }
     var adding by remember { mutableStateOf(false) }
+    val cards by vm.creditCards.collectAsState()
     val allNames = (s.accounts + s.archivedAccounts).map { it.first.name }
 
     Column(
@@ -131,14 +132,15 @@ fun ManageAccountsSheet(s: UiState, vm: MainViewModel, onClose: () -> Unit) {
     if (adding) AccountDialog(
         existing = null, otherNames = allNames,
         onDismiss = { adding = false },
-        onSave = { name, init, type, icon -> vm.addAccount(name, init, type, icon); adding = false },
+        onSave = { name, init, type, icon, cr -> vm.addAccount(name, init, type, icon, cr); adding = false },
         onArchiveToggle = {}, onDelete = {}
     )
     editing?.let { acc ->
         AccountDialog(
             existing = acc, otherNames = allNames.filter { !it.equals(acc.name, true) },
             onDismiss = { editing = null },
-            onSave = { name, init, type, icon -> vm.updateAccount(acc.id, name, init, type, icon); editing = null },
+            onSave = { name, init, type, icon, cr -> vm.updateAccount(acc.id, name, init, type, icon, cr); editing = null },
+            existingCard = cards.firstOrNull { it.accountId == acc.id },
             onArchiveToggle = { vm.setAccountArchived(acc.id, !acc.isArchived); editing = null },
             onDelete = { vm.deleteAccount(acc.id); editing = null }
         )
@@ -182,13 +184,21 @@ fun accountTypeColor(t: AccountType): Color = when (t) {
 @Composable
 fun AccountDialog(
     existing: AccountEntity?, otherNames: List<String>, onDismiss: () -> Unit,
-    onSave: (String, Long, String, String) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit,
-    initialType: String = "BANK"
+    onSave: (String, Long, String, String, CreditInput?) -> Unit, onArchiveToggle: () -> Unit, onDelete: () -> Unit,
+    initialType: String = "BANK",
+    existingCard: CreditCardEntity? = null,
+    /** false di Ruang Pasangan: dompet bersama belum mendukung limit & cicilan. */
+    creditEnabled: Boolean = true
 ) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var icon by remember { mutableStateOf(existing?.icon ?: "") }
     var initial by remember { mutableStateOf(existing?.initialBalance?.toString() ?: "0") }
     var selectedType by remember { mutableStateOf(existing?.type ?: initialType) }
+    // Kartu kredit: "saldo awal" = pemakaian saat ini (disimpan sebagai saldo negatif), plus limit & jatuh tempo
+    val startUsed = existing?.let { (-it.initialBalance).coerceAtLeast(0L).toString() } ?: "0"
+    var used by remember { mutableStateOf(startUsed) }
+    var limitText by remember { mutableStateOf(existingCard?.creditLimit?.takeIf { it > 0 }?.toString() ?: "") }
+    var dueText by remember { mutableStateOf(existingCard?.dueDay?.takeIf { it > 0 }?.toString() ?: "") }
     var query by remember { mutableStateOf("") }
     var cardColor by remember { mutableStateOf(existing?.let { AppPrefs.cardColors[it.id] }) }
     var cardTpl by remember { mutableStateOf(existing?.let { AppPrefs.cardTemplates[it.id] }) }
@@ -198,11 +208,19 @@ fun AccountDialog(
     var hue by remember { mutableStateOf(startHsv[0]) }
     var sat by remember { mutableStateOf(startHsv[1]) }
     var bri by remember { mutableStateOf(startHsv[2]) }
-    val init = initial.toLongOrNull() ?: 0L
-    val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
-    val balCheck = Ledger.checkInitialBalance(init)
-    val err = (nameCheck as? Check.Error)?.message ?: (balCheck as? Check.Error)?.message
     val type = AccountType.from(selectedType)
+    val isCard = creditEnabled && type == AccountType.KARTU_KREDIT
+    val usedAmt = used.toLongOrNull() ?: 0L
+    val limit = limitText.toLongOrNull() ?: 0L
+    val dueDay = dueText.toIntOrNull() ?: 0
+    // Pemakaian tak diubah → pertahankan saldo awal lama (mis. kartu lama yang bersaldo positif)
+    val init = if (isCard) (if (existing != null && used == startUsed) existing.initialBalance else -usedAmt) else (initial.toLongOrNull() ?: 0L)
+    val nameCheck = Ledger.checkName(tr("Nama rekening"), name, otherNames)
+    val balCheck = Ledger.checkInitialBalance(init, allowNegative = isCard)
+    val limitCheck = if (isCard && limitText.isNotBlank()) CreditCards.checkLimit(limit) else Check.Ok
+    val dueCheck = if (isCard && dueText.isNotBlank() && dueDay !in 1..31) Check.Error(tr("Tanggal jatuh tempo 1-31")) else Check.Ok
+    val err = (nameCheck as? Check.Error)?.message ?: (balCheck as? Check.Error)?.message
+        ?: (limitCheck as? Check.Error)?.message ?: (dueCheck as? Check.Error)?.message
     // Nama boleh diganti otomatis bila masih kosong atau masih berupa nama jenis / nama logo bawaan.
     fun autoName() = name.isBlank() || AccountType.entries.any { name.equals(it.title, true) } || BrandLogos.all.any { name.equals(it.name, true) }
 
@@ -224,7 +242,7 @@ fun AccountDialog(
                         Text(name.ifBlank { tr("Nama rekening") }, color = if (name.isBlank()) Dim else Ink, fontWeight = FontWeight.Bold, maxLines = 1)
                         Text(tr(type.title), color = Dim, fontSize = 11.sp)
                     }
-                    Text(init.idr(), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(if (isCard) usedAmt.idr() else init.idr(), color = if (isCard) Coral else Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                 }
 
                 Text(tr("Jenis apa?"), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
@@ -373,7 +391,31 @@ fun AccountDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                OutlinedTextField(
+                if (isCard) {
+                    OutlinedTextField(
+                        colors = appFieldColors(), shape = AppFieldShape, value = limitText,
+                        onValueChange = { limitText = it.filter(Char::isDigit).take(12) },
+                        label = { Text(tr("Limit kartu (Rp)")) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("card_limit"),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        supportingText = { Text(limit.idr()) }
+                    )
+                    OutlinedTextField(
+                        colors = appFieldColors(), shape = AppFieldShape, value = used,
+                        onValueChange = { used = it.filter(Char::isDigit).take(12) },
+                        label = { Text(tr("Terpakai saat ini (Rp)")) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("card_used"),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        supportingText = { Text(tr("Utang kartu sekarang. Belanja berikutnya menambah, pembayaran menguranginya.")) }
+                    )
+                    OutlinedTextField(
+                        colors = appFieldColors(), shape = AppFieldShape, value = dueText,
+                        onValueChange = { dueText = it.filter(Char::isDigit).take(2) },
+                        label = { Text(tr("Tanggal jatuh tempo (1-31)")) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("card_due"),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                    )
+                } else OutlinedTextField(
                     colors = appFieldColors(),
                     shape = AppFieldShape,
                     value = initial,
@@ -393,7 +435,7 @@ fun AccountDialog(
                 }
             }
         },
-        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor); AppPrefs.setCardTemplate(it.id, cardTpl?.takeIf { t -> BankSkins.variantsOf(BrandLogos.find(icon)?.key).any { v -> v.id == t } }) }; onSave(name, init, selectedType, icon) }, enabled = err == null) { Text(tr("Simpan"), color = if (err == null) appTextPrimary() else Dim, fontWeight = FontWeight.Bold) } },
+        confirmButton = { TextButton({ existing?.let { AppPrefs.setCardColor(it.id, cardColor); AppPrefs.setCardTemplate(it.id, cardTpl?.takeIf { t -> BankSkins.variantsOf(BrandLogos.find(icon)?.key).any { v -> v.id == t } }) }; onSave(name, init, selectedType, icon, if (isCard) CreditInput(limit, dueDay) else null) }, enabled = err == null) { Text(tr("Simpan"), color = if (err == null) appTextPrimary() else Dim, fontWeight = FontWeight.Bold) } },
         dismissButton = { TextButton(onDismiss) { Text(tr("Batal"), color = appTextDim(), fontWeight = FontWeight.SemiBold) } }
     )
     if (confirmDelete && existing != null) AlertDialog(

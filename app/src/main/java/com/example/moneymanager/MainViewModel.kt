@@ -801,7 +801,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ---------------- Rekening: tambah / ubah / arsip / hapus ----------------
-    fun addAccount(name: String, initial: Long, type: String = "BANK", icon: String = "") = viewModelScope.launch {
+    fun addAccount(name: String, initial: Long, type: String = "BANK", icon: String = "", credit: CreditInput? = null) = viewModelScope.launch {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
@@ -809,20 +809,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (type == "INVESTASI" && !Pro.allow("Investasi")) return@withLock
             if (accs.count { !it.isArchived } >= Pro.FREE_ACCOUNTS && !Pro.allow("Lebih dari 3 rekening")) return@withLock
             if (reject(Ledger.checkName(tr("Nama rekening"), n, accs.map { it.name }))) return@withLock
-            if (reject(Ledger.checkInitialBalance(initial))) return@withLock
-            dao.insertAccount(AccountEntity(name = n, initialBalance = initial, type = type, icon = icon.take(16)))
+            // Kartu kredit boleh mulai dengan pemakaian (saldo negatif)
+            val isCard = AccountType.from(type) == AccountType.KARTU_KREDIT
+            if (reject(Ledger.checkInitialBalance(initial, allowNegative = isCard))) return@withLock
+            if (isCard && credit != null && credit.limit > 0 && reject(CreditCards.checkLimit(credit.limit))) return@withLock
+            val acc = AccountEntity(name = n, initialBalance = initial, type = type, icon = icon.take(16))
+            dao.insertAccount(acc)
+            if (isCard && credit != null) dao.upsertCreditCard(CreditCardEntity(acc.id, credit.limit, credit.dueDay.coerceIn(0, 31)))
             _events.tryEmit(UiEvent.Message(tr("Rekening \"{0}\" ditambahkan", n)))
         }
     }
 
-    fun updateAccount(id: Long, name: String, initial: Long, type: String = "BANK", icon: String? = null) = viewModelScope.launch {
+    fun updateAccount(id: Long, name: String, initial: Long, type: String = "BANK", icon: String? = null, credit: CreditInput? = null) = viewModelScope.launch {
         writeLock.withLock {
             val n = Ledger.cleanName(name)
             val accs = dao.accountsOnce()
             val old = accs.firstOrNull { it.id == id } ?: return@withLock
             if (reject(Ledger.checkName(tr("Nama rekening"), n, accs.filter { it.id != id }.map { it.name }))) return@withLock
-            if (reject(Ledger.checkInitialBalance(initial))) return@withLock
+            val isCard = AccountType.from(type) == AccountType.KARTU_KREDIT
+            if (reject(Ledger.checkInitialBalance(initial, allowNegative = isCard))) return@withLock
+            if (isCard && credit != null && credit.limit > 0 && reject(CreditCards.checkLimit(credit.limit))) return@withLock
             dao.updateAccount(old.copy(name = n, initialBalance = initial, type = type, icon = icon?.take(16) ?: old.icon))
+            if (isCard && credit != null) dao.upsertCreditCard(CreditCardEntity(id, credit.limit, credit.dueDay.coerceIn(0, 31)))
+            // Jenis diubah dari kartu kredit: buang pengaturan & cicilannya
+            if (!isCard) { dao.deleteCreditCard(id); dao.deleteInstallmentsOf(id) }
         }
     }
 
@@ -845,8 +855,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val check = Ledger.checkDeleteAccount(dao.txCountForAccount(id), accs.count { !it.isArchived }, !a.isArchived)
             if (reject(check)) return@withLock
             dao.deleteAccountById(id)
+            dao.deleteCreditCard(id); dao.deleteInstallmentsOf(id)
         }
     }
+
+    // ---------------- Kartu kredit & cicilan ----------------
+    val creditCards: StateFlow<List<CreditCardEntity>> = dao.creditCards().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val installments: StateFlow<List<InstallmentEntity>> = dao.installments().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    fun saveInstallment(accountId: Long, name: String, monthly: Long, months: Int, startDate: Long) = viewModelScope.launch {
+        writeLock.withLock {
+            val n = name.trim().take(60)
+            if (reject(CreditCards.checkInstallment(n, monthly, months))) return@withLock
+            dao.upsertInstallment(InstallmentEntity(accountId = accountId, name = n, monthlyAmount = monthly, months = months, startDate = startDate))
+        }
+    }
+
+    fun deleteInstallment(id: Long) = viewModelScope.launch { writeLock.withLock { dao.deleteInstallment(id) } }
 
     // ---------------- Pelacak aset kripto/ETF/saham ----------------
     val holdings: StateFlow<List<HoldingEntity>> = dao.holdings().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

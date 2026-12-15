@@ -1705,7 +1705,8 @@ private fun CoupleAccountsView(
             existing = existing?.let { entity(it) },
             otherNames = wallets.filter { it.id != id }.map { it.name },
             onDismiss = { dialogFor = null },
-            onSave = { name, init, type, icon -> onSave(existing?.id, name, init, type, icon, existing?.archived ?: false); dialogFor = null },
+            onSave = { name, init, type, icon, _ -> onSave(existing?.id, name, init, type, icon, existing?.archived ?: false); dialogFor = null },
+            creditEnabled = false,
             onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null },
             onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null }
         )
