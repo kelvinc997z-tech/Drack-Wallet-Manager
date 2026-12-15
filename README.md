@@ -63,28 +63,6 @@ Menemukan celah? Lihat bagian [Melapor masalah keamanan](#melapor-masalah-keaman
 | Video promosi | [`promo/`](promo/) | Remotion |
 | Dokumentasi | [`docs/`](docs/) | Keamanan, Supabase, OTP, Google Play, pemasaran |
 
-## Menjalankan sendiri
-
-Kamu butuh JDK 21 dan Android SDK 36 untuk aplikasi, Node 22 untuk website dan worker.
-
-```bash
-# Aplikasi Android: tes unit
-gradle :app:testDebugUnitTest
-
-# Website
-cd web
-npm install
-cp .env.example .env      # isi dengan nilai proyekmu sendiri
-npm run dev               # http://localhost:5173
-
-# Worker
-cd otp-worker
-npm install
-npm test
-```
-
-Konfigurasi dan kunci milikmu sendiri **tidak boleh** di-commit. File `.env`, `local.properties`, keystore, dan kunci API sudah diabaikan oleh Git. Panduan backend ada di [`docs/SUPABASE_SETUP.md`](docs/SUPABASE_SETUP.md) dan [`docs/otp-resend.md`](docs/otp-resend.md). Catatan setup Firebase masa lalu diarsipkan di [`docs/setup-firebase-lama.md`](docs/setup-firebase-lama.md).
-
 ## Rilis
 
 Rilis APK dijalankan manual lewat workflow **Rilis APK** (`workflow_dispatch` dari `main`). APK ditandatangani di runner memakai rahasia pada GitHub Environment, lalu diunggah ke penyimpanan unduhan. Tidak ada rahasia yang disimpan di repo ini.
@@ -95,7 +73,7 @@ Saran dan laporan bug lewat Issues sangat diterima. Untuk perubahan kode, buka P
 
 ## Melapor masalah keamanan
 
-Jangan membuka Issue publik untuk celah keamanan. Kirim detailnya lewat halaman kontak di [drack.site](https://drack.site) agar bisa ditangani dulu sebelum diumumkan.
+Jangan membuka Issue publik untuk celah keamanan. Kirim detailnya lewat halaman kontak di [drack.site](https://drack.site) agar bisa ditangani dulu sebelum diumumkan .
 
 ## Lisensi
 
