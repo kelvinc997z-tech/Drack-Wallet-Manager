@@ -43,14 +43,16 @@ class CreditCardShotsTest {
     )
 
     @Test fun summaryLight() = shot("kk-ringkasan-terang", false) { Summary() }
+    @Test fun stackBcaLight() = shot("kk-tumpuk-bca-terang", false) { Summary(1L) }
+    @Test fun stackBcaDark() = shot("kk-tumpuk-bca-gelap", true) { Summary(1L) }
     @Test fun summaryDark() = shot("kk-ringkasan-gelap", true) { Summary() }
     @Test fun sheetLight() = shot("kk-detail-terang", false) { Sheet() }
     @Test fun sheetDark() = shot("kk-detail-gelap", true) { Sheet() }
     @Test fun formLight() = shot("kk-tambah-cicilan-terang", false) { SheetForm() }
     @Test fun formDark() = shot("kk-tambah-cicilan-gelap", true) { SheetForm() }
 
-    @androidx.compose.runtime.Composable private fun Summary() =
-        Column(Modifier.padding(16.dp)) { CreditSummarySection(cards, insts, today, zone, onOpen = {}) }
+    @androidx.compose.runtime.Composable private fun Summary(sel: Long? = null) =
+        Column(Modifier.padding(16.dp)) { CreditSummarySection(cards, insts, today, zone, onOpen = {}, initialSelected = sel) }
     @androidx.compose.runtime.Composable private fun Sheet() = Column(Modifier.padding(top = 16.dp)) {
         CreditCardSheetBody(cards[0], insts, today, zone, onEdit = {}, onSaveInstallment = { _, _, _, _ -> }, onDeleteInstallment = {})
     }

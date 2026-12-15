@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -117,7 +118,8 @@ fun CreditSummarySection(
     today: LocalDate, zone: ZoneId,
     onOpen: (CreditCardUi) -> Unit,
     onRecord: (CreditCardUi) -> Unit = {},
-    onDetail: (CreditCardUi) -> Unit = {}
+    onDetail: (CreditCardUi) -> Unit = {},
+    initialSelected: Long? = null
 ) {
     val usages = cards.map { creditLine(it) }
     val totalLimit = usages.sumOf { it.limit }
@@ -142,18 +144,39 @@ fun CreditSummarySection(
                 CreditStat(tr("Sisa cicilan"), remain.rp(), Modifier.weight(1f))
             }
         }
-        cards.forEach { c ->
-            val due = c.card?.let { CreditCards.nextDue(it.dueDay, today) }
-            val monthly = CreditCards.monthlyDue(installments.filter { it.accountId == c.account.id }, YearMonth.from(today), zone)
-            CreditCardFace(c, monthly, due, onInstallments = { onOpen(c) }, onRecord = { onRecord(c) }, onDetail = { onDetail(c) })
+        val reduce = rememberReduceMotion()
+        var selectedId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialSelected ?: cards.last().account.id) }
+        val selected = cards.firstOrNull { it.account.id == selectedId }?.account?.id ?: cards.last().account.id
+        val others = cards.filter { it.account.id != selected }
+        Box(Modifier.fillMaxWidth().height(CREDIT_STRIP * others.size + CREDIT_CARD).testTag("credit_stack")) {
+            cards.forEach { c ->
+                val isSel = c.account.id == selected
+                val slot = if (isSel) others.size else others.indexOfFirst { it.account.id == c.account.id }
+                val y by androidx.compose.animation.core.animateDpAsState(
+                    CREDIT_STRIP * slot,
+                    if (reduce) androidx.compose.animation.core.snap() else androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow),
+                    label = "creditY"
+                )
+                val due = c.card?.let { CreditCards.nextDue(it.dueDay, today) }
+                val monthly = CreditCards.monthlyDue(installments.filter { it.accountId == c.account.id }, YearMonth.from(today), zone)
+                CreditCardFace(
+                    c, monthly, due, open = isSel,
+                    modifier = Modifier.offset(y = y).zIndex(if (isSel) 100f else slot.toFloat()),
+                    onSelect = { selectedId = c.account.id },
+                    onInstallments = { onOpen(c) }, onRecord = { onRecord(c) }, onDetail = { onDetail(c) }
+                )
+            }
         }
     }
 }
 
+private val CREDIT_STRIP = 58.dp
+private val CREDIT_CARD = 300.dp
+
 /** Satu kartu kredit dengan tampilan yang sama dengan kartu aset (gradien/motif bank, teks kontras, tombol pil). */
 @Composable
 fun CreditCardFace(
-    c: CreditCardUi, monthlyDue: Long, due: LocalDate?,
+    c: CreditCardUi, monthlyDue: Long, due: LocalDate?, open: Boolean = true, modifier: Modifier = Modifier, onSelect: () -> Unit = {},
     onInstallments: () -> Unit, onRecord: () -> Unit, onDetail: () -> Unit
 ) {
     val acc = c.account
@@ -162,16 +185,17 @@ fun CreditCardFace(
     val variant = BankSkins.variantsOf(brand?.key).firstOrNull { it.id == AppPrefs.cardTemplates[acc.id] }
     val skin = BankSkins.of(brand, variant?.id)
     val cardColor = if (skin != null) skin.colors[1].toArgb().toLong() and 0xFFFFFFFFL else AppPrefs.cardColors[acc.id]
-    val (top0, bottom) = AccountCards.gradient(acc.type, true, cardColor)
+    val (top0, bottom) = AccountCards.gradient(acc.type, open, cardColor)
     val top = skin?.colors?.get(1)?.let { it.toArgb().toLong() and 0xFFFFFFFFL } ?: top0
     val fg = Color(AccountCards.textOn(top))
     val bg = Color(if (cardColor != null) top else AccountCards.CARD_BASE)
     val shape = RoundedCornerShape(24.dp)
     Column(
-        Modifier.fillMaxWidth().shadow(14.dp, shape).clip(shape)
+        modifier.fillMaxWidth().height(CREDIT_CARD).shadow(if (open) 14.dp else 4.dp, shape).clip(shape)
             .background(if (skin != null) Brush.linearGradient(skin.colors) else Brush.verticalGradient(listOf(Color(top), Color(bottom))))
             .then(if (skin != null) Modifier.drawBehind { drawBankPattern(skin) } else Modifier)
             .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+            .then(if (open) Modifier else Modifier.clickable(onClickLabel = tr("Buka kartu"), onClick = onSelect))
             .padding(horizontal = 18.dp, vertical = 14.dp).testTag("credit_card_${acc.id}")
     ) {
         Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -181,10 +205,12 @@ fun CreditCardFace(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(acc.name, color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(variant?.name ?: tr("Kartu Kredit"), color = fg, fontSize = 11.sp, maxLines = 1)
+                if (open) Text(variant?.name ?: tr("Kartu Kredit"), color = fg, fontSize = 11.sp, maxLines = 1)
             }
-            if (skin != null) ContactlessMark(fg)
+            if (!open) Text(u.used.rp(), color = fg, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+            else if (skin != null) ContactlessMark(fg)
         }
+        if (!open) return@Column
         Spacer(Modifier.height(14.dp))
         Text(tr("Terpakai (liabilitas)"), color = fg, fontSize = 11.sp)
         RpSplit(u.used, fg, 28.sp, once = "credit_${acc.id}")
