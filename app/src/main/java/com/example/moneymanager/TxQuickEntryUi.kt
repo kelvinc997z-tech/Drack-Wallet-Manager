@@ -123,8 +123,10 @@ fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Comp
     )
 }
 
-private val KeyBg = Color(0xFFEFEFF3)
-private val KeyInk = Color(0xFF0F172A)
+// Tema Titik Matriks: papan angka gelap dengan angka titik; tema lain tetap papan terang
+private val dotPad get() = ThemeState.theme?.let { it.fx == "dotmatrix" && it.dark } == true
+private val KeyBg get() = if (dotPad) Color(0xFF1C1C1C) else Color(0xFFEFEFF3)
+private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF0F172A)
 private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
 
@@ -133,7 +135,7 @@ private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
     Box(
         modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).testTag("key_$label"),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
+    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = dotFont()) }
 }
 
 /**
@@ -147,7 +149,7 @@ fun QuickNumPad(
     canSave: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier
 ) {
     Box(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(Color.White.copy(alpha = 0.97f))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(if (dotPad) Color(0xFF0B0B0B) else Color.White.copy(alpha = 0.97f))
             .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {

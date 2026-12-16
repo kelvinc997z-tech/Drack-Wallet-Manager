@@ -189,6 +189,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "lgfull") return@drawBehind // wallpaper gaya Apple digambar oleh Image di bawah
                 if (fx == "nature") return@drawBehind // lanskap digambar NatureBackdrop di bawah
+                if (fx == "dotmatrix") { drawDotGrid(); return@drawBehind }
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }
@@ -275,7 +276,12 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
     // Thumbelina: wallpaper foto bunga membuat tangkapan latar kaca tertinggal/terpotong saat digulir (pita tak sejajar); pakai isian tembus pandang biasa.
     androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers") null else glassBackdrop)) {
-        Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
+        // Titik Matriks: semua angka bergaya titik lewat font teks bawaan (huruf tetap Nunito)
+        val dotText = dotTextFamily()
+        val base = androidx.compose.material3.LocalTextStyle.current
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides (if (dotText != null) base.copy(fontFamily = dotText) else base)) {
+            Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
+        }
     }
     }
 }

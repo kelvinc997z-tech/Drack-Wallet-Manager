@@ -203,7 +203,7 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDes
 @Composable
 fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
-        Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold)
+        Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.Bold, fontFamily = dotFont())
         if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
     }
 }

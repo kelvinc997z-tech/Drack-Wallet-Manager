@@ -198,7 +198,7 @@ internal fun PartnerAvatar(name: String, slot: Int, size: Dp = 36.dp, modifier: 
 }
 
 /** Angka berlebar tetap supaya kolom nominal rapat kanan terlihat lurus. */
-internal val TabularNumber = TextStyle(fontFeatureSettings = "tnum")
+internal val TabularNumber get() = TextStyle(fontFeatureSettings = "tnum", fontFamily = com.example.moneymanager.dotTextFamily())
 
 // ---------------------------------------------------------------------------------------------
 // Gerak: ikuti pengaturan animasi sistem
@@ -603,7 +603,7 @@ internal fun CoupleHome(
                 Text(
                     (if (shown < 0) "- " else "") + kotlin.math.abs(shown).toDouble().idr(),
                     color = if (shown < 0) appExpenseColor() else appTextPrimary(),
-                    fontSize = 34.sp, fontWeight = FontWeight.Bold, style = TabularNumber, maxLines = 1
+                    fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = com.example.moneymanager.dotFont(), style = TabularNumber, maxLines = 1
                 )
                 if (hasAssets) Text(
                     tr("Rekening: {0}", accountsTotal.toDouble().idr()) + if (investTotal > 0) " · " + tr("Investasi: {0}", investTotal.toDouble().idr()) else "",
