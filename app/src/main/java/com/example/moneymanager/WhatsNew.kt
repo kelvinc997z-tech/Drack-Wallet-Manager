@@ -310,6 +310,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Layar Catat: nominal besar seperti Rp500.000.000.000 kini mengecil agar muat satu baris.",
         "Beranda berdua: judul Belanja dan Transaksi terbaru tidak lagi menempel ke kartunya.",
     )),
+    70 to ("1.1.67" to listOf(
+        "Tema baru Titik Matriks (gratis, di Pengaturan > Tema > Minimal): latar hitam berpola titik, aksen merah, dan angka besar bergaya titik.",
+    )),
 )
 
 private const val PREFS = "drack_update"
