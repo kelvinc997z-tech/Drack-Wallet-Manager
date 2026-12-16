@@ -311,7 +311,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Beranda berdua: judul Belanja dan Transaksi terbaru tidak lagi menempel ke kartunya.",
     )),
     70 to ("1.1.67" to listOf(
-        "Tema baru Titik Matriks (gratis, di Pengaturan > Tema > Minimal): latar hitam berpola titik, aksen merah, dan angka besar bergaya titik.",
+        "Tema baru Titik Matriks, versi gelap dan terang (gratis, di Pengaturan > Tema > Minimal): latar berpola titik, aksen merah, dan semua angka bergaya titik.",
     )),
 )
 

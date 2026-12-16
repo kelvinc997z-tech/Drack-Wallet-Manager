@@ -101,7 +101,7 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_${t.id}")) {
         Box(
             Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(if (t.fx == "flowers" && !t.dark) Color(0xFFF6DCE1) else t.bg)
-                .then(if (t.fx == "dotmatrix") Modifier.drawBehind { drawDotGrid() } else Modifier)
+                .then(if (t.fx == "dotmatrix") Modifier.drawBehind { drawDotGrid(t.dark) } else Modifier)
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) Ink else Hairline.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
         ) {

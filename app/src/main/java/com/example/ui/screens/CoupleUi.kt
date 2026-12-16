@@ -198,7 +198,7 @@ internal fun PartnerAvatar(name: String, slot: Int, size: Dp = 36.dp, modifier: 
 }
 
 /** Angka berlebar tetap supaya kolom nominal rapat kanan terlihat lurus. */
-internal val TabularNumber = TextStyle(fontFeatureSettings = "tnum")
+internal val TabularNumber get() = TextStyle(fontFeatureSettings = "tnum", fontFamily = com.example.moneymanager.dotTextFamily())
 
 // ---------------------------------------------------------------------------------------------
 // Gerak: ikuti pengaturan animasi sistem
