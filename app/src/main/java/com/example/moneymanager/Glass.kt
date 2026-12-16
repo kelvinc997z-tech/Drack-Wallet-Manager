@@ -189,6 +189,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 if (fx == "frost") return@drawBehind // foto digambar oleh Image di bawah
                 if (fx == "lgfull") return@drawBehind // wallpaper gaya Apple digambar oleh Image di bawah
                 if (fx == "nature") return@drawBehind // lanskap digambar NatureBackdrop di bawah
+                if (fx == "dotmatrix") { drawDotGrid(); return@drawBehind }
                 if (fx == "rainbow" || fx == "glass") {
                     // Rainbow: cahaya pelangi lembut; Clear Glass: cahaya biru/merah muda/mint di balik kartu kaca
                     val cs = if (fx == "rainbow") RAINBOW.map { it.copy(alpha = 0.22f) }

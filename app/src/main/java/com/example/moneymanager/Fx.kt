@@ -204,7 +204,8 @@ fun AnimatedRp(
     once: String? = null,
     prefix: String = "",
     suffix: String = "",
-    upIsGood: Boolean = true
+    upIsGood: Boolean = true,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = dotFont()
 ) {
     val reduce = rememberReduceMotion()
     val shown = rememberCountUp(value, once)
@@ -220,6 +221,7 @@ fun AnimatedRp(
             color = tint,
             fontSize = fontSize,
             fontWeight = fontWeight,
+            fontFamily = fontFamily,
             letterSpacing = letterSpacing,
             maxLines = 1
         )

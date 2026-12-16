@@ -12,6 +12,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -100,11 +101,12 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_${t.id}")) {
         Box(
             Modifier.fillMaxWidth().height(58.dp).clip(RoundedCornerShape(12.dp)).background(if (t.fx == "flowers" && !t.dark) Color(0xFFF6DCE1) else t.bg)
+                .then(if (t.fx == "dotmatrix") Modifier.drawBehind { drawDotGrid() } else Modifier)
                 .border(if (selected) 2.5.dp else 1.dp, if (selected) Ink else Hairline.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                 .clickable(onClick = onClick)
         ) {
             Box(Modifier.padding(6.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).then(
-                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "flowers" -> Modifier.background(androidx.compose.ui.graphics.lerp(t.hero, t.ink, 0.18f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); else -> Modifier.background(t.hero) }))
+                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "flowers" -> Modifier.background(androidx.compose.ui.graphics.lerp(t.hero, t.ink, 0.18f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); "dotmatrix" -> Modifier.background(t.accent); else -> Modifier.background(t.hero) }))
             Row(Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.card).padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(t.accent))
@@ -170,7 +172,7 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                 }
             }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
-            listOf("Lucu", "Karakter", "Alam", "Kaca").forEach { g ->
+            listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
                 // Satu baris geser per grup (lebih ringkas); Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
                 Row(Modifier.horizontalScroll(rememberScrollState()).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
