@@ -34,38 +34,29 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.withStyle
 
 /**
- * Permukaan kartu "Embun" (tema bawaan): lembaran kaca besar. Terang = putih berembun dengan sedikit mint
- * di atas dan pasir di bawah; gelap = grafit dengan kilau sage tipis. Tepi putih tipis, bayangan lembut.
- * Tidak ada warna mencolok; kartu terasa mahal karena lapisan, bukan karena warna.
+ * Permukaan kartu putih "Embun Segar" (tema bawaan): lembaran kaca putih yang bersih. Terang = putih dengan
+ * sedikit krem di bawah; gelap = grafit dengan kilau tipis. Tepi putih tipis, bayangan lembut.
  * [sheen] 0..1 = posisi kilau cahaya yang menyapu kartu sekali saat tampil.
  */
 fun Modifier.embunSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float = 1f): Modifier {
     val dark = ThemeState.isDark
     return this
-        .shadow(if (dark) 18.dp else 24.dp, shape, ambientColor = if (dark) Color.Black.copy(alpha = 0.5f) else Fresh.LightShadow.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = if (dark) 0.4f else 0.14f))
+        .shadow(if (dark) 18.dp else 20.dp, shape, ambientColor = if (dark) Color.Black.copy(alpha = 0.5f) else Fresh.LightShadow.copy(alpha = 0.22f), spotColor = Color.Black.copy(alpha = if (dark) 0.4f else 0.10f))
         .clip(shape)
         .background(
             if (dark) Brush.verticalGradient(listOf(Color(0xFF232A26), Color(0xFF1A1F1C)))
-            else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Fresh.Mist.copy(alpha = 0.78f), Fresh.Sand.copy(alpha = 0.70f)))
+            else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.94f), Fresh.LightSurface.copy(alpha = 0.90f)))
         )
-        .drawBehind {
-            // Embun: satu cahaya lembut di kiri atas
-            val o = Offset(size.width * 0.15f, -size.height * 0.1f)
-            val r = size.width * 0.7f
-            drawCircle(Brush.radialGradient(listOf((if (dark) Fresh.DarkAccent.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)), Color.Transparent), o, r), r, o)
-            // Kilau diagonal yang menyapu sekali (berhenti di luar kartu)
-            if (sheen < 1f) {
-                val x = -size.width * 0.5f + sheen * size.width * 2f
-                drawRect(
-                    Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.08f else 0.45f), Color.Transparent),
-                        start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)
-                    )
-                )
-            }
-        }
+        .drawBehind { drawSheen(sheen, if (dark) 0.08f else 0.45f) }
         .border(
             1.dp,
             Brush.verticalGradient(
@@ -76,8 +67,141 @@ fun Modifier.embunSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Floa
         )
 }
 
+/** Kilau diagonal yang menyapu sekali (berhenti di luar kartu). */
+private fun DrawScope.drawSheen(sheen: Float, alpha: Float) {
+    if (sheen >= 1f) return
+    val x = -size.width * 0.5f + sheen * size.width * 2f
+    drawRect(
+        Brush.linearGradient(
+            listOf(Color.Transparent, Color.White.copy(alpha = alpha), Color.Transparent),
+            start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)
+        )
+    )
+}
+
 /**
- * Kartu saldo Beranda (tema bawaan): lembaran kaca Embun, judul dengan kata terakhir tebal, saldo besar tipis dengan angka tabular, empat aksi bulat kecil.
+ * Blok warna pastel "Embun Segar": bidang warna penuh dengan hiasan yang digambar sendiri
+ * (bulatan organik warna lebih tua, garis lengkung putih tipis, titik putih, bintang kecil, dan untuk kartu saldo setangkai daun).
+ * Teks di atasnya selalu tinta gelap. [seed] mengubah letak hiasan supaya tiap ubin tidak kembar.
+ */
+fun Modifier.freshBlock(shape: androidx.compose.ui.graphics.Shape, fill: Color, deep: Color, seed: Int = 0, sheen: Float = 1f, sprig: Boolean = false): Modifier {
+    val dark = ThemeState.isDark
+    return this
+        .shadow(if (dark) 14.dp else 16.dp, shape, ambientColor = deep.copy(alpha = if (dark) 0.25f else 0.45f), spotColor = Color.Black.copy(alpha = if (dark) 0.35f else 0.10f))
+        .clip(shape)
+        .background(fill)
+        .drawBehind {
+            drawFreshDecor(deep, seed, sprig)
+            drawSheen(sheen, 0.40f)
+        }
+}
+
+/** Hiasan blok pastel. Semua bentuk dihitung dari ukuran kartu, jadi tetap pas di layar sempit maupun lebar. */
+internal fun DrawScope.drawFreshDecor(deep: Color, seed: Int, sprig: Boolean) {
+    val w = size.width
+    val h = size.height
+    val flip = seed % 2 == 1
+    fun x(f: Float) = if (flip) w * (1f - f) else w * f
+    // 1. Bulatan organik besar, sebagian keluar dari kartu
+    val c = Offset(x(0.90f), h * (if (seed % 3 == 2) 0.85f else 0.10f))
+    val r = maxOf(w, h) * (if (sprig) 0.36f else 0.42f)
+    val wobble = floatArrayOf(1.00f, 0.82f, 1.08f, 0.90f, 1.04f, 0.86f)
+    val pts = (0 until 6).map { i ->
+        val a = Math.toRadians((i * 60.0) + seed * 23.0)
+        val k = r * wobble[(i + seed) % 6]
+        Offset(c.x + (kotlin.math.cos(a) * k).toFloat(), c.y + (kotlin.math.sin(a) * k).toFloat())
+    }
+    val blob = Path().apply {
+        moveTo((pts[5].x + pts[0].x) / 2f, (pts[5].y + pts[0].y) / 2f)
+        for (i in 0 until 6) {
+            val p = pts[i]; val n = pts[(i + 1) % 6]
+            quadraticTo(p.x, p.y, (p.x + n.x) / 2f, (p.y + n.y) / 2f)
+        }
+        close()
+    }
+    drawPath(blob, deep.copy(alpha = 0.75f))
+    // 2. Garis lengkung putih tipis yang melintas kartu
+    val line = 1.3.dp.toPx()
+    val wave = Path().apply {
+        moveTo(x(-0.05f), h * 0.78f)
+        cubicTo(x(0.30f), h * 0.42f, x(0.62f), h * 1.08f, x(1.08f), h * 0.50f)
+    }
+    drawPath(wave, Color.White.copy(alpha = 0.75f), style = Stroke(line, cap = StrokeCap.Round))
+    // 3. Lingkaran garis besar yang terpotong tepi kartu
+    drawCircle(Color.White.copy(alpha = 0.55f), radius = w * 0.34f, center = Offset(x(0.08f), h * 1.05f), style = Stroke(line))
+    // 4. Titik putih kecil di atas garis lengkung + bintang kecil
+    drawCircle(Color.White, radius = 4.5.dp.toPx(), center = Offset(x(0.47f), h * 0.745f))
+    drawSparkle(Offset(x(0.70f), h * 0.20f), 6.dp.toPx(), Fresh.HeroInk.copy(alpha = 0.55f))
+    // 5. Setangkai daun garis (khusus kartu saldo): tumbuh dari bawah kanan
+    if (sprig) {
+        val base = Offset(x(0.93f), h * 1.02f)
+        val tip = Offset(x(0.80f), h * 0.42f)
+        val stem = Path().apply { moveTo(base.x, base.y); quadraticTo(x(0.95f), h * 0.66f, tip.x, tip.y) }
+        val ink = Fresh.HeroInk.copy(alpha = 0.70f)
+        drawPath(stem, ink, style = Stroke(line, cap = StrokeCap.Round))
+        val leaves = listOf(0.30f to 1, 0.52f to -1, 0.74f to 1, 0.95f to -1)
+        for ((t, side) in leaves) {
+            // titik di batang (kurva kuadrat) lalu daun lonjong ke samping
+            val u = 1f - t
+            val px = u * u * base.x + 2 * u * t * x(0.95f) + t * t * tip.x
+            val py = u * u * base.y + 2 * u * t * (h * 0.66f) + t * t * tip.y
+            val len = w * 0.075f * (1.1f - t * 0.35f)
+            val dir = (if (flip) -side else side).toFloat()
+            val end = Offset(px + dir * len, py - len * 0.55f)
+            val leaf = Path().apply {
+                moveTo(px, py)
+                quadraticTo(px + dir * len * 0.2f, py - len * 0.75f, end.x, end.y)
+                quadraticTo(px + dir * len * 0.85f, py + len * 0.05f, px, py)
+                close()
+            }
+            drawPath(leaf, deep)
+            drawPath(leaf, ink, style = Stroke(line * 0.85f, join = StrokeJoin.Round))
+        }
+    }
+}
+
+/** Bintang empat sudut kecil (hiasan). */
+private fun DrawScope.drawSparkle(c: Offset, r: Float, color: Color) {
+    val p = Path().apply {
+        moveTo(c.x, c.y - r)
+        quadraticTo(c.x, c.y, c.x + r, c.y)
+        quadraticTo(c.x, c.y, c.x, c.y + r)
+        quadraticTo(c.x, c.y, c.x - r, c.y)
+        quadraticTo(c.x, c.y, c.x, c.y - r)
+        close()
+    }
+    drawPath(p, color)
+}
+
+/**
+ * Sapaan di atas Beranda (tema bawaan): "Halo," tipis lalu nama tebal, dengan satu baris kecil di bawahnya.
+ * Nama diambil dari akun; tanpa akun cukup "Halo!".
+ */
+@Composable
+fun FreshGreeting(name: String?) {
+    val dark = ThemeState.isDark
+    val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
+    val dim = if (dark) Fresh.DarkDim else Fresh.LightDim
+    val first = name?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() }?.take(18)
+    Column(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp, bottom = 2.dp).testTag("home_greeting")) {
+        Text(
+            androidx.compose.ui.text.buildAnnotatedString {
+                if (first != null) {
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.Light)) { append(tr("Halo,") + " ") }
+                    withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append("$first!") }
+                } else withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)) { append(tr("Halo!")) }
+            },
+            color = ink, fontSize = 30.sp, letterSpacing = (-0.6).sp, lineHeight = 34.sp, fontFamily = displayFont()
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(tr("Mau catat apa hari ini?"), color = dim, fontSize = 14.sp)
+    }
+}
+
+/**
+ * Kartu saldo Beranda (tema bawaan): blok hijau pucuk dengan hiasan daun dan garis lengkung,
+ * saldo besar tipis dengan angka tabular, lalu tombol pil hitam "Catat pengeluaran".
+ * Pemasukan, Transfer dan Analisis ada di ubin warna tepat di bawah kartu ([FreshActionTiles]).
  * Semua nilai dan aksi sama dengan kartu 3D untuk tema khusus; hanya tampilannya yang beda.
  */
 @Composable
@@ -94,19 +218,17 @@ fun CleanBalanceCard(
     onTransfer: () -> Unit,
     onAnalytics: () -> Unit
 ) {
-    val shape = RoundedCornerShape(34.dp)
-    val dark = ThemeState.isDark
-    val heroInk = Fresh.heroInk(dark)
-    val heroDim = Fresh.heroDim(dark)
+    val shape = RoundedCornerShape(32.dp)
+    val heroInk = Fresh.HeroInk
+    val heroDim = Fresh.HeroDim
     // Kilau menyapu kartu sekali saat Beranda dibuka (langsung selesai bila "kurangi gerakan")
     val sheen = rememberOneShot(millis = 1600, delayMs = 250)
-    Column(
-        Modifier.fillMaxWidth().embunSurface(shape, sheen).padding(20.dp).testTag("okx_balance_hero")
-    ) {
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(emphasis(tr("Total Nilai Aset")), color = heroInk, fontSize = 17.sp, letterSpacing = (-0.2).sp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().freshBlock(shape, Fresh.Pucuk, Fresh.PucukDeep, seed = 0, sheen = sheen, sprig = true).padding(22.dp).testTag("okx_balance_hero")
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(emphasis(tr("Total Nilai Aset")), color = heroInk, fontSize = 15.sp, letterSpacing = (-0.1).sp)
                 AppIcon(
                     emoji = if (hidden) "🙈" else "👁",
                     tint = heroDim,
@@ -116,53 +238,93 @@ fun CleanBalanceCard(
                 )
                 StreakBadge(streak, tint = heroInk)
             }
-            // Arus kas bulan ini. Di atas kaca, hijau/merah tidak terbaca, jadi artinya dibawa tanda dan panah.
+            AnimatedRp(value = total, hide = hidden, color = heroInk, fontSize = 40.sp, fontWeight = FontWeight.Light, letterSpacing = (-1.4).sp, once = "home_total", fontFamily = displayFont())
+            Spacer(Modifier.height(4.dp))
+            // Lebar dibatasi supaya teks tidak menabrak hiasan daun di kanan
+            Text(breakdown, color = heroDim, fontSize = 12.sp, modifier = Modifier.fillMaxWidth(0.78f))
+            Spacer(Modifier.height(10.dp))
+            // Arus kas bulan ini: pil putih. Artinya dibawa tanda dan panah, bukan warna.
             Row(
                 Modifier.clip(RoundedCornerShape(50))
-                    .background(heroInk.copy(alpha = 0.06f))
-                    .padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
+                    .background(Color.White.copy(alpha = 0.62f))
+                    .padding(start = 8.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AppIcon(if (isSurplus) "↗" else "↘", tint = heroInk, size = 14.dp)
                 AnimatedRp(value = cashflow, hide = false, color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.Medium, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow")
             }
+            Spacer(Modifier.height(18.dp))
+            // Tombol utama: pil hitam
+            Row(
+                Modifier.height(50.dp)
+                    .pressScale(targetScale = 0.96f, onClick = onExpense)
+                    .shadow(10.dp, RoundedCornerShape(50), spotColor = Color.Black.copy(alpha = 0.25f))
+                    .clip(RoundedCornerShape(50))
+                    .background(Fresh.LightInk)
+                    .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }
+                    .padding(start = 8.dp, end = 22.dp)
+                    .testTag("okx_btn_send"),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.size(34.dp).clip(CircleShape).background(Fresh.Pucuk), contentAlignment = Alignment.Center) {
+                    Icon(Ph.Plus, null, tint = Fresh.LightInk, modifier = Modifier.size(18.dp))
+                }
+                Text(tr("Catat pengeluaran"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
         }
-        Spacer(Modifier.height(10.dp))
-        AnimatedRp(value = total, hide = hidden, color = heroInk, fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-1.6).sp, once = "home_total", fontFamily = displayFont())
-        Spacer(Modifier.height(4.dp))
-        Text(breakdown, color = heroDim, fontSize = 12.sp)
-        Spacer(Modifier.height(18.dp))
-        // Garis rambut pemisah, lalu empat aksi bulat kecil sejajar
-        Box(Modifier.fillMaxWidth().height(1.dp).background(heroInk.copy(alpha = 0.08f)))
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth()) {
-            DrackAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { Icon(Ph.ArrowUpRight, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { Icon(Ph.ArrowDownLeft, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { Icon(Ph.ArrowsLeftRight, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { Icon(Ph.ChartPieSlice, null, tint = it, modifier = Modifier.size(22.dp)) }
-        }
+        FreshActionTiles(onIncome = onIncome, onTransfer = onTransfer, onAnalytics = onAnalytics)
     }
 }
 
-/** Aksi di kartu Embun: lingkaran 52dp (pertama tinta/gading, lainnya kaca) dengan label tipis di bawahnya. */
+/**
+ * Tiga ubin aksi berwarna di bawah kartu saldo (pola ubin pastel dengan tombol bulat hitam):
+ * Pemasukan (mentega), Transfer (lavender), Analisis (senja).
+ */
 @Composable
-private fun DrackAction(modifier: Modifier, label: String, tag: String, filled: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-    val dark = ThemeState.isDark
-    val fg = if (filled) (if (dark) Fresh.LightInk else Color.White) else Fresh.heroInk(dark)
-    val tile = CircleShape
+private fun FreshActionTiles(onIncome: () -> Unit, onTransfer: () -> Unit, onAnalytics: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        FreshTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", Fresh.Mentega, Fresh.MentegaDeep, 1, onIncome) { Icon(Ph.ArrowDownLeft, null, tint = it, modifier = Modifier.size(18.dp)) }
+        FreshTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", Fresh.Lavender, Fresh.LavenderDeep, 2, onTransfer) { Icon(Ph.ArrowsLeftRight, null, tint = it, modifier = Modifier.size(18.dp)) }
+        FreshTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", Fresh.Senja, Fresh.SenjaDeep, 3, onAnalytics) { Icon(Ph.ChartPieSlice, null, tint = it, modifier = Modifier.size(18.dp)) }
+    }
+}
+
+/** Satu ubin pastel: label di kiri atas, tombol bulat hitam di kiri bawah, hiasan kecil di belakang. */
+@Composable
+private fun FreshTile(modifier: Modifier, label: String, tag: String, fill: Color, deep: Color, seed: Int, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    val shape = RoundedCornerShape(24.dp)
     Column(
-        modifier.pressScale(targetScale = 0.94f, onClick = onClick).semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }.testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        modifier.height(112.dp)
+            .pressScale(targetScale = 0.95f, onClick = onClick)
+            .freshBlock(shape, fill, deep, seed = seed)
+            .semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }
+            .padding(12.dp)
+            .testTag(tag),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(
-            Modifier.size(52.dp).clip(tile)
-                .background(if (filled) (if (dark) Fresh.Ivory else Fresh.LightInk) else if (dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.70f))
-                .border(1.dp, if (filled) Color.Transparent else if (dark) Color.White.copy(alpha = 0.10f) else Color.White, tile),
-            contentAlignment = Alignment.Center
-        ) { icon(fg) }
-        Text(label, color = Fresh.heroDim(dark), fontSize = 12.sp, fontWeight = FontWeight.Normal, maxLines = 1)
+        Text(label, color = Fresh.HeroInk, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Box(Modifier.size(38.dp).clip(CircleShape).background(Fresh.LightInk), contentAlignment = Alignment.Center) { icon(Color.White) }
+    }
+}
+
+/**
+ * Ubin statistik bulan ini (tema bawaan): blok pastel kecil berisi angka besar dan label kecil dengan ikon.
+ * Dipakai berpasangan di ringkasan bulan (Pemasukan pucuk, Pengeluaran senja).
+ */
+@Composable
+fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: androidx.compose.ui.graphics.vector.ImageVector, content: @Composable () -> Unit) {
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).background(fill).padding(horizontal = 14.dp, vertical = 12.dp)
+            .semantics(mergeDescendants = true) { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        content()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(icon, null, tint = Fresh.HeroDim, modifier = Modifier.size(13.dp))
+            Text(label, color = Fresh.HeroDim, fontSize = 12.sp, maxLines = 1)
+        }
     }
 }
 

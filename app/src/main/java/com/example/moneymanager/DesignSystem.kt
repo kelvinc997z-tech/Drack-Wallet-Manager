@@ -405,13 +405,13 @@ fun AppTonalButton(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Permukaan chip. Tema bawaan (Embun): terpilih = pil putih (terang) / gading (gelap) berteks tinta, tidak terpilih = pil kaca.
+ * Permukaan chip. Tema bawaan (Embun Segar): terpilih = pil hitam berteks putih (terang) / pil gading berteks tinta (gelap), tidak terpilih = pil kaca.
  * Tema kustom: gaya lama (kaca bernuansa aksen + garis aksen) supaya warna tema tetap terasa.
  */
 @Composable
 internal fun Modifier.chipSurface(selected: Boolean, accent: Color): Modifier =
     if (ThemeState.theme == null && accent == Sky) {
-        if (selected) this.clip(AppChipShape).background(if (ThemeState.isDark) Fresh.Ivory else Color.White)
+        if (selected) this.clip(AppChipShape).background(if (ThemeState.isDark) Fresh.Ivory else Fresh.LightInk)
         else this.glassSurface(AppChipShape)
     } else this
         .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
@@ -419,7 +419,7 @@ internal fun Modifier.chipSurface(selected: Boolean, accent: Color): Modifier =
 
 /** Warna label chip, pasangan [chipSurface]. */
 internal fun chipLabel(selected: Boolean, accent: Color): Color =
-    if (ThemeState.theme == null && accent == Sky) (if (selected) Fresh.LightInk else Dim)
+    if (ThemeState.theme == null && accent == Sky) (if (selected) (if (ThemeState.isDark) Fresh.LightInk else Color.White) else Dim)
     else if (selected) accent else Dim
 
 /** Chip pilihan (filter/segmen kecil): terpilih = pil tombol utama (tema bawaan) atau aksen (tema kustom), tidak terpilih = kaca. */

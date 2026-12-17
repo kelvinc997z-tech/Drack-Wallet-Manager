@@ -234,22 +234,22 @@ fun AssetsScreen(
                 }
             }
             item {
-                // Kartu total: tema bawaan memakai lembaran kaca Embun (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
+                // Kartu total: tema bawaan memakai blok pastel lavender berhias (keluarga kartu saldo Beranda), tema kustom tetap blok warna aksi
                 val lux = ThemeState.theme == null
                 val heroShape = RoundedCornerShape(if (lux) 30.dp else 28.dp)
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
                 val heroFg = if (lux) Fresh.heroInk(ThemeState.isDark) else inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(heroShape)
-                        .then(if (lux) Modifier.embunSurface(heroShape) else Modifier.background(heroBg))
+                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Lavender, Fresh.LavenderDeep, seed = 1) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
-                    Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
+                    Text(if (lux) emphasis(tr("Total semua kantong")) else androidx.compose.ui.text.AnnotatedString(tr("Total semua kantong")), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
                     Text(s.pocketTotal.rp(), color = heroFg, fontSize = 36.sp, fontWeight = if (lux) FontWeight.Light else FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
                     Spacer(Modifier.height(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (lux) Color.White.copy(alpha = 0.62f) else heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = if (lux) FontWeight.Medium else FontWeight.SemiBold)
                     }
                 }
             }

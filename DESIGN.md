@@ -3,34 +3,38 @@
 Satu bahasa visual untuk landing page (`web/src/Landing.tsx`), dasbor web (`web/src/`) dan aplikasi Android (`app/`).
 Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
-## Identitas: "Embun"
+## Identitas: "Embun Segar"
 
-- **Kepribadian:** mewah, minimalis, tenang. Seperti lembaran kaca berembun di atas batu sage. Tetap aplikasi uang yang rapi dan bisa dipercaya.
-- **Mode:** terang (latar sage keabuan) dan gelap (grafit sage). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
-- **Kartu:** lembaran kaca besar bersudut lebar, bertumpuk. Terang = putih berembun dengan sedikit mint dan pasir; gelap = grafit dengan kilau sage tipis. Kemewahan dari lapisan dan ruang, bukan dari warna.
-- **Warna:** tidak ada aksen besar. Tombol utama tinta (terang) / gading (gelap). Chip terpilih pil putih/gading berteks tinta. Sage tua hanya untuk tautan dan sorotan kecil.
-- **Status:** warna hanya untuk arti. Hijau/merah untuk uang masuk/keluar; merah, oranye, kuning hanya untuk penanda kecil (titik, garis tipis).
-- **Huruf:** Outfit (geometris, bulat, ringan) untuk semuanya. Angka besar memakai berat tipis; judul memakai kata terakhir tebal ("Total Nilai **Aset**", lihat `emphasis()` di `FreshType.kt`); teks berat biasa. Angka tabular (`tnum`) di semua gaya. Onest di web.
-- **Ikon:** Phosphor (MIT) gaya regular, garis tipis tunggal (`PhosphorIcons.kt`). Aksi di kartu saldo berupa tombol bulat kecil.
-- **Gerak:** lensa kaca di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau tipis menyapu kartu saldo sekali saat Beranda dibuka. Semua gerak mati bila "kurangi gerakan" aktif.
+- **Kepribadian:** minimalis tapi tidak polos, segar dan kekinian. Latar lapang dan tenang, lalu blok warna pastel yang dipakai dengan berani, dihias bulatan organik, garis lengkung tipis, titik dan bintang kecil, serta setangkai daun di kartu saldo. Tetap aplikasi uang yang rapi dan bisa dipercaya.
+- **Mode:** terang (latar krem terang yang lapang) dan gelap (grafit). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan. Blok pastel tetap pastel di mode gelap, dengan teks tinta gelap.
+- **Susunan Beranda:** sapaan besar ("Halo, **Nama!**"), kartu saldo hijau pucuk dengan tombol pil hitam "Catat pengeluaran", tiga ubin aksi warna (Pemasukan mentega, Transfer lavender, Analisis senja) dengan tombol bulat hitam, ringkasan bulan dengan dua ubin statistik pastel, lalu transaksi terbaru di kartu putih.
+- **Kartu putih:** lembaran kaca putih bersudut lebar dengan bayangan lembut (`embunSurface`). Kartu warna: `freshBlock` di `CleanHome.kt`.
+- **Tombol:** tombol utama dan chip terpilih berupa pil hitam berteks putih (terang) / pil gading berteks tinta (gelap).
+- **Status:** hijau/merah untuk uang masuk/keluar; merah, oranye, kuning hanya untuk penanda kecil (titik, garis tipis).
+- **Huruf:** Outfit (geometris, bulat, ringan) untuk semuanya. Angka besar memakai berat tipis; judul memakai kata terakhir tebal ("Total Nilai **Aset**", lihat `emphasis()` di `FreshType.kt`). Angka tabular (`tnum`) di semua gaya. Onest di web.
+- **Ikon:** Phosphor (MIT) gaya regular, garis tipis tunggal (`PhosphorIcons.kt`).
+- **Gerak:** lensa kaca cair di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau tipis menyapu kartu saldo sekali saat Beranda dibuka; ubin mengecil sedikit saat ditekan. Semua gerak mati bila "kurangi gerakan" aktif.
 
 ## Warna (tema bawaan Android, `FreshPalette.kt`)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
-| Latar | `#0E1110` + cahaya sage dan pasir sangat tipis | `#D8DED6` + cahaya putih mint dan pasir | latar layar (memberi kaca sesuatu untuk dibiaskan) |
+| Latar | `#0E1110` + cahaya pucuk dan lavender sangat tipis | `#F3F2EC` + cahaya pucuk dan mentega | latar layar |
 | Teks utama (`Ink`) | `#EDF0EB` | `#161A17` | judul, angka |
-| Teks sekunder (`Dim`) | `#9AA49D` | `#4E5650` | keterangan, ikon tab tidak aktif |
-| Aksen (`Sky`) | `#A8C5B1` (sage muda) | `#3E5F4B` (sage tua) | tautan, sorotan kecil |
-| Aksi utama (`BankBlue`) | `#ECEFEA`, teks `#161A17` | `#161A17`, teks putih | tombol utama |
-| Chip terpilih | `#ECEFEA`, teks `#161A17` | putih, teks `#161A17` | filter dan segmen |
-| Kartu saldo | gradasi `#232A26` → `#1A1F1C` | putih → `#EEF3EA` → `#E8E2D2`, berembun | lembaran kaca utama |
+| Teks sekunder (`Dim`) | `#9AA49D` | `#50564F` | keterangan, ikon tab tidak aktif |
+| Aksen (`Sky`) | `#A8C5B1` | `#3E5F4B` | tautan, sorotan kecil |
+| Aksi utama (`BankBlue`) | `#ECEFEA`, teks `#161A17` | `#161A17`, teks putih | tombol pil utama |
+| Pucuk | `#BFE6CB` (hiasan `#9DD4AE`) | sama | kartu saldo, ubin pemasukan |
+| Mentega | `#F7E3A1` (hiasan `#F0CF6C`) | sama | ubin Pemasukan |
+| Lavender | `#CCD0F6` (hiasan `#AAB1EE`) | sama | ubin Transfer, kartu total kantong |
+| Senja | `#F9C8B0` (hiasan `#F3A986`) | sama | ubin Analisis, ubin pengeluaran |
+| Teks di blok pastel | `#161A17` / `#3C443E` | sama | selalu gelap |
 | Status | `#E5484D`, `#F08C3A`, `#E6C229` | sama | titik dan garis tipis saja |
 | Pemasukan (`Mint`) | `#5BE6A8` | `#047857` | nominal masuk |
 | Pengeluaran (`Coral`) | `#FF9B9B` | `#C62828` | nominal keluar |
 
-Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,5:1 di latar sage dan 5,9:1 di kaca, sage tua 5,2:1, Dim gelap 6,5:1 di kartu, sage muda 9:1 di kartu gelap, tinta di atas pil gading 15:1.
-Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya; ikon dan huruf baru berlaku di semua tema.
+Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 6,7:1 di latar, hijau tua 6,4:1, tinta di blok pastel 11,6 sampai 13,8:1, teks sekunder di blok pastel 6,6:1 ke atas, Dim gelap 6,5:1 di kartu.
+Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya maupun susunannya; ikon dan huruf baru berlaku di semua tema.
 
 ## Warna lama (lavender, sebelum tema Embun)
 

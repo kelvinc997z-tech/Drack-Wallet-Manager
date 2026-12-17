@@ -371,6 +371,8 @@ fun HomeScreen(
                 }
             }
         }
+        // Tema bawaan: sapaan besar di atas kartu saldo
+        if (ThemeState.theme == null) item(key = "home_greeting") { FreshGreeting(user?.displayName) }
         item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.
@@ -498,6 +500,17 @@ fun HomeScreen(
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
             GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 8.dp) {
                 MonthNav(s, vm, compact = true)
+                if (ThemeState.theme == null) {
+                    // Tema bawaan: dua ubin statistik pastel (pemasukan pucuk, pengeluaran senja)
+                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.Pucuk, Ph.ArrowDownLeft) {
+                            AnimatedRp(s.income, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "+ ", once = "home_income")
+                        }
+                        FreshStatTile(Modifier.weight(1f), tr("Pengeluaran"), Fresh.Senja, Ph.ArrowUpRight) {
+                            AnimatedRp(s.expense, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "- ", once = "home_expense", upIsGood = false)
+                        }
+                    }
+                } else
                 // Satu baris: angka berwarna (+/−); label lewat deskripsi aksesibilitas supaya kartu tetap pendek
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     val inLabel = tr("Pemasukan"); val outLabel = tr("Pengeluaran")
@@ -514,6 +527,12 @@ fun HomeScreen(
         item {
             Row(Modifier.fillMaxWidth().themeScrim(10.dp, 2.dp).padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f), scrim = false)
+                if (ThemeState.theme == null) {
+                    // Tema bawaan: pil hitam kecil
+                    val dk = ThemeState.isDark
+                    Text(tr("Rekening & Kantong"), color = if (dk) Fresh.LightInk else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (dk) Fresh.Ivory else Fresh.LightInk).clickable { onNavigateToAssets() }.padding(horizontal = 14.dp, vertical = 8.dp).testTag("btn_home_to_assets"))
+                } else
                 Text(tr("Rekening & Kantong ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
         }
