@@ -177,7 +177,7 @@ fun StreakSheetContent(streak: Streak, today: LocalDate = LocalDate.now()) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
-                Text(streak.current.toString(), color = if (streak.current > 0) (if (LocalIsDark.current) FlameInner else Color(0xFFD9530A)) else dim, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.ExtraBold, fontFamily = dotFont())
+                Text(streak.current.toString(), color = if (streak.current > 0) (if (LocalIsDark.current) FlameInner else Color(0xFFD9530A)) else dim, fontSize = 56.sp, lineHeight = 60.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont())
                 Text(tr("hari beruntun"), color = ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -333,7 +333,7 @@ fun StreakCelebrationContent(streak: Streak, onDone: () -> Unit, today: LocalDat
         }
         Text(
             maxOf(shown, 0).toString(),
-            color = numColor, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.ExtraBold, fontFamily = dotFont(),
+            color = numColor, fontSize = 88.sp, lineHeight = 92.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(),
             modifier = Modifier.graphicsLayer { translationY = numY * 28.dp.toPx(); alpha = 1f - kotlin.math.abs(numY) * 0.8f }.testTag("streak_celebration_count")
         )
         Text(tr("hari beruntun!"), color = ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
