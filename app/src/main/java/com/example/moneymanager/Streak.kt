@@ -3,7 +3,8 @@ package com.example.moneymanager
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.alpha
@@ -84,9 +85,16 @@ val STREAK_MILESTONES = listOf(7, 14, 30, 50, 100)
 /** Tingkat animasi: 0 = diam (<7), 1 = 7+, 2 = 30+, 3 = 100+. */
 fun streakTier(days: Int): Int = when { days >= 100 -> 3; days >= 30 -> 2; days >= 7 -> 1; else -> 0 }
 
-/** Lencana streak ringkas (api + jumlah hari) di sebelah nama dompet. Animasi mulai 7 hari; 100 hari jadi piala. */
+/** Sisa dari lencana api lama (tidak dipakai lagi sejak lencana memakai Drako); dipertahankan untuk kompatibilitas. */
+internal const val STREAK_PULSES = 3
+
+/**
+ * Lencana streak ringkas: Drako sesuai tahap (telur sampai naga dewasa) + jumlah hari. Diam di mode ringan.
+ * Bisa disembunyikan di Pengaturan > Tampilan (AppPrefs.showStreak).
+ */
 @Composable
 fun StreakBadge(streak: Streak, modifier: Modifier = Modifier, tint: Color? = null) {
+    if (!AppPrefs.showStreak) return
     val idle = streak.current <= 0 // belum ada rangkaian: tetap tampil sebagai telur, angka redup
     val desc = if (idle) tr("Belum ada streak") else tr("{0} hari beruntun", streak.current)
     var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
@@ -95,8 +103,8 @@ fun StreakBadge(streak: Streak, modifier: Modifier = Modifier, tint: Color? = nu
         modifier.clip(RoundedCornerShape(50)).clickable { open = true }.semantics { contentDescription = desc }.testTag("streak_badge"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
-        // Ikon streak = Drako sesuai tahap (telur, retak, bayi, muda, dewasa), menggantikan api
-        DrakoStageMascot(drakoStage(streak.current), Modifier.size(width = 36.dp, height = 28.dp).testTag("streak_badge_drako"), sample = 2, bust = true)
+        // Ikon streak = Drako sesuai tahap (telur, retak, bayi, muda, dewasa), menggantikan api. Mode ringan: diam.
+        DrakoStageMascot(drakoStage(streak.current), Modifier.size(width = 36.dp, height = 28.dp).testTag("streak_badge_drako"), sample = 2, bust = true, still = Perf.lite)
         Text(streak.current.toString(), color = (tint ?: if (streak.loggedToday) Ink else Dim).copy(alpha = if (idle) 0.5f else if (streak.loggedToday) 1f else 0.7f), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

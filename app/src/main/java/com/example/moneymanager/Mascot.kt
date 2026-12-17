@@ -63,7 +63,7 @@ fun DrakoMascot(mood: DrakoMood, modifier: Modifier = Modifier, animate: Boolean
         val frames = rememberDrakoFrames(anim, sample = sample)
         // Saat ekspresi berganti, bingkai lama tetap tampil sampai bingkai baru selesai dimuat
         val list = frames?.get(anim) ?: frames?.values?.firstOrNull()
-        if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = if (bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample)
+        if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = if (bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample, still = !animate)
         return
     }
     val t = if (animate) {

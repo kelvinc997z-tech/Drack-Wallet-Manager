@@ -317,10 +317,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Tombol terang dan gelap kini beranimasi gerhana: matahari tertutup, bercincin emas sesaat, lalu berubah jadi bulan sabit.",
     )),
     72 to ("1.1.69" to listOf(
-        "Kenalan dengan Drako, naga kecil maskot DRACK. Ketuk lencana api di Beranda untuk melihat streak, kalender minggu ini, dan Drako yang tidur, bangun, dan terbang.",
+        "Tampilan baru Bersih: huruf Plus Jakarta Sans, palet Netral, pilihan Mint Mentega dan Material You (Android 12+), serta efek kaca yang bisa dimatikan.",
+        "Pengaturan kini dikelompokkan per kategori, Beranda lebih ringkas, dan mode ringan otomatis untuk HP yang lebih lambat.",
+        "Streak kini ditemani Drako: mulai dari telur, retak, menetas, lalu tumbuh jadi naga muda dan naga dewasa selama kamu rutin mencatat. Ketuk Drako di kartu saldo untuk melihat kalender minggu ini.",
         "Perayaan setiap kali transaksi pertama hari itu tercatat, dan pembeku otomatis: satu hari bolong per minggu tidak memutus streak.",
-        "Pengingat streak pukul 19.30 bila hari itu belum mencatat (bisa dimatikan di Pengaturan > Preferensi).",
-        "Pindah Pribadi ke Pasangan kini beranimasi.",
+        "Pengingat streak pukul 19.30 bila hari itu belum mencatat (bisa dimatikan di Pengaturan > Beranda).",
+        "Pergantian terang dan gelap kini terbuka melingkar dari tombolnya, dan pindah Pribadi ke Pasangan bergeser halus.",
     )),
 )
 

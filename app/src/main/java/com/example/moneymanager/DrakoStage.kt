@@ -75,19 +75,19 @@ internal fun stageUpMessage(s: DrakoStage): String = when (s) {
  * [hatch] memutar animasi menetas sekali sebelum bayi bergerak biasa.
  */
 @Composable
-fun DrakoStageMascot(stage: DrakoStage, modifier: Modifier = Modifier, cheer: Boolean = false, hatch: Boolean = false, sample: Int = 1, bust: Boolean = false) {
+fun DrakoStageMascot(stage: DrakoStage, modifier: Modifier = Modifier, cheer: Boolean = false, hatch: Boolean = false, sample: Int = 1, bust: Boolean = false, still: Boolean = false) {
     Box(modifier, contentAlignment = Alignment.BottomCenter) {
         // Mode "bust" (lencana kecil): naga hanya kepala-dada dan mengisi kotak; telur dan bayi tetap utuh
         val inner = Modifier.fillMaxWidth().fillMaxHeight(if (bust) 1f else stage.sizeFrac)
         when (stage) {
-            DrakoStage.YOUNG -> DrakoMascot(if (cheer) DrakoMood.CHEER else DrakoMood.IDLE, inner, sample = sample, bust = if (bust) 0.36f else 1f)
-            else -> StageFrames(stage, inner, hatch && stage == DrakoStage.BABY, sample, if (bust && stage != DrakoStage.EGG && stage != DrakoStage.CRACK) 0.36f else 1f)
+            DrakoStage.YOUNG -> DrakoMascot(if (cheer) DrakoMood.CHEER else DrakoMood.IDLE, inner, animate = !still && !rememberReduceMotion(), sample = sample, bust = if (bust) 0.36f else 1f)
+            else -> StageFrames(stage, inner, hatch && stage == DrakoStage.BABY, sample, if (bust && stage != DrakoStage.EGG && stage != DrakoStage.CRACK) 0.36f else 1f, still)
         }
     }
 }
 
 @Composable
-private fun StageFrames(stage: DrakoStage, modifier: Modifier, hatch: Boolean, sample: Int = 1, bust: Float = 1f) {
+private fun StageFrames(stage: DrakoStage, modifier: Modifier, hatch: Boolean, sample: Int = 1, bust: Float = 1f, still: Boolean = false) {
     val ctx = LocalContext.current
     val anim = stage.anim!!
     val has3d = remember(anim) { DrakoFrames.has(ctx, anim) }
@@ -108,7 +108,7 @@ private fun StageFrames(stage: DrakoStage, modifier: Modifier, hatch: Boolean, s
         }
     }
     // Bayi 3D sudah ringkas, jadi tetap utuh; naga dewasa dipotong kepala-dada
-    DrakoLoop(loop, modifier, crop = if (stage == DrakoStage.ADULT && bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample)
+    DrakoLoop(loop, modifier, crop = if (stage == DrakoStage.ADULT && bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample, still = still)
 }
 
 /** Cadangan vektor bila render 3D tahap ini belum ada. */

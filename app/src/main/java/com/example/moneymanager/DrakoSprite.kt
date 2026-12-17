@@ -98,9 +98,9 @@ internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, a
 
 /** Satu animasi berulang dari urutan bingkai. */
 @Composable
-fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null, sample: Int = 1) {
+fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null, sample: Int = 1, still: Boolean = false) {
     if (frames.isEmpty()) return
-    val calm = rememberReduceMotion()
+    val calm = rememberReduceMotion() || still
     val idx = if (calm) 0 else {
         val inf = rememberInfiniteTransition(label = "drakoLoop")
         val v by inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
