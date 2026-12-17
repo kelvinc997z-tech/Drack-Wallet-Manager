@@ -331,6 +331,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Titik Matriks menjadi satu tema. Ganti mode terang atau gelap lewat saklar di Beranda.",
         "Perpindahan Pribadi dan Pasangan lebih halus. Widget mengikuti warna, tema, dan mode aplikasi.",
     )),
+    75 to ("1.1.72" to listOf(
+        "Pengingat streak: notifikasi pukul 19.30 bila hari ini belum ada transaksi (Pengaturan > Beranda).",
+        "Ganti terang atau gelap kini terbuka melingkar dari tombolnya, tanpa kedip.",
+        "Layar masuk disambut Drako: menutup mata saat kata sandi diketik dan bersorak saat masuk.",
+    )),
 )
 
 private const val PREFS = "drack_update"
