@@ -15,7 +15,7 @@
         android:orientation="horizontal">
 
         <TextView
-            android:fontFamily="@font/bitcount_single_bold"
+            android:fontFamily="@font/plusjakarta_bold"
             android:id="@+id/widget_t_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -28,7 +28,7 @@
             android:textStyle="bold" />
 
         <TextView
-            android:fontFamily="@font/bitcount_single_regular"
+            android:fontFamily="@font/plusjakarta_medium"
             android:id="@+id/widget_t_updated"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -44,7 +44,7 @@
     </LinearLayout>
 
     <TextView
-        android:fontFamily="@font/bitcount_single_bold"
+        android:fontFamily="@font/plusjakarta_bold"
         android:id="@+id/widget_t_total"
         android:layout_width="match_parent"
         android:layout_height="34dp"
@@ -77,7 +77,7 @@
             android:paddingEnd="8dp"
             android:paddingBottom="6dp">
             <TextView
-                android:fontFamily="@font/bitcount_single_regular"
+                android:fontFamily="@font/plusjakarta_medium"
                 android:id="@+id/widget_t_acc_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -87,7 +87,7 @@
                 android:textColor="#B3FFFFFF"
                 android:textSize="10sp" />
             <TextView
-                android:fontFamily="@font/bitcount_single_bold"
+                android:fontFamily="@font/plusjakarta_bold"
                 android:id="@+id/widget_t_acc"
                 android:layout_width="match_parent"
                 android:layout_height="18dp"
@@ -113,7 +113,7 @@
             android:paddingEnd="8dp"
             android:paddingBottom="6dp">
             <TextView
-                android:fontFamily="@font/bitcount_single_regular"
+                android:fontFamily="@font/plusjakarta_medium"
                 android:id="@+id/widget_t_pocket_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -123,7 +123,7 @@
                 android:textColor="#B3FFFFFF"
                 android:textSize="10sp" />
             <TextView
-                android:fontFamily="@font/bitcount_single_bold"
+                android:fontFamily="@font/plusjakarta_bold"
                 android:id="@+id/widget_t_pocket"
                 android:layout_width="match_parent"
                 android:layout_height="18dp"
@@ -149,7 +149,7 @@
             android:paddingEnd="8dp"
             android:paddingBottom="6dp">
             <TextView
-                android:fontFamily="@font/bitcount_single_regular"
+                android:fontFamily="@font/plusjakarta_medium"
                 android:id="@+id/widget_t_invest_label"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -159,7 +159,7 @@
                 android:textColor="#B3FFFFFF"
                 android:textSize="10sp" />
             <TextView
-                android:fontFamily="@font/bitcount_single_bold"
+                android:fontFamily="@font/plusjakarta_bold"
                 android:id="@+id/widget_t_invest"
                 android:layout_width="match_parent"
                 android:layout_height="18dp"
