@@ -3,9 +3,7 @@ package com.example.moneymanager
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -40,14 +38,25 @@ class StreakAnimTest {
                 rule.onAllNodesWithContentDescription(tr("Drako, maskot naga DRACK"), useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
-            val mascot = rule.onNodeWithTag("streak_badge_drako", useUnmergedTree = true)
+            val bounds = rule.onNodeWithTag("streak_badge_drako", useUnmergedTree = true)
+                .fetchSemanticsNode().boundsInWindow
+            val left = bounds.left.toInt()
+            val top = bounds.top.toInt()
+            val width = bounds.width.toInt()
+            val height = bounds.height.toInt()
+            require(width > 0 && height > 0)
+            val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(bitmap).apply { translate(-left.toFloat(), -top.toFloat()) }
+            val pixels = IntArray(width * height)
             rule.mainClock.autoAdvance = false
             val seen = HashSet<Int>()
             repeat(12) {
                 rule.mainClock.advanceTimeBy(150)
-                val bitmap = mascot.captureToImage().asAndroidBitmap()
-                val pixels = IntArray(bitmap.width * bitmap.height)
-                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                rule.runOnIdle {
+                    bitmap.eraseColor(android.graphics.Color.TRANSPARENT)
+                    rule.activity.window.decorView.draw(canvas)
+                }
+                bitmap.getPixels(pixels, 0, width, 0, 0, width, height)
                 seen += pixels.contentHashCode()
             }
             return seen.size
