@@ -336,6 +336,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Ganti terang atau gelap kini terbuka melingkar dari tombolnya, tanpa kedip.",
         "Layar masuk disambut Drako: menutup mata saat kata sandi diketik dan bersorak saat masuk.",
     )),
+    77 to ("1.1.74" to listOf(
+        "Pindah Pribadi ke Pasangan beranimasi baru: kenop memanjang jadi kapsul berikon dua orang, lalu mendarat di sisi tujuan. Berlaku di semua tema.",
+    )),
 )
 
 private const val PREFS = "drack_update"
