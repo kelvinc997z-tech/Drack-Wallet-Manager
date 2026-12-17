@@ -3,6 +3,8 @@ package com.example.moneymanager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -90,6 +92,35 @@ fun FreshGreeting(name: String?) {
         fontFamily = displayFont(), maxLines = 1,
         modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp).testTag("home_greeting")
     )
+}
+
+/**
+ * Nama dompet di Beranda: ikon dompet, nama, panah kecil. Ketuk membuka dompet & rekening,
+ * tekan lama mengubah nama. Di tema kustom diberi alas supaya terbaca di atas wallpaper.
+ */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun WalletLabel(onOpen: () -> Unit, onRename: () -> Unit) {
+    val dim = appTextDim()
+    Row(
+        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50))
+            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
+            .combinedClickable(onClick = onOpen, onLongClick = onRename)
+            .semantics { contentDescription = tr("Dompet {0}. Ketuk untuk dompet & rekening, tekan lama untuk ubah nama", WalletProfile.name) }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+            .testTag("okx_wallet_selector"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon("👛", tint = dim, size = 16.dp)
+        Spacer(Modifier.width(6.dp))
+        Text(
+            WalletProfile.name, color = dim, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 220.dp)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text("▾", color = dim, fontSize = 12.sp)
+    }
 }
 
 /**

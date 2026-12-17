@@ -25,6 +25,12 @@ object AppPrefs {
     var palette by mutableStateOf("netral"); private set
     /** Efek kaca (latar blur + kartu kaca beku) di tema bawaan. Bawaan: nyala. */
     var glassFx by mutableStateOf(true); private set
+    /** Lencana streak (api) di kartu saldo Beranda. Bawaan: tampil. */
+    var showStreak by mutableStateOf(true); private set
+    /** Mode ringan: "auto" (ikut kemampuan HP), "on" (selalu ringan), "off" (selalu efek penuh). */
+    var perfMode by mutableStateOf("auto"); private set
+    /** Gaya ikon pengaturan: "line" (ikon garis satu warna di ubin kotak bulat, bawaan) atau "color" (ikon berwarna di lingkaran). */
+    var iconStyle by mutableStateOf("line"); private set
     /** Bagian daftar yang sedang dilipat (mis. "rekening", "investasi"); diingat antar buka aplikasi. */
     var collapsed by mutableStateOf<Set<String>>(emptySet()); private set
     /** "off" | "fast" | "full" */
@@ -34,6 +40,9 @@ object AppPrefs {
 
     /** Template kartu bank pilihan: id rekening → id template produk (mis. "gold"). Hanya di perangkat ini. */
     var cardTemplates by mutableStateOf<Map<Long, String>>(emptyMap()); private set
+
+    /** Tes: lupakan berkas yang terbuka supaya [init] membaca ulang seperti saat aplikasi dibuka lagi. */
+    internal fun forgetForTest() { sp = null }
 
     fun init(ctx: Context) {
         if (sp != null) return
@@ -50,6 +59,9 @@ object AppPrefs {
         navGlass = p.getBoolean("nav_glass", true)
         palette = p.getString("palette", "netral") ?: "netral"
         glassFx = p.getBoolean("glass_fx", true)
+        showStreak = p.getBoolean("show_streak", true)
+        perfMode = p.getString("perf_mode", "auto")?.takeIf { it in listOf("auto", "on", "off") } ?: "auto"
+        iconStyle = p.getString("icon_style", "line")?.takeIf { it == "line" || it == "color" } ?: "line"
         collapsed = p.getStringSet("collapsed_sections", emptySet())?.toSet() ?: emptySet()
         animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
         cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
@@ -76,6 +88,9 @@ object AppPrefs {
         collapsed = if (v) collapsed + key else collapsed - key
         sp?.edit()?.putStringSet("collapsed_sections", collapsed)?.apply()
     }
+    fun chooseShowStreak(v: Boolean) { showStreak = v; sp?.edit()?.putBoolean("show_streak", v)?.apply() }
+    fun chooseIconStyle(v: String) { iconStyle = v; sp?.edit()?.putString("icon_style", v)?.apply() }
+    fun choosePerfMode(v: String) { perfMode = v; sp?.edit()?.putString("perf_mode", v)?.apply() }
     fun chooseGlassFx(v: Boolean) { glassFx = v; sp?.edit()?.putBoolean("glass_fx", v)?.apply() }
     fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
     fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }

@@ -701,7 +701,7 @@ fun phIconFor(key: String): ImageVector? = when (key) {
     "📊" -> Ph.ChartBar
     "💼" -> Ph.Briefcase
     "🏆" -> Ph.Trophy
-    "🌟" -> Ph.Star
+    "🌟", "⭐" -> Ph.Star
     "🏧" -> Ph.MoneyWavy
     "🧾" -> Ph.Receipt
     "💹" -> Ph.ChartLineUp

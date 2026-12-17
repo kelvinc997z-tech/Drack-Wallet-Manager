@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -132,11 +134,49 @@ fun ProfileHeaderCard(
     }
 }
 
+/**
+ * Ubin ikon baris pengaturan. Gaya "Garis" (bawaan): ikon garis satu warna di kotak bersudut bulat yang netral.
+ * Gaya "Berwarna": ikon berwarna aksen di lingkaran berwarna (tampilan lama). Pilihan di Tampilan > Gaya ikon.
+ */
+@Composable
+fun SettingsIconTile(icon: String, accent: Color, size: androidx.compose.ui.unit.Dp = 42.dp, enabled: Boolean = true) {
+    if (AppPrefs.iconStyle == "color") {
+        Box(Modifier.size(size).clip(CircleShape).background(accent.copy(alpha = 0.16f)).alpha(if (enabled) 1f else 0.45f), contentAlignment = Alignment.Center) {
+            AppIcon(icon, tint = accent, size = size * 0.47f)
+        }
+    } else {
+        val ink = settingsIconInk()
+        Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(ink.copy(alpha = if (ThemeState.isDark) 0.14f else 0.09f)), contentAlignment = Alignment.Center) {
+            AppIcon(icon, tint = ink.copy(alpha = if (enabled) 1f else 0.4f), size = size * 0.47f)
+        }
+    }
+}
+
+/**
+ * Warna ikon garis: ikut warna tema. Netral = tinta netral, Mint Mentega = hijau aksennya, Material You = warna primer
+ * wallpaper, tema kustom = aksennya. Bila aksen terlalu dekat dengan warna kartu, didorong ke arah tinta supaya tetap terbaca.
+ */
+fun settingsIconInk(): Color {
+    val t = ThemeState.theme
+    val accent = t?.accent ?: if (ThemeState.isDark) Fresh.DarkAccent else Fresh.LightAccent
+    val card = t?.card ?: if (ThemeState.isDark) Fresh.DarkCard else Fresh.LightSurface
+    val ink = t?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
+    var c = accent
+    var k = 0
+    while (contrastRatio(c, card) < 3.0 && k < 6) { c = androidx.compose.ui.graphics.lerp(c, ink, 0.25f); k++ }
+    return c
+}
+
+private fun contrastRatio(a: Color, b: Color): Double {
+    val la = a.luminance() + 0.05; val lb = b.luminance() + 0.05
+    return if (la > lb) la / lb else lb / la
+}
+
 /** Judul kelompok + kartu kaca berisi baris-baris pengaturan. */
 @Composable
 fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth()) {
-        SectionLabel(title, Modifier.padding(start = 6.dp, bottom = 6.dp))
+        if (title.isNotEmpty()) SectionLabel(title, Modifier.padding(start = 6.dp, bottom = 6.dp))
         GlassCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = 0.dp), content = content)
         }
@@ -146,7 +186,7 @@ fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Comp
 /** Pemisah tipis di antara baris pengaturan. */
 @Composable
 fun SettingsDivider() {
-    HorizontalDivider(color = Hairline.copy(alpha = 0.07f), modifier = Modifier.padding(start = 50.dp, top = 4.dp, bottom = 4.dp))
+    HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 56.dp, top = 2.dp, bottom = 2.dp))
 }
 
 /**
@@ -169,17 +209,16 @@ fun SettingsRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
             .then(if (onClick != null) Modifier.pressScale(targetScale = 0.98f, onClick = onClick).semantics { role = Role.Button } else Modifier)
+            .heightIn(min = 60.dp)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(accent.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center
-        ) { AppIcon(icon, tint = accent, size = 19.dp) }
+        // Ukuran sama dengan baris menu (SettingsNavRow) supaya semua halaman pengaturan seragam
+        SettingsIconTile(icon, accent, 42.dp)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = titleColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            if (subtitle != null) Text(subtitle, color = Dim, fontSize = 11.sp, lineHeight = 15.sp)
+            Text(title, color = titleColor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (subtitle != null) Text(subtitle, color = Dim, fontSize = 12.sp, lineHeight = 16.sp)
         }
         if (trailing != null) {
             Spacer(Modifier.width(10.dp))

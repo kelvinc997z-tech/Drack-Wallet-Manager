@@ -47,7 +47,9 @@ fun LiquidGlassNav(
     val inactive = if (lux) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
     // Efek kaca: blur kuat supaya teks di balik bilah tidak terbaca. Android di bawah 12 tidak punya blur, jadi kacanya dibuat lebih pekat.
     val strongGlass = lux && AppPrefs.glassFx
-    val navAlpha = if (strongGlass && android.os.Build.VERSION.SDK_INT < 31) 0.92f else if (strongGlass) 0.80f else 0.72f
+    // Mode ringan (HP lemah): tanpa blur, kaca dibuat pekat supaya teks di belakang tetap tidak mengganggu.
+    val lite = Perf.lite
+    val navAlpha = if (lite || (strongGlass && android.os.Build.VERSION.SDK_INT < 31)) 0.94f else if (strongGlass) 0.80f else 0.72f
     val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = navAlpha) else Color.White.copy(alpha = navAlpha))
         else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
 
@@ -69,7 +71,7 @@ fun LiquidGlassNav(
         isLightTheme = !isDark,
         // Tema bawaan: lensa diberi warna skema aktif (Netral: abu-abu hangat, jadi tab aktif tampak sebagai pil lebih gelap).
         lensTint = if (lux) Fresh.navLens(isDark) else Color.Transparent,
-        blurRadius = if (strongGlass) 30f else 14f
+        blurRadius = if (lite) 0f else if (strongGlass) 30f else 14f
     ) {
         items.forEachIndexed { i, it ->
             LiquidBottomTab(onClick = { pick(i) }, modifier = Modifier.testTag("nav_item_${it.label.lowercase()}")) {

@@ -169,8 +169,8 @@ fun LiquidBottomTabs(
                     backdrop = backdrop,
                     shape = { CircleShape },
                     effects = {
-                        vibrancy()
-                        blur(blurRadius.dp.toPx())
+                        // blurRadius 0 = mode ringan: tanpa blur dan vibrancy (paling mahal di GPU)
+                        if (blurRadius > 0f) { vibrancy(); blur(blurRadius.dp.toPx()) }
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     layerBlock = {
@@ -207,8 +207,7 @@ fun LiquidBottomTabs(
                         shape = { CircleShape },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            vibrancy()
-                            blur(blurRadius.dp.toPx())
+                            if (blurRadius > 0f) { vibrancy(); blur(blurRadius.dp.toPx()) }
                             lens(
                                 24f.dp.toPx() * progress,
                                 24f.dp.toPx() * progress

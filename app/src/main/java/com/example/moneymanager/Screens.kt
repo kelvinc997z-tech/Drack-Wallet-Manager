@@ -275,39 +275,16 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            // OKX Top Bar: Left Dompet Selector, Right Controls
+            // Baris atas: Pribadi | Pasangan di kiri; terang/gelap, pengingat, profil di kanan.
+            // Nama dompet pindah ke bawah (di atas sapaan) supaya baris ini lega.
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                // Pemilih dompet: kapsul polos (nama + panah). Tekan lama untuk ubah nama.
-                Box(
-                    modifier = Modifier
-                        // Mengalah lebih dulu saat baris sempit, supaya tombol di kanan tidak terjepit
-                        .weight(1f, fill = false)
-                        .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
-                        .background(Hairline.copy(alpha = 0.08f))
-                        .combinedClickable(onClick = { onOpenManageAccounts() }, onLongClick = { showRenameWallet = true })
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
-                        .semantics { contentDescription = tr("Dompet. Tekan lama untuk ubah nama") }
-                        .testTag("okx_wallet_selector"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            WalletProfile.name,
-                            color = appTextPrimary(),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 84.dp)
-                        )
-                        Text("▾", color = appTextDim(), fontSize = 12.sp)
-                    }
+                // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
+                Box(Modifier.themeScrim(8.dp, 4.dp)) {
+                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
                 }
                 if (showRenameWallet) {
                     EditWalletNameDialog(onDismiss = { showRenameWallet = false })
@@ -318,10 +295,8 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
-                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
-                    // Flip Knop Day & Night Toggle. Tema bawaan: disembunyikan supaya baris atas lega (mode ada di Pengaturan > Tema)
-                    if (ThemeState.theme != null) FlipKnopDayNight(
+                    // Saklar terang/gelap: ketuk atau geser knobnya (selaras dengan Pengaturan > Tampilan > Mode)
+                    FlipKnopDayNight(
                         isDark = isDarkMode,
                         onToggle = onToggleTheme
                     )
@@ -354,7 +329,9 @@ fun HomeScreen(
                             .size(36.dp)
                             .glassSurface(CircleShape)
                             .then(if (activeUser != null) Modifier.border(1.dp, Mint, CircleShape) else Modifier)
-                            .clickable { onNavigateToAuth() }
+                            // Ketuk: profil. Tekan lama: dompet & rekening (sama dengan nama dompet di bawah)
+                            .combinedClickable(onClick = { onNavigateToAuth() }, onLongClick = { onOpenManageAccounts() })
+                            .semantics { contentDescription = tr("Profil. Tekan lama untuk dompet & rekening") }
                             .testTag("btn_top_profile"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -372,8 +349,13 @@ fun HomeScreen(
                 }
             }
         }
-        // Tema bawaan: sapaan besar di atas kartu saldo
-        if (ThemeState.theme == null) item(key = "home_greeting") { FreshGreeting(user?.displayName) }
+        // Nama dompet (ketuk: dompet & rekening, tekan lama: ubah nama), lalu sapaan besar di tema bawaan
+        item(key = "home_greeting") {
+            Column {
+                WalletLabel(onOpen = onOpenManageAccounts, onRename = { showRenameWallet = true })
+                if (ThemeState.theme == null) FreshGreeting(user?.displayName)
+            }
+        }
         item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.

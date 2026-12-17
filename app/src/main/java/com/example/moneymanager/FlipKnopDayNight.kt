@@ -96,6 +96,9 @@ object ThemeState {
         customId = p.custom
         CustomThemeState.init(context)
         AppPrefs.init(context)
+        // Warna wallpaper untuk Material You. Harus di sini (bukan di satu Activity saja): Activity peluncur yang
+        // sebenarnya adalah com.example.MainActivity, dan tanpa ini pilihan Material You selalu jatuh ke Netral.
+        FreshSchemes.loadDynamic(context)
     }
 
     /** "light" | "twotone" | "dark" */

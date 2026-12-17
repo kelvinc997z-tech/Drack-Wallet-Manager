@@ -30,6 +30,29 @@ class MaterialYouPrefTest {
         assertEquals(FreshSchemes.YOU_ID, FreshSchemes.active.id)
     }
 
+    /** Kelvin: mengetuk Material You langsung balik ke Netral. Penyebab: warna wallpaper hanya dimuat oleh Activity yang tidak dipakai. */
+    @Config(sdk = [36])
+    @Test fun staysSelectedWhenAppStartsNormally() {
+        AppPrefs.forgetForTest(); AppPrefs.init(app)
+        FreshSchemes.forgetDynamicForTest()
+        ThemeState.init(app) // yang dipanggil Activity peluncur com.example.MainActivity
+        AppPrefs.choosePalette(FreshSchemes.YOU_ID)
+        assertEquals(FreshSchemes.YOU_ID, FreshSchemes.active.id)
+        assertEquals(FreshSchemes.YOU_ID, app.getSharedPreferences("drack_prefs", android.content.Context.MODE_PRIVATE).getString("palette", null))
+        // Buka ulang aplikasi: pilihan tetap Material You
+        FreshSchemes.forgetDynamicForTest()
+        AppPrefs.forgetForTest(); AppPrefs.init(app)
+        ThemeState.init(app)
+        assertEquals(FreshSchemes.YOU_ID, FreshSchemes.active.id)
+        AppPrefs.choosePalette("netral")
+    }
+
+    /** Activity peluncur harus memanggil ThemeState.init, yang memuat warna Material You. */
+    @Test fun launcherActivityLoadsThemeState() {
+        val src = java.io.File("src/main/java/com/example/MainActivity.kt").readText()
+        assertTrue(src.contains("ThemeState.init(this)"))
+    }
+
     @Config(sdk = [30])
     @Test fun hiddenAndFallsBackBelowAndroid12() {
         AppPrefs.init(app)

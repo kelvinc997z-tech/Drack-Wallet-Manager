@@ -58,9 +58,7 @@ class MainActivity : FragmentActivity() {
         if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
-        ThemeState.init(this)
-        // Warna wallpaper untuk pilihan Material You (Android 12+)
-        FreshSchemes.loadDynamic(this)
+        ThemeState.init(this) // juga memuat warna wallpaper untuk Material You
         // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
         if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {
@@ -395,7 +393,8 @@ fun AppRoot(
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
                 AnimatedContent(
                     targetState = tab,
-                    modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
+                    // Mode ringan: layar tidak direkam untuk blur bilah bawah (menghemat satu salinan layar per frame)
+                    modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
                         else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }

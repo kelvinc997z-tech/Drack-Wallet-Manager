@@ -125,6 +125,9 @@ object FreshSchemes {
         you = if (youSupported) fromMaterial(dynamicLightColorScheme(ctx), dynamicDarkColorScheme(ctx)) else null
     }
 
+    /** Hanya untuk tes: lupakan warna wallpaper, seperti proses aplikasi yang baru dibuka. */
+    internal fun forgetDynamicForTest() { you = null }
+
     /** Pilihan di Pengaturan > Tema > Warna: skema tetap, ditambah Material You bila didukung. */
     val choices: List<Pair<String, String>> get() = all.map { it.id to it.name } + (if (youSupported) listOf(YOU_ID to "Material You") else emptyList())
 

@@ -186,7 +186,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     Box(
         Modifier
             .matchParentSize()
-            .layerBackdrop(glassBackdrop)
+            // Mode ringan: latar tidak direkam, kartu kaca memakai isian tembus pandang biasa
+            .then(if (Perf.lite) Modifier else Modifier.layerBackdrop(glassBackdrop))
             .background(bgColor)
             .drawBehind {
                 val fx = ThemeState.theme?.fx
@@ -283,7 +284,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         }
     }
     // Thumbelina: wallpaper foto bunga membuat tangkapan latar kaca tertinggal/terpotong saat digulir (pita tak sejajar); pakai isian tembus pandang biasa.
-    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers") null else glassBackdrop)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers" || Perf.lite) null else glassBackdrop)) {
         // Titik Matriks: semua angka bergaya titik lewat font teks bawaan (huruf tetap Nunito)
         val dotText = dotTextFamily()
         val base = androidx.compose.material3.LocalTextStyle.current
@@ -341,7 +342,7 @@ fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, bl
     val lg = LocalGlassBackdrop.current
     val dark = ThemeState.isDark
     val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) 0.20f else 0.95f), Color.White.copy(alpha = if (dark) 0.05f else 0.45f), Color.White.copy(alpha = if (dark) 0.12f else 0.80f)))
-    val base = if (lg != null && android.os.Build.VERSION.SDK_INT >= 31) this.drawBackdrop(
+    val base = if (lg != null && android.os.Build.VERSION.SDK_INT >= 31 && !Perf.lite) this.drawBackdrop(
         backdrop = lg,
         shape = { shape },
         effects = {

@@ -154,6 +154,9 @@ fun appIconFor(emoji: String): ImageVector? {
         // Antarmuka
         "⏰" -> Icons.Rounded.Alarm
         "🔔" -> Icons.Rounded.NotificationsActive
+        "🔥" -> Icons.Rounded.LocalFireDepartment
+        "💾" -> Icons.Rounded.Save
+        "ℹ" -> Icons.Rounded.Info
         "👤" -> Icons.Rounded.Person
         "📅", "🗓" -> Icons.Rounded.CalendarMonth
         "🏷" -> Icons.AutoMirrored.Rounded.Label
@@ -192,7 +195,8 @@ fun appIconFor(emoji: String): ImageVector? {
 private fun semanticTint(emoji: String): Color? = when (emoji.replace("️", "").trim()) {
     "💧", "⚠", "📉" -> Coral
     "✅", "✓", "✔", "↙" -> Mint
-    "⏰", "🔔", "⚡", "🌟", "🏆" -> Amber
+    "⏰", "🔔", "⚡", "🌟", "⭐", "🏆" -> Amber
+    "🔥" -> Color(0xFFFF7A2F)
     "✨", "📈", "🔄", "📅", "🗓", "📊", "📄", "📋" -> Sky
     else -> null
 }

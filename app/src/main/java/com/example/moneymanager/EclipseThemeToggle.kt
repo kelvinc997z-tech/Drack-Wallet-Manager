@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -95,6 +96,32 @@ fun EclipseThemeToggle(
         modifier
             .size(height * 2.3f, height)
             .pointerInput(Unit) { detectTapGestures { toggle() } }
+            // Geser: knob mengikuti jari; dilepas melewati tengah = pindah mode, kalau tidak kembali
+            .pointerInput(Unit) {
+                var dragging = false
+                fun settle() {
+                    if (!dragging) return
+                    dragging = false
+                    val target = p.value > 0.5f
+                    if (target != ThemeState.isDark) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        ThemeState.toggle(context, target); latestOnToggle(target)
+                    }
+                    scope.launch { p.animateTo(if (target) 1f else 0f, tween(if (reduceMotion) 0 else 220)) }
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = { if (!running) dragging = true },
+                    onDragEnd = { settle() },
+                    onDragCancel = { settle() },
+                    onHorizontalDrag = { change, dx ->
+                        if (dragging) {
+                            change.consume()
+                            val travel = size.width * 0.45f
+                            scope.launch { p.snapTo((p.value + dx / travel).coerceIn(0f, 1f)) }
+                        }
+                    }
+                )
+            }
             .semantics {
                 role = Role.Switch
                 contentDescription = if (isDark) tr("Ganti ke mode terang") else tr("Ganti ke mode gelap")
