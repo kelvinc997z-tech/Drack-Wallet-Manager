@@ -22,19 +22,22 @@ internal fun DrawScope.drawDotGrid(dark: Boolean = ThemeState.theme?.dark != fal
 }
 
 /**
- * Huruf Bitcount Single (Google Fonts, SIL OFL 1.1, lisensi di assets/licenses/LICENSE-BitcountSingle.txt),
+ * Huruf Doto (Google Fonts, SIL OFL 1.1, lisensi di assets/licenses/LICENSE-Doto.txt), font titik bulat,
  * dipakai hanya oleh tema Titik Matriks. Tema lain memakai Plus Jakarta Sans.
+ * Doto berupa font variabel (sumbu bobot); di Android di bawah 8 bobotnya tetap bawaan font.
  */
-val BitcountSingleFamily = FontFamily(
-    Font(R.font.bitcount_single_regular, FontWeight.Normal),
-    Font(R.font.bitcount_single_medium, FontWeight.Medium),
-    Font(R.font.bitcount_single_semibold, FontWeight.SemiBold),
-    Font(R.font.bitcount_single_bold, FontWeight.Bold),
-    Font(R.font.bitcount_single_extrabold, FontWeight.ExtraBold),
+@OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
+private fun doto(w: FontWeight, axis: Int) = Font(
+    R.font.doto, w, variationSettings = androidx.compose.ui.text.font.FontVariation.Settings(androidx.compose.ui.text.font.FontVariation.weight(axis))
+)
+
+val DotoFamily = FontFamily(
+    doto(FontWeight.Normal, 500), doto(FontWeight.Medium, 600), doto(FontWeight.SemiBold, 700),
+    doto(FontWeight.Bold, 800), doto(FontWeight.ExtraBold, 900), doto(FontWeight.Black, 900),
 )
 
 /** Font judul dan angka besar bila tema Titik Matriks aktif; null = font bawaan. */
-fun dotFont(): FontFamily? = if (ThemeState.theme?.fx == "dotmatrix") BitcountSingleFamily else null
+fun dotFont(): FontFamily? = if (ThemeState.theme?.fx == "dotmatrix") DotoFamily else null
 
 /** Font teks bawaan saat tema Titik Matriks aktif; null untuk tema lain. */
 fun dotTextFamily(): FontFamily? = dotFont()
