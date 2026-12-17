@@ -1,0 +1,78 @@
+package com.example.moneymanager
+
+import android.app.Application
+import android.graphics.Bitmap
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/**
+ * Tangkapan layar aplikasi utuh (dengan bar kaca bawah) di ukuran HP, untuk meninjau tema bawaan.
+ * Hasil: build/theme-shots/*.jpg (JPEG supaya kecil).
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w393dp-h852dp-xhdpi")
+class ThemeShotsTest {
+    @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
+    private val app get() = ApplicationProvider.getApplicationContext<Application>()
+
+    private fun seed() = runBlocking {
+        val dao = AppDb.build(app).dao()
+        val now = System.currentTimeMillis()
+        dao.insertAccounts(listOf(
+            AccountEntity(id = 700_001L, name = "BCA", initialBalance = 8_450_000L),
+            AccountEntity(id = 700_002L, name = "GoPay", initialBalance = 1_250_000L, type = "EWALLET"),
+            AccountEntity(id = 700_003L, name = "Tunai", initialBalance = 640_000L, type = "TUNAI")
+        ))
+        dao.insertTxs(listOf(
+            TxEntity(id = 600_001L, accountId = 700_001L, categoryId = "sal", amount = 9_500_000L, type = TxType.IN, note = "Gaji Desember", date = now - 86_400_000L * 3),
+            TxEntity(id = 600_002L, accountId = 700_002L, categoryId = "food", amount = 48_000L, type = TxType.OUT, note = "Kopi susu", date = now - 3_600_000L),
+            TxEntity(id = 600_003L, accountId = 700_001L, categoryId = "shop", amount = 329_000L, type = TxType.OUT, note = "Sepatu lari", date = now - 86_400_000L),
+            TxEntity(id = 600_004L, accountId = 700_003L, categoryId = "trans", amount = 35_000L, type = TxType.OUT, note = "Ojek", date = now - 86_400_000L * 2)
+        ))
+    }
+
+    private fun capture(file: String) {
+        rule.mainClock.advanceTimeBy(2500); rule.waitForIdle()
+        val v = rule.activity.window.decorView
+        val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
+        captureWindow(rule.activity.window, bmp)
+        val dir = File(System.getProperty("theme.shots.dir") ?: "build/theme-shots").apply { mkdirs() }
+        File(dir, "$file.jpg").outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+        assertTrue(File(dir, "$file.jpg").length() > 0)
+    }
+
+    private fun app(dark: Boolean, prefix: String) {
+        ThemeState.init(app)
+        ThemeState.setMode(app, if (dark) "dark" else "light")
+        AccountGate.required = false
+        seed()
+        try {
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture("$prefix-1-beranda")
+            if (!dark) {
+                rule.onNodeWithTag("nav_item_mutasi").performClick(); capture("$prefix-2-mutasi")
+                rule.onNodeWithTag("nav_item_aset").performClick(); capture("$prefix-3-aset")
+                rule.onNodeWithTag("nav_item_beranda").performClick(); rule.waitForIdle()
+                rule.onNodeWithTag("okx_btn_send").performScrollTo().performClick(); capture("$prefix-4-catat")
+            }
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun light() = app(false, "terang")
+    @Test fun dark() = app(true, "gelap")
+}

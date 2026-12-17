@@ -25,6 +25,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.3.1 }
       - run: gradle :app:testDebugUnitTest --no-daemon --continue
+      # Sementara (tinjau tema): cetak jejak tes gagal dan tangkapan layar tema ke log, karena artefak tidak selalu bisa diunduh.
+      - if: always()
+        run: |
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do grep -q '<failure' "$f" && sed -n '/<failure/,/<\/failure>/p' "$f" | head -60; done || true
+      - if: always()
+        run: |
+          for f in app/build/theme-shots/*.jpg; do [ -f "$f" ] || continue; echo "=====SHOT-BEGIN $(basename "$f")"; base64 -w 120 "$f"; echo "=====SHOT-END"; done
       # Laporan hanya diunggah saat gagal (hemat penyimpanan); gambar uji tetap tersedia 3 hari.
       - if: failure()
         uses: actions/upload-artifact@v4
