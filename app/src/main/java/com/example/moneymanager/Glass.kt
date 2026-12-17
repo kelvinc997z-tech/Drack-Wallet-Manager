@@ -170,8 +170,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
         targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFEDF1F3),
-        // Tema diganti di tengah animasi saklar gerhana; latar memudar sepanjang paruh kedua (600 ms)
-        animationSpec = tween(ECLIPSE_MILLIS / 2),
+        // Saat pergantian melingkar (ThemeFade) berjalan, latar langsung ke warna baru supaya yang terbuka sudah final
+        animationSpec = if (ThemeFade.active) androidx.compose.animation.core.snap() else tween(ECLIPSE_MILLIS / 2),
         label = "bgColorAnim"
     )
 

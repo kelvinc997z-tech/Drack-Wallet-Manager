@@ -54,16 +54,16 @@ private val DrakoSnout = Color(0xFFE8705C)
  * terpejam. Malu: kedua kaki depan menutup mata (dipakai saat kata sandi diketik).
  */
 @Composable
-fun DrakoMascot(mood: DrakoMood, modifier: Modifier = Modifier, animate: Boolean = !rememberReduceMotion()) {
+fun DrakoMascot(mood: DrakoMood, modifier: Modifier = Modifier, animate: Boolean = !rememberReduceMotion(), sample: Int = 1, bust: Float = 1f) {
     // Render 3D (Blender) bila asetnya ada; gambar vektor sebagai cadangan
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val anim = moodAnim(mood)
     val has3d = androidx.compose.runtime.remember(anim) { DrakoFrames.has(ctx, anim) }
     if (has3d) {
-        val frames = rememberDrakoFrames(anim)
+        val frames = rememberDrakoFrames(anim, sample = sample)
         // Saat ekspresi berganti, bingkai lama tetap tampil sampai bingkai baru selesai dimuat
         val list = frames?.get(anim) ?: frames?.values?.firstOrNull()
-        if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = DrakoFrames.crop(ctx, anim))
+        if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = if (bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample)
         return
     }
     val t = if (animate) {

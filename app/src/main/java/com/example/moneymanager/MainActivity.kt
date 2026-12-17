@@ -552,6 +552,8 @@ fun AppRoot(
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
         // Perayaan streak setelah transaksi pertama hari ini
         StreakCelebrationHost(vm)
+        // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeOverlay()
     }
 
     UpdatePrompt()

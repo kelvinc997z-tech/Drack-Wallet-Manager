@@ -49,38 +49,45 @@ object DrakoFrames {
     fun has(c: Context, anim: String): Boolean =
         runCatching { c.assets.list("drako/$anim")?.isNotEmpty() == true }.getOrDefault(false)
 
+    /** [sample] > 1 mengecilkan bingkai saat di-decode (mis. 4 = seperempat sisi) untuk tampilan kecil seperti lencana. */
     @Synchronized
-    fun load(c: Context, anim: String): List<ImageBitmap> = cache.getOrPut(anim) {
+    fun load(c: Context, anim: String, sample: Int = 1): List<ImageBitmap> = cache.getOrPut("$anim@$sample") {
         val names = runCatching { c.assets.list("drako/$anim")?.sorted() }.getOrNull().orEmpty()
+        val opt = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
         names.mapNotNull { n ->
-            runCatching { c.assets.open("drako/$anim/$n").use { BitmapFactory.decodeStream(it)?.asImageBitmap() } }.getOrNull()
+            runCatching { c.assets.open("drako/$anim/$n").use { BitmapFactory.decodeStream(it, null, opt)?.asImageBitmap() } }.getOrNull()
         }
     }
 
     /** Lepas bingkai yang sudah di-decode (sekitar 260 KB per bingkai) saat layar yang memakainya ditutup. */
     @Synchronized
-    fun release(anims: Collection<String>) { anims.forEach { cache.remove(it) } }
+    fun release(anims: Collection<String>, sample: Int = 1) { anims.forEach { cache.remove("$it@$sample") } }
 }
 
 /** Muat beberapa animasi sekaligus di latar belakang; null selama masih dimuat atau bila aset tidak ada. */
 @Composable
-fun rememberDrakoFrames(vararg anims: String): Map<String, List<ImageBitmap>>? {
+fun rememberDrakoFrames(vararg anims: String, sample: Int = 1): Map<String, List<ImageBitmap>>? {
     val c = LocalContext.current
-    val key = anims.joinToString(",")
+    val key = anims.joinToString(",") + "@$sample"
     val st by produceState<Map<String, List<ImageBitmap>>?>(null, key) {
         value = withContext(Dispatchers.IO) {
-            if (anims.any { !DrakoFrames.has(c, it) }) null else anims.associateWith { DrakoFrames.load(c, it) }
+            if (anims.any { !DrakoFrames.has(c, it) }) null else anims.associateWith { DrakoFrames.load(c, it, sample) }
         }
     }
-    androidx.compose.runtime.DisposableEffect(key) { onDispose { DrakoFrames.release(anims.toList()) } }
+    androidx.compose.runtime.DisposableEffect(key) { onDispose { DrakoFrames.release(anims.toList(), sample) } }
     return st
 }
 
+/** Potong hanya bagian atas kotak (kepala dan dada) sebanyak [frac] dari tingginya; untuk tampilan sangat kecil. */
+internal fun bustCrop(crop: IntArray?, frac: Float): IntArray? =
+    if (crop == null || frac >= 1f) crop else intArrayOf(crop[0], crop[1], crop[2], crop[1] + ((crop[3] - crop[1]) * frac).toInt())
+
 /** Gambar satu bingkai pas di tengah kotak, mempertahankan rasio, opsional dicerminkan. */
-internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, alpha: Float = 1f, crop: IntArray? = null) {
-    val sx = crop?.get(0) ?: 0; val sy = crop?.get(1) ?: 0
-    val sw = (crop?.get(2) ?: img.width).coerceAtMost(img.width) - sx
-    val sh = (crop?.get(3) ?: img.height).coerceAtMost(img.height) - sy
+internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, alpha: Float = 1f, crop: IntArray? = null, sample: Int = 1) {
+    // Kotak potong ditulis untuk bingkai ukuran penuh; ikut dikecilkan bila bingkai di-decode lebih kecil
+    val sx = (crop?.get(0) ?: 0) / sample; val sy = (crop?.get(1) ?: 0) / sample
+    val sw = (crop?.get(2)?.div(sample) ?: img.width).coerceAtMost(img.width) - sx
+    val sh = (crop?.get(3)?.div(sample) ?: img.height).coerceAtMost(img.height) - sy
     val k = minOf(size.width / sw, size.height / sh)
     val w = (sw * k).toInt(); val h = (sh * k).toInt()
     val x = ((size.width - w) / 2f).toInt(); val y = (size.height - h).toInt()
@@ -91,7 +98,7 @@ internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, a
 
 /** Satu animasi berulang dari urutan bingkai. */
 @Composable
-fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null) {
+fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null, sample: Int = 1) {
     if (frames.isEmpty()) return
     val calm = rememberReduceMotion()
     val idx = if (calm) 0 else {
@@ -99,7 +106,7 @@ fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Bo
         val v by inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
         v.toInt().coerceIn(0, frames.size - 1)
     }
-    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx], flip, crop = crop) }
+    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx], flip, crop = crop, sample = sample) }
 }
 
 internal fun moodAnim(m: DrakoMood) = when (m) {

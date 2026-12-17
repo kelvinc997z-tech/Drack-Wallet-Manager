@@ -256,7 +256,6 @@ fun HomeScreen(
     val holdings by vm.holdings.collectAsState()
     val market = Holdings.total(holdings, rememberLivePrices(holdings.map { Holdings.priceKey(it) }).quotes)
     var showSetLimitDialog by remember { mutableStateOf(false) }
-    var showRenameWallet by remember { mutableStateOf(false) }
     val walletCtx = LocalContext.current
     remember { WalletProfile.init(walletCtx); true }
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
@@ -274,44 +273,12 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            // OKX Top Bar: Left Dompet Selector, Right Controls
+            // Baris atas: kontrol di kanan (pemilih dompet dihapus; ubah nama dompet ada di profil)
             Row(
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.End
             ) {
-                // Pemilih dompet: kapsul polos (nama + panah). Tekan lama untuk ubah nama.
-                Box(
-                    modifier = Modifier
-                        // Mengalah lebih dulu saat baris sempit, supaya tombol di kanan tidak terjepit
-                        .weight(1f, fill = false)
-                        .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(50))
-                        .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
-                        .background(Hairline.copy(alpha = 0.08f))
-                        .combinedClickable(onClick = { onOpenManageAccounts() }, onLongClick = { showRenameWallet = true })
-                        .padding(horizontal = 16.dp, vertical = 9.dp)
-                        .semantics { contentDescription = tr("Dompet. Tekan lama untuk ubah nama") }
-                        .testTag("okx_wallet_selector"),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(
-                            WalletProfile.name,
-                            color = appTextPrimary(),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 84.dp)
-                        )
-                        Text("▾", color = appTextDim(), fontSize = 12.sp)
-                    }
-                }
-                if (showRenameWallet) {
-                    EditWalletNameDialog(onDismiss = { showRenameWallet = false })
-                }
-
                 Row(
                     Modifier.themeScrim(8.dp, 4.dp),
                     verticalAlignment = Alignment.CenterVertically,

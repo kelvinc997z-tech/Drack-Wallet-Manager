@@ -191,9 +191,13 @@ fun StreakSheetContent(streak: Streak, today: LocalDate = LocalDate.now()) {
             }
             StreakFlame(streak.loggedToday, Modifier.size(84.dp))
         }
-        // Drako hidup di sini: tidur, bangun, jalan mondar-mandir
-        DrakoStroll(Modifier.fillMaxWidth().height(190.dp).testTag("streak_drako"), drakoSize = 190.dp)
+        // Drako tumbuh bersama streak; di tahap naga muda ia hidup: tidur, bangun, jalan mondar-mandir
+        val stage = drakoStage(streak.current)
+        if (stage == DrakoStage.YOUNG) DrakoStroll(Modifier.fillMaxWidth().height(190.dp).testTag("streak_drako"), drakoSize = 190.dp)
+        else DrakoStageMascot(stage, Modifier.fillMaxWidth().height(190.dp).testTag("streak_drako"))
         Spacer(Modifier.height(10.dp))
+        StageCard(streak.current)
+        Spacer(Modifier.height(12.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ink.copy(alpha = 0.05f)).padding(14.dp)) {
             StreakWeekRow(streak, today)
         }
@@ -216,6 +220,35 @@ fun StreakSheetContent(streak: Streak, today: LocalDate = LocalDate.now()) {
             val next = nextMilestone(streak.current)
             StatTile(tr("Tonggak berikutnya"), if (next != null) tr("{0} hari lagi", next - streak.current) else tr("Semua tercapai"), Modifier.weight(1f))
         }
+    }
+}
+
+/** Tahap Drako saat ini dan berapa hari lagi menuju tahap berikutnya. */
+@Composable
+private fun StageCard(days: Int) {
+    val ink = appTextPrimary(); val dim = appTextDim()
+    val stage = drakoStage(days)
+    val left = daysToNextStage(days)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ink.copy(alpha = 0.05f)).padding(14.dp).testTag("streak_stage")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(tr(stage.label), color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(
+                when (stage.next) {
+                    null -> tr("Tahap tertinggi")
+                    DrakoStage.CRACK -> tr("Catat hari ini agar telurnya retak")
+                    DrakoStage.BABY -> tr("Menetas dalam {0} hari", left ?: 0)
+                    else -> tr("Tumbuh dalam {0} hari", left ?: 0)
+                },
+                color = dim, fontSize = 13.sp
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        val p = stageProgress(days)
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(50)).background(ink.copy(alpha = 0.08f))) {
+            Box(Modifier.fillMaxWidth(p).fillMaxHeight().clip(RoundedCornerShape(50)).background(FlameOuter))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(tr("Streak putus, Drako kembali jadi telur."), color = dim, fontSize = 12.sp)
     }
 }
 
@@ -277,6 +310,7 @@ fun StreakCelebrationContent(streak: Streak, onDone: () -> Unit, today: LocalDat
     // Oranye lebih gelap di latar terang supaya angka besar tetap terbaca (>= 3:1)
     val numColor = if (LocalIsDark.current) FlameInner else Color(0xFFD9530A)
     fun seg(a: Float, b: Float) = ((p - a) / (b - a)).coerceIn(0f, 1f)
+    val stageUp = stageUpToday(streak.current)
     val flameIn = seg(0f, 0.35f)
     val flameScale = if (flameIn < 1f) flameIn * 1.15f else 1.15f - 0.15f * seg(0.35f, 0.5f)
     val countUp = seg(0.4f, 0.6f)
@@ -295,7 +329,7 @@ fun StreakCelebrationContent(streak: Streak, onDone: () -> Unit, today: LocalDat
             // Cahaya lembut di belakang api
             Box(Modifier.size(220.dp).graphicsLayer { alpha = flameIn * 0.9f }.clip(CircleShape).background(Brush.radialGradient(listOf(FlameInner.copy(alpha = 0.45f), Color.Transparent))))
             StreakFlame(true, Modifier.size(150.dp).graphicsLayer { scaleX = flameScale; scaleY = flameScale; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) })
-            DrakoMascot(DrakoMood.CHEER, Modifier.size(170.dp).align(Alignment.BottomEnd).offset(x = 40.dp, y = 20.dp).graphicsLayer { alpha = seg(0.2f, 0.45f); translationX = (1f - seg(0.2f, 0.45f)) * 60.dp.toPx() })
+            DrakoStageMascot(drakoStage(streak.current), cheer = true, hatch = stageUp == DrakoStage.BABY, modifier = Modifier.size(170.dp).align(Alignment.BottomEnd).offset(x = 40.dp, y = 20.dp).graphicsLayer { alpha = seg(0.2f, 0.45f); translationX = (1f - seg(0.2f, 0.45f)) * 60.dp.toPx() })
         }
         Text(
             maxOf(shown, 0).toString(),
@@ -312,6 +346,7 @@ fun StreakCelebrationContent(streak: Streak, onDone: () -> Unit, today: LocalDat
         val next = nextMilestone(streak.current)
         Text(
             when {
+                stageUp != null -> stageUpMessage(stageUp)
                 milestone -> tr("Tonggak {0} hari tercapai. Drako bangga sekali!", streak.current)
                 streak.current == 1 -> tr("Api pertamamu menyala. Catat lagi besok supaya tetap menyala.")
                 next != null -> tr("{0} hari lagi menuju tonggak {1} hari.", next - streak.current, next)

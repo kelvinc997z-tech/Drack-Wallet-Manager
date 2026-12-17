@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Memastikan lencana streak benar-benar bergerak (bingkai berbeda seiring waktu) mulai 7 hari, dan diam di bawahnya. */
+/** Memastikan lencana streak benar-benar bergerak (bingkai berbeda seiring waktu). Sejak ada Drako per tahap, lencana bergerak di semua tahap. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -43,7 +43,7 @@ class StreakAnimTest {
     }
 
     @Test fun movesFromSevenDays() { val n = frames(9); println("FRAMES_9=$n"); assertTrue("harus bergerak, bingkai unik=$n", n > 3) }
-    @Test fun staticBelowSeven() { val n = frames(3); println("FRAMES_3=$n"); assertTrue("harus diam, bingkai unik=$n", n == 1) }
+    @Test fun movesBelowSevenWithDrako() { val n = frames(3); println("FRAMES_3=$n"); assertTrue("Drako bayi harus bergerak, bingkai unik=$n", n > 3) }
 
     @Test fun shownEvenAtZero() {
         ThemeState.init(ApplicationProvider.getApplicationContext())
