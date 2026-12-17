@@ -100,19 +100,19 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
             surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
         )
     } else if (isDark) {
-        // Prisma gelap: hitam sejuk, permukaan grafit, tombol kobalt muda
+        // Embun gelap: grafit sage, permukaan grafit, tombol gading
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF1C2340), onSecondaryContainer = Fresh.DarkInk,
+            secondary = Sky, secondaryContainer = Color(0xFF1F2A24), onSecondaryContainer = Fresh.DarkInk,
             tertiary = Mint, background = BankBg, onBackground = Fresh.DarkInk,
             surface = BankSurface, onSurface = Fresh.DarkInk,
-            surfaceVariant = Color(0xFF212128), onSurfaceVariant = Dim, outline = Color(0xFF34343D)
+            surfaceVariant = Color(0xFF212622), onSurfaceVariant = Dim, outline = Color(0xFF2E3430)
         )
     } else {
-        // Prisma terang: putih sejuk, permukaan putih, tombol kobalt berteks putih
+        // Embun terang: latar sage kalem, kartu kaca putih, tombol tinta berteks putih
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Fresh.LightAccent, secondaryContainer = Color(0xFFE3E9FF), onSecondaryContainer = Color(0xFF13286E),
+            secondary = Fresh.LightAccent, secondaryContainer = Color(0xFFE3ECE5), onSecondaryContainer = Color(0xFF22382B),
             tertiary = Color(0xFF0E7A4F), background = Fresh.LightBg, onBackground = Fresh.LightInk,
             surface = Fresh.LightSurface, onSurface = Fresh.LightInk,
             surfaceVariant = Fresh.LightSubtle, onSurfaceVariant = Fresh.LightDim, outline = Fresh.LightOutline

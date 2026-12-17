@@ -36,53 +36,48 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Bentuk khas Drack: sudut asimetris, besar di kiri atas dan kanan bawah, kecil di dua sudut lainnya.
- * Dipakai di kartu saldo dan kantong aset supaya langsung terlihat beda dari kartu biasa.
- */
-fun drackCardShape(big: androidx.compose.ui.unit.Dp = 34.dp, small: androidx.compose.ui.unit.Dp = 12.dp) =
-    RoundedCornerShape(topStart = big, topEnd = small, bottomEnd = big, bottomStart = small)
-
-/**
- * Permukaan kartu "Prisma" (tema bawaan): dasar putih dengan kilau pastel seperti kartu hologram
- * (air laut kiri atas, biru es kanan atas, persik kiri bawah, merah muda kanan bawah), kilau putih
- * di tengah, dan tepi putih tipis. Sama di mode terang dan gelap. Teks dan ikon di atasnya selalu tinta.
+ * Permukaan kartu "Embun" (tema bawaan): lembaran kaca besar. Terang = putih berembun dengan sedikit mint
+ * di atas dan pasir di bawah; gelap = grafit dengan kilau sage tipis. Tepi putih tipis, bayangan lembut.
+ * Tidak ada warna mencolok; kartu terasa mahal karena lapisan, bukan karena warna.
  * [sheen] 0..1 = posisi kilau cahaya yang menyapu kartu sekali saat tampil.
  */
-fun Modifier.prismSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float = 1f): Modifier = this
-    .shadow(20.dp, shape, ambientColor = Fresh.Ice.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.20f))
-    .clip(shape)
-    .background(Fresh.HeroBase)
-    .drawBehind {
-        val r = size.maxDimension * 0.75f
-        fun blob(c: Color, x: Float, y: Float, a: Float) {
-            val o = Offset(size.width * x, size.height * y)
-            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a), Color.Transparent), o, r), r, o)
-        }
-        blob(Fresh.Aqua, 0.0f, 0.0f, 0.95f)
-        blob(Fresh.Ice, 1.0f, 0.05f, 0.95f)
-        blob(Fresh.Peach, 0.1f, 1.05f, 0.90f)
-        blob(Fresh.Pink, 0.95f, 1.0f, 0.85f)
-        val w = Offset(size.width * 0.5f, size.height * 0.35f)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), w, size.width * 0.45f), size.width * 0.45f, w)
-        // Kilau diagonal yang menyapu sekali (berhenti di luar kartu)
-        if (sheen < 1f) {
-            val x = -size.width * 0.5f + sheen * size.width * 2f
-            drawRect(
-                Brush.linearGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
-                    start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)
+fun Modifier.embunSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float = 1f): Modifier {
+    val dark = ThemeState.isDark
+    return this
+        .shadow(if (dark) 18.dp else 24.dp, shape, ambientColor = if (dark) Color.Black.copy(alpha = 0.5f) else Fresh.LightShadow.copy(alpha = 0.35f), spotColor = Color.Black.copy(alpha = if (dark) 0.4f else 0.14f))
+        .clip(shape)
+        .background(
+            if (dark) Brush.verticalGradient(listOf(Color(0xFF232A26), Color(0xFF1A1F1C)))
+            else Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.86f), Fresh.Mist.copy(alpha = 0.78f), Fresh.Sand.copy(alpha = 0.70f)))
+        )
+        .drawBehind {
+            // Embun: satu cahaya lembut di kiri atas
+            val o = Offset(size.width * 0.15f, -size.height * 0.1f)
+            val r = size.width * 0.7f
+            drawCircle(Brush.radialGradient(listOf((if (dark) Fresh.DarkAccent.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)), Color.Transparent), o, r), r, o)
+            // Kilau diagonal yang menyapu sekali (berhenti di luar kartu)
+            if (sheen < 1f) {
+                val x = -size.width * 0.5f + sheen * size.width * 2f
+                drawRect(
+                    Brush.linearGradient(
+                        listOf(Color.Transparent, Color.White.copy(alpha = if (dark) 0.08f else 0.45f), Color.Transparent),
+                        start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)
+                    )
                 )
-            )
+            }
         }
-    }
-    .border(
-        1.dp,
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.60f))),
-        shape
-    )
+        .border(
+            1.dp,
+            Brush.verticalGradient(
+                if (dark) listOf(Color.White.copy(alpha = 0.14f), Color.White.copy(alpha = 0.03f))
+                else listOf(Color.White, Color.White.copy(alpha = 0.35f))
+            ),
+            shape
+        )
+}
 
 /**
- * Kartu saldo Beranda (tema bawaan): kartu prisma bersudut asimetris, saldo besar dengan angka tabular, empat aksi kotak membulat.
+ * Kartu saldo Beranda (tema bawaan): lembaran kaca Embun, judul dengan kata terakhir tebal, saldo besar tipis dengan angka tabular, empat aksi bulat kecil.
  * Semua nilai dan aksi sama dengan kartu 3D untuk tema khusus; hanya tampilannya yang beda.
  */
 @Composable
@@ -99,71 +94,75 @@ fun CleanBalanceCard(
     onTransfer: () -> Unit,
     onAnalytics: () -> Unit
 ) {
-    val shape = drackCardShape()
+    val shape = RoundedCornerShape(34.dp)
+    val dark = ThemeState.isDark
+    val heroInk = Fresh.heroInk(dark)
+    val heroDim = Fresh.heroDim(dark)
     // Kilau menyapu kartu sekali saat Beranda dibuka (langsung selesai bila "kurangi gerakan")
     val sheen = rememberOneShot(millis = 1600, delayMs = 250)
     Column(
-        Modifier.fillMaxWidth().prismSurface(shape, sheen).padding(20.dp).testTag("okx_balance_hero")
+        Modifier.fillMaxWidth().embunSurface(shape, sheen).padding(20.dp).testTag("okx_balance_hero")
     ) {
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(tr("Total Nilai Aset"), color = Fresh.HeroDim, fontSize = 13.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp)
+                Text(emphasis(tr("Total Nilai Aset")), color = heroInk, fontSize = 17.sp, letterSpacing = (-0.2).sp)
                 AppIcon(
                     emoji = if (hidden) "🙈" else "👁",
-                    tint = Fresh.HeroDim,
+                    tint = heroDim,
                     size = 16.dp,
                     contentDescription = if (hidden) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
                     modifier = Modifier.minimumInteractiveComponentSize().clip(CircleShape).clickable(role = androidx.compose.ui.semantics.Role.Button) { onToggleHide() }
                 )
-                StreakBadge(streak, tint = Fresh.HeroInk)
+                StreakBadge(streak, tint = heroInk)
             }
-            // Arus kas bulan ini. Di atas pastel, hijau/merah tidak terbaca, jadi artinya dibawa tanda dan panah.
+            // Arus kas bulan ini. Di atas kaca, hijau/merah tidak terbaca, jadi artinya dibawa tanda dan panah.
             Row(
                 Modifier.clip(RoundedCornerShape(50))
-                    .background(Fresh.HeroInk.copy(alpha = 0.08f))
+                    .background(heroInk.copy(alpha = 0.06f))
                     .padding(start = 6.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                AppIcon(if (isSurplus) "↗" else "↘", tint = Fresh.HeroInk, size = 14.dp)
-                AnimatedRp(value = cashflow, hide = false, color = Fresh.HeroInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow")
+                AppIcon(if (isSurplus) "↗" else "↘", tint = heroInk, size = 14.dp)
+                AnimatedRp(value = cashflow, hide = false, color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.Medium, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow")
             }
         }
         Spacer(Modifier.height(10.dp))
-        AnimatedRp(value = total, hide = hidden, color = Fresh.HeroInk, fontSize = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.4).sp, once = "home_total", fontFamily = displayFont())
+        AnimatedRp(value = total, hide = hidden, color = heroInk, fontSize = 44.sp, fontWeight = FontWeight.Light, letterSpacing = (-1.6).sp, once = "home_total", fontFamily = displayFont())
         Spacer(Modifier.height(4.dp))
-        Text(breakdown, color = Fresh.HeroDim, fontSize = 12.sp)
+        Text(breakdown, color = heroDim, fontSize = 12.sp)
         Spacer(Modifier.height(18.dp))
-        // Garis rambut pemisah, lalu empat aksi kotak membulat sejajar
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Fresh.HeroInk.copy(alpha = 0.10f)))
+        // Garis rambut pemisah, lalu empat aksi bulat kecil sejajar
+        Box(Modifier.fillMaxWidth().height(1.dp).background(heroInk.copy(alpha = 0.08f)))
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth()) {
-            DrackAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { Icon(Ph.ArrowUpRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { Icon(Ph.ArrowDownLeftBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { Icon(Ph.ArrowsLeftRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            DrackAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { Icon(Ph.ChartPieSliceBold, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { Icon(Ph.ArrowUpRight, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { Icon(Ph.ArrowDownLeft, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { Icon(Ph.ArrowsLeftRight, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { Icon(Ph.ChartPieSlice, null, tint = it, modifier = Modifier.size(22.dp)) }
         }
     }
 }
 
-/** Aksi di kartu prisma: kotak membulat 54dp (pertama kobalt dengan ikon putih, lainnya kaca putih) dengan label di bawahnya. */
+/** Aksi di kartu Embun: lingkaran 52dp (pertama tinta/gading, lainnya kaca) dengan label tipis di bawahnya. */
 @Composable
 private fun DrackAction(modifier: Modifier, label: String, tag: String, filled: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-    val fg = if (filled) Color.White else Fresh.HeroInk
-    val tile = RoundedCornerShape(18.dp)
+    val dark = ThemeState.isDark
+    val fg = if (filled) (if (dark) Fresh.LightInk else Color.White) else Fresh.heroInk(dark)
+    val tile = CircleShape
     Column(
         modifier.pressScale(targetScale = 0.94f, onClick = onClick).semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }.testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(54.dp).clip(tile)
-                .background(if (filled) Fresh.Cobalt else Color.White.copy(alpha = 0.55f))
-                .border(1.dp, if (filled) Color.Transparent else Color.White.copy(alpha = 0.85f), tile),
+            Modifier.size(52.dp).clip(tile)
+                .background(if (filled) (if (dark) Fresh.Ivory else Fresh.LightInk) else if (dark) Color.White.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.70f))
+                .border(1.dp, if (filled) Color.Transparent else if (dark) Color.White.copy(alpha = 0.10f) else Color.White, tile),
             contentAlignment = Alignment.Center
         ) { icon(fg) }
-        Text(label, color = Fresh.HeroDim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = Fresh.heroDim(dark), fontSize = 12.sp, fontWeight = FontWeight.Normal, maxLines = 1)
     }
 }
 

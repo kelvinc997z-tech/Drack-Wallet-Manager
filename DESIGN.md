@@ -3,36 +3,36 @@
 Satu bahasa visual untuk landing page (`web/src/Landing.tsx`), dasbor web (`web/src/`) dan aplikasi Android (`app/`).
 Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
-## Identitas: "Prisma"
+## Identitas: "Embun"
 
-- **Kepribadian:** segar, muda, percaya diri, dengan wajah sendiri. Tetap aplikasi uang yang rapi: satu kartu berwarna yang mencolok, sisanya tenang.
-- **Mode:** terang (latar putih sejuk) dan gelap (hitam sejuk). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
-- **Ciri utama:** kartu saldo "prisma", dasar putih dengan kilau pastel seperti kartu hologram (air laut, biru es, persik, merah muda), teks tinta. Sama di kedua mode, jadi titik paling cerah di Beranda.
-- **Bentuk khas:** kartu saldo dan kartu kantong bersudut asimetris (besar di kiri atas dan kanan bawah, kecil di dua sudut lain). Aksi di kartu saldo berupa kotak membulat, bukan lingkaran.
-- **Aksen:** biru kobalt (terang) / kobalt muda (gelap) untuk tombol utama, chip terpilih, tab aktif dan tautan. Sengaja bukan merah atau hijau supaya tidak tertukar dengan arti uang. Tidak ada emas, tidak ada limau.
-- **Tombol utama:** kobalt berteks putih (terang), kobalt muda berteks tinta (gelap). Hijau dan merah hanya untuk arti uang, kuning hanya untuk peringatan.
-- **Tata letak:** kartu "bento" kaca dengan ukuran berbeda sesuai isi.
-- **Huruf:** Bricolage Grotesque untuk judul dan saldo besar (berkarakter, muda), Geist untuk teks dan label (bersih). Angka tabular (`tnum`) di semua teks agar nominal sejajar. Onest di web.
-- **Ikon:** Phosphor (MIT) gaya duotone untuk kategori dan antarmuka, gaya bold untuk aksi di kartu saldo (`PhosphorIcons.kt`).
-- **Gerak:** lensa kaca di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau menyapu kartu saldo sekali saat Beranda dibuka. Semua gerak mati bila "kurangi gerakan" aktif.
+- **Kepribadian:** mewah, minimalis, tenang. Seperti lembaran kaca berembun di atas batu sage. Tetap aplikasi uang yang rapi dan bisa dipercaya.
+- **Mode:** terang (latar sage keabuan) dan gelap (grafit sage). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
+- **Kartu:** lembaran kaca besar bersudut lebar, bertumpuk. Terang = putih berembun dengan sedikit mint dan pasir; gelap = grafit dengan kilau sage tipis. Kemewahan dari lapisan dan ruang, bukan dari warna.
+- **Warna:** tidak ada aksen besar. Tombol utama tinta (terang) / gading (gelap). Chip terpilih pil putih/gading berteks tinta. Sage tua hanya untuk tautan dan sorotan kecil.
+- **Status:** warna hanya untuk arti. Hijau/merah untuk uang masuk/keluar; merah, oranye, kuning hanya untuk penanda kecil (titik, garis tipis).
+- **Huruf:** Outfit (geometris, bulat, ringan) untuk semuanya. Angka besar memakai berat tipis; judul memakai kata terakhir tebal ("Total Nilai **Aset**", lihat `emphasis()` di `FreshType.kt`); teks berat biasa. Angka tabular (`tnum`) di semua gaya. Onest di web.
+- **Ikon:** Phosphor (MIT) gaya regular, garis tipis tunggal (`PhosphorIcons.kt`). Aksi di kartu saldo berupa tombol bulat kecil.
+- **Gerak:** lensa kaca di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau tipis menyapu kartu saldo sekali saat Beranda dibuka. Semua gerak mati bila "kurangi gerakan" aktif.
 
 ## Warna (tema bawaan Android, `FreshPalette.kt`)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
-| Latar | `#0C0C11` + cahaya kobalt dan merah muda tipis | `#F5F5F7` + cahaya persik dan air laut lembut | latar layar (memberi kaca sesuatu untuk dibiaskan) |
-| Teks utama (`Ink`) | `#F4F4F7` | `#121218` | judul, angka |
-| Teks sekunder (`Dim`) | `#A2A2AF` | `#5E5E6B` | keterangan |
-| Aksen (`Sky`) | `#8AA4FF` (kobalt muda) | `#2A4FE8` (kobalt) | tautan, sorotan |
-| Aksi utama (`BankBlue`) | `#8AA4FF`, teks `#121218` | `#2A4FE8`, teks putih | tombol utama, chip terpilih |
-| Kartu saldo | dasar `#F7F6FB` + kilau `#9EEFE5`, `#A9D2FF`, `#FFCFB8`, `#FFB3D6` | sama | satu-satunya kartu berwarna di Beranda |
+| Latar | `#0E1110` + cahaya sage dan pasir sangat tipis | `#D8DED6` + cahaya putih mint dan pasir | latar layar (memberi kaca sesuatu untuk dibiaskan) |
+| Teks utama (`Ink`) | `#EDF0EB` | `#161A17` | judul, angka |
+| Teks sekunder (`Dim`) | `#9AA49D` | `#4E5650` | keterangan, ikon tab tidak aktif |
+| Aksen (`Sky`) | `#A8C5B1` (sage muda) | `#3E5F4B` (sage tua) | tautan, sorotan kecil |
+| Aksi utama (`BankBlue`) | `#ECEFEA`, teks `#161A17` | `#161A17`, teks putih | tombol utama |
+| Chip terpilih | `#ECEFEA`, teks `#161A17` | putih, teks `#161A17` | filter dan segmen |
+| Kartu saldo | gradasi `#232A26` → `#1A1F1C` | putih → `#EEF3EA` → `#E8E2D2`, berembun | lembaran kaca utama |
+| Status | `#E5484D`, `#F08C3A`, `#E6C229` | sama | titik dan garis tipis saja |
 | Pemasukan (`Mint`) | `#5BE6A8` | `#047857` | nominal masuk |
 | Pengeluaran (`Coral`) | `#FF9B9B` | `#C62828` | nominal keluar |
 
-Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,9:1 di latar, kobalt 5,7:1, putih di atas kobalt 6,2:1, kobalt muda 7,3:1 di kartu gelap, tinta di atas kobalt muda 7,9:1, teks redup kartu prisma paling rendah 5,7:1.
+Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,5:1 di latar sage dan 5,9:1 di kaca, sage tua 5,2:1, Dim gelap 6,5:1 di kartu, sage muda 9:1 di kartu gelap, tinta di atas pil gading 15:1.
 Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya; ikon dan huruf baru berlaku di semua tema.
 
-## Warna lama (lavender, sebelum tema Prisma)
+## Warna lama (lavender, sebelum tema Embun)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|

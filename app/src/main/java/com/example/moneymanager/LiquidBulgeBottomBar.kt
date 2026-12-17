@@ -172,11 +172,11 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF1A1A21) else Color.White
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF121218).copy(alpha = 0.08f)
+    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF1A1F1C) else Color.White
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF161A17).copy(alpha = 0.08f)
     val aqua = ThemeState.theme.isAqua
     val liquid = if (aqua) Color(0xFF2E9BEA) else BankBlue
-    val inactive = if (isDark) Color(0xFF8E8E9A) else Color(0xFF9C9CA8)
+    val inactive = if (isDark) Color(0xFF858D87) else Color(0xFF8C948E)
 
     val topInset = 18.dp
     val barHeight = 64.dp
@@ -219,12 +219,12 @@ fun LiquidBulgeBottomBar(
             val glassBorder = if (!glass) Brush.linearGradient(listOf(borderColor, borderColor)) else Brush.linearGradient(
                 if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
                 else if (aqua) listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.65f))
-                else listOf(Color.White, Color(0xFFD5D5DE).copy(alpha = 0.6f))
+                else listOf(Color.White, Color(0xFFC6CDC4).copy(alpha = 0.6f))
             )
             Box(
                 Modifier
                     .matchParentSize()
-                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF9C9CA8))
+                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF8C948E))
                     .clip(shape)
                     .then(
                         if (canBlur) Modifier.hazeEffect(
@@ -275,7 +275,7 @@ fun LiquidBulgeBottomBar(
                         label = "bulgeLift"
                     )
                     val labelColor by animateColorAsState(
-                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF121218)) else inactive,
+                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF161A17)) else inactive,
                         animationSpec = tween(200),
                         label = "bulgeLabel"
                     )

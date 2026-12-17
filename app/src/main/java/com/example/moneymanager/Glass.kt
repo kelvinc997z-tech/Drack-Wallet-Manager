@@ -55,12 +55,12 @@ import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
-val BankBg = Fresh.DarkBg                 // latar dasar malam: hitam sejuk (Prisma gelap)
+val BankBg = Fresh.DarkBg                 // latar dasar malam: grafit sage (Embun gelap)
 val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
 val BankBlueMid = Color(0xFF7C5CE6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
 /** Warna aksi lavender (sama dengan web): tombol utama, FAB, indikator aktif. Tema kustom → warna tombol tema. */
-val BankBlue: Color get() = ThemeState.theme?.cta ?: if (ThemeState.isDark) Fresh.CobaltLight else Fresh.Cobalt
+val BankBlue: Color get() = ThemeState.theme?.cta ?: if (ThemeState.isDark) Fresh.Ivory else Fresh.LightInk
 /** Teks di atas BankBlue (kontras ≥ 7:1; tema kustom ≥ 4.5:1, diuji di web/src/data/themes.test.ts). */
 val BankOnPrimary: Color get() = ThemeState.theme?.ctaInk ?: if (ThemeState.isDark) Fresh.LightInk else Color.White
 val BankSurface = Fresh.DarkSurface      // sheet, dialog, navigasi (grafit)
@@ -82,7 +82,7 @@ private val DimNight = Fresh.DarkDim
 private val DimDay = Fresh.LightDim
 private val InkDay = Fresh.LightInk
 
-/** Aksen teks/tautan: kobalt muda di malam, kobalt di siang (kontras AA). */
+/** Aksen teks/tautan: sage muda di malam, sage tua di siang (kontras AA). */
 val Sky: Color get() = ThemeState.theme?.accent ?: if (ThemeState.isDark) SkyNight else SkyDay
 
 /** Teks sekunder. */
@@ -201,7 +201,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                // Prisma (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
+                // Embun (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
                 // punya sesuatu untuk dibiaskan. Statis agar tidak menggambar ulang tiap frame.
                 if (ThemeState.theme == null) {
                     val g = Fresh.glows(isDark)
@@ -326,7 +326,7 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
-    // Prisma: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
+    // Embun: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
     val flatLight = false
     val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
@@ -335,7 +335,7 @@ fun GlassCard(
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "lgfull" -> 0.3f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Fresh.DarkCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.80f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "lgfull" -> 0.3f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Fresh.DarkCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.72f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -377,7 +377,7 @@ fun GlassCard(
                     effects = {
                         vibrancy()
                         if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
-                        // Prisma: kaca beku yang lebih buram dan lensa tipis di tepi, terasa tebal dan tenang
+                        // Embun: kaca beku yang lebih buram dan lensa tipis di tepi, terasa tebal dan tenang
                         else if (flat) { backdropBlur(14f.dp.toPx()); lens(12f.dp.toPx(), 24f.dp.toPx()) }
                         else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
                     },

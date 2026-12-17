@@ -117,9 +117,9 @@ private fun smooth(a: Float, b: Float, x: Float): Float {
     return t * t * (3f - 2f * t)
 }
 
-// Tema bawaan (Prisma): korona kobalt dan nada sejuk; tema kustom: nada hangat lama
+// Tema bawaan (Embun): korona embun dan nada sage; tema kustom: nada hangat lama
 private val fresh: Boolean get() = ThemeState.theme == null
-private val GOLD: Color get() = if (fresh) Fresh.CobaltLight else Color(0xFFF2C46B)
+private val GOLD: Color get() = if (fresh) Fresh.Mist else Color(0xFFF2C46B)
 private val MOON: Color get() = if (fresh) Fresh.DarkInk else Color(0xFFF7F3EE)
 private fun tone(cool: Long, warm: Long) = Color(if (fresh) cool else warm)
 
@@ -127,14 +127,14 @@ internal fun DrawScope.drawEclipseToggle(p: Float) {
     val w = size.width; val h = size.height
     val r = h / 2f
     // Pil luar: kaca hangat (krem di terang, coklat sangat gelap di gelap)
-    val track = lerp(tone(0xFFE5E5EB, 0xFFE9DFD0).copy(alpha = 0.72f), tone(0xFF1A1A21, 0xFF1C1714).copy(alpha = 0.82f), p)
+    val track = lerp(tone(0xFFE1E6DF, 0xFFE9DFD0).copy(alpha = 0.72f), tone(0xFF1A1F1C, 0xFF1C1714).copy(alpha = 0.82f), p)
     val rim = lerp(Color.White.copy(alpha = 0.85f), Color.White.copy(alpha = 0.16f), p)
     drawRoundRect(track, cornerRadius = CornerRadius(r))
     drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = lerpF(0.35f, 0.06f, p)), Color.Transparent), 0f, h * 0.6f), cornerRadius = CornerRadius(r))
     drawRoundRect(rim, cornerRadius = CornerRadius(r), style = Stroke(width = 1.dp.toPx()))
 
     // Ikon garis di sisi kosong: bulan di kanan saat terang, matahari di kiri saat gelap. Hilang di tengah.
-    val side = lerp(tone(0xFF6F6F80, 0xFF8A7B6C), tone(0xFF9C9CA8, 0xFF9A8E85), p)
+    val side = lerp(tone(0xFF5E6B62, 0xFF8A7B6C), tone(0xFF8C948E, 0xFF9A8E85), p)
     val iconR = h * 0.2f
     val moonA = 1f - smooth(0f, 0.18f, p)
     val sunA = smooth(0.82f, 1f, p)
@@ -149,8 +149,8 @@ internal fun DrawScope.drawEclipseToggle(p: Float) {
     val kr = CornerRadius(kh / 2f)
     // Bayangan lembut
     for (i in 1..4) drawRoundRect(Color.Black.copy(alpha = 0.045f * (5 - i) * lerpF(0.7f, 1.3f, p)), Offset(kx - i * 0.6f, ky + i * 0.9f), Size(kw + i * 1.2f, kh + i * 0.6f), CornerRadius(kh / 2f + i))
-    val kTop = lerp(tone(0xFFFFFFFF, 0xFFFCF8F2), tone(0xFF2E2E36, 0xFF3B332D), p)
-    val kBot = lerp(tone(0xFFE6E6EC, 0xFFEBE0D0), tone(0xFF1C1C22, 0xFF221C18), p)
+    val kTop = lerp(tone(0xFFFFFFFF, 0xFFFCF8F2), tone(0xFF2C322E, 0xFF3B332D), p)
+    val kBot = lerp(tone(0xFFE3E7E1, 0xFFEBE0D0), tone(0xFF1A1E1C, 0xFF221C18), p)
     drawRoundRect(Brush.verticalGradient(listOf(kTop, kBot), ky, ky + kh), Offset(kx, ky), Size(kw, kh), kr)
     // Kilau dalam: garis terang di tepi atas seperti lensa kaca
     drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = lerpF(0.9f, 0.28f, p)), Color.Transparent), ky, ky + kh * 0.55f),
@@ -172,7 +172,7 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
  * 0.65-1.00  sabit menjadi putih penuh, cakram penutup memudar
  */
 private fun DrawScope.drawEclipseIcon(c: Offset, r0: Float, p: Float) {
-    val ink = tone(0xFF2A2A33, 0xFF3A3029)
+    val ink = tone(0xFF2A302C, 0xFF3A3029)
     // Sinar
     val ray = 1f - smooth(0f, 0.2f, p)
     if (ray > 0f) {
@@ -217,7 +217,7 @@ private fun DrawScope.drawEclipseIcon(c: Offset, r0: Float, p: Float) {
     val occA = smooth(0.18f, 0.32f, p) * (1f - smooth(0.6f, 0.86f, p))
     if (occA > 0f) {
         val inter = Path().apply { op(cover, disc, PathOperation.Intersect) }
-        drawPath(inter, tone(0xFF0E0E13, 0xFF14100D).copy(alpha = occA))
+        drawPath(inter, tone(0xFF0D100F, 0xFF14100D).copy(alpha = occA))
     }
 }
 

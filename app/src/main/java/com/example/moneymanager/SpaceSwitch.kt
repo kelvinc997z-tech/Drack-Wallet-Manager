@@ -49,7 +49,7 @@ fun SpaceSwitch(couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, m
     // Tema bawaan gelap: indikator putih (seperti tombol Pengeluaran) agar teks tetap kontras
     val plainDark = ThemeState.theme == null && LocalIsDark.current
     val accent = if (plainDark) Color.White else ThemeState.theme?.accent ?: Sky
-    val onAccent = if (accent.luminance() > 0.45f) Color(0xFF121218) else Color.White
+    val onAccent = if (accent.luminance() > 0.45f) Color(0xFF161A17) else Color.White
     val pos by animateFloatAsState(if (couple) 1f else 0f, spring(dampingRatio = 0.8f, stiffness = 500f), label = "space")
     val shape = RoundedCornerShape(50)
     BoxWithConstraints(

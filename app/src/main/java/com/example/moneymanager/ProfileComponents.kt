@@ -58,7 +58,7 @@ fun ProfileHeaderCard(
                     .pressScale(onClick = { picker = true })
                     .testTag("btn_profile_avatar")
                     .clip(CircleShape)
-                    .background(Brush.linearGradient(if (ThemeState.theme == null) listOf(Fresh.Cobalt, Fresh.Pink, Fresh.Ice, Fresh.Aqua, Fresh.Cobalt) else listOf(Color(0xFF3B2A8C), Color(0xFF6D4AE8), Color(0xFF8B6CF6))))
+                    .background(Brush.linearGradient(if (ThemeState.theme == null) listOf(Fresh.DarkAccent, Fresh.Mist, Fresh.Sand, Fresh.DarkAccent) else listOf(Color(0xFF3B2A8C), Color(0xFF6D4AE8), Color(0xFF8B6CF6))))
                     .padding(2.5.dp)
                     .clip(CircleShape)
                     .background(DialogSurface),
