@@ -29,23 +29,33 @@ class StreakAnimTest {
 
     private fun frames(days: Int): Int {
         ThemeState.init(ApplicationProvider.getApplicationContext())
-        rule.setContent { StreakBadge(Streak(days, days, true), Modifier.background(Color.White).padding(20.dp)) }
-        // Aset dimuat pada dispatcher IO, di luar jam animasi Compose.
-        rule.waitUntil(timeoutMillis = 5_000) {
-            rule.onAllNodesWithContentDescription(tr("Drako, maskot naga DRACK"), useUnmergedTree = true)
-                .fetchSemanticsNodes().isNotEmpty()
+        val previousPerf = AppPrefs.perfMode
+        val previousAnimation = AppPrefs.animation
+        AppPrefs.choosePerfMode("off")
+        AppPrefs.chooseAnimation("full")
+        try {
+            rule.setContent { StreakBadge(Streak(days, days, true), Modifier.background(Color.White).padding(20.dp)) }
+            // Aset dimuat pada dispatcher IO, di luar jam animasi Compose.
+            rule.waitUntil(timeoutMillis = 5_000) {
+                rule.onAllNodesWithContentDescription(tr("Drako, maskot naga DRACK"), useUnmergedTree = true)
+                    .fetchSemanticsNodes().isNotEmpty()
+            }
+            val mascot = rule.onNodeWithTag("streak_badge_drako", useUnmergedTree = true)
+            rule.mainClock.autoAdvance = false
+            val seen = HashSet<Int>()
+            repeat(12) {
+                rule.mainClock.advanceTimeBy(150)
+                val bitmap = mascot.captureToImage().asAndroidBitmap()
+                val pixels = IntArray(bitmap.width * bitmap.height)
+                bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+                seen += pixels.contentHashCode()
+            }
+            return seen.size
+        } finally {
+            rule.mainClock.autoAdvance = true
+            AppPrefs.choosePerfMode(previousPerf)
+            AppPrefs.chooseAnimation(previousAnimation)
         }
-        rule.mainClock.autoAdvance = false
-        val seen = HashSet<Int>()
-        repeat(12) {
-            rule.mainClock.advanceTimeBy(150)
-            val v = rule.activity.window.decorView
-            val bmp = android.graphics.Bitmap.createBitmap(v.width.coerceAtLeast(1), 200, android.graphics.Bitmap.Config.ARGB_8888)
-            captureWindow(rule.activity.window, bmp)
-            val px = IntArray(bmp.width * bmp.height); bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
-            seen += px.contentHashCode()
-        }
-        return seen.size
     }
 
     @Test fun movesFromSevenDays() { val n = frames(9); println("FRAMES_9=$n"); assertTrue("harus bergerak, bingkai unik=$n", n > 3) }
