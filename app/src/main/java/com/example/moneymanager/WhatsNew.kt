@@ -313,6 +313,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     70 to ("1.1.67" to listOf(
         "Tema baru Titik Matriks, versi gelap dan terang (gratis, di Pengaturan > Tema > Minimal): latar berpola titik, aksen merah, dan semua angka bergaya titik.",
     )),
+    71 to ("1.1.68" to listOf(
+        "Tombol terang dan gelap kini beranimasi gerhana: matahari tertutup, bercincin emas sesaat, lalu berubah jadi bulan sabit.",
+    )),
 )
 
 private const val PREFS = "drack_update"
