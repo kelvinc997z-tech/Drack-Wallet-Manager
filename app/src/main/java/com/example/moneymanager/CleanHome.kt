@@ -33,6 +33,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -225,12 +228,35 @@ fun FreshRoundButton(icon: ImageVector, desc: String, tag: String, filled: Boole
 
 /** Judul bagian tebal dengan tombol bulat di kanan (tema bawaan). */
 @Composable
-fun FreshSectionHeader(title: String, modifier: Modifier = Modifier, actions: @Composable () -> Unit = {}) {
+fun FreshSectionHeader(
+    title: String, modifier: Modifier = Modifier,
+    /** Bila diisi, judul jadi tombol lipat dengan panah yang berputar; null = judul biasa. */
+    expanded: Boolean? = null, onToggle: () -> Unit = {}, toggleTag: String? = null,
+    actions: @Composable () -> Unit = {}
+) {
+    val ink = if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
     Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title, color = if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+        if (expanded == null) Text(
+            title, color = ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
             fontFamily = displayFont(), letterSpacing = (-0.5).sp, modifier = Modifier.weight(1f)
-        )
+        ) else {
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (expanded) 0f else -90f, label = "chevron")
+            val state = if (expanded) tr("Terbuka") else tr("Tertutup")
+            Row(
+                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                    .clickable(onClickLabel = if (expanded) tr("Sembunyikan") else tr("Tampilkan"), onClick = onToggle)
+                    .semantics { stateDescription = state }
+                    .then(if (toggleTag != null) Modifier.testTag(toggleTag) else Modifier),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(title, color = ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.5).sp)
+                Spacer(Modifier.width(6.dp))
+                Icon(
+                    Ph.CaretDown, contentDescription = null, tint = ink,
+                    modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = turn }
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
     }
 }

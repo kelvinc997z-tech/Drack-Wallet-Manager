@@ -169,6 +169,38 @@ class ThemeShotsTest {
         } finally { ThemeState.setMode(app, "dark") }
     }
 
+    /** Aset: daftar "Rekening kamu" dibuka lalu dilipat lewat judulnya; keadaan lipat diingat di preferensi. */
+    @Test fun asetLipatDark() {
+        AppPrefs.init(app)
+        AppPrefs.setCollapsed("rekening", false)
+        I18n.set(app, I18n.Lang.ID)
+        ThemeState.init(app)
+        ThemeState.setMode(app, "dark")
+        AccountGate.required = false
+        seed()
+        try {
+            val vm = MainViewModel(app)
+            show { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            tab("nav_item_aset")
+            rule.onNodeWithTag("section_toggle_rekening").performScrollTo()
+            rule.onNodeWithTag("account_stack").assertExists()
+            capture("aset-rekening-terbuka-gelap")
+            rule.onNodeWithTag("section_toggle_rekening").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            rule.waitForIdle()
+            capture("aset-rekening-dilipat-gelap")
+            rule.onNodeWithTag("account_stack").assertDoesNotExist()
+            assertTrue("rekening" in AppPrefs.collapsed)
+            // Diingat setelah aplikasi dibuka lagi
+            AppPrefs.init(app)
+            assertTrue("rekening" in AppPrefs.collapsed)
+            rule.onNodeWithTag("section_toggle_rekening").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+            rule.waitForIdle()
+            rule.onNodeWithTag("account_stack").assertExists()
+            assertTrue("rekening" !in AppPrefs.collapsed)
+        } finally { AppPrefs.setCollapsed("rekening", false); ThemeState.setMode(app, "dark") }
+    }
+
     @Test fun mintLight() = palette("mint", false, "tema-mint-mentega-terang")
     @Test fun mintDark() = palette("mint", true, "tema-mint-mentega-gelap")
 

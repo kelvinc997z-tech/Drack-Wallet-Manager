@@ -177,23 +177,36 @@ fun AssetsScreen(
             // Kartu kredit tampil sebagai kartunya sendiri (dengan limit & cicilan), bukan di tumpukan rekening biasa
             val list = if (inv) invest else regular.filter { AccountType.from(it.first.type) != AccountType.KARTU_KREDIT }
             val arc = if (inv) investArc else regularArc
+            // Tema bawaan: daftar di bawah judul bisa dilipat; tema lain selalu terbuka
+            val open = !lux || (if (inv) "investasi" else "rekening") !in AppPrefs.collapsed
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
                 item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
-                item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
+                item {
+                    if (lux) FreshSectionHeader(
+                        tr("Akun investasi"), expanded = "investasi" !in AppPrefs.collapsed,
+                        onToggle = { AppPrefs.setCollapsed("investasi", "investasi" !in AppPrefs.collapsed) }, toggleTag = "section_toggle_investasi"
+                    )
+                    else Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp))
+                }
             } else if (lux) item {
                 // Tema bawaan: judul bagian tebal + tombol bulat arsip dan tambah (pengganti subtotal & tombol pil)
-                FreshSectionHeader(tr("Rekening kamu")) {
+                FreshSectionHeader(
+                    tr("Rekening kamu"), expanded = "rekening" !in AppPrefs.collapsed,
+                    onToggle = { AppPrefs.setCollapsed("rekening", "rekening" !in AppPrefs.collapsed) }, toggleTag = "section_toggle_rekening"
+                ) {
                     FreshRoundButton(Ph.Package, if (showArchived) tr("Sembunyikan arsip") else tr("Arsip"), "btn_stack_filter", filled = showArchived) { showArchived = !showArchived }
                     FreshRoundButton(Ph.Plus, tr("Tambah rekening"), "btn_stack_add") { addType = "BANK" }
                 }
             } else item { AssetSubtotal(tr("Total rekening"), regular.sumOf { it.second }, "🏦") }
             if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
+              Folding(open) {
                 CreditSummarySection(
                     cardUis, installments, today, zone, onOpen = { creditSheet = it.account.id },
                     onRecord = { onAddTx(0, it.account.id) }, onDetail = { onOpenAccountDetail(it.account, it.balance) },
                     onEdit = { creditEdit = it.account }
                 )
+              }
             }
             if (list.isEmpty() && (inv || cardUis.isEmpty())) {
                 item {
@@ -202,7 +215,7 @@ fun AssetsScreen(
                 }
             }
             if (lux) item(key = "list_$segment") {
-                FreshAccountList(list, onOpenAccountDetail)
+                Folding(open) { FreshAccountList(list, onOpenAccountDetail) }
             } else item(key = "stack_$segment") {
                 AccountCardStack(
                     accounts = list, stats = s.cardStats,
@@ -389,4 +402,15 @@ fun AssetSubtotal(label: String, value: Long, icon: String, detail: String? = nu
 @Composable
 fun AssetEmptyState(icon: String, title: String, subtitle: String) {
     EmptyState(icon = icon, title = title, subtitle = subtitle)
+}
+
+
+/** Isi bagian yang bisa dilipat: membuka/menutup dengan animasi tinggi + pudar. */
+@Composable
+private fun Folding(open: Boolean, content: @Composable () -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = open,
+        enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+        exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()
+    ) { content() }
 }

@@ -75,3 +75,5 @@ Web masih memakai palet lavender ini.
 Pemilik memilih mempertahankan pola berikut sebagai identitas DRACK (dikonfirmasi di sesi desain, November 2026):
 susunan kartu bento, aksen lavender/ungu dengan gradasi di kartu saldo, ikon lucide di web, dan tombol berbentuk pil.
 Batasannya: gradasi hanya di kartu saldo, pil hanya untuk tombol/chip, glow latar dikurangi menjadi satu lapis tipis.
+
+- **Daftar bisa dilipat (Aset):** judul "Rekening kamu" dan "Akun investasi" adalah tombol lipat dengan panah yang berputar; daftar menutup/membuka dengan animasi tinggi + pudar. Keadaan lipat disimpan di preferensi (`collapsed_sections`) dan diingat setelah aplikasi ditutup. Hanya tema bawaan.
