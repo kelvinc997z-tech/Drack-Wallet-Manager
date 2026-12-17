@@ -61,7 +61,8 @@ class KeyboardFocusTest {
         val vm = MainViewModel(app)
         rule.setContent { DrackWalletApp(vm) }
         rule.waitForIdle()
-        rule.onNodeWithTag("okx_btn_send").performClick()
+        // Beranda tema bawaan punya sapaan besar di atas kartu saldo, jadi tombol bisa di bawah layar uji
+        rule.onNodeWithTag("okx_btn_send").performScrollTo().performClick()
         rule.mainClock.advanceTimeBy(1000); rule.waitForIdle()
         for (tag in listOf("note_input")) {
             rule.onNodeWithTag(tag).performScrollTo().performClick()
