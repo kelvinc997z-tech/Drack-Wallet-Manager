@@ -325,6 +325,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     73 to ("1.1.70" to listOf(
         "Tampilan baru Rekening, Kantong, dan Akun investasi sekarang tersedia di semua tema, dengan warna mengikuti tema yang kamu pilih.",
     )),
+    74 to ("1.1.71" to listOf(
+        "Judul riwayat di detail rekening bersama lebih ringkas.",
+        "Aplikasi Android dan widget memakai huruf Bitcount Single.",
+        "Titik Matriks menjadi satu tema. Ganti mode terang atau gelap lewat saklar di Beranda.",
+        "Perpindahan Pribadi dan Pasangan lebih halus. Widget mengikuti warna, tema, dan mode aplikasi.",
+    )),
 )
 
 private const val PREFS = "drack_update"

@@ -55,6 +55,11 @@ class ThemePreference(context: Context) {
     var custom: String
         get() = prefs.getString("custom_theme", "").orEmpty()
         set(value) = prefs.edit().putString("custom_theme", value).apply()
+
+    fun saveTheme(id: String, dark: Boolean, twoTone: Boolean) {
+        prefs.edit().putString("custom_theme", id).putBoolean("is_dark", dark)
+            .putBoolean("two_tone", twoTone).apply()
+    }
 }
 
 /**
@@ -63,12 +68,17 @@ class ThemePreference(context: Context) {
  * recompose upon toggle.
  */
 /** Turunan terang/gelap dari tema yang sama: aksen dipertahankan, latar/kartu/teks disesuaikan. */
-private fun ThemeDef.withMode(dark: Boolean): ThemeDef {
+internal fun ThemeDef.withMode(dark: Boolean): ThemeDef {
     val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0B0B10), accent, 0.12f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
     val card2 = if (dark) androidx.compose.ui.graphics.lerp(bg2, Color.White, 0.08f) else Color.White
     val ink2 = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
     return copy(dark = dark, bg = bg2, card = card2, ink = ink2, dim = androidx.compose.ui.graphics.lerp(ink2, bg2, 0.3f), hero = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.25f) else hero)
 }
+
+internal const val MATRIX_THEME_ID = "titik"
+internal const val MATRIX_LIGHT_THEME_ID = "titikterang"
+
+internal fun matrixThemeId(dark: Boolean) = if (dark) MATRIX_THEME_ID else MATRIX_LIGHT_THEME_ID
 
 object ThemeState {
     var isDark by mutableStateOf(true)
@@ -78,7 +88,7 @@ object ThemeState {
     /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
     val theme: ThemeDef? get() {
         val base = if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
-        else THEMES.firstOrNull { it.id == natureResolve(customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
+        else THEMES.firstOrNull { it.id == natureResolve(if (customId == MATRIX_THEME_ID || customId == MATRIX_LIGHT_THEME_ID) matrixThemeId(isDark) else customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
         val want = modeOverride
         return if (base != null && want != null && base.dark != want) base.withMode(want) else base
     }
@@ -91,9 +101,14 @@ object ThemeState {
 
     fun init(context: Context) {
         val p = ThemePreference(context)
-        isDark = p.isDark
-        twoTone = p.twoTone && !p.isDark
-        customId = p.custom
+        val storedTheme = p.custom
+        isDark = if (storedTheme == MATRIX_LIGHT_THEME_ID) false else p.isDark
+        twoTone = p.twoTone && !isDark
+        customId = if (storedTheme == MATRIX_LIGHT_THEME_ID) MATRIX_THEME_ID else storedTheme
+        modeOverride = isDark.takeIf { customId.isNotEmpty() }
+        if (storedTheme == MATRIX_LIGHT_THEME_ID) {
+            p.saveTheme(MATRIX_THEME_ID, dark = false, twoTone = false)
+        }
         CustomThemeState.init(context)
         AppPrefs.init(context)
         // Warna wallpaper untuk Material You. Harus di sini (bukan di satu Activity saja): Activity peluncur yang
@@ -113,7 +128,7 @@ object ThemeState {
         modeOverride = null
         val p = ThemePreference(context)
         isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
-        p.isDark = isDark; p.twoTone = twoTone; p.custom = ""
+        p.saveTheme("", isDark, twoTone)
         DrackWidget.updateAll(context)
     }
 
@@ -121,8 +136,11 @@ object ThemeState {
     fun setCustom(context: Context, t: ThemeDef) {
         if (t.id == NATURE_DAY_ID || t.id == NATURE_NIGHT_ID) NatureWeather.manualNight = null
         modeOverride = null
-        customId = t.id; isDark = t.dark; twoTone = false
-        ThemePreference(context).apply { custom = t.id; isDark = t.dark; twoTone = false }
+        val dark = if (t.id == MATRIX_THEME_ID) isDark else t.dark
+        customId = if (t.id == MATRIX_LIGHT_THEME_ID) MATRIX_THEME_ID else t.id
+        isDark = dark
+        twoTone = false
+        ThemePreference(context).saveTheme(customId, dark, twoTone = false)
         DrackWidget.updateAll(context) // widget ikut warna tema
     }
 
@@ -132,15 +150,23 @@ object ThemeState {
         if (theme?.id == NATURE_DAY_ID || theme?.id == NATURE_NIGHT_ID) {
             NatureWeather.manualNight = target
             isDark = target
+            ThemePreference(context).isDark = target
             DrackWidget.updateAll(context)
             return
         }
         thumbelinaSibling(target)?.let { return setCustom(context, it) }
-        // Tema lain (Stroberi, Matcha, Kustom, dst.): tetap di tema yang dipilih, warnanya diturunkan ke terang/gelap
-        if (theme != null) { modeOverride = target; isDark = target; DrackWidget.updateAll(context); return }
+        val active = theme
+        if (active != null) {
+            modeOverride = target
+            isDark = target
+            ThemePreference(context).isDark = target
+            DrackWidget.updateAll(context)
+            return
+        }
         isDark = target
-        twoTone = false; customId = ""
-        ThemePreference(context).apply { isDark = target; twoTone = false; custom = "" }
+        twoTone = false
+        customId = ""
+        ThemePreference(context).saveTheme("", target, twoTone = false)
         DrackWidget.updateAll(context)
     }
 }

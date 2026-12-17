@@ -115,7 +115,7 @@ internal fun CoupleWalletDetailSheet(
             }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Riwayat Transaksi"), scrim = false)
+                SectionTitle(tr("Riwayat"), modifier = Modifier.weight(1f), scrim = false)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     AppChip(text = tr("Bulan Ini"), selected = !allTime) { allTime = false }
                     AppChip(text = tr("Semua Database"), selected = allTime) { allTime = true }
