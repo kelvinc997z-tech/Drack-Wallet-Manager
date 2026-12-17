@@ -30,6 +30,8 @@ class StreakAnimTest {
         ThemeState.init(ApplicationProvider.getApplicationContext())
         rule.mainClock.autoAdvance = false
         rule.setContent { StreakBadge(Streak(days, days, true), Modifier.background(Color.White).padding(20.dp)) }
+        // Bingkai Drako dimuat di thread IO: beri waktu nyata (CI lebih lambat dari lokal) sebelum mengambil sampel.
+        repeat(40) { Thread.sleep(100); rule.mainClock.advanceTimeBy(50) }
         val seen = HashSet<Int>()
         repeat(12) {
             rule.mainClock.advanceTimeBy(150)
