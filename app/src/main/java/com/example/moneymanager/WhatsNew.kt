@@ -322,6 +322,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Streak kini ditemani Drako: mulai dari telur, retak, menetas, lalu tumbuh jadi naga muda dan naga dewasa selama kamu rutin mencatat. Ketuk Drako di kartu saldo untuk melihat kalender minggu ini.",
         "Perayaan setiap kali transaksi pertama hari itu tercatat, dan pembeku otomatis: satu hari bolong per minggu tidak memutus streak.",
     )),
+    73 to ("1.1.70" to listOf(
+        "Tampilan baru Rekening, Kantong, dan Akun investasi sekarang tersedia di semua tema, dengan warna mengikuti tema yang kamu pilih.",
+    )),
 )
 
 private const val PREFS = "drack_update"

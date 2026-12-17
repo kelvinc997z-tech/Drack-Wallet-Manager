@@ -195,16 +195,18 @@ internal fun CleanActionTile(
     }
 }
 
-/** Tombol ikon bulat (tema bawaan): lingkaran 44dp di area sentuh 48dp, terisi tinta bila [filled]. */
+/** Tombol ikon bulat: lingkaran 44dp di area sentuh 48dp, terisi tinta bila [filled]. */
 @Composable
 fun FreshRoundButton(icon: ImageVector, desc: String, tag: String, filled: Boolean = false, onClick: () -> Unit) {
     val dark = ThemeState.isDark
-    val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
-    val bg = if (filled) ink else if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightSurface
-    val fg = if (filled) (if (dark) Fresh.LightInk else Color.White) else ink
+    val theme = ThemeState.theme
+    val ink = theme?.ink ?: if (dark) Fresh.DarkInk else Fresh.LightInk
+    val bg = if (filled) theme?.cta ?: ink else theme?.card ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightSurface
+    val fg = if (filled) theme?.ctaInk ?: if (dark) Fresh.LightInk else Color.White else ink
+    val border = theme?.ink?.copy(alpha = 0.1f) ?: if (dark) Color.White.copy(alpha = 0.10f) else Fresh.LightOutline
     Box(
         Modifier.minimumInteractiveComponentSize().size(44.dp).clip(CircleShape).background(bg)
-            .then(if (filled) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.10f) else Fresh.LightOutline, CircleShape))
+            .then(if (filled) Modifier else Modifier.border(1.dp, border, CircleShape))
             .clickable(onClick = onClick)
             .semantics { contentDescription = desc; role = Role.Button }
             .testTag(tag),
@@ -212,7 +214,7 @@ fun FreshRoundButton(icon: ImageVector, desc: String, tag: String, filled: Boole
     ) { Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp)) }
 }
 
-/** Judul bagian tebal dengan tombol bulat di kanan (tema bawaan). */
+/** Judul bagian tebal dengan tombol bulat di kanan. */
 @Composable
 fun FreshSectionHeader(
     title: String, modifier: Modifier = Modifier,
@@ -220,7 +222,7 @@ fun FreshSectionHeader(
     expanded: Boolean? = null, onToggle: () -> Unit = {}, toggleTag: String? = null,
     actions: @Composable () -> Unit = {}
 ) {
-    val ink = if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
+    val ink = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
     Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (expanded == null) Text(
             title, color = ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
@@ -247,40 +249,47 @@ fun FreshSectionHeader(
     }
 }
 
-/** Kartu saldo datar untuk layar Aset (tema bawaan): label, angka besar, satu baris rincian redup. */
+/** Kartu saldo datar untuk layar Aset: label, angka besar, satu baris rincian redup. */
 @Composable
-fun FreshHeroCard(label: String, amount: String, detail: String?, modifier: Modifier = Modifier, amountTag: String? = null) {
-        FreshBlockBox(modifier.fillMaxWidth().heightIn(min = 168.dp), RoundedCornerShape(30.dp), Fresh.Hero, hero = true) {
+fun FreshHeroCard(
+    label: String, amount: String, detail: String?, modifier: Modifier = Modifier, amountTag: String? = null,
+    fill: Color = Fresh.Hero, ink: Color = Fresh.HeroText, dim: Color = Fresh.HeroTextDim
+) {
+    FreshBlockBox(modifier.fillMaxWidth().heightIn(min = 168.dp), RoundedCornerShape(30.dp), fill, hero = true) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
-        Text(label, color = Fresh.HeroText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        Column {
-            Spacer(Modifier.height(32.dp))
-            Text(
-                amount, color = Fresh.HeroText, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(),
-                letterSpacing = (-1).sp, maxLines = 1, modifier = if (amountTag != null) Modifier.testTag(amountTag) else Modifier
-            )
-            if (detail != null) Text(detail, color = Fresh.HeroTextDim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Column {
+                Spacer(Modifier.height(32.dp))
+                Text(
+                    amount, color = ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(),
+                    letterSpacing = (-1).sp, maxLines = 1, modifier = if (amountTag != null) Modifier.testTag(amountTag) else Modifier
+                )
+                if (detail != null) Text(detail, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+            }
         }
-    }
     }
 }
 
 /**
- * Daftar rekening dalam satu wadah membulat (tema bawaan): logo kiri, nama + jenis redup, saldo kanan.
+ * Daftar rekening dalam satu wadah membulat: logo kiri, nama + jenis redup, saldo kanan.
  * Tanpa garis pemisah; ketuk baris untuk membuka detail rekening (catat & transfer ada di sana).
  */
 @Composable
 fun FreshAccountList(accounts: List<Pair<AccountEntity, Long>>, onOpen: (AccountEntity, Long) -> Unit, modifier: Modifier = Modifier) {
     if (accounts.isEmpty()) return
     val dark = ThemeState.isDark
-    val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
-    val dim = if (dark) Fresh.DarkDim else Fresh.LightDim
+    val theme = ThemeState.theme
+    val ink = theme?.ink ?: if (dark) Fresh.DarkInk else Fresh.LightInk
+    val dim = theme?.dim ?: if (dark) Fresh.DarkDim else Fresh.LightDim
+    val surface = theme?.card ?: if (dark) Fresh.DarkSurface else Fresh.LightSurface
+    val iconFill = theme?.ink?.copy(alpha = 0.08f) ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightControl
+    val edge = theme?.ink?.copy(alpha = 0.1f) ?: if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightOutline
     val shape = RoundedCornerShape(28.dp)
     FreshBlockBox(
         modifier.fillMaxWidth()
-            .then(if (Fresh.BlockBorder.alpha > 0f || Fresh.GlassOn) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightOutline, shape))
+            .then(if (Fresh.BlockBorder.alpha > 0f || Fresh.GlassOn) Modifier else Modifier.border(1.dp, edge, shape))
             .testTag("account_stack"),
-        shape, if (dark) Fresh.DarkSurface else Fresh.LightSurface, glassAlpha = if (dark) 0.55f else 0.58f
+        shape, surface, glassAlpha = if (dark) 0.55f else 0.58f
     ) {
       Column(Modifier.padding(vertical = 8.dp)) {
         accounts.forEach { (acc, bal) ->
@@ -291,7 +300,7 @@ fun FreshAccountList(accounts: List<Pair<AccountEntity, Long>>, onOpen: (Account
             ) {
                 val brand = BrandLogos.find(acc.icon) != null
                 Box(
-                    Modifier.size(44.dp).clip(CircleShape).background(if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightControl),
+                    Modifier.size(44.dp).clip(CircleShape).background(iconFill),
                     contentAlignment = Alignment.Center
                 ) { AccountLogo(acc, size = if (brand) 44.dp else 20.dp, tint = ink) }
                 Spacer(Modifier.width(14.dp))
