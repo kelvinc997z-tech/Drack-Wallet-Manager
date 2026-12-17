@@ -58,7 +58,7 @@ class MainActivity : FragmentActivity() {
         if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
-        ThemeState.init(this)
+        ThemeState.init(this) // juga memuat warna wallpaper untuk Material You
         // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
         if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {
@@ -100,20 +100,22 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
             surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
         )
     } else if (isDark) {
+        // Embun gelap: grafit sage, permukaan grafit, tombol gading
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
-            tertiary = Mint, background = BankBg, onBackground = Color.White,
-            surface = BankSurface, onSurface = Color.White,
-            surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
+            secondary = Sky, secondaryContainer = Color(0xFF1F2A24), onSecondaryContainer = Fresh.DarkInk,
+            tertiary = Mint, background = BankBg, onBackground = Fresh.DarkInk,
+            surface = BankSurface, onSurface = Fresh.DarkInk,
+            surfaceVariant = Color(0xFF212622), onSurfaceVariant = Dim, outline = Color(0xFF2E3430)
         )
     } else {
+        // Embun terang: latar sage kalem, kartu kaca putih, tombol tinta berteks putih
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Color(0xFF6D4AE8), secondaryContainer = Color(0xFFECE6FC), onSecondaryContainer = Color(0xFF4C2FB0),
-            tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
-            surface = Color.White, onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)
+            secondary = Fresh.LightAccent, secondaryContainer = Color(0xFFE3ECE5), onSecondaryContainer = Color(0xFF22382B),
+            tertiary = Color(0xFF0E7A4F), background = Fresh.LightBg, onBackground = Fresh.LightInk,
+            surface = Fresh.LightSurface, onSurface = Fresh.LightInk,
+            surfaceVariant = Fresh.LightSubtle, onSurfaceVariant = Fresh.LightDim, outline = Fresh.LightOutline
         )
     }
 
@@ -123,7 +125,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         if (currency != "IDR") runCatching { Holdings.fetch(context, listOf("fx:$currency")) }.onSuccess { (q, at) -> AppPrefs.saveFx(q, at) }
     }
     CompositionLocalProvider(LocalIsDark provides isDark) {
-        MaterialTheme(colorScheme = colorScheme) {
+        MaterialTheme(colorScheme = colorScheme, typography = FreshTypography) {
           // Status DRACK Pro mengikuti akun yang masuk; dialog upgrade untuk seluruh aplikasi
           val proUser by vm.user.collectAsState()
           LaunchedEffect(proUser?.uid) { Pro.load(context, proUser?.uid) }
@@ -391,7 +393,8 @@ fun AppRoot(
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
                 AnimatedContent(
                     targetState = tab,
-                    modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
+                    // Mode ringan: layar tidak direkam untuk blur bilah bawah (menghemat satu salinan layar per frame)
+                    modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
                         else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
@@ -504,12 +507,18 @@ fun AppRoot(
                     // Catat Transaksi punya tombol angka sendiri di bawah, jadi bilah navigasi disembunyikan
                     if (tab != 4) {
                     // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
-                    if (tab == 7) com.example.ui.screens.CoupleBottomBar(
+                    if (tab == 7 && AppPrefs.glassFx) CoupleGlassNav(
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                        onTabPicked = { quickBarOpen = false; navMenuOpen = false },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    ) else if (tab == 7) com.example.ui.screens.CoupleBottomBar(
                         menuOpen = navMenuOpen,
                         onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
                         onTabPicked = { quickBarOpen = false; navMenuOpen = false },
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else if (AppPrefs.navGlass) LiquidGlassNav(
+                    ) else if (AppPrefs.glassFx) LiquidGlassNav(
                         currentTab = tab,
                         onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
                         menuOpen = navMenuOpen,
