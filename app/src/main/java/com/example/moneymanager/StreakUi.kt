@@ -192,7 +192,7 @@ fun StreakSheetContent(streak: Streak, today: LocalDate = LocalDate.now()) {
             StreakFlame(streak.loggedToday, Modifier.size(84.dp))
         }
         // Drako hidup di sini: tidur, bangun, jalan mondar-mandir
-        DrakoStroll(Modifier.fillMaxWidth().height(150.dp).testTag("streak_drako"), drakoSize = 150.dp)
+        DrakoStroll(Modifier.fillMaxWidth().height(190.dp).testTag("streak_drako"), drakoSize = 190.dp)
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ink.copy(alpha = 0.05f)).padding(14.dp)) {
             StreakWeekRow(streak, today)

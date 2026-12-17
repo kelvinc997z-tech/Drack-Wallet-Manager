@@ -55,6 +55,17 @@ private val DrakoSnout = Color(0xFFE8705C)
  */
 @Composable
 fun DrakoMascot(mood: DrakoMood, modifier: Modifier = Modifier, animate: Boolean = !rememberReduceMotion()) {
+    // Render 3D (Blender) bila asetnya ada; gambar vektor sebagai cadangan
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val anim = moodAnim(mood)
+    val has3d = androidx.compose.runtime.remember(anim) { DrakoFrames.has(ctx, anim) }
+    if (has3d) {
+        val frames = rememberDrakoFrames(anim)
+        // Saat ekspresi berganti, bingkai lama tetap tampil sampai bingkai baru selesai dimuat
+        val list = frames?.get(anim) ?: frames?.values?.firstOrNull()
+        if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = DrakoFrames.crop(ctx, anim))
+        return
+    }
     val t = if (animate) {
         val inf = rememberInfiniteTransition(label = "drako")
         val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (mood == DrakoMood.SLEEPY) 3600 else 2400, easing = LinearEasing), RepeatMode.Restart), label = "t")
@@ -380,6 +391,20 @@ fun DrakoStroll(modifier: Modifier = Modifier, drakoSize: androidx.compose.ui.un
     }
     val sec = ms / 1000f
     val pose = drakoPose(sec)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val has3d = androidx.compose.runtime.remember { STROLL_ANIMS.all { DrakoFrames.has(ctx, it) } }
+    if (has3d) {
+        val frames = rememberDrakoFrames(*STROLL_ANIMS)
+        if (frames == null) { androidx.compose.foundation.layout.Box(modifier); return }
+        Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) {
+            val d = minOf(drakoSize.toPx(), size.height)
+            val left = (size.width - d) * pose.x
+            val (anim, f) = strollFrame(sec)
+            val list = frames[anim] ?: return@Canvas
+            inset(left, size.height - d, size.width - left - d, 0f) { drawDrakoFrame(list[if (anim == "wake") f.coerceIn(0, list.size - 1) else f % list.size], flip = pose.faceLeft) }
+        }
+        return
+    }
     Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) {
         val d = minOf(drakoSize.toPx(), size.height)
         val left = (size.width - d) * pose.x
@@ -391,5 +416,22 @@ fun DrakoStroll(modifier: Modifier = Modifier, drakoSize: androidx.compose.ui.un
                 drawDrako(pose.mood, t, pose.stride, zzz = true, coil = pose.lying, glide = pose.glide)
             }
         }
+    }
+}
+
+private val STROLL_ANIMS = arrayOf("sleep", "wake", "cheer", "fly", "idle")
+
+/** Animasi dan nomor bingkai mentah pada detik [sec] siklus (versi render 3D); pemanggil memutar ulang (modulo) kecuali "wake". */
+internal fun strollFrame(sec: Float): Pair<String, Int> {
+    val fps = DrakoFrames.FPS
+    fun loopF(start: Float) = ((sec - start) * fps).toInt().coerceAtLeast(0)
+    return when {
+        sec < 4f -> "sleep" to loopF(0f)
+        sec < 5f -> "wake" to loopF(4f)
+        sec < 6f -> "cheer" to loopF(5f)
+        sec < 11f -> "fly" to loopF(6f)
+        sec < 12.2f -> "idle" to loopF(11f)
+        sec < 13.2f -> "wake" to (fps - 1 - loopF(12.2f)).coerceAtLeast(0)
+        else -> "sleep" to loopF(13.2f)
     }
 }
