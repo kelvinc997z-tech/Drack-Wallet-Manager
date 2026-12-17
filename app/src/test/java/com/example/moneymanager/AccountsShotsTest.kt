@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import org.robolectric.shadows.ShadowDialog
 import androidx.compose.ui.test.performTouchInput
@@ -146,15 +148,15 @@ class AccountsShotsTest {
                 rule.onNodeWithTag("section_toggle_rekening").performClick()
                 rule.onNodeWithTag("account_card_1").assertDoesNotExist()
                 rule.onNodeWithText("Investasi (2)").performClick()
-                rule.onNodeWithTag("assets_screen").performScrollToNode(hasText("Akun investasi"))
+                rule.onNodeWithTag("assets_screen").performScrollToNode(hasTestTag("section_toggle_investasi"))
                 rule.onNodeWithTag("section_toggle_investasi").assertExists()
-                rule.onNodeWithTag("assets_screen").performScrollToNode(hasText("Kantong (2)"))
+                rule.onNodeWithTag("assets_screen").performScrollToIndex(0)
             }
             rule.onNodeWithText("Kantong (2)").performClick()
             rule.onNodeWithTag("pocket_total_card").assertIsDisplayed()
             save(rule.activity.window.decorView, "kantong-$variant")
-            rule.onNodeWithTag("assets_screen").performScrollToNode(hasText("Kantong Baru"))
-            rule.onNodeWithText("Kantong Baru").assertIsDisplayed()
+            rule.onNodeWithTag("assets_screen").performScrollToIndex(7)
+            rule.onNodeWithTag("pocket_card_102").assertIsDisplayed()
             save(rule.activity.window.decorView, "kantong-rincian-$variant")
         } finally {
             AppPrefs.setCollapsed("rekening", false)
