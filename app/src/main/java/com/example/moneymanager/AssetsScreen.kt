@@ -234,13 +234,14 @@ fun AssetsScreen(
                 }
             }
             item {
-                // Kartu total: tema bawaan memakai kartu Volt (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
+                // Kartu total: tema bawaan memakai kartu prisma bersudut asimetris (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
                 val lux = ThemeState.theme == null
+                val heroShape = if (lux) drackCardShape(30.dp, 12.dp) else RoundedCornerShape(28.dp)
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
                 val heroFg = if (lux) Fresh.HeroInk else inverseOnInk()
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                        .then(if (lux) Modifier.voltSurface(RoundedCornerShape(28.dp)) else Modifier.background(heroBg))
+                    Modifier.fillMaxWidth().clip(heroShape)
+                        .then(if (lux) Modifier.prismSurface(heroShape) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
                     Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)

@@ -198,7 +198,7 @@ fun LiquidDonut(
                         val layout = textMeasurer.measure(
                             "$pct%",
                             TextStyle(
-                                color = (if (onLight) Color(0xFF111312) else Color.White).copy(alpha = labelAlpha * dimmed),
+                                color = (if (onLight) Color(0xFF121218) else Color.White).copy(alpha = labelAlpha * dimmed),
                                 fontSize = labelSize,
                                 fontWeight = FontWeight.ExtraBold
                             )
@@ -395,7 +395,7 @@ fun MultiSegmentLiquidBar(
             .fillMaxWidth()
             .height(22.dp)
             .clip(RoundedCornerShape(11.dp))
-            .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFE3E6E0))
+            .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFE5E5EB))
             .pointerInput(Unit) {
                 detectTapGestures { pos ->
                     val list = latestItems
@@ -496,7 +496,7 @@ fun LiquidCategoryProportionRow(
             ) {
                 Text(
                     "${(item.percentage * 100).toInt()}%",
-                    color = if (isDark) item.color else Color(0xFF111312),
+                    color = if (isDark) item.color else Color(0xFF121218),
                     fontSize = 11.sp, fontWeight = FontWeight.ExtraBold
                 )
             }
@@ -507,7 +507,7 @@ fun LiquidCategoryProportionRow(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(3.dp))
-                .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE3E6E0))
+                .background(if (isDark) Color.White.copy(alpha = 0.06f) else Color(0xFFE5E5EB))
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val fw = size.width * fill.value

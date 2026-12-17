@@ -114,8 +114,8 @@ fun SignUpFlowScreen(
     val emailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     val passwordValid = password.length >= 6
     val formProgress = listOf(nameValid, emailValid, passwordValid).count { it } / 3f
-    val text = if (isDark) Color.White else Color(0xFF111312)
-    val sub = if (isDark) Dim else Color(0xFF5C625E)
+    val text = if (isDark) Color.White else Color(0xFF121218)
+    val sub = if (isDark) Dim else Color(0xFF5E5E6B)
 
     BackHandler(enabled = step == 2) { step = 1 }
 
@@ -637,7 +637,7 @@ fun FloatingLabelInput(
         label = "floatLabel"
     )
     val accent = if (isDark) Fresh.DarkAccent else Fresh.LightAccent
-    val idleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF111312).copy(alpha = 0.12f)
+    val idleBorder = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF121218).copy(alpha = 0.12f)
     val borderColor by animateColorAsState(
         targetValue = when {
             errorText != null -> Coral
@@ -650,11 +650,11 @@ fun FloatingLabelInput(
         targetValue = when {
             errorText != null -> Coral
             focused -> accent
-            else -> if (isDark) Dim else Color(0xFF5C625E)
+            else -> if (isDark) Dim else Color(0xFF5E5E6B)
         },
         label = "floatLabelColor"
     )
-    val textColor = if (isDark) Color.White else Color(0xFF111312)
+    val textColor = if (isDark) Color.White else Color(0xFF121218)
 
     // Isian ditolak: getar horizontal singkat sekali (kecuali "kurangi gerakan")
     val reduceMo = rememberReduceMotion()
@@ -671,7 +671,7 @@ fun FloatingLabelInput(
                 .fillMaxWidth()
                 .height(60.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF7F8F5))
+                .background(if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF7F7F9))
                 .border(if (focused) 1.5.dp else 1.dp, borderColor, RoundedCornerShape(16.dp))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     focusRequester.requestFocus()
@@ -679,7 +679,7 @@ fun FloatingLabelInput(
                 .padding(horizontal = 16.dp)
         ) {
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(icon, tint = if (focused) accent else (if (isDark) Dim else Color(0xFF5C625E)), size = 18.dp)
+                AppIcon(icon, tint = if (focused) accent else (if (isDark) Dim else Color(0xFF5E5E6B)), size = 18.dp)
                 Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     Text(
@@ -721,7 +721,7 @@ fun FloatingLabelInput(
                         Icon(
                             if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                             contentDescription = if (passwordVisible) tr("Sembunyikan kata sandi") else tr("Tampilkan kata sandi"),
-                            tint = if (isDark) Dim else Color(0xFF5C625E),
+                            tint = if (isDark) Dim else Color(0xFF5E5E6B),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -761,9 +761,9 @@ fun ZigzagStepIndicator(
         label = "zigzagDrawn"
     )
     val pulse = rememberOneShot(restartKey = currentStep, millis = 1400, delayMs = 700)
-    val track = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF111312).copy(alpha = 0.10f)
-    val textColor = if (isDark) Color.White else Color(0xFF111312)
-    val sub = if (isDark) Dim else Color(0xFF5C625E)
+    val track = if (isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF121218).copy(alpha = 0.10f)
+    val textColor = if (isDark) Color.White else Color(0xFF121218)
+    val sub = if (isDark) Dim else Color(0xFF5E5E6B)
 
     Column(modifier) {
         Box(Modifier.fillMaxWidth().height(36.dp)) {
@@ -816,7 +816,7 @@ fun ZigzagStepIndicator(
                         targetValue = when {
                             passed -> Mint
                             current -> BankBlue
-                            else -> if (isDark) Color(0xFF1D1F21) else Color(0xFFE3E6E0)
+                            else -> if (isDark) Color(0xFF1E1E25) else Color(0xFFE5E5EB)
                         },
                         label = "zigNodeBg$i"
                     )
@@ -941,7 +941,7 @@ fun LoadAndSuccessButton(
                 .width(w)
                 .height(height)
                 .clip(shape)
-                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE3E6E0))
+                .background(if (isDark) Color.White.copy(alpha = 0.08f) else Color(0xFFE5E5EB))
                 .pressScale(enabled = enabled && !compact) { onClick() }
                 .semantics { contentDescription = text },
             contentAlignment = Alignment.Center
@@ -1089,7 +1089,7 @@ fun BoxBounceOtpGroup(
                         isError -> Coral
                         active -> if (isDark) Fresh.DarkAccent else Fresh.LightAccent
                         filled -> Mint
-                        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF111312).copy(alpha = 0.14f)
+                        else -> if (isDark) Color.White.copy(alpha = 0.16f) else Color(0xFF121218).copy(alpha = 0.14f)
                     },
                     label = "otpBorder$index"
                 )
@@ -1106,7 +1106,7 @@ fun BoxBounceOtpGroup(
                             when {
                                 isError -> Coral.copy(alpha = 0.12f)
                                 filled -> Mint.copy(alpha = if (isDark) 0.14f else 0.12f)
-                                else -> if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF7F8F5)
+                                else -> if (isDark) Color.White.copy(alpha = 0.05f) else Color(0xFFF7F7F9)
                             }
                         )
                         .border(if (active || filled) 1.8.dp else 1.dp, border, RoundedCornerShape(14.dp))
@@ -1114,7 +1114,7 @@ fun BoxBounceOtpGroup(
                     contentAlignment = Alignment.Center
                 ) {
                     if (filled) {
-                        Text(d, color = if (isDark) Color.White else Color(0xFF111312), fontSize = 22.sp, fontWeight = FontWeight.Black)
+                        Text(d, color = if (isDark) Color.White else Color(0xFF121218), fontSize = 22.sp, fontWeight = FontWeight.Black)
                     } else if (active) {
                         Box(
                             Modifier
@@ -1153,8 +1153,8 @@ fun CheckDrawCelebrationCard(
         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.Confirm)
         content.animateTo(1f, tween(320, easing = EaseOutEntrance))
     }
-    val text = if (isDark) Color.White else Color(0xFF111312)
-    val sub = if (isDark) Dim else Color(0xFF5C625E)
+    val text = if (isDark) Color.White else Color(0xFF121218)
+    val sub = if (isDark) Dim else Color(0xFF5E5E6B)
 
     Column(
         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),

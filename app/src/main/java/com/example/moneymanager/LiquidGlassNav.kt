@@ -41,9 +41,9 @@ fun LiquidGlassNav(
     val tabIndex = items.indexOfFirst { it.target == currentTab }
     val selected = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
     val isDark = LocalIsDark.current
-    // Tema bawaan (Volt): ikon di bawah lensa jadi limau (gelap) / ungu (terang), ikon lain tinta, kaca grafit/putih; tema kustom: palet lama
+    // Tema bawaan (Prisma): ikon di bawah lensa jadi kobalt muda (gelap) / kobalt (terang), ikon lain tinta, kaca grafit/putih; tema kustom: palet lama
     val lux = ThemeState.theme == null
-    val gold = if (lux) (if (isDark) Fresh.Volt else Fresh.LightAccent) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+    val gold = if (lux) (if (isDark) Fresh.CobaltLight else Fresh.Cobalt) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
     val inactive = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
     val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.58f))
         else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)

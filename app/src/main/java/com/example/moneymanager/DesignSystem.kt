@@ -96,7 +96,7 @@ object AppType {
 }
 
 /** Bentuk baku (pakai ini, jangan RoundedCornerShape(…) lepas, untuk tombol/kolom isian/chip). */
-// Volt: tombol dan chip berbentuk pil penuh (sesuai DESIGN.md: pil hanya untuk tombol, chip, tab bar)
+// Prisma: tombol dan chip berbentuk pil penuh (sesuai DESIGN.md: pil hanya untuk tombol, chip, tab bar)
 val AppButtonShape = RoundedCornerShape(percent = 50)
 val AppFieldShape = RoundedCornerShape(18.dp)
 val AppChipShape = RoundedCornerShape(percent = 50)
@@ -397,7 +397,7 @@ fun AppTonalButton(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Permukaan chip. Tema bawaan (Volt): terpilih = pil warna tombol utama (hitam/limau), tidak terpilih = pil kaca.
+ * Permukaan chip. Tema bawaan (Prisma): terpilih = pil warna tombol utama (kobalt), tidak terpilih = pil kaca.
  * Tema kustom: gaya lama (kaca bernuansa aksen + garis aksen) supaya warna tema tetap terasa.
  */
 @Composable

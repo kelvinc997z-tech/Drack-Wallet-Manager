@@ -36,27 +36,40 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 
 /**
- * Permukaan kartu "Volt" (tema bawaan): bidang limau terang bergradasi tipis, cahaya lila lembut di pojok
- * kanan bawah, kilau putih di tepi atas, dan tepi putih tipis. Sama di mode terang dan gelap, jadi kartu saldo
- * selalu jadi titik paling cerah di Beranda (DESIGN.md). Teks dan ikon di atasnya selalu tinta.
+ * Bentuk khas Drack: sudut asimetris, besar di kiri atas dan kanan bawah, kecil di dua sudut lainnya.
+ * Dipakai di kartu saldo dan kantong aset supaya langsung terlihat beda dari kartu biasa.
+ */
+fun drackCardShape(big: androidx.compose.ui.unit.Dp = 34.dp, small: androidx.compose.ui.unit.Dp = 12.dp) =
+    RoundedCornerShape(topStart = big, topEnd = small, bottomEnd = big, bottomStart = small)
+
+/**
+ * Permukaan kartu "Prisma" (tema bawaan): dasar putih dengan kilau pastel seperti kartu hologram
+ * (air laut kiri atas, biru es kanan atas, persik kiri bawah, merah muda kanan bawah), kilau putih
+ * di tengah, dan tepi putih tipis. Sama di mode terang dan gelap. Teks dan ikon di atasnya selalu tinta.
  * [sheen] 0..1 = posisi kilau cahaya yang menyapu kartu sekali saat tampil.
  */
-fun Modifier.voltSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float = 1f): Modifier = this
-    .shadow(20.dp, shape, ambientColor = Fresh.Volt.copy(alpha = 0.45f), spotColor = Color.Black.copy(alpha = 0.22f))
+fun Modifier.prismSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float = 1f): Modifier = this
+    .shadow(20.dp, shape, ambientColor = Fresh.Ice.copy(alpha = 0.55f), spotColor = Color.Black.copy(alpha = 0.20f))
     .clip(shape)
-    .background(Brush.verticalGradient(listOf(Fresh.HeroTop, Fresh.HeroBottom)))
+    .background(Fresh.HeroBase)
     .drawBehind {
-        // Cahaya lila lembut di pojok kanan bawah dan kilau putih di kiri atas
-        val c = Offset(size.width * 1.02f, size.height * 1.05f)
-        drawCircle(Brush.radialGradient(listOf(Fresh.HeroRim.copy(alpha = 0.55f), Color.Transparent), c, size.width * 0.62f), size.width * 0.62f, c)
-        val w = Offset(size.width * 0.08f, -size.height * 0.15f)
-        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.40f), Color.Transparent), w, size.width * 0.55f), size.width * 0.55f, w)
+        val r = size.maxDimension * 0.75f
+        fun blob(c: Color, x: Float, y: Float, a: Float) {
+            val o = Offset(size.width * x, size.height * y)
+            drawCircle(Brush.radialGradient(listOf(c.copy(alpha = a), Color.Transparent), o, r), r, o)
+        }
+        blob(Fresh.Aqua, 0.0f, 0.0f, 0.95f)
+        blob(Fresh.Ice, 1.0f, 0.05f, 0.95f)
+        blob(Fresh.Peach, 0.1f, 1.05f, 0.90f)
+        blob(Fresh.Pink, 0.95f, 1.0f, 0.85f)
+        val w = Offset(size.width * 0.5f, size.height * 0.35f)
+        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.45f), Color.Transparent), w, size.width * 0.45f), size.width * 0.45f, w)
         // Kilau diagonal yang menyapu sekali (berhenti di luar kartu)
         if (sheen < 1f) {
             val x = -size.width * 0.5f + sheen * size.width * 2f
             drawRect(
                 Brush.linearGradient(
-                    listOf(Color.Transparent, Color.White.copy(alpha = 0.38f), Color.Transparent),
+                    listOf(Color.Transparent, Color.White.copy(alpha = 0.55f), Color.Transparent),
                     start = Offset(x - size.width * 0.25f, 0f), end = Offset(x + size.width * 0.25f, size.height)
                 )
             )
@@ -64,12 +77,12 @@ fun Modifier.voltSurface(shape: androidx.compose.ui.graphics.Shape, sheen: Float
     }
     .border(
         1.dp,
-        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.75f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.35f))),
+        Brush.linearGradient(listOf(Color.White.copy(alpha = 0.90f), Color.White.copy(alpha = 0.20f), Color.White.copy(alpha = 0.60f))),
         shape
     )
 
 /**
- * Kartu saldo Beranda (tema bawaan): kartu Volt, saldo besar dengan angka tabular, empat aksi bulat di satu baris.
+ * Kartu saldo Beranda (tema bawaan): kartu prisma bersudut asimetris, saldo besar dengan angka tabular, empat aksi kotak membulat.
  * Semua nilai dan aksi sama dengan kartu 3D untuk tema khusus; hanya tampilannya yang beda.
  */
 @Composable
@@ -86,11 +99,11 @@ fun CleanBalanceCard(
     onTransfer: () -> Unit,
     onAnalytics: () -> Unit
 ) {
-    val shape = RoundedCornerShape(30.dp)
+    val shape = drackCardShape()
     // Kilau menyapu kartu sekali saat Beranda dibuka (langsung selesai bila "kurangi gerakan")
     val sheen = rememberOneShot(millis = 1600, delayMs = 250)
     Column(
-        Modifier.fillMaxWidth().voltSurface(shape, sheen).padding(20.dp).testTag("okx_balance_hero")
+        Modifier.fillMaxWidth().prismSurface(shape, sheen).padding(20.dp).testTag("okx_balance_hero")
     ) {
         @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
         FlowRow(Modifier.fillMaxWidth(), itemVerticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -105,7 +118,7 @@ fun CleanBalanceCard(
                 )
                 StreakBadge(streak, tint = Fresh.HeroInk)
             }
-            // Arus kas bulan ini. Di atas limau, hijau/merah tidak terbaca, jadi artinya dibawa tanda dan panah.
+            // Arus kas bulan ini. Di atas pastel, hijau/merah tidak terbaca, jadi artinya dibawa tanda dan panah.
             Row(
                 Modifier.clip(RoundedCornerShape(50))
                     .background(Fresh.HeroInk.copy(alpha = 0.08f))
@@ -122,31 +135,32 @@ fun CleanBalanceCard(
         Spacer(Modifier.height(4.dp))
         Text(breakdown, color = Fresh.HeroDim, fontSize = 12.sp)
         Spacer(Modifier.height(18.dp))
-        // Garis rambut pemisah, lalu empat aksi bulat sejajar
+        // Garis rambut pemisah, lalu empat aksi kotak membulat sejajar
         Box(Modifier.fillMaxWidth().height(1.dp).background(Fresh.HeroInk.copy(alpha = 0.10f)))
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth()) {
-            VoltAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { Icon(Ph.ArrowUpRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            VoltAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { Icon(Ph.ArrowDownLeftBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            VoltAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { Icon(Ph.ArrowsLeftRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
-            VoltAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { Icon(Ph.ChartPieSliceBold, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, onClick = onExpense) { Icon(Ph.ArrowUpRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", onClick = onIncome) { Icon(Ph.ArrowDownLeftBold, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", onClick = onTransfer) { Icon(Ph.ArrowsLeftRightBold, null, tint = it, modifier = Modifier.size(22.dp)) }
+            DrackAction(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", onClick = onAnalytics) { Icon(Ph.ChartPieSliceBold, null, tint = it, modifier = Modifier.size(22.dp)) }
         }
     }
 }
 
-/** Aksi bulat di kartu Volt: lingkaran 54dp (pertama tinta dengan ikon limau, lainnya kaca putih) dengan label di bawahnya. */
+/** Aksi di kartu prisma: kotak membulat 54dp (pertama kobalt dengan ikon putih, lainnya kaca putih) dengan label di bawahnya. */
 @Composable
-private fun VoltAction(modifier: Modifier, label: String, tag: String, filled: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
-    val fg = if (filled) Fresh.Volt else Fresh.HeroInk
+private fun DrackAction(modifier: Modifier, label: String, tag: String, filled: Boolean = false, onClick: () -> Unit, icon: @Composable (Color) -> Unit) {
+    val fg = if (filled) Color.White else Fresh.HeroInk
+    val tile = RoundedCornerShape(18.dp)
     Column(
         modifier.pressScale(targetScale = 0.94f, onClick = onClick).semantics(mergeDescendants = true) { role = androidx.compose.ui.semantics.Role.Button }.testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(54.dp).clip(CircleShape)
-                .background(if (filled) Fresh.HeroInk else Color.White.copy(alpha = 0.45f))
-                .border(1.dp, if (filled) Color.Transparent else Color.White.copy(alpha = 0.70f), CircleShape),
+            Modifier.size(54.dp).clip(tile)
+                .background(if (filled) Fresh.Cobalt else Color.White.copy(alpha = 0.55f))
+                .border(1.dp, if (filled) Color.Transparent else Color.White.copy(alpha = 0.85f), tile),
             contentAlignment = Alignment.Center
         ) { icon(fg) }
         Text(label, color = Fresh.HeroDim, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

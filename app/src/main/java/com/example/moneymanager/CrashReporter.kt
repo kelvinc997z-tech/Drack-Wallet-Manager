@@ -165,7 +165,7 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
                     .weight(1f)
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color(0xFF18191B))
+                    .background(Color(0xFF1A1A21))
                     .padding(12.dp)
                     .verticalScroll(rememberScrollState())
                     .horizontalScroll(rememberScrollState())

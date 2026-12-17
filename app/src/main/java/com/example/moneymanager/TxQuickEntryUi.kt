@@ -126,7 +126,7 @@ fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Comp
 // Tema Titik Matriks: papan angka gelap dengan angka titik; tema lain tetap papan terang
 private val dotPad get() = ThemeState.theme?.let { it.fx == "dotmatrix" && it.dark } == true
 private val KeyBg get() = if (dotPad) Color(0xFF1C1C1C) else Color(0xFFEFEFF3)
-private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF111312)
+private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF121218)
 private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
 

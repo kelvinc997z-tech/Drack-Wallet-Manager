@@ -3,34 +3,36 @@
 Satu bahasa visual untuk landing page (`web/src/Landing.tsx`), dasbor web (`web/src/`) dan aplikasi Android (`app/`).
 Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
-## Identitas: "Volt"
+## Identitas: "Prisma"
 
-- **Kepribadian:** segar, muda, percaya diri. Tetap aplikasi uang yang rapi: satu warna terang yang berani, sisanya tenang.
+- **Kepribadian:** segar, muda, percaya diri, dengan wajah sendiri. Tetap aplikasi uang yang rapi: satu kartu berwarna yang mencolok, sisanya tenang.
 - **Mode:** terang (latar putih sejuk) dan gelap (hitam sejuk). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
-- **Warna khas:** Volt, hijau limau. Dipakai sebagai bidang (kartu saldo, tombol di mode gelap, ikon di bawah lensa tab bar di mode gelap), selalu dengan teks/ikon tinta di atasnya, tidak pernah sebagai warna teks di latar terang.
-- **Aksen kedua:** ungu (terang) / lila (gelap) untuk tautan, tab aktif di mode terang, dan sorotan kecil. Tidak ada emas.
-- **Tombol utama:** hitam berteks limau (terang), limau berteks hitam (gelap). Hijau dan merah hanya untuk arti uang, kuning hanya untuk peringatan.
-- **Tata letak:** kartu "bento" kaca dengan ukuran berbeda sesuai isi; kartu saldo berupa kartu limau di kedua mode, jadi titik paling cerah di Beranda.
+- **Ciri utama:** kartu saldo "prisma", dasar putih dengan kilau pastel seperti kartu hologram (air laut, biru es, persik, merah muda), teks tinta. Sama di kedua mode, jadi titik paling cerah di Beranda.
+- **Bentuk khas:** kartu saldo dan kartu kantong bersudut asimetris (besar di kiri atas dan kanan bawah, kecil di dua sudut lain). Aksi di kartu saldo berupa kotak membulat, bukan lingkaran.
+- **Aksen:** biru kobalt (terang) / kobalt muda (gelap) untuk tombol utama, chip terpilih, tab aktif dan tautan. Sengaja bukan merah atau hijau supaya tidak tertukar dengan arti uang. Tidak ada emas, tidak ada limau.
+- **Tombol utama:** kobalt berteks putih (terang), kobalt muda berteks tinta (gelap). Hijau dan merah hanya untuk arti uang, kuning hanya untuk peringatan.
+- **Tata letak:** kartu "bento" kaca dengan ukuran berbeda sesuai isi.
 - **Huruf:** Bricolage Grotesque untuk judul dan saldo besar (berkarakter, muda), Geist untuk teks dan label (bersih). Angka tabular (`tnum`) di semua teks agar nominal sejajar. Onest di web.
 - **Ikon:** Phosphor (MIT) gaya duotone untuk kategori dan antarmuka, gaya bold untuk aksi di kartu saldo (`PhosphorIcons.kt`).
+- **Gerak:** lensa kaca di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau menyapu kartu saldo sekali saat Beranda dibuka. Semua gerak mati bila "kurangi gerakan" aktif.
 
 ## Warna (tema bawaan Android, `FreshPalette.kt`)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
-| Latar | `#0B0C0C` + cahaya limau dan lila tipis | `#F4F5F1` + cahaya limau dan lila lembut | latar layar (memberi kaca sesuatu untuk dibiaskan) |
-| Teks utama (`Ink`) | `#F2F5EF` | `#111312` | judul, angka |
-| Teks sekunder (`Dim`) | `#9DA39E` | `#5C625E` | keterangan |
-| Aksen (`Sky`) | `#B7A6FF` (lila) | `#5B3FD6` (ungu) | tautan, sorotan |
-| Aksi utama (`BankBlue`) | `#CCF54B`, teks `#111312` | `#111312`, teks `#CCF54B` | tombol utama, chip terpilih |
-| Kartu saldo | gradasi `#D6F85E` → `#BFEF3F`, cahaya lila di pojok | sama | satu-satunya kartu berwarna di Beranda |
+| Latar | `#0C0C11` + cahaya kobalt dan merah muda tipis | `#F5F5F7` + cahaya persik dan air laut lembut | latar layar (memberi kaca sesuatu untuk dibiaskan) |
+| Teks utama (`Ink`) | `#F4F4F7` | `#121218` | judul, angka |
+| Teks sekunder (`Dim`) | `#A2A2AF` | `#5E5E6B` | keterangan |
+| Aksen (`Sky`) | `#8AA4FF` (kobalt muda) | `#2A4FE8` (kobalt) | tautan, sorotan |
+| Aksi utama (`BankBlue`) | `#8AA4FF`, teks `#121218` | `#2A4FE8`, teks putih | tombol utama, chip terpilih |
+| Kartu saldo | dasar `#F7F6FB` + kilau `#9EEFE5`, `#A9D2FF`, `#FFCFB8`, `#FFB3D6` | sama | satu-satunya kartu berwarna di Beranda |
 | Pemasukan (`Mint`) | `#5BE6A8` | `#047857` | nominal masuk |
 | Pengeluaran (`Coral`) | `#FF9B9B` | `#C62828` | nominal keluar |
 
-Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,7:1 di latar, ungu 6,1:1, lila 8,3:1 di kartu gelap, Dim gelap 6,8:1 di kartu, tinta di atas limau 13,9:1, teks olive kartu saldo 7,1:1.
+Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,9:1 di latar, kobalt 5,7:1, putih di atas kobalt 6,2:1, kobalt muda 7,3:1 di kartu gelap, tinta di atas kobalt muda 7,9:1, teks redup kartu prisma paling rendah 5,7:1.
 Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya; ikon dan huruf baru berlaku di semua tema.
 
-## Warna lama (lavender, sebelum tema Volt)
+## Warna lama (lavender, sebelum tema Prisma)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
