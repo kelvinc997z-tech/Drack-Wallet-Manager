@@ -97,7 +97,8 @@ fun CoupleSpaceRootScreen(
     onLogin: () -> Unit = {},
     onToggleTheme: (Boolean) -> Unit = {},
     onOpenReminders: () -> Unit = {},
-    onOpenProfile: () -> Unit = {}
+    onOpenProfile: () -> Unit = {},
+    spacePosition: androidx.compose.runtime.State<Float>? = null
 ) {
     val context = LocalContext.current
     val uiState by coupleVm.uiState.collectAsState()
@@ -148,7 +149,7 @@ fun CoupleSpaceRootScreen(
             .then(if (ThemeState.theme == null) Modifier.background(appBgColor()) else Modifier)
             .statusBarsPadding()
     ) {
-        CoupleTopBar(email = currentUser?.email, onBack = onBack, onToggleTheme = onToggleTheme, onOpenReminders = onOpenReminders, onOpenProfile = onOpenProfile)
+        CoupleTopBar(email = currentUser?.email, onBack = onBack, onToggleTheme = onToggleTheme, onOpenReminders = onOpenReminders, onOpenProfile = onOpenProfile, spacePosition = spacePosition)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -328,14 +329,17 @@ internal fun CoupleLoadError(message: String, onRetry: () -> Unit) {
 
 /** Bilah atas Ruang Pasangan, sama dengan Beranda pribadi: switch ruang di kiri; terang/gelap, pengingat, profil di kanan. */
 @Composable
-internal fun CoupleTopBar(email: String?, onBack: () -> Unit, onToggleTheme: (Boolean) -> Unit, onOpenReminders: () -> Unit, onOpenProfile: () -> Unit) {
+internal fun CoupleTopBar(
+    email: String?, onBack: () -> Unit, onToggleTheme: (Boolean) -> Unit,
+    onOpenReminders: () -> Unit, onOpenProfile: () -> Unit, spacePosition: androidx.compose.runtime.State<Float>? = null
+) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
         Box(Modifier.themeScrim(8.dp, 4.dp)) {
-            SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true)
+            SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true, transitionPosition = spacePosition)
         }
         Row(Modifier.themeScrim(8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FlipKnopDayNight(isDark = ThemeState.isDark, onToggle = onToggleTheme)

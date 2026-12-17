@@ -244,7 +244,15 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 while (true) { NatureWeather.tick(); kotlinx.coroutines.delay(30_000L) }
             }
             // Mode gelap/terang mengikuti siang-malam di lokasi
-            androidx.compose.runtime.LaunchedEffect(NatureWeather.night) { ThemeState.isDark = NatureWeather.night }
+            androidx.compose.runtime.LaunchedEffect(NatureWeather.night) {
+                val dark = NatureWeather.night
+                ThemeState.isDark = dark
+                val prefs = ThemePreference(ctx)
+                if (prefs.isDark != dark) {
+                    prefs.isDark = dark
+                    DrackWidget.updateAll(ctx)
+                }
+            }
             NatureBackdrop(Modifier.matchParentSize())
         }
         // Liquid Glass Penuh: wallpaper berlapis gelombang warna (gaya iOS/macOS) supaya pembiasan kaca terlihat jelas
@@ -297,12 +305,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
     // Thumbelina: wallpaper foto bunga membuat tangkapan latar kaca tertinggal/terpotong saat digulir (pita tak sejajar); pakai isian tembus pandang biasa.
     androidx.compose.runtime.CompositionLocalProvider(LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers" || Perf.lite) null else glassBackdrop)) {
-        // Titik Matriks: semua angka bergaya titik lewat font teks bawaan (huruf tetap Nunito)
-        val dotText = dotTextFamily()
-        val base = androidx.compose.material3.LocalTextStyle.current
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides (if (dotText != null) base.copy(fontFamily = dotText) else base)) {
-            Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
-        }
+        Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
     }
     }
 }

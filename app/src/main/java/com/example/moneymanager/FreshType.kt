@@ -12,30 +12,16 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-/*
- * Huruf aplikasi: Plus Jakarta Sans (SIL OFL 1.1, lisensi di assets/licenses/), satu keluarga untuk semuanya.
- *
- * Sans yang agak membulat, bersih dan mudah dibaca. Gayanya:
- * - Judul ExtraBold/Bold dengan jarak huruf sedikit rapat.
- * - Angka besar (saldo) Bold.
- * - Teks Regular/Medium dengan jarak baris lega.
- *
- * Fitur "tnum" (angka tabular) dinyalakan di semua gaya, supaya nominal dalam daftar sejajar
- * dan angka saldo tidak bergeser saat animasi hitung naik.
- */
-val JakartaFamily = FontFamily(
-    Font(R.font.plusjakarta_regular, FontWeight.Normal),
-    Font(R.font.plusjakarta_medium, FontWeight.Medium),
-    Font(R.font.plusjakarta_semibold, FontWeight.SemiBold),
-    Font(R.font.plusjakarta_bold, FontWeight.Bold),
-    Font(R.font.plusjakarta_extrabold, FontWeight.ExtraBold),
+/** Bitcount Single dibundel dalam bobot statis agar tampil konsisten di semua versi Android. */
+val BitcountSingleFamily = FontFamily(
+    Font(R.font.bitcount_single_regular, FontWeight.Normal),
+    Font(R.font.bitcount_single_medium, FontWeight.Medium),
+    Font(R.font.bitcount_single_semibold, FontWeight.SemiBold),
+    Font(R.font.bitcount_single_bold, FontWeight.Bold),
+    Font(R.font.bitcount_single_extrabold, FontWeight.ExtraBold),
 )
 
-val DisplayFamily = JakartaFamily
-val TextFamily = JakartaFamily
-
-/** Huruf judul: Doto untuk tema Dot Matrix, selain itu Plus Jakarta Sans. */
-fun displayFont(): FontFamily = dotFont() ?: DisplayFamily
+fun displayFont(): FontFamily = BitcountSingleFamily
 
 /**
  * Judul bergaya "kata terakhir tebal": semua kata berat biasa, kata terakhir tebal.
@@ -54,27 +40,26 @@ fun emphasis(text: String): AnnotatedString = buildAnnotatedString {
 private fun TextStyle.fresh(family: FontFamily, tracking: Float? = null, weight: FontWeight? = null) = copy(
     fontFamily = family,
     fontWeight = weight ?: fontWeight,
-    fontFeatureSettings = "tnum",
     letterSpacing = tracking?.sp ?: letterSpacing
 )
 
-/** Skala Material 3 bawaan: Plus Jakarta Sans di semua gaya, judul tebal, angka tabular di semua gaya. */
+/** Skala Material 3 bawaan: Bitcount Single pada judul, isi, dan label. */
 val FreshTypography: Typography = Typography().let { t ->
     t.copy(
-        displayLarge = t.displayLarge.fresh(DisplayFamily, -1.2f, FontWeight.Bold),
-        displayMedium = t.displayMedium.fresh(DisplayFamily, -1f, FontWeight.Bold),
-        displaySmall = t.displaySmall.fresh(DisplayFamily, -0.8f, FontWeight.Bold),
-        headlineLarge = t.headlineLarge.fresh(DisplayFamily, -0.8f, FontWeight.ExtraBold),
-        headlineMedium = t.headlineMedium.fresh(DisplayFamily, -0.6f, FontWeight.ExtraBold),
-        headlineSmall = t.headlineSmall.fresh(DisplayFamily, -0.4f, FontWeight.Bold),
-        titleLarge = t.titleLarge.fresh(DisplayFamily, -0.3f, FontWeight.Bold),
-        titleMedium = t.titleMedium.fresh(TextFamily),
-        titleSmall = t.titleSmall.fresh(TextFamily),
-        bodyLarge = t.bodyLarge.fresh(TextFamily, 0f),
-        bodyMedium = t.bodyMedium.fresh(TextFamily, 0f),
-        bodySmall = t.bodySmall.fresh(TextFamily),
-        labelLarge = t.labelLarge.fresh(TextFamily, 0.1f),
-        labelMedium = t.labelMedium.fresh(TextFamily),
-        labelSmall = t.labelSmall.fresh(TextFamily),
+        displayLarge = t.displayLarge.fresh(BitcountSingleFamily, -1.2f, FontWeight.Bold),
+        displayMedium = t.displayMedium.fresh(BitcountSingleFamily, -1f, FontWeight.Bold),
+        displaySmall = t.displaySmall.fresh(BitcountSingleFamily, -0.8f, FontWeight.Bold),
+        headlineLarge = t.headlineLarge.fresh(BitcountSingleFamily, -0.8f, FontWeight.ExtraBold),
+        headlineMedium = t.headlineMedium.fresh(BitcountSingleFamily, -0.6f, FontWeight.ExtraBold),
+        headlineSmall = t.headlineSmall.fresh(BitcountSingleFamily, -0.4f, FontWeight.Bold),
+        titleLarge = t.titleLarge.fresh(BitcountSingleFamily, -0.3f, FontWeight.Bold),
+        titleMedium = t.titleMedium.fresh(BitcountSingleFamily),
+        titleSmall = t.titleSmall.fresh(BitcountSingleFamily),
+        bodyLarge = t.bodyLarge.fresh(BitcountSingleFamily, 0f),
+        bodyMedium = t.bodyMedium.fresh(BitcountSingleFamily, 0f),
+        bodySmall = t.bodySmall.fresh(BitcountSingleFamily),
+        labelLarge = t.labelLarge.fresh(BitcountSingleFamily, 0.1f),
+        labelMedium = t.labelMedium.fresh(BitcountSingleFamily),
+        labelSmall = t.labelSmall.fresh(BitcountSingleFamily),
     )
 }
