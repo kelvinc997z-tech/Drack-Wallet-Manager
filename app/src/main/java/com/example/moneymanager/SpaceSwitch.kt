@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
@@ -27,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
@@ -38,6 +40,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
+import kotlin.math.PI
+import kotlin.math.sin
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -67,7 +71,23 @@ fun SpaceSwitch(
             .testTag("space_switch")
     ) {
         val half = maxWidth / 2
-        Box(Modifier.offset { IntOffset((half * position.value).roundToPx(), 0) }.width(half).fillMaxHeight().clip(shape).background(accent))
+        // Saat berpindah, indikator memanjang jadi kapsul di tengah dan memunculkan ikon dua orang; ujung kiri dan kanan tetap Pribadi / Pasangan.
+        val stretch = sin(PI.toFloat() * position.value.coerceIn(0f, 1f))
+        val indicatorWidth = half * (1f + 0.3f * stretch)
+        // Ikon biasa memudar sebelum ikon dua orang muncul, supaya tidak bertumpuk
+        val baseAlpha = (1f - 1.8f * stretch).coerceIn(0f, 1f)
+        val mergeAlpha = ((stretch - 0.55f) / 0.45f).coerceIn(0f, 1f)
+        Box(
+            Modifier
+                .offset { IntOffset(((maxWidth - half) * position.value - (indicatorWidth - half) / 2).roundToPx(), 0) }
+                .width(indicatorWidth).fillMaxHeight().clip(shape).background(accent),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                Icons.Filled.Group, contentDescription = null, tint = onAccent,
+                modifier = Modifier.size(if (compact) 20.dp else 22.dp).alpha(mergeAlpha).testTag("space_switch_merge")
+            )
+        }
         Row(Modifier.fillMaxWidth().fillMaxHeight()) {
             listOf(false to tr("Pribadi"), true to tr("Pasangan")).forEach { (isCouple, label) ->
                 val on = isCouple == couple
@@ -83,7 +103,7 @@ fun SpaceSwitch(
                         .testTag(if (isCouple) "space_switch_couple" else "space_switch_personal"),
                     contentAlignment = Alignment.Center
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.alpha(baseAlpha), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (compact) Icon(
                             if (isCouple) Icons.Filled.Favorite else Icons.Filled.Person,
                             contentDescription = label,

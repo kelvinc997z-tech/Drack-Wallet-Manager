@@ -340,6 +340,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Huruf kembali ke Plus Jakarta Sans di seluruh aplikasi, widget, dan laporan PDF.",
         "Tema Titik Matriks memakai huruf titik Doto.",
     )),
+    77 to ("1.1.74" to listOf(
+        "Pindah Pribadi ke Pasangan beranimasi baru: kenop memanjang jadi kapsul berikon dua orang, lalu mendarat di sisi tujuan. Berlaku di semua tema.",
+    )),
 )
 
 private const val PREFS = "drack_update"
