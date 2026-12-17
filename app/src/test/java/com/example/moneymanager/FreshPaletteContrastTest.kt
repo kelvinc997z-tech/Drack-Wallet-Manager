@@ -32,17 +32,22 @@ class FreshPaletteContrastTest {
             chk("ink/ivory (chip, tombol gelap)", lightInk, ivory)
             chk("ink/white (chip terang)", lightInk, Color.White)
             chk("white/ink (tombol terang)", Color.White, lightInk)
-            // Blok warna: tinta dan heroDim di semua warna
-            for ((n, c) in listOf("hero" to hero, "tileA" to tileA, "tileB" to tileB, "tileC" to tileC)) {
-                chk("heroInk/$n", heroInk, c)
-                chk("heroDim/$n", heroDim, c)
+            // Kartu saldo dan ubin, per mode
+            for (dk in listOf(false, true)) {
+                val m = if (dk) "gelap" else "terang"
+                chk("heroText/hero $m", heroText.of(dk), hero.of(dk))
+                chk("heroTextDim/hero $m", heroTextDim.of(dk), hero.of(dk))
+                for ((n, c) in listOf("tileA" to tileA, "tileB" to tileB, "tileC" to tileC)) {
+                    chk("heroInk/$n $m", heroInk.of(dk), c.of(dk))
+                    chk("heroDim/$n $m", heroDim.of(dk), c.of(dk))
+                }
             }
         }
         return bad
     }
 
     @Test fun allSchemesReadable() {
-        val bad = listOf(FreshSchemes.EmbunSegar, FreshSchemes.PeachDaun).flatMap { check(it) }
+        val bad = FreshSchemes.all.flatMap { check(it) }
         assertTrue("kontras kurang: $bad", bad.isEmpty())
     }
 }

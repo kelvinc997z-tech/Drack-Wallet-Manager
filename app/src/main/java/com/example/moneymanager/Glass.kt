@@ -55,7 +55,7 @@ import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
-val BankBg = Fresh.DarkBg                 // latar dasar malam: grafit sage (Embun gelap)
+val BankBg: Color get() = Fresh.DarkBg                 // latar dasar malam: grafit sage (Embun gelap)
 val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
 val BankBlueMid = Color(0xFF7C5CE6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
@@ -63,8 +63,8 @@ val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
 val BankBlue: Color get() = ThemeState.theme?.cta ?: if (ThemeState.isDark) Fresh.Ivory else Fresh.LightInk
 /** Teks di atas BankBlue (kontras ≥ 7:1; tema kustom ≥ 4.5:1, diuji di web/src/data/themes.test.ts). */
 val BankOnPrimary: Color get() = ThemeState.theme?.ctaInk ?: if (ThemeState.isDark) Fresh.LightInk else Color.White
-val BankSurface = Fresh.DarkSurface      // sheet, dialog, navigasi (grafit)
-val BankGlassTint = Fresh.DarkCard        // dasar kartu malam
+val BankSurface: Color get() = Fresh.DarkSurface      // sheet, dialog, navigasi (grafit)
+val BankGlassTint: Color get() = Fresh.DarkCard        // dasar kartu malam
 val Amber = Color(0xFFFFD166)           // peringatan
 
 val Mint = Color(0xFF5BE6A8)   // pemasukan (kontras >= 5.8 di kartu)
@@ -76,11 +76,11 @@ val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
  * otomatis recompose saat pengguna menggeser toggle Night & Day — tanpa perlu
  * meneruskan parameter isDark ke setiap layar.
  */
-private val SkyNight = Fresh.DarkAccent
-private val SkyDay = Fresh.LightAccent
-private val DimNight = Fresh.DarkDim
-private val DimDay = Fresh.LightDim
-private val InkDay = Fresh.LightInk
+private val SkyNight: Color get() = Fresh.DarkAccent
+private val SkyDay: Color get() = Fresh.LightAccent
+private val DimNight: Color get() = Fresh.DarkDim
+private val DimDay: Color get() = Fresh.LightDim
+private val InkDay: Color get() = Fresh.LightInk
 
 /** Aksen teks/tautan: sage muda di malam, sage tua di siang (kontras AA). */
 val Sky: Color get() = ThemeState.theme?.accent ?: if (ThemeState.isDark) SkyNight else SkyDay
@@ -156,7 +156,12 @@ internal fun onLightSurface(): Boolean = ThemeState.theme?.let { it.card.luminan
 fun appIncomeColor(): Color = if (onLightSurface()) Color(0xFF047857) else Mint
 
 @Composable
-fun appExpenseColor(): Color = if (onLightSurface()) Color(0xFFC62828) else Coral
+fun appExpenseColor(): Color = when {
+    // Tema bawaan: pengeluaran memakai tinta biasa (tanda minus sudah cukup), hanya pemasukan yang hijau
+    ThemeState.theme == null -> appTextPrimary()
+    onLightSurface() -> Color(0xFFC62828)
+    else -> Coral
+}
 
 /**
  * High-performance background optimized for 60Hz silky smooth scrolling.
@@ -203,14 +208,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 }
                 // Embun (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
                 // punya sesuatu untuk dibiaskan. Statis agar tidak menggambar ulang tiap frame.
-                if (ThemeState.theme == null && Fresh.Decor == FreshDecor.PEACH) { drawPeachBackdrop(isDark); return@drawBehind }
-                if (ThemeState.theme == null) {
-                    val g = Fresh.glows(isDark)
-                    val a = Offset(size.width * 0.95f, size.height * 0.06f)
-                    val b = Offset(size.width * 0.02f, size.height * 0.62f)
-                    drawCircle(Brush.radialGradient(listOf(g[0], Color.Transparent), a, size.width * 0.85f), size.width * 0.85f, a)
-                    drawCircle(Brush.radialGradient(listOf(g[1], Color.Transparent), b, size.width * 0.75f), size.width * 0.75f, b)
-                }
+                // Tema bawaan: latar polos, tanpa cahaya atau bentuk
             }
     ) {
         if (ThemeState.theme?.fx == "flowers") {
@@ -366,6 +364,20 @@ fun GlassCard(
         Brush.linearGradient(listOf(Color.White, Fresh.LightOutline.copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))
     }
 
+    // Tema bawaan (bersih): kartu datar padat dengan garis tipis, tanpa blur, bayangan, atau kilau.
+    // Kaca cair cukup di bilah navigasi bawah supaya layar tetap rapi.
+    if (ThemeState.theme == null) {
+        val lux = if (isDark) Fresh.DarkSurface else Fresh.LightSurface
+        val fillLux = if (frostAlpha != null) lux.copy(alpha = frostAlpha.coerceAtLeast(0.9f)) else lux
+        Column(
+            base.clip(shape).background(fillLux)
+                .then(if (Fresh.BlockBorder.alpha > 0f) Modifier.border(1.dp, Fresh.BlockBorder, shape) else Modifier)
+                .padding(contentPadding),
+            content = content
+        )
+        return
+    }
+
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
     // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
@@ -455,6 +467,12 @@ fun Modifier.glassSurface(
     val rim = Brush.linearGradient(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
     )
+    if (ThemeState.theme == null) {
+        // Tema bawaan: kontrol kecil datar, satu warna, garis tipis
+        val f = tint?.copy(alpha = tintAlpha) ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightSurface
+        val line = if (dark) Color.White.copy(alpha = 0.10f) else Fresh.LightOutline
+        return this.clip(shape).background(f).border(1.dp, line, shape)
+    }
     val lg = LocalGlassBackdrop.current
     val surface = if (lg != null && ThemeState.theme?.fx != "nature") this.drawBackdrop(
         backdrop = lg,

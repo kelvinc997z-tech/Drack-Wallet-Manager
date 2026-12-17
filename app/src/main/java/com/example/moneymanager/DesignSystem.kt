@@ -204,7 +204,8 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDes
 @Composable
 fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
-        if (ThemeState.theme == null) Text(emphasis(title), color = Ink, fontSize = AppType.screenTitle, fontFamily = displayFont(), letterSpacing = (-0.6).sp, lineHeight = 32.sp)
+        // Tema bawaan: judul besar tebal satu warna, tanpa campuran tebal-tipis
+        if (ThemeState.theme == null) Text(title, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.9).sp, lineHeight = 34.sp)
         else Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.8).sp, lineHeight = 32.sp)
         if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
     }
@@ -283,10 +284,10 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = t
     }
 }
 
-/** Teks judul bagian: tema bawaan memakai gaya "kata terakhir tebal" ([emphasis]), tema kustom tetap tebal. */
+/** Teks judul bagian: tebal satu warna di semua tema. */
 @Composable
 private fun SectionTitleText(text: String, modifier: Modifier) {
-    if (ThemeState.theme == null) Text(emphasis(text), color = Ink, fontSize = AppType.sectionTitle, fontFamily = displayFont(), letterSpacing = (-0.2).sp, modifier = modifier)
+    if (ThemeState.theme == null) Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
     else Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.Bold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
 }
 

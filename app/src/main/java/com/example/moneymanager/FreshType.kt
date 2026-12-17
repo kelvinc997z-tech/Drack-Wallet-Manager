@@ -13,29 +13,28 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 
 /*
- * Huruf aplikasi: Outfit (SIL OFL 1.1, lisensi di assets/licenses/), satu keluarga untuk semuanya.
+ * Huruf aplikasi: Plus Jakarta Sans (SIL OFL 1.1, lisensi di assets/licenses/), satu keluarga untuk semuanya.
  *
- * Outfit adalah sans geometris yang bulat dan ringan. Gayanya:
- * - Angka besar (saldo) memakai berat tipis (Light), terasa tenang dan mahal.
- * - Judul memakai berat biasa dengan satu kata tebal sebagai penekanan, mis. "Total Nilai **Aset**" (lihat [emphasis]).
- * - Teks dan label berat biasa/sedang, jelas di ukuran kecil.
+ * Sans yang agak membulat, bersih dan mudah dibaca. Gayanya:
+ * - Judul ExtraBold/Bold dengan jarak huruf sedikit rapat.
+ * - Angka besar (saldo) Bold.
+ * - Teks Regular/Medium dengan jarak baris lega.
  *
  * Fitur "tnum" (angka tabular) dinyalakan di semua gaya, supaya nominal dalam daftar sejajar
  * dan angka saldo tidak bergeser saat animasi hitung naik.
  */
-val OutfitFamily = FontFamily(
-    Font(R.font.outfit_extralight, FontWeight.ExtraLight),
-    Font(R.font.outfit_light, FontWeight.Light),
-    Font(R.font.outfit_regular, FontWeight.Normal),
-    Font(R.font.outfit_medium, FontWeight.Medium),
-    Font(R.font.outfit_semibold, FontWeight.SemiBold),
-    Font(R.font.outfit_bold, FontWeight.Bold),
+val JakartaFamily = FontFamily(
+    Font(R.font.plusjakarta_regular, FontWeight.Normal),
+    Font(R.font.plusjakarta_medium, FontWeight.Medium),
+    Font(R.font.plusjakarta_semibold, FontWeight.SemiBold),
+    Font(R.font.plusjakarta_bold, FontWeight.Bold),
+    Font(R.font.plusjakarta_extrabold, FontWeight.ExtraBold),
 )
 
-val DisplayFamily = OutfitFamily
-val TextFamily = OutfitFamily
+val DisplayFamily = JakartaFamily
+val TextFamily = JakartaFamily
 
-/** Huruf judul: Doto untuk tema Dot Matrix, selain itu Outfit. */
+/** Huruf judul: Doto untuk tema Dot Matrix, selain itu Plus Jakarta Sans. */
 fun displayFont(): FontFamily = dotFont() ?: DisplayFamily
 
 /**
@@ -59,16 +58,16 @@ private fun TextStyle.fresh(family: FontFamily, tracking: Float? = null, weight:
     letterSpacing = tracking?.sp ?: letterSpacing
 )
 
-/** Skala Material 3 bawaan: Outfit di semua gaya, angka besar tipis, angka tabular di semua gaya. */
+/** Skala Material 3 bawaan: Plus Jakarta Sans di semua gaya, judul tebal, angka tabular di semua gaya. */
 val FreshTypography: Typography = Typography().let { t ->
     t.copy(
-        displayLarge = t.displayLarge.fresh(DisplayFamily, -1.2f, FontWeight.Light),
-        displayMedium = t.displayMedium.fresh(DisplayFamily, -1f, FontWeight.Light),
-        displaySmall = t.displaySmall.fresh(DisplayFamily, -0.8f, FontWeight.Light),
-        headlineLarge = t.headlineLarge.fresh(DisplayFamily, -0.6f, FontWeight.Normal),
-        headlineMedium = t.headlineMedium.fresh(DisplayFamily, -0.4f, FontWeight.Normal),
-        headlineSmall = t.headlineSmall.fresh(DisplayFamily, -0.3f, FontWeight.Normal),
-        titleLarge = t.titleLarge.fresh(DisplayFamily, -0.2f, FontWeight.Medium),
+        displayLarge = t.displayLarge.fresh(DisplayFamily, -1.2f, FontWeight.Bold),
+        displayMedium = t.displayMedium.fresh(DisplayFamily, -1f, FontWeight.Bold),
+        displaySmall = t.displaySmall.fresh(DisplayFamily, -0.8f, FontWeight.Bold),
+        headlineLarge = t.headlineLarge.fresh(DisplayFamily, -0.8f, FontWeight.ExtraBold),
+        headlineMedium = t.headlineMedium.fresh(DisplayFamily, -0.6f, FontWeight.ExtraBold),
+        headlineSmall = t.headlineSmall.fresh(DisplayFamily, -0.4f, FontWeight.Bold),
+        titleLarge = t.titleLarge.fresh(DisplayFamily, -0.3f, FontWeight.Bold),
         titleMedium = t.titleMedium.fresh(TextFamily),
         titleSmall = t.titleSmall.fresh(TextFamily),
         bodyLarge = t.bodyLarge.fresh(TextFamily, 0f),

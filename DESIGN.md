@@ -3,37 +3,41 @@
 Satu bahasa visual untuk landing page (`web/src/Landing.tsx`), dasbor web (`web/src/`) dan aplikasi Android (`app/`).
 Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
-## Identitas: "Embun Segar"
+## Identitas: "Bersih"
 
-- **Kepribadian:** minimalis tapi tidak polos, segar dan kekinian. Latar lapang dan tenang, lalu blok warna pastel yang dipakai dengan berani, dihias bulatan organik, garis lengkung tipis, titik dan bintang kecil, serta setangkai daun di kartu saldo. Tetap aplikasi uang yang rapi dan bisa dipercaya.
-- **Mode:** terang (latar krem terang yang lapang) dan gelap (grafit). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan. Blok pastel tetap pastel di mode gelap, dengan teks tinta gelap.
-- **Susunan Beranda:** sapaan besar ("Halo, **Nama!**"), kartu saldo hijau pucuk dengan tombol pil hitam "Catat pengeluaran", tiga ubin aksi warna (Pemasukan mentega, Transfer lavender, Analisis senja) dengan tombol bulat hitam, ringkasan bulan dengan dua ubin statistik pastel, lalu transaksi terbaru di kartu putih.
-- **Kartu putih:** lembaran kaca putih bersudut lebar dengan bayangan lembut (`embunSurface`). Kartu warna: `freshBlock` di `CleanHome.kt`.
-- **Tombol:** tombol utama dan chip terpilih berupa pil hitam berteks putih (terang) / pil gading berteks tinta (gelap).
-- **Status:** hijau/merah untuk uang masuk/keluar; merah, oranye, kuning hanya untuk penanda kecil (titik, garis tipis).
-- **Huruf:** Outfit (geometris, bulat, ringan) untuk semuanya. Angka besar memakai berat tipis; judul memakai kata terakhir tebal ("Total Nilai **Aset**", lihat `emphasis()` di `FreshType.kt`). Angka tabular (`tnum`) di semua gaya. Onest di web.
-- **Ikon:** Phosphor (MIT) gaya regular, garis tipis tunggal (`PhosphorIcons.kt`).
-- **Gerak:** lensa kaca cair di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; kilau tipis menyapu kartu saldo sekali saat Beranda dibuka; ubin mengecil sedikit saat ditekan. Semua gerak mati bila "kurangi gerakan" aktif.
+- **Kepribadian:** bersih, rapi, enak dipandang. Sedikit warna, datar, tanpa gradasi dan tanpa hiasan. Ruang kosong yang lega lebih penting daripada isi tambahan. Kesan kaca cukup di bilah navigasi bawah.
+- **Mode:** terang (latar gading hangat) dan gelap (hitam grafit). Pengguna memilih di Pengaturan → Tema. Saklar siang/malam di Beranda disembunyikan pada tema bawaan supaya baris atas lega (tema kustom tetap menampilkannya).
+- **Warna pilihan:** palet bawaan Netral (gading, putih, tinta). Mint Mentega bisa dipilih di Pengaturan → Tema → Warna. Palet baru cukup ditambahkan ke `FreshSchemes.all`.
+- **Susunan layar:**
+  - Judul besar tebal, tanpa subjudul pada tema bawaan.
+  - Satu kartu saldo datar satu warna: label kecil kiri atas, angka besar kiri bawah, ruang kosong di tengah (`CleanBalanceCard`, `FreshHeroCard`).
+  - Beranda: satu baris tombol bulat (Catat terisi, Pemasukan, Transfer, Analisis bergaris tipis).
+  - Judul bagian tebal dengan tombol bulat di kanan (`FreshSectionHeader`, `FreshRoundButton`).
+  - Baris yang berkaitan dikelompokkan dalam satu wadah membulat: ikon kiri dalam lingkaran abu, judul + subjudul redup, angka kanan, tanpa garis pemisah, baris tinggi (`FreshAccountList`, transaksi Mutasi per hari).
+- **Kartu:** permukaan datar padat (putih / `#181818`) dengan garis tipis, tanpa blur, kilau, atau bayangan (`GlassCard` tema bawaan). Kartu warna: `freshBlock` di `CleanHome.kt`.
+- **Tombol:** tombol utama dan chip terpilih berupa pil tinta berteks putih (terang) / pil gading berteks tinta (gelap).
+- **Uang:** pemasukan hijau, pengeluaran tinta biasa dengan tanda minus (tema bawaan). Merah, oranye, kuning hanya untuk penanda kecil.
+- **Huruf:** Plus Jakarta Sans (OFL, semi bulat) untuk semuanya. Judul ExtraBold dengan jarak huruf sedikit rapat, isi Medium/Regular, angka besar Bold/ExtraBold. Onest di web.
+- **Ikon:** Phosphor (MIT) gaya bold (`PhosphorIcons.kt`, dibuat oleh `tools/gen_phosphor_icons.py`).
+- **Gerak:** lensa kaca cair di tab bar meluncur dengan pegas antar tab, bisa diseret dan melar mengikuti kecepatan; tombol mengecil sedikit saat ditekan. Semua gerak mati bila "kurangi gerakan" aktif.
 
 ## Warna (tema bawaan Android, `FreshPalette.kt`)
 
-| Token | Gelap | Terang | Dipakai untuk |
-|---|---|---|---|
-| Latar | `#0E1110` + cahaya pucuk dan lavender sangat tipis | `#F3F2EC` + cahaya pucuk dan mentega | latar layar |
-| Teks utama (`Ink`) | `#EDF0EB` | `#161A17` | judul, angka |
-| Teks sekunder (`Dim`) | `#9AA49D` | `#50564F` | keterangan, ikon tab tidak aktif |
-| Aksen (`Sky`) | `#A8C5B1` | `#3E5F4B` | tautan, sorotan kecil |
-| Aksi utama (`BankBlue`) | `#ECEFEA`, teks `#161A17` | `#161A17`, teks putih | tombol pil utama |
-| Pucuk | `#BFE6CB` (hiasan `#9DD4AE`) | sama | kartu saldo, ubin pemasukan |
-| Mentega | `#F7E3A1` (hiasan `#F0CF6C`) | sama | ubin Pemasukan |
-| Lavender | `#CCD0F6` (hiasan `#AAB1EE`) | sama | ubin Transfer, kartu total kantong |
-| Senja | `#F9C8B0` (hiasan `#F3A986`) | sama | ubin Analisis, ubin pengeluaran |
-| Teks di blok pastel | `#161A17` / `#3C443E` | sama | selalu gelap |
-| Status | `#E5484D`, `#F08C3A`, `#E6C229` | sama | titik dan garis tipis saja |
-| Pemasukan (`Mint`) | `#5BE6A8` | `#047857` | nominal masuk |
-| Pengeluaran (`Coral`) | `#FF9B9B` | `#C62828` | nominal keluar |
+Palet Netral (bawaan):
 
-Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 6,7:1 di latar, hijau tua 6,4:1, tinta di blok pastel 11,6 sampai 13,8:1, teks sekunder di blok pastel 6,6:1 ke atas, Dim gelap 6,5:1 di kartu.
+| Token | Terang | Gelap | Dipakai untuk |
+|---|---|---|---|
+| Latar | `#F4F2EE` | `#0F0F0F` | latar layar |
+| Permukaan | `#FFFFFF` | `#181818` | kartu, wadah daftar |
+| Teks utama | `#151515` | `#F3F2EF` | judul, angka |
+| Teks sekunder | `#5C5B57` | `#A8A6A1` | subjudul, label |
+| Garis | `#E2DFD9` | putih 8 sampai 10% | tepi kartu dan tombol |
+| Kartu saldo | `#151515`, teks putih | `#EDEBE6`, teks tinta | satu blok warna per layar |
+| Ubin statistik | `#F1EFEB` | `#242424` | pemasukan dan pengeluaran bulan ini |
+
+Palet Mint Mentega (pilihan): kartu saldo `#D5EFC3` dengan teks `#161616`, ubin mentega `#FDE7A7` dan mint `#E7F5DD`, aksen `#2F5A33` (terang) / `#CDEBB8` (gelap).
+
+Kontras dijaga `FreshPaletteContrastTest` untuk semua palet di kedua mode (teks di kartu saldo dan di ubin).
 Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya maupun susunannya; ikon dan huruf baru berlaku di semua tema.
 
 ## Warna lama (lavender, sebelum tema Embun)
@@ -49,13 +53,13 @@ Web masih memakai palet lavender ini.
 ## Bentuk
 
 - **Radius:** kartu 28 dp/px (kartu saldo 30), kontrol (field, ubin ikon) 18, lencana 10. Tombol (tinggi 48dp), chip filter, dan tab bar berbentuk pil penuh.
-- **Kaca cair:** kartu tema bawaan memakai kaca beku (blur 14dp, lensa tipis di tepi) di kedua mode; di Android lama blur dilewati dan kartu tetap terbaca karena isiannya cukup pekat.
+- **Kaca cair:** pada tema bawaan hanya bilah navigasi bawah yang berkaca; kartu dan kontrol kecil datar. Tema kustom bergaya kaca tetap memakai kaca di kartunya.
 - **Bayangan:** satu tingkat lembut untuk kartu, satu tingkat lebih kuat untuk yang melayang (tab bar, menu kartu, dialog).
-- **Ikon:** satu set per platform (lucide di web, Phosphor gaya regular, garis tipis, di Android). Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
+- **Ikon:** satu set per platform (lucide di web, Phosphor gaya bold di Android). Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
 
 ## Gerak
 
-- Gerak harus menjelaskan sesuatu: kartu menu dibagikan dari tombol Menu (card deal), kartu terangkat saat disentuh kursor, lensa kaca tab bar meluncur dengan pegas ke tab aktif (bisa diseret, melar sesuai kecepatan), kilau menyapu kartu saldo sekali saat Beranda dibuka.
+- Gerak harus menjelaskan sesuatu: kartu menu dibagikan dari tombol Menu (card deal), kartu terangkat saat disentuh kursor, lensa kaca tab bar meluncur dengan pegas ke tab aktif (bisa diseret, melar sesuai kecepatan).
 - Semua gerak non-esensial mati saat `prefers-reduced-motion` / pengaturan animasi sistem dimatikan.
 
 ## Teks

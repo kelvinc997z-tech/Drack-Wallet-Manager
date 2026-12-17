@@ -171,6 +171,11 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
                     ThemeCard(m, l, mode == m, Modifier.weight(1f)) { ThemeState.setMode(ctx, m) }
                 }
             }
+            // Warna tema bawaan (terang dan gelap): netral, atau warna aksen pilihan
+            if (custom == null) {
+                Text(tr("Warna"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
+                PrefSegmented(FreshSchemes.all.map { it.id to tr(it.name) }, FreshSchemes.active.id, "palette") { AppPrefs.choosePalette(it) }
+            }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
             listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->
                 Text(tr(g), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))

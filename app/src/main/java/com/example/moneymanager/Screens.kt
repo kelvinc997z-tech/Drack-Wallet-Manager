@@ -37,7 +37,7 @@ import java.util.Locale
 
 @Composable
 fun Title(t: String) = Text(
-    t, color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+    t, color = appTextPrimary(), fontSize = if (ThemeState.theme == null) 17.sp else 15.sp, fontWeight = if (ThemeState.theme == null) FontWeight.Bold else FontWeight.SemiBold,
     modifier = Modifier.padding(start = 4.dp, top = 8.dp)
 )
 
@@ -112,20 +112,21 @@ private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
 }
 
 @Composable
-fun TxRow(t: TxEntity, accountName: String? = null, route: Pair<String, String>? = null, onEdit: (() -> Unit)? = null, onDelete: () -> Unit) {
+fun TxRow(t: TxEntity, accountName: String? = null, route: Pair<String, String>? = null, onEdit: (() -> Unit)? = null, showDate: Boolean = true, onDelete: () -> Unit) {
     // key(t.id): state animasi Liquid Delete melekat pada transaksi, bukan pada posisi baris.
     // Tanpa ini, setelah satu baris terhapus, baris berikutnya mewarisi state "terhapus" dan ikut hilang.
     key(t.id) {
-        TxRowContent(t = t, accountName = accountName, route = route, onEdit = onEdit, onDelete = onDelete)
+        TxRowContent(t = t, accountName = accountName, route = route, onEdit = onEdit, showDate = showDate, onDelete = onDelete)
     }
 }
 
 @Composable
-private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, String>?, onEdit: (() -> Unit)?, onDelete: () -> Unit) {
+private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, String>?, onEdit: (() -> Unit)?, showDate: Boolean, onDelete: () -> Unit) {
     var isDeleting by remember { mutableStateOf(false) }
     val c = categoryOf(t.categoryId)
     val out = t.type == TxType.OUT
     val isDark = LocalIsDark.current
+    val lux = ThemeState.theme == null
 
     LiquidDeleteContainer(
         isDeleting = isDeleting,
@@ -158,8 +159,8 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                     Text(time, color = appTextDim(), fontSize = 12.sp)
                 }
             }
-        } else Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(38.dp).clip(CircleShape).background(c.color.copy(alpha = if (isDark) .22f else .15f)), contentAlignment = Alignment.Center) {
+        } else Row(Modifier.fillMaxWidth().padding(vertical = if (lux) 10.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(if (lux) 44.dp else 38.dp).clip(CircleShape).background(if (lux) appControlFill() else c.color.copy(alpha = if (isDark) .22f else .15f)), contentAlignment = Alignment.Center) {
                 if (c.icon.isNotBlank()) {
                     AppIcon(c.icon, tint = c.color, size = 20.dp)
                 } else {
@@ -169,7 +170,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(t.note.ifBlank { c.name }, color = appTextPrimary(), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(t.note.ifBlank { c.name }, color = appTextPrimary(), fontSize = if (lux) 16.sp else androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight = if (lux) FontWeight.SemiBold else null, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (t.isRecurring) {
                         Spacer(Modifier.width(6.dp))
                         Box(
@@ -189,10 +190,10 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                         }
                     }
                 }
-                val accLabel = if (!accountName.isNullOrBlank()) " · 💳 $accountName" else ""
-                Text("${c.name}$accLabel · ${t.date.fmtDateShort()}", color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val accLabel = if (!accountName.isNullOrBlank()) (if (lux) " · $accountName" else " · 💳 $accountName") else ""
+                Text(if (!showDate) "${c.name}$accLabel" else "${c.name}$accLabel · ${t.date.fmtDateShort()}", color = appTextDim(), fontSize = if (lux) 13.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontWeight = FontWeight.SemiBold)
+            Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontSize = if (lux) 15.sp else androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight = FontWeight.SemiBold)
         }
       }
     }
@@ -319,8 +320,8 @@ fun HomeScreen(
                 ) {
                     // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
                     SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
-                    // Flip Knop Day & Night Toggle
-                    FlipKnopDayNight(
+                    // Flip Knop Day & Night Toggle. Tema bawaan: disembunyikan supaya baris atas lega (mode ada di Pengaturan > Tema)
+                    if (ThemeState.theme != null) FlipKnopDayNight(
                         isDark = isDarkMode,
                         onToggle = onToggleTheme
                     )
@@ -503,7 +504,7 @@ fun HomeScreen(
                 if (ThemeState.theme == null) {
                     // Tema bawaan: dua ubin statistik pastel (pemasukan pucuk, pengeluaran senja)
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.Hero, Ph.ArrowDownLeft) {
+                        FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.TileA, Ph.ArrowDownLeft) {
                             AnimatedRp(s.income, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "+ ", once = "home_income")
                         }
                         FreshStatTile(Modifier.weight(1f), tr("Pengeluaran"), Fresh.TileC, Ph.ArrowUpRight) {
@@ -528,10 +529,9 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth().themeScrim(10.dp, 2.dp).padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f), scrim = false)
                 if (ThemeState.theme == null) {
-                    // Tema bawaan: pil hitam kecil
-                    val dk = ThemeState.isDark
-                    Text(tr("Rekening & Kantong"), color = if (dk) Fresh.LightInk else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(if (dk) Fresh.Ivory else Fresh.LightInk).clickable { onNavigateToAssets() }.padding(horizontal = 14.dp, vertical = 8.dp).testTag("btn_home_to_assets"))
+                    // Tema bawaan: tautan teks dengan target sentuh 48dp
+                    Text(tr("Rekening"), color = appTextDim(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onNavigateToAssets() }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp).testTag("btn_home_to_assets"))
                 } else
                 Text(tr("Rekening & Kantong ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { onNavigateToAssets() }.padding(4.dp).testTag("btn_home_to_assets"))
             }
@@ -545,7 +545,8 @@ fun HomeScreen(
                 ) {
                     if (s.recent.isEmpty()) {
                         EmptyState(icon = "🧾", title = tr("Belum ada transaksi di bulan ini"))
-                    } else {
+                    } else if (ThemeState.theme != null) {
+                        // Tema bawaan: petunjuk geser cukup di Mutasi supaya Beranda tetap lega
                         SwipeDeleteHint()
                     }
                     val txPool = s.recent + s.monthTx
@@ -568,7 +569,7 @@ fun HomeScreen(
                             .testTag("btn_see_all_tx"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(tr("Lihat semua di Mutasi ›"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("Lihat semua di Mutasi ›"), color = if (ThemeState.theme == null) appTextPrimary() else Sky, fontSize = if (ThemeState.theme == null) 14.sp else 12.sp, fontWeight = if (ThemeState.theme == null) FontWeight.SemiBold else FontWeight.Bold)
                     }
                 }
                 }
@@ -1405,7 +1406,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         item {
             ScreenHeader(
                 title = tr("Mutasi Rekening"),
-                subtitle = tr("Riwayat transaksi per rekening")
+                subtitle = if (ThemeState.theme == null) null else tr("Riwayat transaksi per rekening")
             )
         }
         // Chip di bawah judul (bukan di sampingnya) agar judul dan subjudul tidak turun beberapa baris
@@ -1509,7 +1510,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
                     mergeTransferRows(list).forEach { t ->
                         val accName = nameOf(t.accountId)
-                        TxRow(t = t, accountName = accName, route = transferRoute(t, s.monthTx + s.recent, nameOf), onEdit = { editingTx = t }) { vm.deleteTx(t) }
+                        TxRow(t = t, accountName = accName, route = transferRoute(t, s.monthTx + s.recent, nameOf), onEdit = { editingTx = t }, showDate = false) { vm.deleteTx(t) }
                     }
                 }
             }

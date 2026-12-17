@@ -55,6 +55,8 @@ class ThemeShotsTest {
     }
 
     private fun app(dark: Boolean, prefix: String) {
+        // Foto dalam Bahasa Indonesia, bahasa utama aplikasi
+        I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
         AccountGate.required = false
@@ -64,7 +66,7 @@ class ThemeShotsTest {
             rule.setContent { DrackWalletApp(vm) }
             rule.waitForIdle()
             capture("$prefix-1-beranda")
-            if (!dark) {
+            run {
                 rule.onNodeWithTag("nav_item_mutasi").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-2-mutasi")
                 rule.onNodeWithTag("nav_item_aset").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-3-aset")
                 rule.onNodeWithTag("nav_item_beranda").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()

@@ -125,11 +125,21 @@ fun AssetsScreen(
         contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        val lux = ThemeState.theme == null
         item {
-            ScreenHeader(title = tr("Rekening & Kantong"), subtitle = tr("Semua aset Anda dalam satu tempat"))
+            // Tema bawaan: judul saja, tanpa subjudul
+            ScreenHeader(title = tr("Rekening & Kantong"), subtitle = if (lux) null else tr("Semua aset Anda dalam satu tempat"))
         }
 
-        item {
+        if (lux) item {
+            // Tema bawaan: satu kartu saldo datar; rincian rekening/kantong jadi satu baris redup
+            val parts = buildList {
+                add(tr("Rekening {0}", s.accountTotal.rp()))
+                add(tr("Kantong {0}", s.pocketAllTime.rp()))
+                if (market > 0) add(tr("Pasar {0}", market.rp()))
+            }
+            FreshHeroCard(tr("Total nilai aset"), (s.wealth + market).rp(), parts.joinToString("  ·  "), Modifier.testTag("assets_summary_card"), amountTag = "stack_total")
+        } else item {
             Column(Modifier.themeScrim().testTag("assets_summary_card")) {
                 AccountStackHeader(
                     count = s.accounts.size, total = s.wealth + market, filterOn = showArchived,
@@ -171,6 +181,12 @@ fun AssetsScreen(
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
                 item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
                 item { Text(tr("Akun investasi"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.padding(top = 4.dp)) }
+            } else if (lux) item {
+                // Tema bawaan: judul bagian tebal + tombol bulat arsip dan tambah (pengganti subtotal & tombol pil)
+                FreshSectionHeader(tr("Rekening kamu")) {
+                    FreshRoundButton(Ph.Package, if (showArchived) tr("Sembunyikan arsip") else tr("Arsip"), "btn_stack_filter", filled = showArchived) { showArchived = !showArchived }
+                    FreshRoundButton(Ph.Plus, tr("Tambah rekening"), "btn_stack_add") { addType = "BANK" }
+                }
             } else item { AssetSubtotal(tr("Total rekening"), regular.sumOf { it.second }, "🏦") }
             if (!inv && cardUis.isNotEmpty()) item(key = "credit_summary") {
                 CreditSummarySection(
@@ -185,7 +201,9 @@ fun AssetsScreen(
                     else AssetEmptyState("🏦", tr("Belum ada rekening aktif"), tr("Tambahkan rekening bank, e-wallet, atau tunai."))
                 }
             }
-            item(key = "stack_$segment") {
+            if (lux) item(key = "list_$segment") {
+                FreshAccountList(list, onOpenAccountDetail)
+            } else item(key = "stack_$segment") {
                 AccountCardStack(
                     accounts = list, stats = s.cardStats,
                     onRecord = { onAddTx(0, it.id) }, onTransfer = { onAddTx(2, it.id) },
@@ -236,20 +254,21 @@ fun AssetsScreen(
             item {
                 // Kartu total: tema bawaan memakai blok pastel lavender berhias (keluarga kartu saldo Beranda), tema kustom tetap blok warna aksi
                 val lux = ThemeState.theme == null
-                val heroShape = RoundedCornerShape(if (lux) 30.dp else 28.dp)
+                val heroShape = RoundedCornerShape(if (lux) 28.dp else 28.dp)
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
-                val heroFg = if (lux) Fresh.heroInk(ThemeState.isDark) else inverseOnInk()
+                val heroFg = if (lux) Fresh.HeroText else inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(heroShape)
-                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.TileB, Fresh.TileBDeep, seed = 1) else Modifier.background(heroBg))
+                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Hero) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
-                    Text(if (lux) emphasis(tr("Total semua kantong")) else androidx.compose.ui.text.AnnotatedString(tr("Total semua kantong")), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 36.sp, fontWeight = if (lux) FontWeight.Light else FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
-                    Spacer(Modifier.height(8.dp))
-                    Box(Modifier.clip(RoundedCornerShape(50)).background(if (lux) Color.White.copy(alpha = 0.62f) else heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
-                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = if (lux) FontWeight.Medium else FontWeight.SemiBold)
+                    Text(tr("Total semua kantong"), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = if (lux) 15.sp else 13.sp, fontWeight = if (lux) FontWeight.SemiBold else null)
+                    Spacer(Modifier.height(if (lux) 36.dp else 4.dp))
+                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
+                    Spacer(Modifier.height(if (lux) 2.dp else 8.dp))
+                    if (lux) Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = Fresh.HeroTextDim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                    else Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

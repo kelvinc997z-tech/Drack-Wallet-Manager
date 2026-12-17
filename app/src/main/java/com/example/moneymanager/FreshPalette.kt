@@ -5,106 +5,99 @@ import androidx.compose.ui.graphics.Color
 /*
  * Palet tema bawaan (mode terang dan gelap, tanpa tema kustom).
  *
- * Tema bawaan dibuat bisa ditukar: semua warna dan gaya ada di satu [FreshScheme], dan [FreshSchemes.active]
- * memilih skema yang dipakai. Untuk mencoba arah lain cukup ganti satu baris itu (dan, bila perlu,
- * gaya ikon lewat tools/gen_phosphor_icons.py).
+ * Tampilan tema bawaan sengaja bersih: latar krem polos, kartu putih bertepi tipis, satu angka besar dan satu
+ * tombol utama per kartu, tanpa hiasan. Warna aksen dipilih pengguna di Pengaturan > Tema > Warna
+ * ([AppPrefs.palette]); semua warna ada di satu [FreshScheme] supaya mudah ditambah atau ditukar.
  *
- * Aturan yang berlaku untuk semua skema:
- * - Teks di atas blok warna (kartu saldo, ubin) selalu [FreshScheme.heroInk] / [FreshScheme.heroDim], di mode terang maupun gelap.
+ * Aturan untuk semua skema:
+ * - Kartu saldo dan ubin memakai [FreshScheme.hero] / tile*, teksnya [FreshScheme.heroInk] / [FreshScheme.heroDim]
+ *   untuk mode yang sama, jadi kontras selalu dihitung per mode.
  * - Tombol utama pil hitam (terang) / pil gading (gelap).
- * - Kaca cair tetap di navigasi bawah dan permukaan kartu putih.
+ * - Kaca cair tetap di navigasi bawah.
  * - Warna arti: hijau/merah untuk uang masuk/keluar, merah/oranye/kuning untuk penanda status kecil.
- * Kontras dijaga FreshPaletteContrastTest untuk setiap skema.
+ * Kontras dijaga FreshPaletteContrastTest untuk setiap skema dan mode.
  */
 
-/** Gaya hiasan blok warna dan latar. */
-enum class FreshDecor {
-    /** Bulatan organik, garis lengkung, bintang kecil, setangkai daun garis. */
-    EMBUN,
-    /** Bulatan salem besar, pelepah daun palem sage, garis lengkung putih, titik putih. */
-    PEACH
+/** Warna yang berbeda antara mode terang dan gelap. */
+data class Duo(val light: Color, val dark: Color) {
+    fun of(dark: Boolean) = if (dark) this.dark else light
 }
 
 data class FreshScheme(
+    val id: String,
     val name: String,
     // Terang
     val lightBg: Color, val lightSurface: Color, val lightInk: Color, val lightDim: Color, val lightMuted: Color,
     val lightSubtle: Color, val lightControl: Color, val lightOutline: Color, val lightAccent: Color, val lightShadow: Color,
     // Gelap
     val darkBg: Color, val darkSurface: Color, val darkCard: Color, val darkInk: Color, val darkDim: Color, val darkAccent: Color,
-    // Blok warna: kartu saldo (hero) dan tiga ubin, masing-masing dengan warna tua untuk hiasan
-    val hero: Color, val heroDeep: Color,
-    val tileA: Color, val tileADeep: Color,
-    val tileB: Color, val tileBDeep: Color,
-    val tileC: Color, val tileCDeep: Color,
-    /** Hiasan daun di atas blok (pelepah, tangkai). */
-    val leaf: Color,
+    /** Kartu saldo: satu bidang warna datar, dengan teks dan teks redupnya. */
+    val hero: Duo, val heroText: Duo, val heroTextDim: Duo,
+    /** Ubin statistik dan blok kecil: A (pemasukan), B (netral), C (pengeluaran). */
+    val tileA: Duo, val tileB: Duo, val tileC: Duo,
+    /** Tepi tipis kartu saldo dan ubin. Transparan bila warna blok sudah cukup memisahkan. */
+    val blockBorder: Duo,
+    /** Teks di atas ubin. */
+    val heroInk: Duo, val heroDim: Duo,
     // Pil terang dan permukaan kaca terang
     val ivory: Color, val mist: Color, val sand: Color,
-    // Teks di atas blok warna
-    val heroInk: Color, val heroDim: Color,
-    /** Dua warna latar (cahaya atau bulatan) untuk terang dan gelap. */
-    val lightGlows: List<Color>, val darkGlows: List<Color>,
-    /** Warna lensa kaca di bilah navigasi bawah; ikon di bawah lensa memakai tinta. */
-    val navLensLight: Color, val navLensDark: Color,
-    val decor: FreshDecor,
-    /** Label kecil (kartu, sapaan, ubin, navigasi) huruf kapital renggang. */
-    val capsLabels: Boolean,
+    /** Warna lensa kaca di bilah navigasi bawah (dikalikan ke isi lensa). Transparan = kilau putih biasa. */
+    val navLens: Duo,
 )
 
 object FreshSchemes {
-    /** "Embun Segar": krem lapang dengan blok pastel pucuk, mentega, lavender, senja. */
-    val EmbunSegar = FreshScheme(
-        name = "Embun Segar",
-        lightBg = Color(0xFFF3F2EC), lightSurface = Color(0xFFFBFBF8), lightInk = Color(0xFF161A17), lightDim = Color(0xFF50564F),
-        lightMuted = Color(0xFF8C8F88), lightSubtle = Color(0xFFECEBE4), lightControl = Color(0xFFE7E6DF), lightOutline = Color(0xFFD5D4CB),
-        lightAccent = Color(0xFF3E5F4B), lightShadow = Color(0xFF6B6A5E),
-        darkBg = Color(0xFF0E1110), darkSurface = Color(0xFF171B19), darkCard = Color(0xFF1A1F1C), darkInk = Color(0xFFEDF0EB),
-        darkDim = Color(0xFF9AA49D), darkAccent = Color(0xFFA8C5B1),
-        hero = Color(0xFFBFE6CB), heroDeep = Color(0xFF9DD4AE),
-        tileA = Color(0xFFF7E3A1), tileADeep = Color(0xFFF0CF6C),
-        tileB = Color(0xFFCCD0F6), tileBDeep = Color(0xFFAAB1EE),
-        tileC = Color(0xFFF9C8B0), tileCDeep = Color(0xFFF3A986),
-        leaf = Color(0xFF9DD4AE),
-        ivory = Color(0xFFECEFEA), mist = Color(0xFFEEF3EA), sand = Color(0xFFE8E2D2),
-        heroInk = Color(0xFF161A17), heroDim = Color(0xFF3C443E),
-        lightGlows = listOf(Color(0xFFBFE6CB).copy(alpha = 0.38f), Color(0xFFF7E3A1).copy(alpha = 0.32f)),
-        darkGlows = listOf(Color(0xFFBFE6CB).copy(alpha = 0.07f), Color(0xFFCCD0F6).copy(alpha = 0.06f)),
-        navLensLight = Color.White.copy(alpha = 0.16f), navLensDark = Color.White.copy(alpha = 0.16f),
-        decor = FreshDecor.EMBUN, capsLabels = false,
+    /** "Netral": krem dan putih, tinta hitam, abu-abu hangat. Bawaan. */
+    val Netral = FreshScheme(
+        id = "netral", name = "Netral",
+        lightBg = Color(0xFFF4F2EE), lightSurface = Color(0xFFFFFFFF), lightInk = Color(0xFF151515), lightDim = Color(0xFF5C5B57),
+        lightMuted = Color(0xFF8F8D88), lightSubtle = Color(0xFFEFEDE9), lightControl = Color(0xFFEAE7E2), lightOutline = Color(0xFFE2DFD9),
+        lightAccent = Color(0xFF3A3936), lightShadow = Color(0xFF5E5A52),
+        darkBg = Color(0xFF0F0F0F), darkSurface = Color(0xFF181818), darkCard = Color(0xFF1C1C1C), darkInk = Color(0xFFF3F2EF),
+        darkDim = Color(0xFFA8A6A1), darkAccent = Color(0xFFE8E6E1),
+        hero = Duo(Color(0xFF151515), Color(0xFFEDEBE6)),
+        heroText = Duo(Color(0xFFFFFFFF), Color(0xFF151515)),
+        heroTextDim = Duo(Color(0xFFB4B2AD), Color(0xFF55534F)),
+        tileA = Duo(Color(0xFFF1EFEB), Color(0xFF242424)),
+        tileB = Duo(Color(0xFFF1EFEB), Color(0xFF242424)),
+        tileC = Duo(Color(0xFFF1EFEB), Color(0xFF242424)),
+        blockBorder = Duo(Color(0xFFE6E3DD), Color(0xFF2A2A2A)),
+        heroInk = Duo(Color(0xFF151515), Color(0xFFF3F2EF)),
+        heroDim = Duo(Color(0xFF5C5B57), Color(0xFFA8A6A1)),
+        ivory = Color(0xFFEDEBE6), mist = Color(0xFFF1EFEB), sand = Color(0xFFE9E5DD),
+        navLens = Duo(Color(0xFFE4E1DB), Color.Transparent),
     )
 
-    /**
-     * "Peach Daun": latar merah muda pucat dengan bulatan salem besar, kartu saldo sage dengan pelepah daun,
-     * ubin sage muda / salem / merah muda, tombol pil hitam, label kapital renggang.
-     */
-    val PeachDaun = FreshScheme(
-        name = "Peach Daun",
-        lightBg = Color(0xFFFDF0EC), lightSurface = Color(0xFFFFFAF8), lightInk = Color(0xFF1E1A19), lightDim = Color(0xFF5E4C47),
-        lightMuted = Color(0xFF9A8580), lightSubtle = Color(0xFFF8E6E0), lightControl = Color(0xFFF4DED7), lightOutline = Color(0xFFE8CDC4),
-        lightAccent = Color(0xFF4E6541), lightShadow = Color(0xFF9C6B5E),
-        darkBg = Color(0xFF1A1413), darkSurface = Color(0xFF241C1A), darkCard = Color(0xFF2A211F), darkInk = Color(0xFFF8ECE7),
-        darkDim = Color(0xFFC9B2AB), darkAccent = Color(0xFFC3D1AA),
-        hero = Color(0xFF8FA27A), heroDeep = Color(0xFF7A8F65),
-        tileA = Color(0xFFCAD5B5), tileADeep = Color(0xFFAEBE92),
-        tileB = Color(0xFFF7B5A4), tileBDeep = Color(0xFFF09A85),
-        tileC = Color(0xFFFCDCD2), tileCDeep = Color(0xFFF7BFAE),
-        leaf = Color(0xFF5E734F),
-        ivory = Color(0xFFFBEFEA), mist = Color(0xFFFBEDE8), sand = Color(0xFFF5E3DC),
-        heroInk = Color(0xFF1E1A19), heroDim = Color(0xFF3A2A26),
-        lightGlows = listOf(Color(0xFFF7B5A4).copy(alpha = 0.55f), Color(0xFFFAD0C4).copy(alpha = 0.60f)),
-        darkGlows = listOf(Color(0xFFF7B5A4).copy(alpha = 0.10f), Color(0xFF8FA27A).copy(alpha = 0.10f)),
-        navLensLight = Color(0xFFF7B5A4).copy(alpha = 0.78f), navLensDark = Color(0xFFF7B5A4).copy(alpha = 0.85f),
-        decor = FreshDecor.PEACH, capsLabels = true,
+    /** "Mint Mentega": krem hangat, kartu saldo mint, ubin kuning mentega. */
+    val MintMentega = FreshScheme(
+        id = "mint", name = "Mint Mentega",
+        lightBg = Color(0xFFF7F4EE), lightSurface = Color(0xFFFFFFFF), lightInk = Color(0xFF161616), lightDim = Color(0xFF5A5954),
+        lightMuted = Color(0xFF8F8D86), lightSubtle = Color(0xFFF0EDE6), lightControl = Color(0xFFEBE7DF), lightOutline = Color(0xFFE3DFD6),
+        lightAccent = Color(0xFF2F5A33), lightShadow = Color(0xFF5E5A52),
+        darkBg = Color(0xFF101110), darkSurface = Color(0xFF191A19), darkCard = Color(0xFF1D1E1D), darkInk = Color(0xFFF2F2EE),
+        darkDim = Color(0xFFA7A9A3), darkAccent = Color(0xFFCDEBB8),
+        hero = Duo(Color(0xFFD5EFC3), Color(0xFFD5EFC3)),
+        heroText = Duo(Color(0xFF161616), Color(0xFF161616)),
+        heroTextDim = Duo(Color(0xFF45463F), Color(0xFF45463F)),
+        tileA = Duo(Color(0xFFFDE7A7), Color(0xFFFDE7A7)),
+        tileB = Duo(Color(0xFFE7F5DD), Color(0xFFE7F5DD)),
+        tileC = Duo(Color(0xFFFDE7A7), Color(0xFFFDE7A7)),
+        blockBorder = Duo(Color.Transparent, Color.Transparent),
+        heroInk = Duo(Color(0xFF161616), Color(0xFF161616)),
+        heroDim = Duo(Color(0xFF45463F), Color(0xFF45463F)),
+        ivory = Color(0xFFEEEBE4), mist = Color(0xFFF0EDE6), sand = Color(0xFFEAE5DA),
+        navLens = Duo(Color(0xFFD5EFC3), Color.Transparent),
     )
 
-    /** Skema yang dipakai aplikasi. Ganti baris ini untuk mencoba arah lain. */
-    val active: FreshScheme = PeachDaun
+    val all = listOf(Netral, MintMentega)
+
+    /** Skema pilihan pengguna (Pengaturan > Tema > Warna). */
+    val active: FreshScheme get() = all.firstOrNull { it.id == AppPrefs.palette } ?: Netral
 }
 
 /** Pintasan ke skema aktif; nama lama dipertahankan supaya pemakai tidak perlu tahu skema mana yang aktif. */
 object Fresh {
     private val s get() = FreshSchemes.active
+    private val dark get() = ThemeState.isDark
     // Terang
     val LightBg get() = s.lightBg
     val LightSurface get() = s.lightSurface
@@ -125,16 +118,14 @@ object Fresh {
     val DarkDim get() = s.darkDim
     val DarkAccent get() = s.darkAccent
 
-    // Blok warna
-    val Hero get() = s.hero
-    val HeroDeep get() = s.heroDeep
-    val TileA get() = s.tileA
-    val TileADeep get() = s.tileADeep
-    val TileB get() = s.tileB
-    val TileBDeep get() = s.tileBDeep
-    val TileC get() = s.tileC
-    val TileCDeep get() = s.tileCDeep
-    val Leaf get() = s.leaf
+    // Blok (mengikuti mode)
+    val Hero get() = s.hero.of(dark)
+    val HeroText get() = s.heroText.of(dark)
+    val HeroTextDim get() = s.heroTextDim.of(dark)
+    val TileA get() = s.tileA.of(dark)
+    val TileB get() = s.tileB.of(dark)
+    val TileC get() = s.tileC.of(dark)
+    val BlockBorder get() = s.blockBorder.of(dark)
 
     // Pil terang
     val Ivory get() = s.ivory
@@ -146,22 +137,11 @@ object Fresh {
     val StatusOrange = Color(0xFFF08C3A)
     val StatusYellow = Color(0xFFE6C229)
 
-    // Teks di atas blok warna: selalu gelap, di mode apa pun
-    val HeroInk get() = s.heroInk
-    val HeroDim get() = s.heroDim
-    @Suppress("UNUSED_PARAMETER") fun heroInk(dark: Boolean) = HeroInk
-    @Suppress("UNUSED_PARAMETER") fun heroDim(dark: Boolean) = HeroDim
+    // Teks di atas kartu saldo dan ubin
+    val HeroInk get() = s.heroInk.of(dark)
+    val HeroDim get() = s.heroDim.of(dark)
+    fun heroInk(dark: Boolean) = s.heroInk.of(dark)
+    fun heroDim(dark: Boolean) = s.heroDim.of(dark)
 
-    val Decor get() = s.decor
-    val CapsLabels get() = s.capsLabels
-    fun navLens(dark: Boolean) = if (dark) s.navLensDark else s.navLensLight
-
-    /** Warna latar (cahaya atau bulatan) supaya latar lapang tetap terasa hidup. */
-    fun glows(dark: Boolean): List<Color> = if (dark) s.darkGlows else s.lightGlows
+    fun navLens(dark: Boolean) = s.navLens.of(dark)
 }
-
-/** Label kecil sesuai skema: kapital renggang (Peach Daun) atau apa adanya. */
-fun freshLabel(text: String): String = if (Fresh.CapsLabels) text.uppercase() else text
-
-/** Jarak huruf label kecil sesuai skema (sp). */
-fun freshLabelTracking(base: Float = 0f): Float = if (Fresh.CapsLabels) 1.6f else base
