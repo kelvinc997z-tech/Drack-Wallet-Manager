@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Set ikon aplikasi (gaya garis/Rounded, monokrom ala OKX).
+ * Set ikon aplikasi: Phosphor duotone (lihat PhosphorIcons.kt), monokrom mengikuti tint.
  *
  * Ikon kategori & rekening tetap DISIMPAN sebagai emoji (data lama dan pilihan pengguna
  * tetap kompatibel); emoji itu hanya dipetakan ke ikon vektor saat ditampilkan.
@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.sp
  */
 fun appIconFor(emoji: String): ImageVector? {
     val key = emoji.replace("️", "").replace("‍", "").trim()
+    // Set utama: Phosphor duotone (PhosphorIcons.kt). Pemetaan lama di bawah jadi cadangan untuk emoji yang belum dipetakan.
+    phIconFor(key)?.let { return it }
     drackIconFor(key)?.let { return it }
     return when (key) {
         // Makanan & minuman

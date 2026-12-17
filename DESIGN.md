@@ -3,31 +3,34 @@
 Satu bahasa visual untuk landing page (`web/src/Landing.tsx`), dasbor web (`web/src/`) dan aplikasi Android (`app/`).
 Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
-## Identitas: "Ivory & Onyx"
+## Identitas: "Volt"
 
-- **Kepribadian:** tenang, rapi, terasa mewah lewat bahan (kaca, logam, gading), bukan hiasan. Uang terasa terkendali.
-- **Mode:** Ivory (terang, latar gading hangat) dan Onyx (gelap, hitam lembut). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
-- **Aksen:** sampanye, satu-satunya warna merek, untuk tautan, ikon aktif, lensa tab bar, dan sorotan kecil. Tombol utama memakai warna tinta (hitam di Ivory, gading di Onyx). Hijau dan merah hanya untuk arti uang (masuk/keluar), kuning hanya untuk peringatan.
-- **Tata letak:** kartu "bento" kaca dengan ukuran berbeda sesuai isi; kartu saldo berupa kartu onyx (seperti kartu logam) di kedua mode.
-- **Huruf:** Plus Jakarta Sans (karya Tokotype, Jakarta) di Android, angka tabular (`tnum`) di semua teks agar nominal sejajar. Onest di web.
+- **Kepribadian:** segar, muda, percaya diri. Tetap aplikasi uang yang rapi: satu warna terang yang berani, sisanya tenang.
+- **Mode:** terang (latar putih sejuk) dan gelap (hitam sejuk). Pengguna memilih lewat saklar siang/malam di Beranda atau Pengaturan → Tampilan.
+- **Warna khas:** Volt, hijau limau. Dipakai sebagai bidang (kartu saldo, tombol di mode gelap, ikon di bawah lensa tab bar di mode gelap), selalu dengan teks/ikon tinta di atasnya, tidak pernah sebagai warna teks di latar terang.
+- **Aksen kedua:** ungu (terang) / lila (gelap) untuk tautan, tab aktif di mode terang, dan sorotan kecil. Tidak ada emas.
+- **Tombol utama:** hitam berteks limau (terang), limau berteks hitam (gelap). Hijau dan merah hanya untuk arti uang, kuning hanya untuk peringatan.
+- **Tata letak:** kartu "bento" kaca dengan ukuran berbeda sesuai isi; kartu saldo berupa kartu limau di kedua mode, jadi titik paling cerah di Beranda.
+- **Huruf:** Bricolage Grotesque untuk judul dan saldo besar (berkarakter, muda), Geist untuk teks dan label (bersih). Angka tabular (`tnum`) di semua teks agar nominal sejajar. Onest di web.
+- **Ikon:** Phosphor (MIT) gaya duotone untuk kategori dan antarmuka, gaya bold untuk aksi di kartu saldo (`PhosphorIcons.kt`).
 
-## Warna (tema bawaan Android, `LuxPalette.kt`)
+## Warna (tema bawaan Android, `FreshPalette.kt`)
 
-| Token | Onyx (gelap) | Ivory (terang) | Dipakai untuk |
+| Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
-| Latar | `#0B0B0C` + dua cahaya lembut | `#F3F0EA` + dua cahaya lembut | latar layar (memberi kaca sesuatu untuk dibiaskan) |
-| Teks utama (`Ink`) | `#F4F1EA` | `#151413` | judul, angka |
-| Teks sekunder (`Dim`) | `#A29D94` | `#6B665E` | keterangan |
-| Aksen (`Sky`) | `#D8BC8A` | `#7D5F28` | tautan, ikon aktif, lensa tab bar |
-| Aksi utama (`BankBlue`) | `#F4F1EA`, teks `#151413` | `#151413`, teks `#F4F1EA` | tombol utama, chip terpilih |
-| Kartu saldo | gradasi `#26241F` → `#0F0F10`, tepi sampanye | sama | satu-satunya gradasi di layar |
+| Latar | `#0B0C0C` + cahaya limau dan lila tipis | `#F4F5F1` + cahaya limau dan lila lembut | latar layar (memberi kaca sesuatu untuk dibiaskan) |
+| Teks utama (`Ink`) | `#F2F5EF` | `#111312` | judul, angka |
+| Teks sekunder (`Dim`) | `#9DA39E` | `#5C625E` | keterangan |
+| Aksen (`Sky`) | `#B7A6FF` (lila) | `#5B3FD6` (ungu) | tautan, sorotan |
+| Aksi utama (`BankBlue`) | `#CCF54B`, teks `#111312` | `#111312`, teks `#CCF54B` | tombol utama, chip terpilih |
+| Kartu saldo | gradasi `#D6F85E` → `#BFEF3F`, cahaya lila di pojok | sama | satu-satunya kartu berwarna di Beranda |
 | Pemasukan (`Mint`) | `#5BE6A8` | `#047857` | nominal masuk |
 | Pengeluaran (`Coral`) | `#FF9B9B` | `#C62828` | nominal keluar |
 
-Kontras (WCAG AA): Dim Ivory 5,0:1 di latar, aksen Ivory 5,2:1, aksen Onyx 10,8:1, Dim Onyx 7,3:1, teks kartu saldo 16,3:1.
-Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah.
+Kontras (WCAG AA, dijaga `FreshPaletteContrastTest`): Dim terang 5,7:1 di latar, ungu 6,1:1, lila 8,3:1 di kartu gelap, Dim gelap 6,8:1 di kartu, tinta di atas limau 13,9:1, teks olive kartu saldo 7,1:1.
+Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya; ikon dan huruf baru berlaku di semua tema.
 
-## Warna lama (lavender, sebelum Ivory & Onyx)
+## Warna lama (lavender, sebelum tema Volt)
 
 | Token | Gelap | Terang | Dipakai untuk |
 |---|---|---|---|
@@ -42,11 +45,11 @@ Web masih memakai palet lavender ini.
 - **Radius:** kartu 28 dp/px (kartu saldo 30), kontrol (field, ubin ikon) 18, lencana 10. Tombol (tinggi 48dp), chip filter, dan tab bar berbentuk pil penuh.
 - **Kaca cair:** kartu tema bawaan memakai kaca beku (blur 14dp, lensa tipis di tepi) di kedua mode; di Android lama blur dilewati dan kartu tetap terbaca karena isiannya cukup pekat.
 - **Bayangan:** satu tingkat lembut untuk kartu, satu tingkat lebih kuat untuk yang melayang (tab bar, menu kartu, dialog).
-- **Ikon:** satu set per platform (lucide di web, Material di Android), garis seragam. Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
+- **Ikon:** satu set per platform (lucide di web, Phosphor duotone di Android). Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
 
 ## Gerak
 
-- Gerak harus menjelaskan sesuatu: kartu menu dibagikan dari tombol Menu (card deal), kartu terangkat saat disentuh kursor, tetesan tab bar mengikuti tab aktif.
+- Gerak harus menjelaskan sesuatu: kartu menu dibagikan dari tombol Menu (card deal), kartu terangkat saat disentuh kursor, lensa kaca tab bar meluncur dengan pegas ke tab aktif (bisa diseret, melar sesuai kecepatan), kilau menyapu kartu saldo sekali saat Beranda dibuka.
 - Semua gerak non-esensial mati saat `prefers-reduced-motion` / pengaturan animasi sistem dimatikan.
 
 ## Teks

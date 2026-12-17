@@ -181,7 +181,7 @@ fun CategoryIconPickerSheet(
                             .background(
                                 if (isPicked) Sky.copy(alpha = 0.25f)
                                 else if (LocalIsDark.current) Color.White.copy(alpha = 0.08f)
-                                else Lux.IvorySubtle
+                                else Fresh.LightSubtle
                             )
                             .border(
                                 width = if (isPicked) 2.dp else 1.dp,

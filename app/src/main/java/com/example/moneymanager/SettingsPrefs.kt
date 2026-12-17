@@ -75,9 +75,9 @@ fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: St
 @Composable
 private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val (bg, hero, line) = when (mode) {
-        "light" -> Triple(Lux.IvoryBg, Lux.HeroBottom, Lux.IvoryOutline)
-        "twotone" -> Triple(Lux.IvoryBg, Color(0xFF111114), Lux.IvoryOutline)
-        else -> Triple(Lux.OnyxBg, Lux.HeroTop, Color(0xFF3A3833))
+        "light" -> Triple(Fresh.LightBg, Fresh.Volt, Fresh.LightOutline)
+        "twotone" -> Triple(Fresh.LightBg, Color(0xFF111114), Fresh.LightOutline)
+        else -> Triple(Fresh.DarkBg, Fresh.Volt, Color(0xFF33363A))
     }
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_$mode"), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(

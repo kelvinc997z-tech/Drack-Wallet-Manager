@@ -234,18 +234,18 @@ fun AssetsScreen(
                 }
             }
             item {
-                // Kartu total: tema bawaan memakai kartu onyx (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
+                // Kartu total: tema bawaan memakai kartu Volt (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
                 val lux = ThemeState.theme == null
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
-                val heroFg = if (lux) Lux.HeroInk else inverseOnInk()
+                val heroFg = if (lux) Fresh.HeroInk else inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
-                        .then(if (lux) Modifier.onyxSurface(RoundedCornerShape(28.dp)) else Modifier.background(heroBg))
+                        .then(if (lux) Modifier.voltSurface(RoundedCornerShape(28.dp)) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
                     Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = dotFont(), letterSpacing = (-0.5).sp)
+                    Text(s.pocketTotal.rp(), color = heroFg, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
                     Spacer(Modifier.height(8.dp))
                     Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                         Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)

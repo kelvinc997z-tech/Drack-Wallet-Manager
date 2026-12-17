@@ -145,11 +145,11 @@ fun LiquidBulgeBottomBar(
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
         listOf(
-            NavBulgeItem(tr("Beranda"), Icons.Outlined.Home, Icons.Filled.Home, 0),
-            NavBulgeItem(tr("Mutasi"), Icons.AutoMirrored.Outlined.ReceiptLong, Icons.AutoMirrored.Filled.ReceiptLong, 1),
-            NavBulgeItem(tr("Aset"), Icons.Outlined.AccountBalanceWallet, Icons.Filled.AccountBalanceWallet, 3),
+            NavBulgeItem(tr("Beranda"), Ph.House, Ph.House, 0),
+            NavBulgeItem(tr("Mutasi"), Ph.Receipt, Ph.Receipt, 1),
+            NavBulgeItem(tr("Aset"), Ph.Wallet, Ph.Wallet, 3),
             // Menu kartu tinggal satu isi (Utang & Piutang), jadi langsung jadi tab
-            NavBulgeItem(tr("Utang"), Icons.Outlined.Handshake, Icons.Filled.Handshake, 10)
+            NavBulgeItem(tr("Utang"), Ph.Handshake, Ph.Handshake, 10)
         )
     }
 
@@ -172,11 +172,11 @@ fun LiquidBulgeBottomBar(
 
     val isDark = LocalIsDark.current
     val density = LocalDensity.current
-    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF19191B) else Color.White
-    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF151413).copy(alpha = 0.08f)
+    val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF18191B) else Color.White
+    val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF111312).copy(alpha = 0.08f)
     val aqua = ThemeState.theme.isAqua
     val liquid = if (aqua) Color(0xFF2E9BEA) else BankBlue
-    val inactive = if (isDark) Color(0xFF8F8A82) else Color(0xFFA8A196)
+    val inactive = if (isDark) Color(0xFF8B918C) else Color(0xFF9AA09B)
 
     val topInset = 18.dp
     val barHeight = 64.dp
@@ -219,12 +219,12 @@ fun LiquidBulgeBottomBar(
             val glassBorder = if (!glass) Brush.linearGradient(listOf(borderColor, borderColor)) else Brush.linearGradient(
                 if (isDark) listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.12f))
                 else if (aqua) listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.25f), Color.White.copy(alpha = 0.65f))
-                else listOf(Color.White, Color(0xFFD6D0C5).copy(alpha = 0.6f))
+                else listOf(Color.White, Color(0xFFD2D6CF).copy(alpha = 0.6f))
             )
             Box(
                 Modifier
                     .matchParentSize()
-                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFFA8A196))
+                    .shadow(14.dp, shape, ambientColor = Color.Black.copy(alpha = 0.25f), spotColor = if (isDark) Color.Black else Color(0xFF9AA09B))
                     .clip(shape)
                     .then(
                         if (canBlur) Modifier.hazeEffect(
@@ -275,7 +275,7 @@ fun LiquidBulgeBottomBar(
                         label = "bulgeLift"
                     )
                     val labelColor by animateColorAsState(
-                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF151413)) else inactive,
+                        targetValue = if (selected) (if (isDark) Color.White else Color(0xFF111312)) else inactive,
                         animationSpec = tween(200),
                         label = "bulgeLabel"
                     )
@@ -340,7 +340,7 @@ fun LiquidBulgeBottomBar(
                 .testTag("fab_add_tx_liquid"),
             contentAlignment = Alignment.Center
         ) {
-            Icon(Icons.Filled.Add, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = fabRotation })
+            Icon(Icons.Filled.Add, contentDescription = null, tint = if (ThemeState.theme == null) BankOnPrimary else Color.White, modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = fabRotation })
         }
     }
 }

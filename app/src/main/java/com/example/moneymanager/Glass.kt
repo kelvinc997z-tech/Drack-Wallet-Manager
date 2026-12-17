@@ -55,16 +55,16 @@ import kotlin.math.abs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 
-val BankBg = Lux.OnyxBg                 // latar dasar malam: hitam lembut (Onyx)
+val BankBg = Fresh.DarkBg                 // latar dasar malam: hitam sejuk (Volt gelap)
 val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
 val BankBlueMid = Color(0xFF7C5CE6)     // blob terang, ujung gradient
 val BankBlueNavy = Color(0xFF2A1F66)    // blob gelap
 /** Warna aksi lavender (sama dengan web): tombol utama, FAB, indikator aktif. Tema kustom → warna tombol tema. */
-val BankBlue: Color get() = ThemeState.theme?.cta ?: if (ThemeState.isDark) Lux.OnyxInk else Lux.IvoryInk
+val BankBlue: Color get() = ThemeState.theme?.cta ?: if (ThemeState.isDark) Fresh.Volt else Fresh.LightInk
 /** Teks di atas BankBlue (kontras ≥ 7:1; tema kustom ≥ 4.5:1, diuji di web/src/data/themes.test.ts). */
-val BankOnPrimary: Color get() = ThemeState.theme?.ctaInk ?: if (ThemeState.isDark) Lux.IvoryInk else Lux.OnyxInk
-val BankSurface = Lux.OnyxSurface      // sheet, dialog, navigasi (arang hangat)
-val BankGlassTint = Lux.OnyxCard        // dasar kartu malam
+val BankOnPrimary: Color get() = ThemeState.theme?.ctaInk ?: if (ThemeState.isDark) Fresh.LightInk else Fresh.Volt
+val BankSurface = Fresh.DarkSurface      // sheet, dialog, navigasi (grafit)
+val BankGlassTint = Fresh.DarkCard        // dasar kartu malam
 val Amber = Color(0xFFFFD166)           // peringatan
 
 val Mint = Color(0xFF5BE6A8)   // pemasukan (kontras >= 5.8 di kartu)
@@ -76,29 +76,29 @@ val Coral = Color(0xFFFF9B9B)  // pengeluaran (kontras >= 4.5 di kartu)
  * otomatis recompose saat pengguna menggeser toggle Night & Day — tanpa perlu
  * meneruskan parameter isDark ke setiap layar.
  */
-private val SkyNight = Lux.OnyxAccent
-private val SkyDay = Lux.IvoryAccent
-private val DimNight = Lux.OnyxDim
-private val DimDay = Lux.IvoryDim
-private val InkDay = Lux.IvoryInk
+private val SkyNight = Fresh.DarkAccent
+private val SkyDay = Fresh.LightAccent
+private val DimNight = Fresh.DarkDim
+private val DimDay = Fresh.LightDim
+private val InkDay = Fresh.LightInk
 
-/** Aksen teks/tautan sampanye (pucat di malam, tua di siang; kontras AA). */
+/** Aksen teks/tautan: lila di malam, ungu di siang (kontras AA). */
 val Sky: Color get() = ThemeState.theme?.accent ?: if (ThemeState.isDark) SkyNight else SkyDay
 
 /** Teks sekunder. */
 val Dim: Color get() = ThemeState.theme?.dim ?: if (ThemeState.isDark) DimNight else DimDay
 
 /** Teks utama di atas latar/permukaan aplikasi (putih di malam, navy di siang). */
-val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Lux.OnyxInk else InkDay
+val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else InkDay
 
 /**
  * Warna dasar garis tipis, divider, dan latar transparan (pakai dengan .copy(alpha = …)).
  * Di malam berupa putih tipis, di siang berupa navy tipis agar tetap terlihat di atas putih.
  */
-val Hairline: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Lux.OnyxInk else InkDay
+val Hairline: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else InkDay
 
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
-val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.195f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Lux.IvoryInk else Color.White
+val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.195f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Fresh.LightInk else Color.White
 
 /**
  * Sumber blur (Haze) untuk efek kaca buram. Disediakan oleh AppRoot; konten layar ditandai
@@ -113,7 +113,7 @@ val LocalHazeState = androidx.compose.runtime.staticCompositionLocalOf<dev.chris
 const val ENABLE_BACKDROP_BLUR = false
 
 /** Permukaan dialog/sheet. */
-val DialogSurface: Color get() = ThemeState.theme?.card ?: if (ThemeState.isDark) Lux.OnyxSurface else Lux.IvorySurface
+val DialogSurface: Color get() = ThemeState.theme?.card ?: if (ThemeState.isDark) Fresh.DarkSurface else Fresh.LightSurface
 
 /** Latar lembar bawah (ModalBottomSheet): tema bergaya kaca/bergambar memakai kartu hampir solid (93%) agar sedikit kesan kaca tersisa tetapi layar di belakang tidak menimpa teks formulir. */
 val SheetSurface: Color get() {
@@ -137,16 +137,16 @@ fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefa
     .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
 
 @Composable
-fun appBgColor(): Color = ThemeState.theme?.bg ?: if (LocalIsDark.current) BankBg else Lux.IvoryBg
+fun appBgColor(): Color = ThemeState.theme?.bg ?: if (LocalIsDark.current) BankBg else Fresh.LightBg
 
 @Composable
 fun appSurfaceColor(): Color = ThemeState.theme?.card ?: if (LocalIsDark.current) BankGlassTint else Color.White
 
 @Composable
-fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Lux.OnyxInk else Lux.IvoryInk
+fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Fresh.DarkInk else Fresh.LightInk
 
 @Composable
-fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Lux.IvoryDim
+fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Fresh.LightDim
 
 /** Permukaan kartu terang? Tema bermotif (Thumbelina malam) punya kartu terang walau mode gelap. */
 @Composable
@@ -169,7 +169,7 @@ val LocalGlassBackdrop = androidx.compose.runtime.staticCompositionLocalOf<com.k
 fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
-        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Lux.IvoryBg,
+        targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Fresh.LightBg,
         // Tema diganti di tengah animasi saklar gerhana; latar memudar sepanjang paruh kedua (600 ms)
         animationSpec = tween(ECLIPSE_MILLIS / 2),
         label = "bgColorAnim"
@@ -201,10 +201,10 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                // Ivory & Onyx (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
+                // Volt (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
                 // punya sesuatu untuk dibiaskan. Statis agar tidak menggambar ulang tiap frame.
                 if (ThemeState.theme == null) {
-                    val g = Lux.glows(isDark)
+                    val g = Fresh.glows(isDark)
                     val a = Offset(size.width * 0.95f, size.height * 0.06f)
                     val b = Offset(size.width * 0.02f, size.height * 0.62f)
                     drawCircle(Brush.radialGradient(listOf(g[0], Color.Transparent), a, size.width * 0.85f), size.width * 0.85f, a)
@@ -326,7 +326,7 @@ fun GlassCard(
     content: @Composable ColumnScope.() -> Unit
 ) {
     val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
-    // Ivory & Onyx: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
+    // Volt: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
     val flatLight = false
     val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
@@ -335,7 +335,7 @@ fun GlassCard(
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "lgfull" -> 0.3f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Lux.OnyxCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.80f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "lgfull" -> 0.3f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Fresh.DarkCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.80f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -362,7 +362,7 @@ fun GlassCard(
     } else if (isDark) {
         Brush.linearGradient(listOf(Color.White.copy(alpha = 0.24f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.12f)))
     } else {
-        Brush.linearGradient(listOf(Color.White, Lux.IvoryOutline.copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))
+        Brush.linearGradient(listOf(Color.White, Fresh.LightOutline.copy(alpha = 0.7f), Color.White.copy(alpha = 0.9f)))
     }
 
     val lg = LocalGlassBackdrop.current
@@ -377,7 +377,7 @@ fun GlassCard(
                     effects = {
                         vibrancy()
                         if (full) { backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
-                        // Ivory & Onyx: kaca beku yang lebih buram dan lensa tipis di tepi, terasa tebal dan tenang
+                        // Volt: kaca beku yang lebih buram dan lensa tipis di tepi, terasa tebal dan tenang
                         else if (flat) { backdropBlur(14f.dp.toPx()); lens(12f.dp.toPx(), 24f.dp.toPx()) }
                         else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
                     },
@@ -393,7 +393,7 @@ fun GlassCard(
     }
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Lux.IvoryShadow.copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Lux.IvoryShadow.copy(alpha = if (flat) 0.22f else 0.35f)))
+            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Fresh.LightShadow.copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Fresh.LightShadow.copy(alpha = if (flat) 0.22f else 0.35f)))
             .clip(shape)
             .background(fill)
             .background(sheen)
@@ -414,8 +414,8 @@ fun GlassCard(
 @Composable
 fun GlassIconButton(label: String, enabled: Boolean = true, desc: String? = null, onClick: () -> Unit) {
     val isDark = LocalIsDark.current
-    val bg = if (isDark) Color.White.copy(alpha = if (enabled) 0.12f else 0.05f) else Lux.IvoryControl.copy(alpha = if (enabled) 0.85f else 0.40f)
-    val fg = if (isDark) (if (enabled) Lux.OnyxInk else Dim) else (if (enabled) Lux.IvoryInk else Lux.IvoryMuted)
+    val bg = if (isDark) Color.White.copy(alpha = if (enabled) 0.12f else 0.05f) else Fresh.LightControl.copy(alpha = if (enabled) 0.85f else 0.40f)
+    val fg = if (isDark) (if (enabled) Fresh.DarkInk else Dim) else (if (enabled) Fresh.LightInk else Fresh.LightMuted)
     Box(
         // Lingkaran 40dp, area sentuh 48dp; desc dibaca TalkBack sebagai pengganti simbol
         Modifier.minimumInteractiveComponentSize().size(40.dp)
@@ -482,7 +482,7 @@ internal object GlassFrost {
     fun blur(): Float = if (nature) 16f else 10f
     fun lens(): Float = if (nature) 10f else 20f
     fun fill(dark: Boolean, small: Boolean = false): Color {
-        val card = ThemeState.theme?.card ?: if (dark) Lux.OnyxCard else Color.White
+        val card = ThemeState.theme?.card ?: if (dark) Fresh.DarkCard else Color.White
         val a = when {
             nature && dark -> if (small) 0.55f else 0.66f
             nature -> if (small) 0.6f else 0.72f

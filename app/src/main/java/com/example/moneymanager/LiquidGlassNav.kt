@@ -2,14 +2,6 @@ package com.example.moneymanager
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.filled.AccountBalanceWallet
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Handshake
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -25,7 +17,7 @@ import com.kyant.backdrop.Backdrop
 
 /**
  * Bilah navigasi bawah gaya Liquid Glass: kapsul kaca buram dengan "lensa" kaca yang bergeser
- * dan membiaskan ikon/label di bawahnya. Palet pastel dengan sentuhan emas.
+ * dan membiaskan ikon/label di bawahnya. Lensa bisa diseret dan meluncur dengan pegas antar tab.
  */
 @Composable
 fun LiquidGlassNav(
@@ -39,21 +31,21 @@ fun LiquidGlassNav(
     data class Item(val label: String, val icon: ImageVector, val target: Int)
     val items = remember {
         listOf(
-            Item("Beranda", Icons.Filled.Home, 0),
-            Item("Mutasi", Icons.AutoMirrored.Filled.ReceiptLong, 1),
-            Item("Aset", Icons.Filled.AccountBalanceWallet, 3),
-            Item("Utang", Icons.Filled.Handshake, 10)
+            Item("Beranda", Ph.House, 0),
+            Item("Mutasi", Ph.Receipt, 1),
+            Item("Aset", Ph.Wallet, 3),
+            Item("Utang", Ph.Handshake, 10)
         )
     }
     val menuIndex = items.lastIndex
     val tabIndex = items.indexOfFirst { it.target == currentTab }
     val selected = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
     val isDark = LocalIsDark.current
-    // Tema bawaan (Ivory & Onyx): lensa sampanye, ikon tinta, kaca arang/gading; tema kustom: palet lama
+    // Tema bawaan (Volt): ikon di bawah lensa jadi limau (gelap) / ungu (terang), ikon lain tinta, kaca grafit/putih; tema kustom: palet lama
     val lux = ThemeState.theme == null
-    val gold = if (lux) (if (isDark) Lux.OnyxAccent else Lux.IvoryAccent) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
-    val inactive = if (lux) (if (isDark) Lux.OnyxInk else Lux.IvoryInk) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
-    val container = if (lux) (if (isDark) Lux.OnyxCard.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.58f))
+    val gold = if (lux) (if (isDark) Fresh.Volt else Fresh.LightAccent) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+    val inactive = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
+    val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.58f))
         else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
 
     // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
