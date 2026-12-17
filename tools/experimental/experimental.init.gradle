@@ -1,0 +1,12 @@
+// Build percobaan "Drack Wallet Experimental": APK debug yang terpasang sebagai aplikasi terpisah
+// di samping DRACK resmi (ID aplikasi + ".experimental", nama aplikasi sendiri, data terpisah).
+// Tidak mengubah build biasa. Pakai:
+//   gradle --init-script tools/experimental/experimental.init.gradle -PexperimentalSha=$(git rev-parse --short HEAD) :app:assembleDebug
+allprojects {
+    plugins.withId("com.android.application") {
+        def sha = project.findProperty("experimentalSha") ?: "dev"
+        android.buildTypes.debug.applicationIdSuffix = ".experimental"
+        android.buildTypes.debug.versionNameSuffix = "-experimental-" + sha
+        android.sourceSets.debug.res.srcDirs += rootProject.file("tools/experimental/res")
+    }
+}
