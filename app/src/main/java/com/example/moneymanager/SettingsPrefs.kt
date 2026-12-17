@@ -489,7 +489,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
         }
         SettingsRoute.BERANDA -> SettingsPageFrame(tr("Beranda"), "settings_page_beranda", back) {
             SettingsGroup(null, listOf(
-                { SwitchRow("🔥", tr("Tampilkan streak"), tr("Lencana api di kartu saldo"), AppPrefs.showStreak, "pref_streak", accent = Coral) { AppPrefs.chooseShowStreak(it) } },
+                { SwitchRow("🥚", tr("Tampilkan streak"), tr("Drako di kartu saldo, tumbuh dari telur"), AppPrefs.showStreak, "pref_streak", accent = Coral) { AppPrefs.chooseShowStreak(it) } },
                 { SwitchRow("📈", tr("Pita harga pasar"), tr("Kripto, emas, kurs, dan aset kamu"), AppPrefs.tickerOn, "pref_ticker", accent = Amber) { AppPrefs.chooseTickerOn(it) } },
             ))
             SettingsGroup(tr("Gerak pita"), listOf(
