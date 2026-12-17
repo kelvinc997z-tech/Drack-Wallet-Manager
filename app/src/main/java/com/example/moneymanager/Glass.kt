@@ -244,7 +244,15 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 while (true) { NatureWeather.tick(); kotlinx.coroutines.delay(30_000L) }
             }
             // Mode gelap/terang mengikuti siang-malam di lokasi
-            androidx.compose.runtime.LaunchedEffect(NatureWeather.night) { ThemeState.isDark = NatureWeather.night }
+            androidx.compose.runtime.LaunchedEffect(NatureWeather.night) {
+                val dark = NatureWeather.night
+                ThemeState.isDark = dark
+                val prefs = ThemePreference(ctx)
+                if (prefs.isDark != dark) {
+                    prefs.isDark = dark
+                    DrackWidget.updateAll(ctx)
+                }
+            }
             NatureBackdrop(Modifier.matchParentSize())
         }
         // Liquid Glass Penuh: wallpaper berlapis gelombang warna (gaya iOS/macOS) supaya pembiasan kaca terlihat jelas

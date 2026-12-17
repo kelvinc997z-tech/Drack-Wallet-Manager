@@ -478,6 +478,7 @@ internal class WidgetTheme private constructor(
         val themed = artworkId?.let { ctx.resources.getIdentifier("wt_${part}_$it", "drawable", ctx.packageName) } ?: 0
         if (themed != 0) {
             setInt(id, "setBackgroundResource", themed)
+            if (Build.VERSION.SDK_INT >= 31) setColorStateList(id, "setBackgroundTintList", null as ColorStateList?)
             return
         }
         val onHero = Color(heroInk)

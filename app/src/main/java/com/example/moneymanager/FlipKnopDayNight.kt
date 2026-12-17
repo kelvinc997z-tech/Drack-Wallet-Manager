@@ -105,7 +105,7 @@ object ThemeState {
         isDark = if (storedTheme == MATRIX_LIGHT_THEME_ID) false else p.isDark
         twoTone = p.twoTone && !isDark
         customId = if (storedTheme == MATRIX_LIGHT_THEME_ID) MATRIX_THEME_ID else storedTheme
-        modeOverride = isDark.takeIf { customId.isNotEmpty() }
+        modeOverride = isDark.takeIf { customId.isNotEmpty() && customId != NATURE_DAY_ID && customId != NATURE_NIGHT_ID }
         if (storedTheme == MATRIX_LIGHT_THEME_ID) {
             p.saveTheme(MATRIX_THEME_ID, dark = false, twoTone = false)
         }
