@@ -13,6 +13,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -394,6 +397,12 @@ fun AppRoot(
                     modifier = Modifier.fillMaxSize().layerBackdrop(navBackdrop).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
+                        else if ((initialState == 0 && targetState == 7) || (initialState == 7 && targetState == 0)) {
+                            // Pribadi <-> Pasangan: geser ke samping searah kenop SpaceSwitch
+                            val k = AppPrefs.animScale; val dir = if (targetState == 7) 1 else -1
+                            (fadeIn(tween((260 * k).toInt())) + slideInHorizontally(tween((340 * k).toInt(), easing = FastOutSlowInEasing)) { dir * it / 5 }) togetherWith
+                                (fadeOut(tween((160 * k).toInt())) + slideOutHorizontally(tween((340 * k).toInt(), easing = FastOutSlowInEasing)) { -dir * it / 10 })
+                        }
                         else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
                     },
                     label = "tabTransition"
