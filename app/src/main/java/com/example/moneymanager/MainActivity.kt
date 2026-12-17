@@ -549,6 +549,7 @@ fun AppRoot(
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
         // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
+        StreakCelebrationHost(vm)
     }
 
     UpdatePrompt()

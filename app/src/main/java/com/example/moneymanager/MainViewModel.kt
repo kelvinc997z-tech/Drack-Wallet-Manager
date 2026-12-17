@@ -442,8 +442,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         writeLock.withLock { dao.deleteByIds(listOf(txId)) }
     }
 
-    /** Streak pencatatan: hari berturut-turut yang ada transaksinya. */
-    val streak: StateFlow<Streak> = dao.txDates().map { computeStreak(it) }
+    /** Aliran streak pencatatan dari database, tanpa nilai awal untuk deteksi transaksi pertama. */
+    val streakUpdates: Flow<Streak> = dao.txDates().map { computeStreak(it) }
+    val streak: StateFlow<Streak> = streakUpdates
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Streak(0, 0, false))
 
     // Spend Limit Management (Batas Pengeluaran Bulanan)
