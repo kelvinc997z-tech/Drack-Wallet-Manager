@@ -372,7 +372,7 @@ fun ManualAddTxScreen(
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = note, onValueChange = { note = it.take(100) }, singleLine = true,
-                    textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                    textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
                     cursorBrush = androidx.compose.ui.graphics.SolidColor(Ink),
                     modifier = Modifier.weight(1f).testTag("note_input"),
                     decorationBox = { inner -> if (note.isEmpty()) Text(tr("Catatan (opsional)"), color = Dim, fontSize = 15.sp); inner() }
@@ -446,7 +446,7 @@ fun ManualAddTxScreen(
                 leadingIcon = { AppIcon("🔍", tint = Dim, size = 16.dp) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { useTypedCategory(); showCategorySheet = false }),
-                textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp), shape = AppFieldShape,
+                textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.TextFamily, color = Ink, fontSize = 14.sp), shape = AppFieldShape,
                 modifier = Modifier.fillMaxWidth().testTag("input_category_typed")
             )
             if (typedName.isNotEmpty() && exactMatch == null) {

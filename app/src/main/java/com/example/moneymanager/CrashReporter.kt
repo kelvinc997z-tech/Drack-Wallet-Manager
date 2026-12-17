@@ -141,7 +141,7 @@ fun CrashReportScreen(report: String, onContinue: () -> Unit) {
     var copied by androidx.compose.runtime.remember { mutableStateOf(false) }
     val firstLine = report.lineSequence().firstOrNull { it.contains("Exception") || it.contains("Error") }?.trim()
 
-    MaterialTheme(colorScheme = darkColorScheme()) {
+    MaterialTheme(colorScheme = darkColorScheme(), typography = FreshTypography) {
         Column(
             Modifier
                 .fillMaxSize()
