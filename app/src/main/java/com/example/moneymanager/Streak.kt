@@ -10,6 +10,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,20 +28,44 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-/** Rangkaian hari berturut-turut yang ada transaksinya. */
-data class Streak(val current: Int, val best: Int, val loggedToday: Boolean)
+/**
+ * Rangkaian hari berturut-turut yang ada transaksinya.
+ * [frozen] = hari bolong yang dimaafkan pembeku; [logged] = hari bercatat (untuk kalender);
+ * [freezeLeft] = pembeku minggu ini yang belum terpakai (0 atau 1).
+ */
+data class Streak(
+    val current: Int,
+    val best: Int,
+    val loggedToday: Boolean,
+    val frozen: Set<LocalDate> = emptySet(),
+    val logged: Set<LocalDate> = emptySet(),
+    val freezeLeft: Int = 1,
+)
+
+/** Senin dari minggu yang memuat [d]: satu pembeku per minggu Senin sampai Minggu. */
+fun weekStart(d: LocalDate): LocalDate = d.with(java.time.DayOfWeek.MONDAY)
 
 /**
  * Streak dari tanggal transaksi (epoch ms). Rangkaian tetap hidup bila hari ini belum dicatat tetapi
- * kemarin sudah; putus bila kemarin pun kosong.
+ * kemarin sudah. Pembeku: satu hari bolong per minggu (Senin sampai Minggu) dimaafkan otomatis bila
+ * hari sebelumnya bercatat; hari yang dibekukan tidak menambah hitungan. Dua hari bolong berturut-turut
+ * tetap memutus rangkaian.
  */
 fun computeStreak(dates: List<Long>, today: LocalDate = LocalDate.now(), zone: ZoneId = ZoneId.systemDefault()): Streak {
     val days = dates.map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }.filter { !it.isAfter(today) }.toSortedSet()
     if (days.isEmpty()) return Streak(0, 0, false)
     val loggedToday = today in days
     var cur = 0
+    val frozen = mutableSetOf<LocalDate>()
+    val usedWeeks = mutableSetOf<LocalDate>()
     var d = if (loggedToday) today else today.minusDays(1)
-    while (d in days) { cur++; d = d.minusDays(1) }
+    val first = days.first()
+    while (!d.isBefore(first)) {
+        if (d in days) { cur++; d = d.minusDays(1); continue }
+        val wk = weekStart(d)
+        if (d.minusDays(1) in days && wk !in usedWeeks) { frozen += d; usedWeeks += wk; d = d.minusDays(1); continue }
+        break
+    }
     var best = 0
     var run = 0
     var prev: LocalDate? = null
@@ -49,7 +74,8 @@ fun computeStreak(dates: List<Long>, today: LocalDate = LocalDate.now(), zone: Z
         if (run > best) best = run
         prev = x
     }
-    return Streak(cur, best, loggedToday)
+    val freezeLeft = if (weekStart(today) in usedWeeks) 0 else 1
+    return Streak(cur, maxOf(best, cur), loggedToday, frozen, days.filter { !it.isBefore(today.minusDays(40)) }.toSet(), freezeLeft)
 }
 
 /** Tonggak streak: 7, 14, 30, 50, 100 hari. Makin tinggi, nyala api makin hidup. */
@@ -67,8 +93,10 @@ fun StreakBadge(streak: Streak, modifier: Modifier = Modifier, tint: Color? = nu
     val pulse by tr0.animateFloat(1f, if (tier >= 2) 1.3f else 1.18f, infiniteRepeatable(tween(if (tier >= 2) 600 else 900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "pulse")
     val glow by tr0.animateFloat(0.1f, if (tier >= 2) 0.7f else 0.45f, infiniteRepeatable(tween(1000), RepeatMode.Reverse), label = "glow")
     val desc = if (idle) tr("Belum ada streak") else tr("{0} hari beruntun", streak.current)
+    var open by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (open) StreakSheet(streak, onDismiss = { open = false })
     Row(
-        modifier.semantics { contentDescription = desc }.testTag("streak_badge"),
+        modifier.clip(RoundedCornerShape(50)).clickable { open = true }.semantics { contentDescription = desc }.testTag("streak_badge"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {

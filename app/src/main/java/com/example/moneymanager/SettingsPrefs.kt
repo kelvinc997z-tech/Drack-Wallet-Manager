@@ -204,6 +204,10 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
             "pref_currency", onClick = { pickCurrency = true },
             trailing = { Text(cur, color = Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp); Text("  ›", color = Dim, fontSize = 22.sp) })
         SettingsDivider()
+        val streakCtx = androidx.compose.ui.platform.LocalContext.current
+        PrefRow("🔥", Coral, tr("Pengingat streak"), tr("Notifikasi pukul 19.30 bila hari ini belum mencatat"), "pref_streak_remind",
+            trailing = { AppSwitch(checked = StreakReminder.enabled, onCheckedChange = { StreakReminder.setEnabled(streakCtx, it) }, modifier = Modifier.testTag("pref_streak_remind_switch")) })
+        SettingsDivider()
         PrefRow("📈", Amber, tr("Pita harga pasar"), tr("Harga kripto, emas, kurs, dan aset Anda di Beranda"), "pref_ticker",
             trailing = { AppSwitch(checked = AppPrefs.tickerOn, onCheckedChange = { AppPrefs.chooseTickerOn(it) }, modifier = Modifier.testTag("pref_ticker_switch")) })
         SettingsDivider()

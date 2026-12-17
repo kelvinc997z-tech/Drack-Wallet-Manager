@@ -443,6 +443,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** Streak pencatatan: hari berturut-turut yang ada transaksinya. */
+    /** Aliran streak mentah (tanpa nilai awal palsu), untuk mendeteksi catatan pertama hari ini. */
+    val streakUpdates: Flow<Streak> = dao.txDates().map { computeStreak(it) }
     val streak: StateFlow<Streak> = dao.txDates().map { computeStreak(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Streak(0, 0, false))
 
