@@ -151,7 +151,7 @@ object ThemeState {
  *   Pemandangan ikut bergeser seiring posisi knob sehingga transisinya terasa kontinu.
  * - Knob meregang ±12% saat bergerak, tanpa pantulan berlebih (UI sehari-hari).
  *
- * Nama fungsi dipertahankan agar seluruh pemanggil lama tetap bekerja. Sekarang menampilkan [GlassThemeToggle];
+ * Nama fungsi dipertahankan agar seluruh pemanggil lama tetap bekerja. Sekarang menampilkan [EclipseThemeToggle] (saklar pil dengan animasi gerhana); [GlassThemeToggle] dan
  * [SlideNightDayToggle] (saklar langit siang/malam) tetap tersedia.
  */
 @Composable
@@ -160,7 +160,7 @@ fun FlipKnopDayNight(
     onToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    GlassThemeToggle(isDark = isDark, onToggle = onToggle, modifier = modifier)
+    EclipseThemeToggle(isDark = isDark, onToggle = onToggle, modifier = modifier)
 }
 
 private val MoonPath = androidx.compose.ui.graphics.vector.PathParser().parsePathString("M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z").toPath()

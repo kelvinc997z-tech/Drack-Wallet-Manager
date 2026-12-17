@@ -170,7 +170,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
         targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Color(0xFFEDF1F3),
-        animationSpec = tween(280),
+        // Tema diganti di tengah animasi saklar gerhana; latar memudar sepanjang paruh kedua (600 ms)
+        animationSpec = tween(ECLIPSE_MILLIS / 2),
         label = "bgColorAnim"
     )
 

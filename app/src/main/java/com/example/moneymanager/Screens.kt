@@ -283,6 +283,9 @@ fun HomeScreen(
                 // Pemilih dompet: kapsul polos (nama + panah). Tekan lama untuk ubah nama.
                 Box(
                     modifier = Modifier
+                        // Mengalah lebih dulu saat baris sempit, supaya tombol di kanan tidak terjepit
+                        .weight(1f, fill = false)
+                        .padding(end = 8.dp)
                         .clip(RoundedCornerShape(50))
                         .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
                         .background(Hairline.copy(alpha = 0.08f))
