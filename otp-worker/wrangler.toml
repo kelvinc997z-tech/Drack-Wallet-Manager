@@ -29,3 +29,7 @@ simple = { limit = 30, period = 60 }
 
 [observability]
 enabled = true
+
+# Wajib untuk build cabang non-produksi Workers Builds (`npx wrangler preview`); tanpa blok ini gagal
+# "missing a `previews` block". Kosong = pakai pengaturan tingkat atas.
+[previews]
