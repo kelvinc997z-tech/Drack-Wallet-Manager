@@ -32,9 +32,12 @@ class StreakAnimTest {
         AppPrefs.choosePerfMode("off")
         AppPrefs.chooseAnimation("full")
         try {
+            // Compose membatalkan animasi berulang bila jam tes otomatis berjalan saat animasi dibuat.
+            rule.mainClock.autoAdvance = false
             rule.setContent { StreakBadge(Streak(days, days, true), Modifier.background(Color.White).padding(20.dp)) }
             // Aset dimuat pada dispatcher IO, di luar jam animasi Compose.
             rule.waitUntil(timeoutMillis = 5_000) {
+                rule.mainClock.advanceTimeByFrame()
                 rule.onAllNodesWithContentDescription(tr("Drako, maskot naga DRACK"), useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
             }
@@ -48,7 +51,6 @@ class StreakAnimTest {
             val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
             val canvas = android.graphics.Canvas(bitmap).apply { translate(-left.toFloat(), -top.toFloat()) }
             val pixels = IntArray(width * height)
-            rule.mainClock.autoAdvance = false
             val seen = HashSet<Int>()
             repeat(12) {
                 rule.mainClock.advanceTimeBy(150)
