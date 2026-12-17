@@ -371,7 +371,7 @@ fun CloudBackupSection(
                         label = { Text(tr("Kata sandi akun")) },
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+                        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
                         modifier = Modifier.fillMaxWidth().testTag("input_restore_password")
                     )
                     confirmError?.let { Text(it, color = appExpenseColor(), fontSize = 12.sp) }
@@ -420,7 +420,7 @@ private fun PasswordField(label: String, value: String, onChange: (String) -> Un
         singleLine = true, label = { Text(label) },
         visualTransformation = PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 15.sp),
+        textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 15.sp),
         modifier = Modifier.fillMaxWidth().testTag(tag)
     )
 }

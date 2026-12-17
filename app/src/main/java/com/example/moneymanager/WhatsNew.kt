@@ -336,6 +336,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Ganti terang atau gelap kini terbuka melingkar dari tombolnya, tanpa kedip.",
         "Layar masuk disambut Drako: menutup mata saat kata sandi diketik dan bersorak saat masuk.",
     )),
+    76 to ("1.1.73" to listOf(
+        "Huruf kembali ke Plus Jakarta Sans di seluruh aplikasi, widget, dan laporan PDF.",
+        "Tema Titik Matriks memakai huruf titik Doto.",
+    )),
 )
 
 private const val PREFS = "drack_update"

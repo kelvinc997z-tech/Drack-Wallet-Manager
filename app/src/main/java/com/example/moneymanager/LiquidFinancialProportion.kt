@@ -197,7 +197,7 @@ fun LiquidDonut(
                         val dimmed = 1f - 0.65f * dim * (1f - p)
                         val layout = textMeasurer.measure(
                             "$pct%",
-                            TextStyle(
+                            TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, 
                                 color = (if (onLight) Color(0xFF161A17) else Color.White).copy(alpha = labelAlpha * dimmed),
                                 fontSize = labelSize,
                                 fontWeight = FontWeight.ExtraBold

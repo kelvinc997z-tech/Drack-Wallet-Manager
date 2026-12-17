@@ -702,7 +702,7 @@ fun FloatingLabelInput(
                         onValueChange = onValueChange,
                         singleLine = true,
                         interactionSource = interaction,
-                        textStyle = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = textColor),
+                        textStyle = TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = textColor),
                         cursorBrush = SolidColor(accent),
                         visualTransformation = if (isPassword && !passwordVisible) PasswordVisualTransformation() else VisualTransformation.None,
                         keyboardOptions = KeyboardOptions(keyboardType = if (isPassword) KeyboardType.Password else keyboardType, imeAction = imeAction),
@@ -1053,7 +1053,7 @@ fun BoxBounceOtpGroup(
                 .focusRequester(focusRequester)
                 .graphicsLayer { alpha = 0f }
                 .testTag("otp_hidden_input"),
-            textStyle = TextStyle(color = Color.Transparent),
+            textStyle = TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Color.Transparent),
             cursorBrush = SolidColor(Color.Transparent)
         )
 
