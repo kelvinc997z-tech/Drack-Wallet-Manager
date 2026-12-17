@@ -4,7 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
@@ -65,10 +65,10 @@ class ThemeShotsTest {
             rule.waitForIdle()
             capture("$prefix-1-beranda")
             if (!dark) {
-                rule.onNodeWithTag("nav_item_mutasi").performClick(); capture("$prefix-2-mutasi")
-                rule.onNodeWithTag("nav_item_aset").performClick(); capture("$prefix-3-aset")
-                rule.onNodeWithTag("nav_item_beranda").performClick(); rule.waitForIdle()
-                rule.onNodeWithTag("okx_btn_send").performScrollTo().performClick(); capture("$prefix-4-catat")
+                rule.onNodeWithTag("nav_item_mutasi").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-2-mutasi")
+                rule.onNodeWithTag("nav_item_aset").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-3-aset")
+                rule.onNodeWithTag("nav_item_beranda").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
+                rule.onNodeWithTag("okx_btn_send").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-4-catat")
             }
         } finally { ThemeState.setMode(app, "dark") }
     }
