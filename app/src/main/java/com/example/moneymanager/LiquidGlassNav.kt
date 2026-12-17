@@ -49,9 +49,12 @@ fun LiquidGlassNav(
     val tabIndex = items.indexOfFirst { it.target == currentTab }
     val selected = if (menuOpen || tabIndex < 0) menuIndex else tabIndex
     val isDark = LocalIsDark.current
-    val gold = if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
-    val inactive = if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
-    val container = if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
+    // Tema bawaan (Ivory & Onyx): lensa sampanye, ikon tinta, kaca arang/gading; tema kustom: palet lama
+    val lux = ThemeState.theme == null
+    val gold = if (lux) (if (isDark) Lux.OnyxAccent else Lux.IvoryAccent) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+    val inactive = if (lux) (if (isDark) Lux.OnyxInk else Lux.IvoryInk) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
+    val container = if (lux) (if (isDark) Lux.OnyxCard.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.58f))
+        else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
 
     // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
     val selectedState = rememberUpdatedState(selected)

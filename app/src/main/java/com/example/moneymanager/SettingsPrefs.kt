@@ -59,11 +59,11 @@ private fun PrefRow(icon: String, accent: Color, title: String, subtitle: String
 /** Pilihan bersegmen kecil (Indonesia/English, Bergeser/Diam, …). */
 @Composable
 fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: String, onSelect: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(50)).padding(4.dp).testTag(tag), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEach { (v, label) ->
             val on = v == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(if (on) Ink else Color.Transparent)
+                Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(if (on) Ink else Color.Transparent)
                     .clickable { onSelect(v) }.semantics { role = Role.RadioButton; this.selected = on }.testTag("${tag}_$v"),
                 contentAlignment = Alignment.Center
             ) { Text(label, color = if (on) (inverseOnInk()) else Dim, fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium) }
@@ -75,9 +75,9 @@ fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: St
 @Composable
 private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val (bg, hero, line) = when (mode) {
-        "light" -> Triple(Color(0xFFF1F5F9), Color.White, Color(0xFFCBD5E1))
-        "twotone" -> Triple(Color(0xFFF1F5F9), Color(0xFF111114), Color(0xFFCBD5E1))
-        else -> Triple(Color(0xFF000000), Color(0xFF1A2130), Color(0xFF334155))
+        "light" -> Triple(Lux.IvoryBg, Lux.HeroBottom, Lux.IvoryOutline)
+        "twotone" -> Triple(Lux.IvoryBg, Color(0xFF111114), Lux.IvoryOutline)
+        else -> Triple(Lux.OnyxBg, Lux.HeroTop, Color(0xFF3A3833))
     }
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_$mode"), horizontalAlignment = Alignment.CenterHorizontally) {
         Column(

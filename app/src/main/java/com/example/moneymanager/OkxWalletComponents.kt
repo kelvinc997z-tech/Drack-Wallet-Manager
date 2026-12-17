@@ -61,21 +61,21 @@ fun OkxActionButton(
                         Brush.radialGradient(
                             listOf(
                                 badgeColor.copy(alpha = 0.22f),
-                                Color(0xFF161B24)
+                                Color(0xFF19191B)
                             )
                         )
                     } else {
                         Brush.radialGradient(
                             listOf(
                                 Color.White,
-                                Color(0xFFF1F5F9)
+                                Color(0xFFEDE9E1)
                             )
                         )
                     }
                 )
                 .border(
                     width = 1.2.dp,
-                    color = if (isDark) badgeColor.copy(alpha = 0.5f) else Color(0xFFCBD5E1),
+                    color = if (isDark) badgeColor.copy(alpha = 0.5f) else Color(0xFFD6D0C5),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
@@ -184,7 +184,7 @@ fun OkxTokenAssetRow(
             .background(if (isDark) BankSurface.copy(alpha = 0.70f) else Color.White)
             .border(
                 1.dp,
-                if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE2E8F0),
+                if (isDark) Color.White.copy(alpha = 0.12f) else Color(0xFFE7E2D9),
                 RoundedCornerShape(18.dp)
             )
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -206,7 +206,7 @@ fun OkxTokenAssetRow(
                         Brush.radialGradient(
                             listOf(
                                 Sky.copy(alpha = if (isDark) 0.25f else 0.15f),
-                                if (isDark) Color(0xFF161B24) else Color(0xFFF1F5F9)
+                                if (isDark) Color(0xFF19191B) else Color(0xFFEDE9E1)
                             )
                         )
                     )
@@ -249,7 +249,7 @@ fun OkxTokenAssetRow(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = h(balance),
-                color = if (balance >= 0) (if (isDark) Color.White else Color(0xFF0F172A)) else Coral,
+                color = if (balance >= 0) (if (isDark) Color.White else Color(0xFF151413)) else Coral,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.ExtraBold
             )

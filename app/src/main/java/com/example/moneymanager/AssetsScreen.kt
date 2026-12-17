@@ -234,11 +234,14 @@ fun AssetsScreen(
                 }
             }
             item {
-                // Kartu total: satu blok warna aksi (lavender), angka besar
+                // Kartu total: tema bawaan memakai kartu onyx (sama dengan kartu saldo Beranda), tema kustom tetap blok warna aksi
+                val lux = ThemeState.theme == null
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
-                val heroFg = inverseOnInk()
+                val heroFg = if (lux) Lux.HeroInk else inverseOnInk()
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(heroBg).padding(20.dp).testTag("pocket_total_card")
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))
+                        .then(if (lux) Modifier.onyxSurface(RoundedCornerShape(28.dp)) else Modifier.background(heroBg))
+                        .padding(20.dp).testTag("pocket_total_card")
                 ) {
                     Text(tr("Total semua kantong"), color = heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
                     Spacer(Modifier.height(4.dp))

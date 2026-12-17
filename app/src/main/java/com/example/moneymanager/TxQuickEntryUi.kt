@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.sp
  */
 
 /** Teks/ikon di atas permukaan [Ink] (putih di mode gelap menjadi teks gelap, dan sebaliknya). */
-fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Color(0xFF0F172A) else Color.White
+fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Lux.IvoryInk else Lux.OnyxInk
 
 /** Warna isian tonal tipis untuk kontrol di atas latar layar. */
 @androidx.compose.runtime.Composable
@@ -126,7 +126,7 @@ fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Comp
 // Tema Titik Matriks: papan angka gelap dengan angka titik; tema lain tetap papan terang
 private val dotPad get() = ThemeState.theme?.let { it.fx == "dotmatrix" && it.dark } == true
 private val KeyBg get() = if (dotPad) Color(0xFF1C1C1C) else Color(0xFFEFEFF3)
-private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF0F172A)
+private val KeyInk get() = if (dotPad) Color(0xFFF2F2F2) else Color(0xFF151413)
 private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
 

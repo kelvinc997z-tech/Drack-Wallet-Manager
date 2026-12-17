@@ -100,20 +100,22 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
             surfaceVariant = c.ink.copy(alpha = 0.06f).compositeOver(c.card), onSurfaceVariant = c.dim, outline = c.ink.copy(alpha = 0.2f)
         )
     } else if (isDark) {
+        // Onyx: hitam lembut, permukaan arang hangat, tombol gading
         darkColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Sky, secondaryContainer = Color(0xFF241F3A), onSecondaryContainer = Color.White,
-            tertiary = Mint, background = BankBg, onBackground = Color.White,
-            surface = BankSurface, onSurface = Color.White,
-            surfaceVariant = Color(0xFF1C222D), onSurfaceVariant = Dim, outline = Color(0xFF3A4352)
+            secondary = Sky, secondaryContainer = Color(0xFF2A2620), onSecondaryContainer = Lux.OnyxInk,
+            tertiary = Mint, background = BankBg, onBackground = Lux.OnyxInk,
+            surface = BankSurface, onSurface = Lux.OnyxInk,
+            surfaceVariant = Color(0xFF222224), onSurfaceVariant = Dim, outline = Color(0xFF3A3833)
         )
     } else {
+        // Ivory: gading hangat, permukaan putih, tombol hitam
         lightColorScheme(
             primary = BankBlue, onPrimary = BankOnPrimary,
-            secondary = Color(0xFF6D4AE8), secondaryContainer = Color(0xFFECE6FC), onSecondaryContainer = Color(0xFF4C2FB0),
-            tertiary = Color(0xFF059669), background = Color(0xFFF8FAFC), onBackground = Color(0xFF0F172A),
-            surface = Color.White, onSurface = Color(0xFF0F172A),
-            surfaceVariant = Color(0xFFF1F5F9), onSurfaceVariant = Color(0xFF475569), outline = Color(0xFFCBD5E1)
+            secondary = Lux.IvoryAccent, secondaryContainer = Color(0xFFF1E6D2), onSecondaryContainer = Color(0xFF4A3812),
+            tertiary = Color(0xFF047857), background = Lux.IvoryBg, onBackground = Lux.IvoryInk,
+            surface = Lux.IvorySurface, onSurface = Lux.IvoryInk,
+            surfaceVariant = Lux.IvorySubtle, onSurfaceVariant = Lux.IvoryDim, outline = Lux.IvoryOutline
         )
     }
 
@@ -123,7 +125,7 @@ fun DrackWalletApp(vm: MainViewModel = viewModel()) {
         if (currency != "IDR") runCatching { Holdings.fetch(context, listOf("fx:$currency")) }.onSuccess { (q, at) -> AppPrefs.saveFx(q, at) }
     }
     CompositionLocalProvider(LocalIsDark provides isDark) {
-        MaterialTheme(colorScheme = colorScheme) {
+        MaterialTheme(colorScheme = colorScheme, typography = LuxTypography) {
           // Status DRACK Pro mengikuti akun yang masuk; dialog upgrade untuk seluruh aplikasi
           val proUser by vm.user.collectAsState()
           LaunchedEffect(proUser?.uid) { Pro.load(context, proUser?.uid) }
