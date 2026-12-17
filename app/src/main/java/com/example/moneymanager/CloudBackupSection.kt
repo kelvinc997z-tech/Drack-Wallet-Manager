@@ -212,8 +212,8 @@ fun CloudBackupSection(
 
             Text(
                 if (signedIn) tr("Salinan data disimpan di database DRACK, terhubung ke akun {0}. ", signedInEmail) +
-                    tr("Memulihkan cadangan wajib memasukkan kata sandi akun Anda.")
-                else tr("Masuk atau daftar dengan email di halaman ini. Setelah itu data Anda ") +
+                    tr("Memulihkan cadangan wajib memasukkan kata sandi akun kamu.")
+                else tr("Masuk atau daftar dengan email di halaman ini. Setelah itu data kamu ") +
                     tr("otomatis tersimpan di database dan bisa dicadangkan serta dipulihkan."),
                 color = appTextDim(), fontSize = 12.sp, lineHeight = 17.sp
             )
@@ -359,7 +359,7 @@ fun CloudBackupSection(
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
                         tr("Data dari cadangan {0} akan digabung ke data saat ini (data dengan ID sama ditimpa), ", backupTime(b.createdAt)) +
-                            tr("lalu ikut tersinkron ke akun Anda. Masukkan kata sandi akun {0} untuk melanjutkan.", signedInEmail),
+                            tr("lalu ikut tersinkron ke akun kamu. Masukkan kata sandi akun {0} untuk melanjutkan.", signedInEmail),
                         color = Dim, fontSize = 13.sp
                     )
                     OutlinedTextField(

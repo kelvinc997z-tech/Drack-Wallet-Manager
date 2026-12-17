@@ -86,6 +86,7 @@ import com.example.data.model.CoupleSpace
 import com.example.data.model.FamilyGoal
 import com.example.data.model.GroceryItem
 import com.example.data.model.SharedTransaction
+import androidx.compose.ui.draw.drawBehind
 import com.example.moneymanager.AppFieldShape
 import com.example.moneymanager.AppPanelShape
 import com.example.moneymanager.AppSpace
@@ -352,16 +353,18 @@ internal fun planSubs(): List<String> = listOf(tr("Impian"), tr("Belanja"), tr("
 
 /** Satu item pil navigasi (ikon + label); dipakai bilah dalam layar dan bilah bawah aplikasi. */
 @Composable
-private fun androidx.compose.foundation.layout.RowScope.NavPillItem(icon: ImageVector, label: String, on: Boolean, badge: Int, tag: String, onClick: () -> Unit) {
+private fun androidx.compose.foundation.layout.RowScope.NavPillItem(icon: ImageVector, label: String, on: Boolean, badge: Int, tag: String, fill: Boolean = true, onColor: Color? = null, onClick: () -> Unit) {
     val fs = LocalDensity.current.fontScale
     val labelSize = (11f * minOf(fs, 1.15f) / fs).sp
-    val onInk = com.example.moneymanager.inverseOnInk()
+    val onInk = onColor ?: com.example.moneymanager.inverseOnInk()
+    // Tanpa isi sendiri (bilah bawah): pil penanda meluncur di belakang, warna ikon ikut berganti pelan
+    val ink by androidx.compose.animation.animateColorAsState(if (on) onInk else Dim, label = "navInk")
     Column(
         Modifier
             .weight(1f)
             .defaultMinSize(minHeight = 52.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (on) Ink else Color.Transparent)
+            .background(if (on && fill) Ink else Color.Transparent)
             .clickable(role = Role.Tab, onClick = onClick)
             .semantics { this.selected = on }
             .padding(vertical = 6.dp, horizontal = 2.dp)
@@ -370,14 +373,14 @@ private fun androidx.compose.foundation.layout.RowScope.NavPillItem(icon: ImageV
         verticalArrangement = Arrangement.Center
     ) {
         Box {
-            Icon(icon, contentDescription = null, tint = if (on) onInk else Dim, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
             if (badge > 0) Box(
                 Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-2).dp).size(10.dp).clip(CircleShape).background(Coral)
                     .semantics { contentDescription = tr("{0} pesan baru", badge) }.testTag("couple_nav_badge")
             )
         }
         Text(
-            label, color = if (on) onInk else Dim, fontSize = labelSize,
+            label, color = ink, fontSize = labelSize,
             fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center
         )
@@ -465,6 +468,23 @@ fun coupleMenuItems(): List<com.example.moneymanager.DealMenuItem> = listOf(
 fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, modifier: Modifier = Modifier) {
     val nav = CoupleNav
     val inMenuDest = nav.dest == CoupleDest.PLAN || (nav.dest == CoupleDest.MONEY && nav.moneySub == 1)
+    val sel = when {
+        menuOpen || inMenuDest -> 4
+        nav.dest == CoupleDest.MONEY -> 1
+        nav.dest == CoupleDest.ACCOUNT -> 2
+        nav.dest == CoupleDest.TALK -> 3
+        else -> 0
+    }
+    // Pil penanda meluncur dengan pegas ke tab yang dipilih; dibaca saat menggambar saja, jadi bilah tidak disusun ulang tiap frame
+    val pos = remember { androidx.compose.animation.core.Animatable(sel.toFloat()) }
+    val reduceMotion = com.example.moneymanager.rememberReduceMotion()
+    LaunchedEffect(sel) {
+        if (reduceMotion) pos.snapTo(sel.toFloat())
+        else pos.animateTo(sel.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
+    }
+    val pill = com.example.moneymanager.NavInk.pill()
+    val pillInk = com.example.moneymanager.NavInk.pillInk()
+    val gap = 2.dp
     Row(
         modifier
             .padding(horizontal = AppSpace.screen, vertical = 8.dp)
@@ -473,14 +493,25 @@ fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () 
             .background(com.example.moneymanager.DialogSurface.copy(alpha = 0.94f))
             .border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(50))
             .padding(4.dp)
+            .drawBehind {
+                val g = gap.toPx()
+                val w = (size.width - g * 4) / 5
+                drawRoundRect(
+                    color = pill,
+                    topLeft = androidx.compose.ui.geometry.Offset((w + g) * pos.value, 0f),
+                    size = androidx.compose.ui.geometry.Size(w, size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
+                )
+            }
+            .testTag("couple_flat_nav")
             .semantics { },
-        horizontalArrangement = Arrangement.spacedBy(2.dp)
+        horizontalArrangement = Arrangement.spacedBy(gap)
     ) {
-        NavPillItem(CoupleDest.HOME.icon, CoupleDest.HOME.label(), nav.dest == CoupleDest.HOME && !menuOpen, 0, "couple_bar_home") { nav.dest = CoupleDest.HOME; onTabPicked() }
-        NavPillItem(CoupleDest.MONEY.icon, CoupleDest.MONEY.label(), nav.dest == CoupleDest.MONEY && nav.moneySub == 0 && !menuOpen, 0, "couple_bar_money") { nav.dest = CoupleDest.MONEY; nav.moneySub = 0; onTabPicked() }
-        NavPillItem(CoupleDest.ACCOUNT.icon, CoupleDest.ACCOUNT.label(), nav.dest == CoupleDest.ACCOUNT && !menuOpen, 0, "couple_bar_account") { nav.dest = CoupleDest.ACCOUNT; onTabPicked() }
-        NavPillItem(CoupleDest.TALK.icon, CoupleDest.TALK.label(), nav.dest == CoupleDest.TALK && !menuOpen, nav.unread, "couple_bar_talk") { nav.dest = CoupleDest.TALK; onTabPicked() }
-        NavPillItem(Icons.Rounded.Menu, tr("Menu"), menuOpen || inMenuDest, 0, "couple_bar_menu") { onMenuClick() }
+        NavPillItem(CoupleDest.HOME.icon, CoupleDest.HOME.label(), sel == 0, 0, "couple_bar_home", fill = false, onColor = pillInk) { nav.dest = CoupleDest.HOME; onTabPicked() }
+        NavPillItem(CoupleDest.MONEY.icon, CoupleDest.MONEY.label(), sel == 1, 0, "couple_bar_money", fill = false, onColor = pillInk) { nav.dest = CoupleDest.MONEY; nav.moneySub = 0; onTabPicked() }
+        NavPillItem(CoupleDest.ACCOUNT.icon, CoupleDest.ACCOUNT.label(), sel == 2, 0, "couple_bar_account", fill = false, onColor = pillInk) { nav.dest = CoupleDest.ACCOUNT; onTabPicked() }
+        NavPillItem(CoupleDest.TALK.icon, CoupleDest.TALK.label(), sel == 3, nav.unread, "couple_bar_talk", fill = false, onColor = pillInk) { nav.dest = CoupleDest.TALK; onTabPicked() }
+        NavPillItem(Icons.Rounded.Menu, tr("Menu"), sel == 4, 0, "couple_bar_menu", fill = false, onColor = pillInk) { onMenuClick() }
     }
 }
 
@@ -732,7 +763,7 @@ private fun MiniTxRow(tx: SharedTransaction, ids: CoupleIdentities) {
         Column(Modifier.weight(1f)) {
             Text(tx.title, color = Ink, fontSize = AppType.body, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (ids.isMe(tx.paidByUid)) tr("Oleh Anda") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") }),
+                if (ids.isMe(tx.paidByUid)) tr("Oleh kamu") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") }),
                 color = Dim, fontSize = AppType.caption, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
         }
@@ -761,8 +792,8 @@ internal fun PairedHeader(space: CoupleSpace, ids: CoupleIdentities, onRename: (
                 val p2 = space.partner2Name.orEmpty()
                 val meSlot = ids.mySlot
                 Text(
-                    (if (meSlot == 1) tr("{0} (Anda)", space.partner1Name) else space.partner1Name) + " · " +
-                        (if (meSlot == 2) tr("{0} (Anda)", p2) else p2),
+                    (if (meSlot == 1) tr("{0} (kamu)", space.partner1Name) else space.partner1Name) + " · " +
+                        (if (meSlot == 2) tr("{0} (kamu)", p2) else p2),
                     color = Dim, fontSize = AppType.label, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
