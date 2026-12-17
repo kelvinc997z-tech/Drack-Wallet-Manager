@@ -68,6 +68,9 @@ fun LiquidBottomTabs(
     accentColor: Color = Color(0xFFB8892B),
     containerColor: Color = Color(0xFFFFFFFF).copy(0.38f),
     isLightTheme: Boolean = true,
+    // Warna lensa. Bila transparan, lensa memakai kilau putih tipis bawaan. Bila diisi, warna ini dikalikan (Multiply)
+    // ke isi lensa: kaca terang jadi berwarna, ikon tinta di bawahnya tetap gelap dan terbaca.
+    lensTint: Color = Color.Transparent,
     content: @Composable RowScope.() -> Unit
 ) {
     val tabsBackdrop = rememberLayerBackdrop()
@@ -272,6 +275,7 @@ fun LiquidBottomTabs(
                     },
                     onDrawSurface = {
                         val progress = dampedDragAnimation.pressProgress
+                        if (lensTint.alpha > 0f) drawRect(lensTint, blendMode = BlendMode.Multiply)
                         drawRect(Color.White.copy(alpha = 0.16f * (1f - progress)))
                     }
                 )

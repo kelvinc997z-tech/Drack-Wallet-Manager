@@ -503,10 +503,10 @@ fun HomeScreen(
                 if (ThemeState.theme == null) {
                     // Tema bawaan: dua ubin statistik pastel (pemasukan pucuk, pengeluaran senja)
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.Pucuk, Ph.ArrowDownLeft) {
+                        FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.Hero, Ph.ArrowDownLeft) {
                             AnimatedRp(s.income, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "+ ", once = "home_income")
                         }
-                        FreshStatTile(Modifier.weight(1f), tr("Pengeluaran"), Fresh.Senja, Ph.ArrowUpRight) {
+                        FreshStatTile(Modifier.weight(1f), tr("Pengeluaran"), Fresh.TileC, Ph.ArrowUpRight) {
                             AnimatedRp(s.expense, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "- ", once = "home_expense", upIsGood = false)
                         }
                     }

@@ -203,6 +203,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 }
                 // Embun (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
                 // punya sesuatu untuk dibiaskan. Statis agar tidak menggambar ulang tiap frame.
+                if (ThemeState.theme == null && Fresh.Decor == FreshDecor.PEACH) { drawPeachBackdrop(isDark); return@drawBehind }
                 if (ThemeState.theme == null) {
                     val g = Fresh.glows(isDark)
                     val a = Offset(size.width * 0.95f, size.height * 0.06f)

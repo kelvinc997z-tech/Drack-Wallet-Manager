@@ -19,7 +19,7 @@ import java.io.File
 
 /**
  * Tangkapan layar aplikasi utuh (dengan bar kaca bawah) di ukuran HP, untuk meninjau tema bawaan.
- * Hasil: build/theme-shots/*.jpg (JPEG supaya kecil).
+ * Hasil: berkas JPEG di build/theme-shots (supaya kecil).
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)

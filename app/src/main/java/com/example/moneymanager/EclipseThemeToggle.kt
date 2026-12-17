@@ -119,7 +119,7 @@ private fun smooth(a: Float, b: Float, x: Float): Float {
 
 // Tema bawaan (Embun): korona embun dan nada sage; tema kustom: nada hangat lama
 private val fresh: Boolean get() = ThemeState.theme == null
-private val GOLD: Color get() = if (fresh) Fresh.MentegaDeep else Color(0xFFF2C46B)
+private val GOLD: Color get() = if (fresh) Fresh.TileADeep else Color(0xFFF2C46B)
 private val MOON: Color get() = if (fresh) Fresh.DarkInk else Color(0xFFF7F3EE)
 private fun tone(cool: Long, warm: Long) = Color(if (fresh) cool else warm)
 

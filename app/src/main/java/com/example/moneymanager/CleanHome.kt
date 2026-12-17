@@ -98,6 +98,7 @@ fun Modifier.freshBlock(shape: androidx.compose.ui.graphics.Shape, fill: Color, 
 
 /** Hiasan blok pastel. Semua bentuk dihitung dari ukuran kartu, jadi tetap pas di layar sempit maupun lebar. */
 internal fun DrawScope.drawFreshDecor(deep: Color, seed: Int, sprig: Boolean) {
+    if (Fresh.Decor == FreshDecor.PEACH) { drawPeachDecor(deep, seed, sprig); return }
     val w = size.width
     val h = size.height
     val flip = seed % 2 == 1
@@ -160,6 +161,86 @@ internal fun DrawScope.drawFreshDecor(deep: Color, seed: Int, sprig: Boolean) {
     }
 }
 
+/**
+ * Hiasan "Peach Daun": bulatan besar warna tua yang terpotong tepi, pelepah daun palem, garis lengkung putih tipis
+ * dan satu titik putih di atas garis. Kartu saldo ([big]) mendapat dua pelepah yang lebih besar.
+ */
+internal fun DrawScope.drawPeachDecor(deep: Color, seed: Int, big: Boolean) {
+    val w = size.width
+    val h = size.height
+    val flip = seed % 2 == 1
+    fun x(f: Float) = if (flip) w * (1f - f) else w * f
+    val line = 1.2.dp.toPx()
+    // 1. Bulatan besar warna tua, sebagian keluar kartu
+    drawCircle(deep, radius = maxOf(w, h) * (if (big) 0.40f else 0.55f), center = Offset(x(if (big) 0.98f else 1.02f), h * (if (big) -0.02f else 0.02f)))
+    // 2. Pelepah daun: sage tua di ubin terang, sage muda di kartu saldo sage
+    val leaf = if (big) Fresh.TileA.copy(alpha = 0.92f) else Fresh.Leaf.copy(alpha = 0.88f)
+    if (big) {
+        drawFrond(Offset(x(1.04f), h * 1.04f), Offset(x(0.86f), h * 0.70f), Offset(x(0.70f), h * 0.20f), w * 0.11f, leaf, pairs = 9, flip = flip)
+        drawFrond(Offset(x(1.06f), h * 0.80f), Offset(x(0.96f), h * 0.55f), Offset(x(0.93f), h * 0.12f), w * 0.07f, leaf.copy(alpha = 0.55f), pairs = 7, flip = flip)
+    } else {
+        drawFrond(Offset(x(1.05f), h * 1.06f), Offset(x(0.86f), h * 0.86f), Offset(x(0.66f), h * 0.42f), w * 0.15f, leaf, pairs = 6, flip = flip)
+    }
+    // 3. Garis lengkung putih tipis dan satu titik putih
+    val arc = Path().apply {
+        moveTo(x(-0.05f), h * 0.92f)
+        cubicTo(x(0.25f), h * 0.55f, x(0.55f), h * 0.62f, x(1.05f), h * 0.30f)
+    }
+    drawPath(arc, Color.White.copy(alpha = 0.8f), style = Stroke(line, cap = StrokeCap.Round))
+    drawCircle(Color.White, radius = 4.dp.toPx(), center = Offset(x(0.62f), h * 0.545f))
+}
+
+/** Satu pelepah daun palem: batang kurva kuadrat dengan anak daun runcing berpasangan yang makin pendek ke ujung. */
+internal fun DrawScope.drawFrond(base: Offset, ctrl: Offset, tip: Offset, leafLen: Float, color: Color, pairs: Int, flip: Boolean = false) {
+    val stem = Path().apply { moveTo(base.x, base.y); quadraticTo(ctrl.x, ctrl.y, tip.x, tip.y) }
+    drawPath(stem, color, style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+    for (i in 1..pairs) {
+        val t = i / (pairs + 1f)
+        val u = 1f - t
+        val px = u * u * base.x + 2 * u * t * ctrl.x + t * t * tip.x
+        val py = u * u * base.y + 2 * u * t * ctrl.y + t * t * tip.y
+        var tx = 2 * u * (ctrl.x - base.x) + 2 * t * (tip.x - ctrl.x)
+        var ty = 2 * u * (ctrl.y - base.y) + 2 * t * (tip.y - ctrl.y)
+        val tl = kotlin.math.sqrt(tx * tx + ty * ty).coerceAtLeast(0.001f)
+        tx /= tl; ty /= tl
+        val len = leafLen * (1.05f - 0.55f * t)
+        for (side in intArrayOf(-1, 1)) {
+            val sd = if (flip) -side else side
+            var dx = tx * 0.6f + (-ty) * sd
+            var dy = ty * 0.6f + tx * sd
+            val dl = kotlin.math.sqrt(dx * dx + dy * dy)
+            dx /= dl; dy /= dl
+            val ex = px + dx * len
+            val ey = py + dy * len
+            val wv = len * 0.17f
+            val nx = -dy * wv
+            val ny = dx * wv
+            val mx = px + dx * len * 0.45f
+            val my = py + dy * len * 0.45f
+            val leaflet = Path().apply {
+                moveTo(px, py)
+                quadraticTo(mx + nx, my + ny, ex, ey)
+                quadraticTo(mx - nx, my - ny, px, py)
+                close()
+            }
+            drawPath(leaflet, color)
+        }
+    }
+}
+
+/** Latar "Peach Daun": dua bulatan salem besar yang terpotong tepi layar dan garis lengkung putih tipis. Statis. */
+internal fun DrawScope.drawPeachBackdrop(dark: Boolean) {
+    val g = Fresh.glows(dark)
+    val w = size.width
+    val h = size.height
+    drawCircle(g[0], radius = w * 0.62f, center = Offset(w * 1.02f, h * 0.02f))
+    drawCircle(g[1], radius = w * 0.48f, center = Offset(-w * 0.12f, h * 0.70f))
+    val line = Stroke(1.2.dp.toPx())
+    val white = Color.White.copy(alpha = if (dark) 0.06f else 0.85f)
+    drawCircle(white, radius = w * 0.78f, center = Offset(w * 0.10f, h * 0.30f), style = line)
+    drawCircle(white, radius = w * 0.55f, center = Offset(w * 1.05f, h * 0.86f), style = line)
+}
+
 /** Bintang empat sudut kecil (hiasan). */
 private fun DrawScope.drawSparkle(c: Offset, r: Float, color: Color) {
     val p = Path().apply {
@@ -194,7 +275,7 @@ fun FreshGreeting(name: String?) {
             color = ink, fontSize = 30.sp, letterSpacing = (-0.6).sp, lineHeight = 34.sp, fontFamily = displayFont()
         )
         Spacer(Modifier.height(2.dp))
-        Text(tr("Mau catat apa hari ini?"), color = dim, fontSize = 14.sp)
+        Text(freshLabel(tr("Mau catat apa hari ini?")), color = dim, fontSize = if (Fresh.CapsLabels) 11.sp else 14.sp, letterSpacing = freshLabelTracking(0f).sp)
     }
 }
 
@@ -225,10 +306,11 @@ fun CleanBalanceCard(
     val sheen = rememberOneShot(millis = 1600, delayMs = 250)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
-            Modifier.fillMaxWidth().freshBlock(shape, Fresh.Pucuk, Fresh.PucukDeep, seed = 0, sheen = sheen, sprig = true).padding(22.dp).testTag("okx_balance_hero")
+            Modifier.fillMaxWidth().freshBlock(shape, Fresh.Hero, Fresh.HeroDeep, seed = 0, sheen = sheen, sprig = true).padding(22.dp).testTag("okx_balance_hero")
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(emphasis(tr("Total Nilai Aset")), color = heroInk, fontSize = 15.sp, letterSpacing = (-0.1).sp)
+                if (Fresh.CapsLabels) Text(freshLabel(tr("Total Nilai Aset")), color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = freshLabelTracking().sp)
+                else Text(emphasis(tr("Total Nilai Aset")), color = heroInk, fontSize = 15.sp, letterSpacing = (-0.1).sp)
                 AppIcon(
                     emoji = if (hidden) "🙈" else "👁",
                     tint = heroDim,
@@ -268,10 +350,11 @@ fun CleanBalanceCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Box(Modifier.size(34.dp).clip(CircleShape).background(Fresh.Pucuk), contentAlignment = Alignment.Center) {
+                // Peach Daun: lingkaran salem kontras di atas kartu sage; Embun: hijau pucuk
+                Box(Modifier.size(34.dp).clip(CircleShape).background(if (Fresh.Decor == FreshDecor.PEACH) Fresh.TileB else Fresh.Hero), contentAlignment = Alignment.Center) {
                     Icon(Ph.Plus, null, tint = Fresh.LightInk, modifier = Modifier.size(18.dp))
                 }
-                Text(tr("Catat pengeluaran"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(freshLabel(tr("Catat pengeluaran")), color = Color.White, fontSize = if (Fresh.CapsLabels) 12.sp else 14.sp, fontWeight = if (Fresh.CapsLabels) FontWeight.SemiBold else FontWeight.Medium, letterSpacing = (freshLabelTracking() * 0.75f).sp, maxLines = 1)
             }
         }
         FreshActionTiles(onIncome = onIncome, onTransfer = onTransfer, onAnalytics = onAnalytics)
@@ -280,14 +363,14 @@ fun CleanBalanceCard(
 
 /**
  * Tiga ubin aksi berwarna di bawah kartu saldo (pola ubin pastel dengan tombol bulat hitam):
- * Pemasukan (mentega), Transfer (lavender), Analisis (senja).
+ * Pemasukan, Transfer dan Analisis, masing-masing memakai ubin A, B dan C dari palet aktif.
  */
 @Composable
 private fun FreshActionTiles(onIncome: () -> Unit, onTransfer: () -> Unit, onAnalytics: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        FreshTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", Fresh.Mentega, Fresh.MentegaDeep, 1, onIncome) { Icon(Ph.ArrowDownLeft, null, tint = it, modifier = Modifier.size(18.dp)) }
-        FreshTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", Fresh.Lavender, Fresh.LavenderDeep, 2, onTransfer) { Icon(Ph.ArrowsLeftRight, null, tint = it, modifier = Modifier.size(18.dp)) }
-        FreshTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", Fresh.Senja, Fresh.SenjaDeep, 3, onAnalytics) { Icon(Ph.ChartPieSlice, null, tint = it, modifier = Modifier.size(18.dp)) }
+        FreshTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", Fresh.TileA, Fresh.TileADeep, 1, onIncome) { Icon(Ph.ArrowDownLeft, null, tint = it, modifier = Modifier.size(18.dp)) }
+        FreshTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", Fresh.TileB, Fresh.TileBDeep, 2, onTransfer) { Icon(Ph.ArrowsLeftRight, null, tint = it, modifier = Modifier.size(18.dp)) }
+        FreshTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", Fresh.TileC, Fresh.TileCDeep, 3, onAnalytics) { Icon(Ph.ChartPieSlice, null, tint = it, modifier = Modifier.size(18.dp)) }
     }
 }
 
@@ -304,7 +387,7 @@ private fun FreshTile(modifier: Modifier, label: String, tag: String, fill: Colo
             .testTag(tag),
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, color = Fresh.HeroInk, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(freshLabel(label), color = Fresh.HeroInk, fontSize = if (Fresh.CapsLabels) 10.5.sp else 13.sp, fontWeight = if (Fresh.CapsLabels) FontWeight.SemiBold else FontWeight.Medium, letterSpacing = (freshLabelTracking() * 0.6f).sp, maxLines = 1)
         Box(Modifier.size(38.dp).clip(CircleShape).background(Fresh.LightInk), contentAlignment = Alignment.Center) { icon(Color.White) }
     }
 }
@@ -323,7 +406,7 @@ fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: androidx
         content()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Icon(icon, null, tint = Fresh.HeroDim, modifier = Modifier.size(13.dp))
-            Text(label, color = Fresh.HeroDim, fontSize = 12.sp, maxLines = 1)
+            Text(freshLabel(label), color = Fresh.HeroDim, fontSize = if (Fresh.CapsLabels) 10.sp else 12.sp, fontWeight = if (Fresh.CapsLabels) FontWeight.SemiBold else null, letterSpacing = (freshLabelTracking() * 0.6f).sp, maxLines = 1)
         }
     }
 }

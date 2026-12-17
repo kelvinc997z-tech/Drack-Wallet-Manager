@@ -45,7 +45,7 @@ fun LiquidGlassNav(
     val lux = ThemeState.theme == null
     val gold = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
     val inactive = if (lux) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
-    val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = 0.58f) else Color.White.copy(alpha = 0.58f))
+    val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = 0.58f) else Fresh.Ivory.copy(alpha = 0.62f))
         else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
 
     // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
@@ -63,12 +63,20 @@ fun LiquidGlassNav(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp).testTag("liquid_glass_nav"),
         accentColor = gold,
         containerColor = container,
-        isLightTheme = !isDark
+        isLightTheme = !isDark,
+        // Tema bawaan terang: lensa berwarna sesuai palet aktif (Peach Daun: salem). Gelap dan tema kustom: kilau putih.
+        lensTint = if (lux && !isDark) Fresh.navLens(false) else Color.Transparent
     ) {
         items.forEachIndexed { i, it ->
-            LiquidBottomTab(onClick = { pick(i) }) {
+            LiquidBottomTab(onClick = { pick(i) }, modifier = Modifier.testTag("nav_item_${it.label.lowercase()}")) {
                 Icon(it.icon, contentDescription = tr(it.label), tint = inactive, modifier = Modifier.size(24.dp))
-                Text(tr(it.label), color = inactive, fontSize = 11.sp)
+                Text(
+                    if (lux) freshLabel(tr(it.label)) else tr(it.label), color = inactive,
+                    fontSize = if (lux && Fresh.CapsLabels) 9.5.sp else 11.sp,
+                    letterSpacing = if (lux) (freshLabelTracking(0f) / 2f).sp else androidx.compose.ui.unit.TextUnit.Unspecified,
+                    fontWeight = if (lux && Fresh.CapsLabels) androidx.compose.ui.text.font.FontWeight.SemiBold else null,
+                    maxLines = 1
+                )
             }
         }
     }

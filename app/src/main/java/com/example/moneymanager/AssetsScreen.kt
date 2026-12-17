@@ -241,7 +241,7 @@ fun AssetsScreen(
                 val heroFg = if (lux) Fresh.heroInk(ThemeState.isDark) else inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(heroShape)
-                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Lavender, Fresh.LavenderDeep, seed = 1) else Modifier.background(heroBg))
+                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.TileB, Fresh.TileBDeep, seed = 1) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
                     Text(if (lux) emphasis(tr("Total semua kantong")) else androidx.compose.ui.text.AnnotatedString(tr("Total semua kantong")), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = 13.sp)
