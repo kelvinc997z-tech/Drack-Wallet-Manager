@@ -71,6 +71,8 @@ fun LiquidBottomTabs(
     // Warna lensa. Bila transparan, lensa memakai kilau putih tipis bawaan. Bila diisi, warna ini dikalikan (Multiply)
     // ke isi lensa: kaca terang jadi berwarna, ikon tinta di bawahnya tetap gelap dan terbaca.
     lensTint: Color = Color.Transparent,
+    // Kekuatan blur isi di balik bilah (dp). Bilah dan baris tab tersembunyi (dasar lensa tab aktif) memakai nilai yang sama.
+    blurRadius: Float = 14f,
     content: @Composable RowScope.() -> Unit
 ) {
     val tabsBackdrop = rememberLayerBackdrop()
@@ -168,7 +170,7 @@ fun LiquidBottomTabs(
                     shape = { CircleShape },
                     effects = {
                         vibrancy()
-                        blur(14f.dp.toPx())
+                        blur(blurRadius.dp.toPx())
                         lens(24f.dp.toPx(), 24f.dp.toPx())
                     },
                     layerBlock = {
@@ -206,7 +208,7 @@ fun LiquidBottomTabs(
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
                             vibrancy()
-                            blur(8f.dp.toPx())
+                            blur(blurRadius.dp.toPx())
                             lens(
                                 24f.dp.toPx() * progress,
                                 24f.dp.toPx() * progress

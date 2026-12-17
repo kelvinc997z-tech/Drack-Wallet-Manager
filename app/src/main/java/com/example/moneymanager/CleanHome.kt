@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -50,13 +51,29 @@ fun Modifier.freshBlock(shape: Shape, fill: Color, glassAlpha: Float = 0.62f, he
     // Efek kaca: blok warna jadi kaca berwarna (isi tembus pandang di atas latar yang dikaburkan).
     // Kartu saldo: kaca berwarna lebih tembus, blur lebih kuat, dengan kilau tipis (bukan blok pekat)
     if (Fresh.GlassOn && fill.alpha > 0f) return if (hero)
-        luxGlass(shape, fill.copy(alpha = fill.alpha * Fresh.HeroGlassAlpha), blur = 34.dp, sheen = true)
-    else luxGlass(shape, fill.copy(alpha = fill.alpha * glassAlpha))
+        luxGlass(shape, Fresh.heroGlass(fill), blur = 34.dp, sheen = true)
+    // Blok warna terang di mode gelap (mis. ubin kuning Mint Mentega) dibuat lebih pekat supaya tidak jadi khaki kusam
+    else luxGlass(shape, fill.copy(alpha = fill.alpha * if (ThemeState.isDark && fill.luminance() > 0.5f) 0.9f else glassAlpha))
     val edge = Fresh.BlockBorder
     return this
         .clip(shape)
         .background(fill)
         .then(if (edge.alpha > 0f) Modifier.border(1.dp, edge, shape) else Modifier)
+}
+
+/**
+ * Blok tema bawaan dengan isi di dalamnya. Dengan efek kaca, kacanya digambar sebagai lapisan terpisah DI BELAKANG isi
+ * (bukan membungkus isi): isi di dalam pembungkus kaca tidak ikut terekam untuk blur bilah navigasi bawah, sehingga
+ * teks kartu terlihat tajam di balik bilah. Tanpa efek kaca sama dengan [freshBlock] biasa.
+ */
+@Composable
+fun FreshBlockBox(modifier: Modifier, shape: Shape, fill: Color, glassAlpha: Float = 0.62f, hero: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    if (Fresh.GlassOn && fill.alpha > 0f) {
+        Box(modifier, propagateMinConstraints = true) {
+            Box(Modifier.matchParentSize().freshBlock(shape, fill, glassAlpha, hero))
+            content()
+        }
+    } else Box(modifier.freshBlock(shape, fill, glassAlpha, hero), propagateMinConstraints = true, content = content)
 }
 
 /** Sapaan di atas Beranda: satu baris besar tebal. Nama diambil dari akun; tanpa akun "Dompet kamu". */
@@ -93,14 +110,8 @@ fun CleanBalanceCard(
     val fg = Fresh.HeroText
     val dim = Fresh.HeroTextDim
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 196.dp)
-                .freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, hero = true)
-                .semantics { contentDescription = breakdown }
-                .padding(start = 24.dp, end = 14.dp, top = 14.dp, bottom = 22.dp)
-                .testTag("okx_balance_hero"),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
+        FreshBlockBox(Modifier.fillMaxWidth().heightIn(min = 196.dp).semantics { contentDescription = breakdown }.testTag("okx_balance_hero"), RoundedCornerShape(30.dp), Fresh.Hero, hero = true) {
+        Column(Modifier.padding(start = 24.dp, end = 14.dp, top = 14.dp, bottom = 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Total nilai aset"), color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 StreakBadge(streak, tint = fg)
@@ -118,6 +129,7 @@ fun CleanBalanceCard(
                 AnimatedRp(value = cashflow, hide = false, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow", fontFamily = displayFont())
             }
         }
+    }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             RoundAction(tr("Catat"), Ph.Plus, "okx_btn_send", filled = true, onClick = onExpense)
             RoundAction(tr("Pemasukan"), Ph.ArrowDownLeft, "okx_btn_receive", onClick = onIncome)
@@ -157,15 +169,14 @@ private fun RoundAction(label: String, icon: ImageVector, tag: String, filled: B
  */
 @Composable
 fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: ImageVector, content: @Composable () -> Unit) {
-    Column(
-        modifier.freshBlock(RoundedCornerShape(22.dp), fill).padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+        FreshBlockBox(modifier, RoundedCornerShape(22.dp), fill) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         content()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = Fresh.HeroDim, modifier = Modifier.size(14.dp))
             Text(label, color = Fresh.HeroDim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
+    }
     }
 }
 
@@ -227,11 +238,8 @@ fun FreshSectionHeader(title: String, modifier: Modifier = Modifier, actions: @C
 /** Kartu saldo datar untuk layar Aset (tema bawaan): label, angka besar, satu baris rincian redup. */
 @Composable
 fun FreshHeroCard(label: String, amount: String, detail: String?, modifier: Modifier = Modifier, amountTag: String? = null) {
-    Column(
-        modifier.fillMaxWidth().heightIn(min = 168.dp).freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, hero = true)
-            .padding(horizontal = 24.dp, vertical = 22.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
+        FreshBlockBox(modifier.fillMaxWidth().heightIn(min = 168.dp), RoundedCornerShape(30.dp), Fresh.Hero, hero = true) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
         Text(label, color = Fresh.HeroText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         Column {
             Spacer(Modifier.height(32.dp))
@@ -241,6 +249,7 @@ fun FreshHeroCard(label: String, amount: String, detail: String?, modifier: Modi
             )
             if (detail != null) Text(detail, color = Fresh.HeroTextDim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
         }
+    }
     }
 }
 
@@ -255,12 +264,13 @@ fun FreshAccountList(accounts: List<Pair<AccountEntity, Long>>, onOpen: (Account
     val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
     val dim = if (dark) Fresh.DarkDim else Fresh.LightDim
     val shape = RoundedCornerShape(28.dp)
-    Column(
-        modifier.fillMaxWidth().freshBlock(shape, if (dark) Fresh.DarkSurface else Fresh.LightSurface, glassAlpha = if (dark) 0.55f else 0.58f)
+    FreshBlockBox(
+        modifier.fillMaxWidth()
             .then(if (Fresh.BlockBorder.alpha > 0f || Fresh.GlassOn) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightOutline, shape))
-            .padding(vertical = 8.dp)
-            .testTag("account_stack")
+            .testTag("account_stack"),
+        shape, if (dark) Fresh.DarkSurface else Fresh.LightSurface, glassAlpha = if (dark) 0.55f else 0.58f
     ) {
+      Column(Modifier.padding(vertical = 8.dp)) {
         accounts.forEach { (acc, bal) ->
             Row(
                 Modifier.fillMaxWidth().clickable(onClickLabel = tr("Detail rekening")) { onOpen(acc, bal) }
@@ -281,5 +291,6 @@ fun FreshAccountList(accounts: List<Pair<AccountEntity, Long>>, onOpen: (Account
                 Text(bal.rp(), color = if (bal < 0) appExpenseColor() else ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
+    }
     }
 }

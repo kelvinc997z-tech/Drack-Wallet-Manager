@@ -44,6 +44,18 @@ class ThemeShotsTest {
         ))
     }
 
+    // Renderer uji (Robolectric) tidak menerapkan blur bilah bawah ke lapisan transisi tab, padahal di HP lapisan itu
+    // ikut diblur. Jadi setelah pindah tab, tampilan dibangun ulang dari keadaan tersimpan (tab baru tanpa transisi),
+    // supaya gambar uji sama dengan tampilan diam di HP.
+    private var restore: androidx.compose.ui.test.junit4.StateRestorationTester? = null
+    private fun show(content: @androidx.compose.runtime.Composable () -> Unit) {
+        restore = androidx.compose.ui.test.junit4.StateRestorationTester(rule).also { it.setContent(content) }
+    }
+    private fun tab(tag: String) {
+        rule.onNodeWithTag(tag).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
+        restore!!.emulateSavedInstanceStateRestore(); rule.waitForIdle()
+    }
+
     private fun capture(file: String) {
         rule.mainClock.advanceTimeBy(2500); rule.waitForIdle()
         val v = rule.activity.window.decorView
@@ -63,12 +75,12 @@ class ThemeShotsTest {
         seed()
         try {
             val vm = MainViewModel(app)
-            rule.setContent { DrackWalletApp(vm) }
+            show { DrackWalletApp(vm) }
             rule.waitForIdle()
             capture("$prefix-1-beranda")
             run {
-                rule.onNodeWithTag("nav_item_mutasi").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-2-mutasi")
-                rule.onNodeWithTag("nav_item_aset").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-3-aset")
+                tab("nav_item_mutasi"); capture("$prefix-2-mutasi")
+                tab("nav_item_aset"); capture("$prefix-3-aset")
                 rule.onNodeWithTag("nav_item_beranda").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle()
                 rule.onNodeWithTag("okx_btn_send").performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); capture("$prefix-4-catat")
             }
@@ -112,6 +124,53 @@ class ThemeShotsTest {
 
     @Test fun materialYouLight() = materialYou(false, "material-you-terang-1-beranda")
     @Test fun materialYouDark() = materialYou(true, "material-you-gelap-1-beranda")
+
+    /** Palet pilihan lain (efek kaca nyala): Beranda dan Aset. */
+    private fun palette(id: String, dark: Boolean, prefix: String) {
+        AppPrefs.init(app)
+        AppPrefs.choosePalette(id)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setMode(app, if (dark) "dark" else "light")
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            show { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture("$prefix-1-beranda")
+            tab("nav_item_aset"); capture("$prefix-3-aset")
+        } finally { AppPrefs.choosePalette("netral"); ThemeState.setMode(app, "dark") }
+    }
+
+    /** Isi yang lewat di bawah bilah navigasi kaca harus terlihat kabur di semua tab (cek Aset dan Mutasi). */
+    @Test fun underNavDark() {
+        AppPrefs.init(app)
+        I18n.set(app, I18n.Lang.ID)
+        ThemeState.init(app)
+        ThemeState.setMode(app, "dark")
+        AccountGate.required = false
+        seed()
+        runBlocking {
+            AppDb.build(app).dao().insertAccounts((1..5).map { AccountEntity(id = 700_100L + it, name = "Uji $it", initialBalance = 100_000L * it) })
+        }
+        try {
+            val vm = MainViewModel(app)
+            show { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            val out = System.getProperty("undernav.prefix") ?: "bawah-nav"
+            // Beranda: gulir sampai baris transaksi terakhir tepat di bawah bilah navigasi
+            rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("baris transaksi") { n ->
+                (if (n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag)) n.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] else null)?.startsWith("tx_row_") == true
+            }).let { rows -> rows[rows.fetchSemanticsNodes().size - 1].performScrollTo() }
+            capture("$out-gelap-1-beranda")
+            tab("nav_item_aset")
+            rule.onNodeWithTag("account_card_700103").performScrollTo(); capture("$out-gelap-3-aset")
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun mintLight() = palette("mint", false, "tema-mint-mentega-terang")
+    @Test fun mintDark() = palette("mint", true, "tema-mint-mentega-gelap")
 
     @Test fun light() = app(false, "terang")
     @Test fun dark() = app(true, "gelap")

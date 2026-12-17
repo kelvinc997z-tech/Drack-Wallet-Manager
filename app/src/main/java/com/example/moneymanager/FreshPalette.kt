@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.compositeOver
 
 /*
@@ -194,6 +195,16 @@ object Fresh {
     val HeroTextDim get() = if (GlassOn) s.heroText.of(dark).copy(alpha = HERO_GLASS_DIM) else s.heroTextDim.of(dark)
     /** Ketebalan warna kaca kartu saldo saat efek kaca nyala (sisanya latar kabur yang tembus). */
     const val HeroGlassAlpha = 0.72f
+
+    /**
+     * Warna kaca kartu saldo (efek kaca nyala). Kartu terang jadi kaca putih susu (dicampur putih, lebih pekat),
+     * kartu gelap jadi kaca hitam berasap (digelapkan, lebih pekat), supaya tidak tampak abu-abu kusam di atas latar.
+     */
+    fun heroGlass(fill: Color): Color {
+        val light = fill.luminance() > 0.5f
+        val base = if (light) androidx.compose.ui.graphics.lerp(fill, Color.White, 0.65f) else androidx.compose.ui.graphics.lerp(fill, Color.Black, 0.45f)
+        return base.copy(alpha = fill.alpha * if (light) 0.92f else 0.88f)
+    }
     const val HERO_GLASS_DIM = 0.82f
     val TileA get() = s.tileA.of(dark)
     val TileB get() = s.tileB.of(dark)

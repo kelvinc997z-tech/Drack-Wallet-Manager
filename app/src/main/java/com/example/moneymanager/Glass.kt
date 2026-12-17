@@ -411,7 +411,11 @@ fun GlassCard(
     // Tema bawaan (bersih): kartu datar padat dengan garis tipis, tanpa blur, bayangan, atau kilau.
     // Kaca cair cukup di bilah navigasi bawah supaya layar tetap rapi.
     if (ThemeState.theme == null && AppPrefs.glassFx) {
-        Column(base.luxGlass(shape, luxCardTint(isDark)).padding(contentPadding), content = content)
+        // Kaca sebagai lapisan di belakang isi, supaya isi kartu ikut kabur di balik bilah navigasi bawah
+        Box(base, propagateMinConstraints = true) {
+            Box(Modifier.matchParentSize().luxGlass(shape, luxCardTint(isDark)))
+            Column(Modifier.padding(contentPadding), content = content)
+        }
         return
     }
     if (ThemeState.theme == null) {

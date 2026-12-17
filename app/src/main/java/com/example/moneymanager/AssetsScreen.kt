@@ -257,11 +257,8 @@ fun AssetsScreen(
                 val heroShape = RoundedCornerShape(if (lux) 28.dp else 28.dp)
                 val heroBg = if (ThemeState.isDark) Color(0xFFA48BFA) else Color(0xFF6D4AE8)
                 val heroFg = if (lux) Fresh.HeroText else inverseOnInk()
-                Column(
-                    Modifier.fillMaxWidth().clip(heroShape)
-                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Hero, hero = true) else Modifier.background(heroBg))
-                        .padding(20.dp).testTag("pocket_total_card")
-                ) {
+                FreshBlockBox(Modifier.fillMaxWidth().clip(heroShape).then(if (lux) Modifier else Modifier.background(heroBg)).testTag("pocket_total_card"), heroShape, if (lux) Fresh.Hero else Color.Transparent, hero = lux) {
+                Column(Modifier.padding(20.dp)) {
                     Text(tr("Total semua kantong"), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = if (lux) 15.sp else 13.sp, fontWeight = if (lux) FontWeight.SemiBold else null)
                     Spacer(Modifier.height(if (lux) 36.dp else 4.dp))
                     Text(s.pocketTotal.rp(), color = heroFg, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp)
@@ -270,6 +267,7 @@ fun AssetsScreen(
                     else Box(Modifier.clip(RoundedCornerShape(50)).background(heroFg.copy(alpha = 0.16f)).padding(horizontal = 10.dp, vertical = 4.dp)) {
                         Text(tr("Gerakan {0}: {1}", month, sg(s.pocketMonthMove)), color = heroFg, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
+                }
                 }
             }
             if (s.pockets.isEmpty()) {

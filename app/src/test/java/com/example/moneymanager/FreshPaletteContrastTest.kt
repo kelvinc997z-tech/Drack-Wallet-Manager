@@ -62,7 +62,7 @@ class FreshPaletteContrastTest {
             val m = if (dk) "gelap" else "terang"
             val behind = listOf(if (dk) s.darkBg else s.lightBg) + listOf(s.glowA, s.glowB, s.glowC).map { it.of(dk) }.filter { it.alpha > 0f }
             for (b in behind) {
-                val card = s.hero.of(dk).copy(alpha = Fresh.HeroGlassAlpha).compositeOver(b)
+                val card = Fresh.heroGlass(s.hero.of(dk)).compositeOver(b)
                 val fg = s.heroText.of(dk)
                 val dim = fg.copy(alpha = Fresh.HERO_GLASS_DIM).compositeOver(card)
                 cr(fg, card).let { if (it < 4.5f) bad += "${s.name} kaca heroText $m %.2f".format(it) }
