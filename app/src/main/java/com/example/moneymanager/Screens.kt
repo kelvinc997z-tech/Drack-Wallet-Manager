@@ -107,7 +107,7 @@ fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
 private fun MonthArrow(glyph: String, desc: String, onClick: () -> Unit) {
     // Ringkas: lingkaran 28dp di dalam area sentuh 48dp
     Box(Modifier.size(48.dp).clickable(onClick = onClick).semantics { contentDescription = desc; role = Role.Button }, contentAlignment = Alignment.Center) {
-        Box(Modifier.size(28.dp).glassSurface(CircleShape), contentAlignment = Alignment.Center) { Text(glyph, color = appTextPrimary(), fontSize = 16.sp) }
+        Box(Modifier.size(26.dp).glassSurface(CircleShape), contentAlignment = Alignment.Center) { Text(glyph, color = appTextPrimary(), fontSize = 16.sp) }
     }
 }
 
@@ -257,7 +257,6 @@ fun HomeScreen(
     val holdings by vm.holdings.collectAsState()
     val market = Holdings.total(holdings, rememberLivePrices(holdings.map { Holdings.priceKey(it) }).quotes)
     var showSetLimitDialog by remember { mutableStateOf(false) }
-    var showRenameWallet by remember { mutableStateOf(false) }
     val walletCtx = LocalContext.current
     remember { WalletProfile.init(walletCtx); true }
     var showCategoryLimitDialog by remember { mutableStateOf(false) }
@@ -285,9 +284,6 @@ fun HomeScreen(
                 // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
                 Box(Modifier.themeScrim(8.dp, 4.dp)) {
                     SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
-                }
-                if (showRenameWallet) {
-                    EditWalletNameDialog(onDismiss = { showRenameWallet = false })
                 }
 
                 Row(
@@ -349,13 +345,8 @@ fun HomeScreen(
                 }
             }
         }
-        // Nama dompet (ketuk: dompet & rekening, tekan lama: ubah nama), lalu sapaan besar di tema bawaan
-        item(key = "home_greeting") {
-            Column {
-                WalletLabel(onOpen = onOpenManageAccounts, onRename = { showRenameWallet = true })
-                if (ThemeState.theme == null) FreshGreeting(user?.displayName)
-            }
-        }
+        // Label dompet dan judul besar dihapus: kartu saldo langsung di bawah bilah atas.
+        // Ganti dompet: ketuk/tekan lama avatar. Ubah nama dompet: pensil di Profil akun.
         item {
             // Kartu saldo 3D "Tilt & Parallax": miring mengikuti kemiringan HP & sentuhan,
             // isi berlapis (koin → teks → tombol kaca) dengan kedalaman berbeda.
@@ -373,8 +364,6 @@ fun HomeScreen(
                     streak = vm.streak.collectAsState().value,
                     onToggleHide = { hide = !hide },
                     onExpense = { onNavigateToAddTxType(0) },
-                    onIncome = { onNavigateToAddTxType(1) },
-                    onTransfer = { onNavigateToAddTxType(2) },
                     onAnalytics = { onNavigateToAnalytics() }
                 )
                 return@item
@@ -463,15 +452,10 @@ fun HomeScreen(
                     Spacer(Modifier.height(4.dp))
 
                     // Tombol aksi: bentuk pil 2x2 yang sama dengan tema bawaan — lapisan terdepan
-                    Column(Modifier.fillMaxWidth().parallax(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CleanActionTile(Modifier.weight(1f), tr("Pengeluaran"), "okx_btn_send", filled = true, ink = heroInk, onClick = { onNavigateToAddTxType(0) }) { TxGlyph(TxKind.EXPENSE, it, 18.dp) }
-                            CleanActionTile(Modifier.weight(1f), tr("Pemasukan"), "okx_btn_receive", ink = heroInk, onClick = { onNavigateToAddTxType(1) }) { TxGlyph(TxKind.INCOME, it, 18.dp) }
-                        }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            CleanActionTile(Modifier.weight(1f), tr("Transfer"), "okx_btn_transfer", ink = heroInk, onClick = { onNavigateToAddTxType(2) }) { TxGlyph(TxKind.TRANSFER, it, 18.dp) }
-                            CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", ink = heroInk, onClick = { onNavigateToAnalytics() }) { AppIcon("📊", tint = it, size = 18.dp) }
-                        }
+                    // Dua aksi: Catat (pemasukan & transfer dipilih di dalamnya) dan Analisis
+                    Row(Modifier.fillMaxWidth().parallax(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CleanActionTile(Modifier.weight(1f), tr("Catat"), "okx_btn_send", filled = true, ink = heroInk, onClick = { onNavigateToAddTxType(0) }) { Icon(Ph.Plus, null, tint = it, modifier = Modifier.size(18.dp)) }
+                        CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", ink = heroInk, onClick = { onNavigateToAnalytics() }) { AppIcon("📊", tint = it, size = 18.dp) }
                     }
                 }
             }
@@ -481,16 +465,16 @@ fun HomeScreen(
         if (AppPrefs.tickerOn) item(key = "home_ticker") { HomeMarketTicker(vm) }
         item {
             // Ringkasan bulan: navigasi bulan + pemasukan & pengeluaran dalam satu kartu
-            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 8.dp) {
+            GlassCard(Modifier.fillMaxWidth().testTag("home_month_summary"), contentPadding = 6.dp) {
                 MonthNav(s, vm, compact = true)
                 if (ThemeState.theme == null) {
                     // Tema bawaan: dua ubin statistik pastel (pemasukan pucuk, pengeluaran senja)
-                    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(start = 2.dp, end = 2.dp, top = 0.dp, bottom = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FreshStatTile(Modifier.weight(1f), tr("Pemasukan"), Fresh.TileA, Ph.ArrowDownLeft) {
-                            AnimatedRp(s.income, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "+ ", once = "home_income")
+                            AnimatedRp(s.income, hide, Fresh.HeroInk, 15.sp, FontWeight.Medium, prefix = "+ ", once = "home_income")
                         }
                         FreshStatTile(Modifier.weight(1f), tr("Pengeluaran"), Fresh.TileC, Ph.ArrowUpRight) {
-                            AnimatedRp(s.expense, hide, Fresh.HeroInk, 17.sp, FontWeight.Medium, prefix = "- ", once = "home_expense", upIsGood = false)
+                            AnimatedRp(s.expense, hide, Fresh.HeroInk, 15.sp, FontWeight.Medium, prefix = "- ", once = "home_expense", upIsGood = false)
                         }
                     }
                 } else

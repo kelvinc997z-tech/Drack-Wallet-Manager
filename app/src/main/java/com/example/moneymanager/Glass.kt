@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
@@ -86,7 +87,18 @@ private val InkDay: Color get() = Fresh.LightInk
 val Sky: Color get() = ThemeState.theme?.accent ?: if (ThemeState.isDark) SkyNight else SkyDay
 
 /** Teks sekunder. */
-val Dim: Color get() = ThemeState.theme?.dim ?: if (ThemeState.isDark) DimNight else DimDay
+val Dim: Color get() = ThemeState.theme?.let { readableDim(it) } ?: if (ThemeState.isDark) DimNight else DimDay
+
+/** Teks sekunder tema kustom, dijamin ≥4,5:1 di atas kartunya (dihitung sekali per tema). */
+private var dimCache: Pair<ThemeDef, Color>? = null
+private fun readableDim(t: ThemeDef): Color {
+    dimCache?.let { if (it.first === t || it.first == t) return it.second }
+    // Tema kaca penuh: ukur di atas kaca buram dengan wallpaper terburuk (putih di gelap, hitam di terang) di belakangnya.
+    val bg = if (t.fx == "lgfull" || t.fx == "nature") GlassFrost.fill(t.dark).compositeOver(if (t.dark) Color.White else Color.Black) else t.card
+    val c = NavInk.readable(t.dim, bg)
+    dimCache = t to c
+    return c
+}
 
 /** Teks utama di atas latar/permukaan aplikasi (putih di malam, navy di siang). */
 val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else InkDay
@@ -146,7 +158,7 @@ fun appSurfaceColor(): Color = ThemeState.theme?.card ?: if (LocalIsDark.current
 fun appTextPrimary(): Color = ThemeState.theme?.ink ?: if (LocalIsDark.current) Fresh.DarkInk else Fresh.LightInk
 
 @Composable
-fun appTextDim(): Color = ThemeState.theme?.dim ?: if (LocalIsDark.current) Dim else Fresh.LightDim
+fun appTextDim(): Color = ThemeState.theme?.let { Dim } ?: if (LocalIsDark.current) Dim else Fresh.LightDim
 
 /** Permukaan kartu terang? Tema bermotif (Thumbelina malam) punya kartu terang walau mode gelap. */
 @Composable
@@ -359,7 +371,7 @@ fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, bl
 }
 
 /** Isian kartu kaca tema bawaan: putih/grafit tembus pandang. */
-fun luxCardTint(dark: Boolean): Color = if (dark) Fresh.DarkSurface.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.58f)
+fun luxCardTint(dark: Boolean): Color = if (dark) Fresh.DarkSurface.copy(alpha = 0.7f) else Color.White.copy(alpha = 0.72f)
 
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
@@ -379,7 +391,7 @@ fun GlassCard(
 
     // Glassmorphism: isi tembus pandang tipis, kilau diagonal, border bergradien, highlight tepi atas
     val cardBg by animateColorAsState(
-        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> 0.55f; "liquid" -> if (it.isAqua) 0.34f else 0.6f; "flowers" -> 0.62f; "frost" -> 0.13f; "lgfull" -> 0.3f; "nature" -> if (it.dark) 0.5f else 0.62f; else -> 0.94f }) } ?: if (isDark) Fresh.DarkCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.72f),
+        targetValue = ThemeState.theme?.let { it.card.copy(alpha = when (it.fx) { "glass" -> if (it.dark) 0.84f else 0.78f; "liquid" -> if (it.isAqua) 0.62f else 0.78f; "flowers" -> 0.78f; "frost" -> 0.6f; "lgfull" -> if (it.dark) 0.86f else 0.8f; "nature" -> if (it.dark) 0.84f else 0.8f; else -> 0.94f }) } ?: if (isDark) Fresh.DarkCard.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.72f),
         animationSpec = tween(260),
         label = "cardBgAnim"
     )
@@ -450,7 +462,7 @@ fun GlassCard(
                     highlight = { if (full) Highlight.Default.copy(alpha = 0.95f) else if (flat) Highlight.Default.copy(alpha = if (isDark) 0.55f else 0.85f) else Highlight.Default },
                     shadow = { if (full) Shadow(alpha = 0.22f) else if (flat) Shadow(alpha = if (isDark) 0.28f else 0.10f) else Shadow.Default },
                     innerShadow = { if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
-                    onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.55f else 0.62f))) }
+                    onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f))) }
                 )
                 .padding(contentPadding),
             content = content
@@ -516,7 +528,7 @@ fun Modifier.glassSurface(
     val dark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
     val base = tint ?: if (dark) Color.White else Color.White
     val full = isFullGlassTheme()
-    val fillA = if (tint != null) tintAlpha else if (dark) 0.10f else if (full) 0.20f else 0.28f
+    val fillA = if (tint != null) tintAlpha else if (dark) 0.16f else if (full) 0.42f else 0.4f
     val rim = Brush.linearGradient(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
     )
@@ -560,10 +572,11 @@ internal object GlassFrost {
     fun fill(dark: Boolean, small: Boolean = false): Color {
         val card = ThemeState.theme?.card ?: if (dark) Fresh.DarkCard else Color.White
         val a = when {
-            nature && dark -> if (small) 0.55f else 0.66f
-            nature -> if (small) 0.6f else 0.72f
-            dark -> if (small) 0.42f else 0.52f
-            else -> if (small) 0.45f else 0.55f
+            // Cukup pekat supaya teks tetap terbaca (≥4,5:1) di atas wallpaper ramai, terutama mode gelap.
+            nature && dark -> if (small) 0.76f else 0.86f
+            nature -> if (small) 0.72f else 0.8f
+            dark -> if (small) 0.76f else 0.86f
+            else -> if (small) 0.7f else 0.8f
         }
         return card.copy(alpha = a)
     }

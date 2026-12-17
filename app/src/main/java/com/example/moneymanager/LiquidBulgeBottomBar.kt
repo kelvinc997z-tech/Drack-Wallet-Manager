@@ -140,7 +140,7 @@ fun LiquidBulgeBottomBar(
     /** Tombol + di samping bilah. Mati secara bawaan: catat transaksi ada di kartu saldo Beranda. */
     showFab: Boolean = false,
     /** Pengaturan → Gaya bilah navigasi: Kaca (tembus pandang + kilau) atau Bawaan (solid). */
-    glass: Boolean = AppPrefs.navGlass
+    glass: Boolean = AppPrefs.glassFx
 ) {
     val fabRotation by androidx.compose.animation.core.animateFloatAsState(if (fabOpen) 45f else 0f, label = "fabRotation")
     val items = remember {
@@ -175,7 +175,9 @@ fun LiquidBulgeBottomBar(
     val barBg = if (ThemeState.theme.isAqua) Color(0xFFEAF3FF) else if (isDark) Color(0xFF1A1F1C) else Color.White
     val borderColor = if (isDark) Color.White.copy(alpha = 0.10f) else Color(0xFF161A17).copy(alpha = 0.08f)
     val aqua = ThemeState.theme.isAqua
-    val liquid = if (aqua) Color(0xFF2E9BEA) else BankBlue
+    val liquid = NavInk.bulgeBubble()
+    // Ikon di dalam gelembung: gelap di atas gelembung terang, putih di atas gelembung gelap
+    val onLiquid = NavInk.bulgeIcon()
     val inactive = if (isDark) Color(0xFF858D87) else Color(0xFF8C948E)
 
     val topInset = 18.dp
@@ -299,7 +301,7 @@ fun LiquidBulgeBottomBar(
                         Icon(
                             imageVector = if (item.targetTab == NAV_MENU_TAB && menuOpen) Icons.Filled.Close else if (selected) item.iconSelected else item.icon,
                             contentDescription = null,
-                            tint = if (selected) Color.White else inactive,
+                            tint = if (selected) onLiquid else inactive,
                             modifier = Modifier
                                 .padding(top = topInset + 16.dp)
                                 .size(22.dp)

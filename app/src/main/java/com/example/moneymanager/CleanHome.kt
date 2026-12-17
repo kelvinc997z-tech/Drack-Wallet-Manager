@@ -81,48 +81,6 @@ fun FreshBlockBox(modifier: Modifier, shape: Shape, fill: Color, glassAlpha: Flo
     } else Box(modifier.freshBlock(shape, fill, glassAlpha, hero), propagateMinConstraints = true, content = content)
 }
 
-/** Sapaan di atas Beranda: satu baris besar tebal. Nama diambil dari akun; tanpa akun "Dompet kamu". */
-@Composable
-fun FreshGreeting(name: String?) {
-    val ink = if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
-    val first = name?.trim()?.split(" ")?.firstOrNull()?.takeIf { it.isNotBlank() }?.take(18)
-    Text(
-        if (first != null) tr("Halo, {0}", first) else tr("Dompet kamu"),
-        color = ink, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, lineHeight = 38.sp,
-        fontFamily = displayFont(), maxLines = 1,
-        modifier = Modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp, bottom = 2.dp).testTag("home_greeting")
-    )
-}
-
-/**
- * Nama dompet di Beranda: ikon dompet, nama, panah kecil. Ketuk membuka dompet & rekening,
- * tekan lama mengubah nama. Di tema kustom diberi alas supaya terbaca di atas wallpaper.
- */
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-fun WalletLabel(onOpen: () -> Unit, onRename: () -> Unit) {
-    val dim = appTextDim()
-    Row(
-        Modifier.padding(top = 2.dp).clip(RoundedCornerShape(50))
-            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
-            .combinedClickable(onClick = onOpen, onLongClick = onRename)
-            .semantics { contentDescription = tr("Dompet {0}. Ketuk untuk dompet & rekening, tekan lama untuk ubah nama", WalletProfile.name) }
-            .padding(horizontal = 8.dp, vertical = 6.dp)
-            .testTag("okx_wallet_selector"),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppIcon("👛", tint = dim, size = 16.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(
-            WalletProfile.name, color = dim, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 220.dp)
-        )
-        Spacer(Modifier.width(4.dp))
-        Text("▾", color = dim, fontSize = 12.sp)
-    }
-}
-
 /**
  * Kartu saldo Beranda (tema bawaan) dan baris tombol bulat di bawahnya.
  * [breakdown] tidak ditampilkan di kartu supaya kartu tetap lapang; dibacakan pembaca layar.
@@ -137,15 +95,14 @@ fun CleanBalanceCard(
     streak: Streak = Streak(0, 0, false),
     onToggleHide: () -> Unit,
     onExpense: () -> Unit,
-    onIncome: () -> Unit,
-    onTransfer: () -> Unit,
     onAnalytics: () -> Unit
 ) {
     val fg = Fresh.HeroText
     val dim = Fresh.HeroTextDim
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
-        FreshBlockBox(Modifier.fillMaxWidth().heightIn(min = 196.dp).semantics { contentDescription = breakdown }.testTag("okx_balance_hero"), RoundedCornerShape(30.dp), Fresh.Hero, hero = true) {
-        Column(Modifier.padding(start = 24.dp, end = 14.dp, top = 14.dp, bottom = 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        FreshBlockBox(Modifier.fillMaxWidth().semantics { contentDescription = breakdown }.testTag("okx_balance_hero"), RoundedCornerShape(26.dp), Fresh.Hero, hero = true) {
+        // Kartu ringkas: label, angka besar, dan baris bulan ini rapat, tanpa ruang kosong di tengah
+        Column(Modifier.padding(start = 22.dp, end = 10.dp, top = 4.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Total nilai aset"), color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 StreakBadge(streak, tint = fg)
@@ -156,44 +113,42 @@ fun CleanBalanceCard(
                     contentAlignment = Alignment.Center
                 ) { Icon(if (hidden) Ph.EyeSlash else Ph.Eye, null, tint = dim, modifier = Modifier.size(20.dp)) }
             }
-            Spacer(Modifier.height(44.dp))
+            Spacer(Modifier.height(2.dp))
             Column(Modifier.padding(end = 10.dp)) {
-                AnimatedRp(value = total, hide = hidden, color = fg, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, once = "home_total", fontFamily = displayFont())
-                Spacer(Modifier.height(4.dp))
+                AnimatedRp(value = total, hide = hidden, color = fg, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, once = "home_total", fontFamily = displayFont())
+                Spacer(Modifier.height(2.dp))
                 AnimatedRp(value = cashflow, hide = false, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow", fontFamily = displayFont())
             }
         }
     }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundAction(tr("Catat"), Ph.Plus, "okx_btn_send", filled = true, onClick = onExpense)
-            RoundAction(tr("Pemasukan"), Ph.ArrowDownLeft, "okx_btn_receive", onClick = onIncome)
-            RoundAction(tr("Transfer"), Ph.ArrowsLeftRight, "okx_btn_transfer", onClick = onTransfer)
-            RoundAction(tr("Analisis"), Ph.ChartPieSlice, "okx_btn_analytics", onClick = onAnalytics)
+        // Dua aksi saja: Catat (pemasukan & transfer dipilih di dalamnya) dan Analisis, lebar sama
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillAction(Modifier.weight(1f), tr("Catat"), Ph.Plus, "okx_btn_send", filled = true, onClick = onExpense)
+            PillAction(Modifier.weight(1f), tr("Analisis"), Ph.ChartPieSlice, "okx_btn_analytics", onClick = onAnalytics)
         }
     }
 }
 
-/** Tombol bulat 56dp dengan label di bawahnya. [filled] = aksi utama (tinta penuh). */
+/** Tombol pil lebar 52dp: ikon + label dalam satu baris. [filled] = aksi utama (tinta penuh). */
 @Composable
-private fun RoundAction(label: String, icon: ImageVector, tag: String, filled: Boolean = false, onClick: () -> Unit) {
+private fun PillAction(modifier: Modifier, label: String, icon: ImageVector, tag: String, filled: Boolean = false, onClick: () -> Unit) {
     val dark = ThemeState.isDark
     val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
     val surface = if (dark) Fresh.DarkCard else Fresh.LightSurface
     val bg = if (filled) ink else surface
     val fg = if (filled) (if (dark) Fresh.LightInk else Color.White) else ink
-    Column(
-        Modifier.pressScale(targetScale = 0.94f, onClick = onClick)
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier.height(52.dp).clip(shape).background(bg)
+            .then(if (filled) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightOutline, shape))
+            .pressScale(targetScale = 0.96f, onClick = onClick)
             .semantics(mergeDescendants = true) { role = Role.Button }
             .testTag(tag),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
-        Box(
-            Modifier.size(58.dp).clip(CircleShape).background(bg)
-                .then(if (filled) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightOutline, CircleShape)),
-            contentAlignment = Alignment.Center
-        ) { Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp)) }
-        Text(label, color = if (dark) Fresh.DarkDim else Fresh.LightDim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+        Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -203,8 +158,8 @@ private fun RoundAction(label: String, icon: ImageVector, tag: String, filled: B
  */
 @Composable
 fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: ImageVector, content: @Composable () -> Unit) {
-        FreshBlockBox(modifier, RoundedCornerShape(22.dp), fill) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FreshBlockBox(modifier, RoundedCornerShape(18.dp), fill) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         content()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(icon, null, tint = Fresh.HeroDim, modifier = Modifier.size(14.dp))

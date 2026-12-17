@@ -67,7 +67,7 @@ private fun ThemeDef.withMode(dark: Boolean): ThemeDef {
     val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0B0B10), accent, 0.12f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
     val card2 = if (dark) androidx.compose.ui.graphics.lerp(bg2, Color.White, 0.08f) else Color.White
     val ink2 = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
-    return copy(dark = dark, bg = bg2, card = card2, ink = ink2, dim = androidx.compose.ui.graphics.lerp(ink2, bg2, 0.45f), hero = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.25f) else hero)
+    return copy(dark = dark, bg = bg2, card = card2, ink = ink2, dim = androidx.compose.ui.graphics.lerp(ink2, bg2, 0.3f), hero = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.25f) else hero)
 }
 
 object ThemeState {

@@ -507,12 +507,18 @@ fun AppRoot(
                     // Catat Transaksi punya tombol angka sendiri di bawah, jadi bilah navigasi disembunyikan
                     if (tab != 4) {
                     // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
-                    if (tab == 7) com.example.ui.screens.CoupleBottomBar(
+                    if (tab == 7 && AppPrefs.glassFx) CoupleGlassNav(
+                        menuOpen = navMenuOpen,
+                        onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
+                        onTabPicked = { quickBarOpen = false; navMenuOpen = false },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                    ) else if (tab == 7) com.example.ui.screens.CoupleBottomBar(
                         menuOpen = navMenuOpen,
                         onMenuClick = { quickBarOpen = false; navMenuOpen = !navMenuOpen },
                         onTabPicked = { quickBarOpen = false; navMenuOpen = false },
                         modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else if (AppPrefs.navGlass) LiquidGlassNav(
+                    ) else if (AppPrefs.glassFx) LiquidGlassNav(
                         currentTab = tab,
                         onTabSelected = { quickBarOpen = false; navMenuOpen = false; go(it) },
                         menuOpen = navMenuOpen,

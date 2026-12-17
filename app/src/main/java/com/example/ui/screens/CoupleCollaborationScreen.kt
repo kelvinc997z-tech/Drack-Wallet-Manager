@@ -506,7 +506,7 @@ fun InvitePartnerCard(
         NextStep("2", tr("Pasangan membuka tautan, atau memilih Punya kode lalu memasukkannya."))
         NextStep("3", tr("Begitu terhubung, nama pasangan muncul di sini."))
         Spacer(Modifier.height(6.dp))
-        Text(tr("Sambil menunggu, Anda sudah bisa mencatat di sini."), color = Dim, fontSize = AppType.label, lineHeight = 17.sp)
+        Text(tr("Sambil menunggu, kamu sudah bisa mencatat di sini."), color = Dim, fontSize = AppType.label, lineHeight = 17.sp)
         Spacer(Modifier.height(12.dp))
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -671,7 +671,7 @@ internal fun SharedTransactionCard(
     val who = ids?.name(tx.paidByUid, tx.paidByName) ?: tx.paidByName
     val amountText = (if (isExpense) "- " else "+ ") + tx.amount.rupiah()
     val amountColor = if (isExpense) appExpenseColor() else appIncomeColor()
-    val byLine = (if (ids?.isMe(tx.paidByUid) == true) tr("Oleh Anda") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") })) +
+    val byLine = (if (ids?.isMe(tx.paidByUid) == true) tr("Oleh kamu") else tr("Oleh {0}", who.ifBlank { tr("Pasangan") })) +
         " · " + tr(tx.wallet) + if (tx.dateMillis > 0) " · " + tx.dateMillis.fmtDate() else ""
     GlassCard(Modifier.fillMaxWidth().testTag("tx_card"), onClick = onClick) {
         Row(verticalAlignment = Alignment.Top) {

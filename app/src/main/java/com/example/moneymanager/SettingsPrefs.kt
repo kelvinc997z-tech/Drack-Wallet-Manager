@@ -396,7 +396,6 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
             ))
             SettingsGroup(null, listOf(
                 { SettingsNavRow("💎", tr("Efek kaca"), glassLabel(), "pref_glass", accent = Sky) { open(SettingsRoute.KACA) } },
-                { SettingsNavRow("📱", tr("Bilah navigasi"), if (AppPrefs.navGlass) tr("Kaca") else tr("Bawaan"), "pref_nav", accent = Sky) { open(SettingsRoute.NAV) } },
                 { SettingsNavRow("✨", tr("Animasi"), animLabel(), "pref_anim", accent = Coral) { open(SettingsRoute.ANIMASI) } },
             ))
             SettingsGroup(tr("Gaya ikon"), listOf(
@@ -465,7 +464,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
         }
         SettingsRoute.KACA -> SettingsPageFrame(tr("Efek kaca"), "settings_page_kaca", back) {
             SettingsGroup(null, listOf(
-                { SwitchRow(null, tr("Efek kaca"), tr("Latar blur lembut dan kartu kaca"), AppPrefs.glassFx, "pref_glass") { AppPrefs.chooseGlassFx(it) } },
+                { SwitchRow(null, tr("Efek kaca"), tr("Latar blur, kartu kaca, dan bilah bawah kaca"), AppPrefs.glassFx, "pref_glass") { AppPrefs.chooseGlassFx(it) } },
             ))
             SettingsGroup(tr("Mode ringan"), listOf(
                 { OptionRow(tr("Otomatis"), if (Perf.weakDevice) tr("HP ini memakai mode ringan") else tr("HP ini memakai efek penuh"), AppPrefs.perfMode == "auto", "perf_auto") { AppPrefs.choosePerfMode("auto") } },

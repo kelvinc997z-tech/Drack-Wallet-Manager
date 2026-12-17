@@ -27,7 +27,7 @@ class CleanHomeStreakTest {
             MaterialTheme {
                 CleanBalanceCard(
                     total = 6_732_928, breakdown = "Rekening: Rp 428.984", cashflow = 1_401_598, isSurplus = true, hidden = false,
-                    streak = streak, onToggleHide = {}, onExpense = {}, onIncome = {}, onTransfer = {}, onAnalytics = {}
+                    streak = streak, onToggleHide = {}, onExpense = {}, onAnalytics = {}
                 )
             }
         }

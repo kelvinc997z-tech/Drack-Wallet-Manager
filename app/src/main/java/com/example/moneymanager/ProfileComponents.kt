@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -97,16 +98,17 @@ fun ProfileHeaderCard(
                     Row(
                         Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(c.copy(alpha = 0.14f))
+                            .background(c.copy(alpha = 0.2f))
                             .then(if (canVerify) Modifier.pressScale(onClick = { onVerifyEmail?.invoke() }).testTag("btn_profile_verify_email") else Modifier)
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AppIcon(if (isVerified) "✅" else "⚠", tint = c, size = 12.dp)
+                        val chipInk = NavInk.readable(c, c.copy(alpha = 0.2f).compositeOver(NavInk.card()))
+                        AppIcon(if (isVerified) "✅" else "⚠", tint = chipInk, size = 12.dp)
                         Spacer(Modifier.width(4.dp))
                         Text(
                             if (isVerified) tr("Email terverifikasi") else if (canVerify) tr("Email belum terverifikasi · Verifikasi sekarang ›") else tr("Email belum terverifikasi"),
-                            color = c, fontSize = 10.sp, fontWeight = FontWeight.Bold
+                            color = chipInk, fontSize = 10.sp, fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -141,12 +143,12 @@ fun ProfileHeaderCard(
 @Composable
 fun SettingsIconTile(icon: String, accent: Color, size: androidx.compose.ui.unit.Dp = 42.dp, enabled: Boolean = true) {
     if (AppPrefs.iconStyle == "color") {
-        Box(Modifier.size(size).clip(CircleShape).background(accent.copy(alpha = 0.16f)).alpha(if (enabled) 1f else 0.45f), contentAlignment = Alignment.Center) {
-            AppIcon(icon, tint = accent, size = size * 0.47f)
+        Box(Modifier.size(size).clip(CircleShape).background(accent.copy(alpha = 0.2f)).alpha(if (enabled) 1f else 0.45f), contentAlignment = Alignment.Center) {
+            AppIcon(icon, tint = NavInk.readable(accent, accent.copy(alpha = 0.2f).compositeOver(NavInk.card()), 3f), size = size * 0.47f)
         }
     } else {
         val ink = settingsIconInk()
-        Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(ink.copy(alpha = if (ThemeState.isDark) 0.14f else 0.09f)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(ink.copy(alpha = if (ThemeState.isDark) 0.2f else 0.12f)), contentAlignment = Alignment.Center) {
             AppIcon(icon, tint = ink.copy(alpha = if (enabled) 1f else 0.4f), size = size * 0.47f)
         }
     }
@@ -163,7 +165,7 @@ fun settingsIconInk(): Color {
     val ink = t?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
     var c = accent
     var k = 0
-    while (contrastRatio(c, card) < 3.0 && k < 6) { c = androidx.compose.ui.graphics.lerp(c, ink, 0.25f); k++ }
+    while (contrastRatio(c, card) < 4.5 && k < 8) { c = androidx.compose.ui.graphics.lerp(c, ink, 0.25f); k++ }
     return c
 }
 
