@@ -46,9 +46,12 @@ import androidx.compose.ui.unit.sp
 
 /** Blok datar tema bawaan: satu warna, sudut membulat, tepi tipis bila skema memakainya. */
 @Composable
-fun Modifier.freshBlock(shape: Shape, fill: Color, glassAlpha: Float = 0.62f): Modifier {
-    // Efek kaca: blok warna jadi kaca berwarna (isi tembus pandang di atas latar yang dikaburkan)
-    if (Fresh.GlassOn && fill.alpha > 0f) return luxGlass(shape, fill.copy(alpha = fill.alpha * glassAlpha))
+fun Modifier.freshBlock(shape: Shape, fill: Color, glassAlpha: Float = 0.62f, hero: Boolean = false): Modifier {
+    // Efek kaca: blok warna jadi kaca berwarna (isi tembus pandang di atas latar yang dikaburkan).
+    // Kartu saldo: kaca berwarna lebih tembus, blur lebih kuat, dengan kilau tipis (bukan blok pekat)
+    if (Fresh.GlassOn && fill.alpha > 0f) return if (hero)
+        luxGlass(shape, fill.copy(alpha = fill.alpha * Fresh.HeroGlassAlpha), blur = 34.dp, sheen = true)
+    else luxGlass(shape, fill.copy(alpha = fill.alpha * glassAlpha))
     val edge = Fresh.BlockBorder
     return this
         .clip(shape)
@@ -92,7 +95,7 @@ fun CleanBalanceCard(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(22.dp)) {
         Column(
             Modifier.fillMaxWidth().heightIn(min = 196.dp)
-                .freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, glassAlpha = 0.88f)
+                .freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, hero = true)
                 .semantics { contentDescription = breakdown }
                 .padding(start = 24.dp, end = 14.dp, top = 14.dp, bottom = 22.dp)
                 .testTag("okx_balance_hero"),
@@ -225,7 +228,7 @@ fun FreshSectionHeader(title: String, modifier: Modifier = Modifier, actions: @C
 @Composable
 fun FreshHeroCard(label: String, amount: String, detail: String?, modifier: Modifier = Modifier, amountTag: String? = null) {
     Column(
-        modifier.fillMaxWidth().heightIn(min = 168.dp).freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, glassAlpha = 0.88f)
+        modifier.fillMaxWidth().heightIn(min = 168.dp).freshBlock(RoundedCornerShape(30.dp), Fresh.Hero, hero = true)
             .padding(horizontal = 24.dp, vertical = 22.dp),
         verticalArrangement = Arrangement.SpaceBetween
     ) {

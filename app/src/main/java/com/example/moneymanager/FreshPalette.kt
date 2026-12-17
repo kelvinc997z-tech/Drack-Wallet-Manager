@@ -190,7 +190,11 @@ object Fresh {
     // Blok (mengikuti mode)
     val Hero get() = s.hero.of(dark)
     val HeroText get() = s.heroText.of(dark)
-    val HeroTextDim get() = s.heroTextDim.of(dark)
+    /** Teks redup kartu saldo. Dengan efek kaca kartunya tembus pandang, jadi dipakai teks utama yang sedikit diredupkan. */
+    val HeroTextDim get() = if (GlassOn) s.heroText.of(dark).copy(alpha = HERO_GLASS_DIM) else s.heroTextDim.of(dark)
+    /** Ketebalan warna kaca kartu saldo saat efek kaca nyala (sisanya latar kabur yang tembus). */
+    const val HeroGlassAlpha = 0.72f
+    const val HERO_GLASS_DIM = 0.82f
     val TileA get() = s.tileA.of(dark)
     val TileB get() = s.tileB.of(dark)
     val TileC get() = s.tileC.of(dark)

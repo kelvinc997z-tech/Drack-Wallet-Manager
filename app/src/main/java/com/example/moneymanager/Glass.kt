@@ -335,7 +335,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLuxGlows() {
  * Android 11 ke bawah (tanpa RenderEffect) atau tanpa backdrop: isian tembus pandang yang lebih pekat, tanpa blur.
  */
 @Composable
-fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, blur: androidx.compose.ui.unit.Dp = 26.dp, lensed: Boolean = true): Modifier {
+fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, blur: androidx.compose.ui.unit.Dp = 26.dp, lensed: Boolean = true, sheen: Boolean = false): Modifier {
+    // Kilau tipis diagonal (kartu saldo): terang di kiri atas, memudar ke tengah, sedikit memantul di kanan bawah
+    val sheenBrush = Brush.linearGradient(listOf(Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0f), Color.White.copy(alpha = 0.05f)))
     val lg = LocalGlassBackdrop.current
     val dark = ThemeState.isDark
     val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) 0.20f else 0.95f), Color.White.copy(alpha = if (dark) 0.05f else 0.45f), Color.White.copy(alpha = if (dark) 0.12f else 0.80f)))
@@ -350,8 +352,8 @@ fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, bl
         highlight = { Highlight.Default.copy(alpha = if (dark) 0.30f else 0.55f) },
         shadow = { Shadow(alpha = if (dark) 0.20f else 0.07f) },
         innerShadow = { null },
-        onDrawSurface = { drawRect(tint) }
-    ) else this.clip(shape).background(tint.copy(alpha = (tint.alpha + 0.22f).coerceAtMost(0.97f)))
+        onDrawSurface = { drawRect(tint); if (sheen) drawRect(sheenBrush) }
+    ) else this.clip(shape).background(tint.copy(alpha = (tint.alpha + 0.22f).coerceAtMost(0.97f))).then(if (sheen) Modifier.background(sheenBrush) else Modifier)
     return base.border(1.dp, rim, shape)
 }
 

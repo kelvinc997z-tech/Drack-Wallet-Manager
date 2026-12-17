@@ -1,6 +1,7 @@
 package com.example.moneymanager
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -49,6 +50,32 @@ class FreshPaletteContrastTest {
             }
         }
         return bad
+    }
+
+    /**
+     * Efek kaca: kartu saldo tembus pandang. Angka besar dan teks redupnya harus tetap terbaca di atas warna
+     * kartu yang bercampur dengan latar atau cahaya latar paling terang/gelap di belakangnya.
+     */
+    private fun checkGlassHero(s: FreshScheme): List<String> {
+        val bad = mutableListOf<String>()
+        for (dk in listOf(false, true)) {
+            val m = if (dk) "gelap" else "terang"
+            val behind = listOf(if (dk) s.darkBg else s.lightBg) + listOf(s.glowA, s.glowB, s.glowC).map { it.of(dk) }.filter { it.alpha > 0f }
+            for (b in behind) {
+                val card = s.hero.of(dk).copy(alpha = Fresh.HeroGlassAlpha).compositeOver(b)
+                val fg = s.heroText.of(dk)
+                val dim = fg.copy(alpha = Fresh.HERO_GLASS_DIM).compositeOver(card)
+                cr(fg, card).let { if (it < 4.5f) bad += "${s.name} kaca heroText $m %.2f".format(it) }
+                cr(dim, card).let { if (it < 4.5f) bad += "${s.name} kaca heroDim $m %.2f".format(it) }
+            }
+        }
+        return bad
+    }
+
+    @Test fun glassHeroReadable() {
+        val schemes = FreshSchemes.all + FreshSchemes.fromMaterial(androidx.compose.material3.lightColorScheme(), androidx.compose.material3.darkColorScheme())
+        val bad = schemes.flatMap { checkGlassHero(it) }
+        assertTrue("kontras kurang: $bad", bad.isEmpty())
     }
 
     @Test fun allSchemesReadable() {
