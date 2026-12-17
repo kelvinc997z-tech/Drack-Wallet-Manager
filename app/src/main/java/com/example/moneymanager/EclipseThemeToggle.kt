@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -71,6 +73,8 @@ fun EclipseThemeToggle(
     // 0 = terang (knob kiri, matahari), 1 = gelap (knob kanan, bulan)
     val p = remember { Animatable(if (isDark) 1f else 0f) }
     var running by remember { mutableStateOf(false) }
+    val view = androidx.compose.ui.platform.LocalView.current
+    var center by remember { mutableStateOf(Offset.Zero) }
 
     // Tema diubah dari tempat lain: ikuti tanpa animasi
     LaunchedEffect(isDark) { if (!running) p.snapTo(if (isDark) 1f else 0f) }
@@ -85,8 +89,9 @@ fun EclipseThemeToggle(
             return
         }
         running = true
+        // Layar lama dipotret dulu, lalu tema berganti seketika di bawahnya dan terbuka melingkar dari tombol ini
+        ThemeFade.run(view, center) { ThemeState.toggle(context, target); latestOnToggle(target) }
         scope.launch {
-            launch { delay(ECLIPSE_MILLIS / 2L); ThemeState.toggle(context, target); latestOnToggle(target) }
             p.animateTo(if (target) 1f else 0f, tween(ECLIPSE_MILLIS, easing = FastOutSlowInEasing))
             running = false
         }
@@ -95,6 +100,7 @@ fun EclipseThemeToggle(
     Box(
         modifier
             .size(height * 2.3f, height)
+            .onGloballyPositioned { c -> center = c.positionInWindow() + Offset(c.size.width / 2f, c.size.height / 2f) }
             .pointerInput(Unit) { detectTapGestures { toggle() } }
             // Geser: knob mengikuti jari; dilepas melewati tengah = pindah mode, kalau tidak kembali
             .pointerInput(Unit) {

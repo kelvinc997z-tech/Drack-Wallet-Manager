@@ -47,6 +47,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
+        StreakReminder.init(applicationContext)
 
         // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -567,6 +568,8 @@ fun AppRoot(
         // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
         StreakCelebrationHost(vm)
+        // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeOverlay()
     }
 
     UpdatePrompt()
