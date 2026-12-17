@@ -188,7 +188,7 @@ fun SignInScreen(vm: MainViewModel, onBack: () -> Unit, onSignUp: () -> Unit) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                 DrakoMascot(
                     drakoMood,
-                    Modifier.padding(bottom = 4.dp).sizeIn(maxWidth = 150.dp, maxHeight = 150.dp).fillMaxSize()
+                    Modifier.padding(bottom = 4.dp).sizeIn(maxWidth = 210.dp, maxHeight = 210.dp).fillMaxSize()
                         .graphicsLayer { alpha = settle.coerceIn(0f, 1f); translationY = (1f - settle) * 24.dp.toPx() }
                         .testTag("signin_mascot")
                 )

@@ -192,7 +192,7 @@ fun StreakSheetContent(streak: Streak, today: LocalDate = LocalDate.now()) {
             StreakFlame(streak.loggedToday, Modifier.size(84.dp))
         }
         // Drako hidup di sini: tidur, bangun, jalan mondar-mandir
-        DrakoStroll(Modifier.fillMaxWidth().height(96.dp).testTag("streak_drako"))
+        DrakoStroll(Modifier.fillMaxWidth().height(150.dp).testTag("streak_drako"), drakoSize = 150.dp)
         Spacer(Modifier.height(10.dp))
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(ink.copy(alpha = 0.05f)).padding(14.dp)) {
             StreakWeekRow(streak, today)
@@ -295,7 +295,7 @@ fun StreakCelebrationContent(streak: Streak, onDone: () -> Unit, today: LocalDat
             // Cahaya lembut di belakang api
             Box(Modifier.size(220.dp).graphicsLayer { alpha = flameIn * 0.9f }.clip(CircleShape).background(Brush.radialGradient(listOf(FlameInner.copy(alpha = 0.45f), Color.Transparent))))
             StreakFlame(true, Modifier.size(150.dp).graphicsLayer { scaleX = flameScale; scaleY = flameScale; transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f) })
-            DrakoMascot(DrakoMood.CHEER, Modifier.size(96.dp).align(Alignment.BottomEnd).graphicsLayer { alpha = seg(0.2f, 0.45f); translationX = (1f - seg(0.2f, 0.45f)) * 60.dp.toPx() })
+            DrakoMascot(DrakoMood.CHEER, Modifier.size(170.dp).align(Alignment.BottomEnd).offset(x = 40.dp, y = 20.dp).graphicsLayer { alpha = seg(0.2f, 0.45f); translationX = (1f - seg(0.2f, 0.45f)) * 60.dp.toPx() })
         }
         Text(
             maxOf(shown, 0).toString(),
