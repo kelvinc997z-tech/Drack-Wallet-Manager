@@ -23,6 +23,8 @@ object AppPrefs {
     var navGlass by mutableStateOf(true); private set
     /** Warna tema bawaan: id [FreshScheme] ("netral", "mint"). */
     var palette by mutableStateOf("netral"); private set
+    /** Efek kaca (latar blur + kartu kaca beku) di tema bawaan. Bawaan: nyala. */
+    var glassFx by mutableStateOf(true); private set
     /** "off" | "fast" | "full" */
     var animation by mutableStateOf("full"); private set
     /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
@@ -45,6 +47,7 @@ object AppPrefs {
         tickerMove = p.getBoolean("ticker_move", true)
         navGlass = p.getBoolean("nav_glass", true)
         palette = p.getString("palette", "netral") ?: "netral"
+        glassFx = p.getBoolean("glass_fx", true)
         animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
         cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
             val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
@@ -66,6 +69,7 @@ object AppPrefs {
     fun chooseTickerOn(v: Boolean) { tickerOn = v; sp?.edit()?.putBoolean("ticker_on", v)?.apply() }
     fun chooseTickerMove(v: Boolean) { tickerMove = v; sp?.edit()?.putBoolean("ticker_move", v)?.apply() }
     fun choosePalette(v: String) { palette = v; sp?.edit()?.putString("palette", v)?.apply() }
+    fun chooseGlassFx(v: Boolean) { glassFx = v; sp?.edit()?.putBoolean("glass_fx", v)?.apply() }
     fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
     fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }
 

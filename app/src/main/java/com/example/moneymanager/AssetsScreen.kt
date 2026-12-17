@@ -259,7 +259,7 @@ fun AssetsScreen(
                 val heroFg = if (lux) Fresh.HeroText else inverseOnInk()
                 Column(
                     Modifier.fillMaxWidth().clip(heroShape)
-                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Hero) else Modifier.background(heroBg))
+                        .then(if (lux) Modifier.freshBlock(heroShape, Fresh.Hero, glassAlpha = 0.88f) else Modifier.background(heroBg))
                         .padding(20.dp).testTag("pocket_total_card")
                 ) {
                     Text(tr("Total semua kantong"), color = if (lux) heroFg else heroFg.copy(alpha = 0.8f), fontSize = if (lux) 15.sp else 13.sp, fontWeight = if (lux) FontWeight.SemiBold else null)

@@ -59,6 +59,8 @@ class MainActivity : FragmentActivity() {
             window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
         }
         ThemeState.init(this)
+        // Warna wallpaper untuk pilihan Material You (Android 12+)
+        FreshSchemes.loadDynamic(this)
         // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
         if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {

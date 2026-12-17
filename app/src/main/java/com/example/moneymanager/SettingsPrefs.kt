@@ -174,7 +174,25 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
             // Warna tema bawaan (terang dan gelap): netral, atau warna aksen pilihan
             if (custom == null) {
                 Text(tr("Warna"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
-                PrefSegmented(FreshSchemes.all.map { it.id to tr(it.name) }, FreshSchemes.active.id, "palette") { AppPrefs.choosePalette(it) }
+                PrefSegmented(FreshSchemes.choices.map { (id, n) -> id to tr(n) }, FreshSchemes.active.id, "palette") { AppPrefs.choosePalette(it) }
+                // Material You butuh Android 12; di versi lama pilihannya disembunyikan dengan catatan singkat
+                Text(
+                    if (FreshSchemes.youSupported) tr("Material You mengikuti warna wallpaper kamu") else tr("Material You butuh Android 12 ke atas"),
+                    color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp).testTag("palette_note")
+                )
+                // Efek kaca: latar blur lembut dan kartu kaca beku; mati = tampilan datar
+                Row(
+                    Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp))
+                        .clickable(role = androidx.compose.ui.semantics.Role.Switch) { AppPrefs.chooseGlassFx(!AppPrefs.glassFx) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(tr("Efek kaca"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("Latar blur lembut dan kartu kaca"), color = Dim, fontSize = 12.sp)
+                    }
+                    AppSwitch(checked = AppPrefs.glassFx, onCheckedChange = { AppPrefs.chooseGlassFx(it) }, modifier = Modifier.testTag("pref_glass_switch"))
+                }
             }
             // Tema kustom: satu tema gratis per grup, sisanya DRACK Pro
             listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->

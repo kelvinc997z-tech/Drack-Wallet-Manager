@@ -206,9 +206,9 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                     }
                     return@drawBehind
                 }
-                // Embun (tema bawaan): dua cahaya lembut tak bergerak di sudut, supaya kartu kaca
-                // punya sesuatu untuk dibiaskan. Statis agar tidak menggambar ulang tiap frame.
-                // Tema bawaan: latar polos, tanpa cahaya atau bentuk
+                // Tema bawaan: dengan Efek kaca, tiga cahaya besar yang sangat lembut (ikut palet dan mode)
+                // supaya kartu kaca punya sesuatu untuk dikaburkan. Statis, tanpa gerak. Efek kaca mati: latar polos.
+                if (ThemeState.theme == null && AppPrefs.glassFx) drawLuxGlows()
             }
     ) {
         if (ThemeState.theme?.fx == "flowers") {
@@ -316,6 +316,48 @@ fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlowers(tile: Float, al
     }
 }
 
+/** Cahaya latar kaca tema bawaan: gradasi radial lebar yang memudar ke transparan (tampak seperti noda warna yang sangat buram). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawLuxGlows() {
+    val g = Fresh.Glows
+    val w = size.width; val h = size.height
+    val spots = listOf(
+        Triple(g[0], Offset(w * 0.05f, h * 0.10f), w * 0.95f),
+        Triple(g[1], Offset(w * 1.00f, h * 0.42f), w * 0.90f),
+        Triple(g[2], Offset(w * 0.15f, h * 0.86f), w * 0.85f)
+    )
+    spots.forEach { (c, o, r) ->
+        if (c.alpha > 0f) drawCircle(Brush.radialGradient(listOf(c, c.copy(alpha = c.alpha * 0.45f), Color.Transparent), o, r), r, o)
+    }
+}
+
+/**
+ * Permukaan kaca beku tema bawaan: latar dikaburkan kuat di balik [tint] tembus pandang, tepi cahaya 1dp.
+ * Android 11 ke bawah (tanpa RenderEffect) atau tanpa backdrop: isian tembus pandang yang lebih pekat, tanpa blur.
+ */
+@Composable
+fun Modifier.luxGlass(shape: androidx.compose.ui.graphics.Shape, tint: Color, blur: androidx.compose.ui.unit.Dp = 26.dp, lensed: Boolean = true): Modifier {
+    val lg = LocalGlassBackdrop.current
+    val dark = ThemeState.isDark
+    val rim = Brush.linearGradient(listOf(Color.White.copy(alpha = if (dark) 0.20f else 0.95f), Color.White.copy(alpha = if (dark) 0.05f else 0.45f), Color.White.copy(alpha = if (dark) 0.12f else 0.80f)))
+    val base = if (lg != null && android.os.Build.VERSION.SDK_INT >= 31) this.drawBackdrop(
+        backdrop = lg,
+        shape = { shape },
+        effects = {
+            vibrancy()
+            backdropBlur(blur.toPx())
+            if (lensed) lens(10f.dp.toPx(), 20f.dp.toPx())
+        },
+        highlight = { Highlight.Default.copy(alpha = if (dark) 0.30f else 0.55f) },
+        shadow = { Shadow(alpha = if (dark) 0.20f else 0.07f) },
+        innerShadow = { null },
+        onDrawSurface = { drawRect(tint) }
+    ) else this.clip(shape).background(tint.copy(alpha = (tint.alpha + 0.22f).coerceAtMost(0.97f)))
+    return base.border(1.dp, rim, shape)
+}
+
+/** Isian kartu kaca tema bawaan: putih/grafit tembus pandang. */
+fun luxCardTint(dark: Boolean): Color = if (dark) Fresh.DarkSurface.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.58f)
+
 /** Kaca: fill + sheen diagonal + border gradient. Adaptif terhadap Day/Night mode. */
 @Composable
 fun GlassCard(
@@ -366,6 +408,10 @@ fun GlassCard(
 
     // Tema bawaan (bersih): kartu datar padat dengan garis tipis, tanpa blur, bayangan, atau kilau.
     // Kaca cair cukup di bilah navigasi bawah supaya layar tetap rapi.
+    if (ThemeState.theme == null && AppPrefs.glassFx) {
+        Column(base.luxGlass(shape, luxCardTint(isDark)).padding(contentPadding), content = content)
+        return
+    }
     if (ThemeState.theme == null) {
         val lux = if (isDark) Fresh.DarkSurface else Fresh.LightSurface
         val fillLux = if (frostAlpha != null) lux.copy(alpha = frostAlpha.coerceAtLeast(0.9f)) else lux
@@ -467,6 +513,10 @@ fun Modifier.glassSurface(
     val rim = Brush.linearGradient(
         listOf(Color.White.copy(alpha = if (dark) rimAlpha * 0.5f else rimAlpha), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = if (dark) rimAlpha * 0.25f else rimAlpha * 0.6f))
     )
+    if (ThemeState.theme == null && AppPrefs.glassFx) {
+        // Tema bawaan + Efek kaca: kontrol kecil kaca beku tanpa lensa
+        return this.luxGlass(shape, tint?.copy(alpha = tintAlpha) ?: luxCardTint(dark), blur = 18.dp, lensed = false)
+    }
     if (ThemeState.theme == null) {
         // Tema bawaan: kontrol kecil datar, satu warna, garis tipis
         val f = tint?.copy(alpha = tintAlpha) ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightSurface

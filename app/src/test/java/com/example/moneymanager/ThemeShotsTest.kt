@@ -75,6 +75,44 @@ class ThemeShotsTest {
         } finally { ThemeState.setMode(app, "dark") }
     }
 
+    /** Efek kaca dimatikan: Beranda kembali ke tampilan datar. */
+    @Test fun lightNoGlass() {
+        AppPrefs.init(app)
+        AppPrefs.chooseGlassFx(false)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setMode(app, "light")
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture("terang-kaca-mati-1-beranda")
+        } finally { AppPrefs.chooseGlassFx(true); ThemeState.setMode(app, "dark") }
+    }
+
+    /** Material You: warna dari wallpaper emulator (Robolectric memakai nada sistem bawaan). */
+    private fun materialYou(dark: Boolean, file: String) {
+        AppPrefs.init(app)
+        FreshSchemes.loadDynamic(app)
+        AppPrefs.choosePalette(FreshSchemes.YOU_ID)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setMode(app, if (dark) "dark" else "light")
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { AppPrefs.choosePalette("netral"); ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun materialYouLight() = materialYou(false, "material-you-terang-1-beranda")
+    @Test fun materialYouDark() = materialYou(true, "material-you-gelap-1-beranda")
+
     @Test fun light() = app(false, "terang")
     @Test fun dark() = app(true, "gelap")
 }

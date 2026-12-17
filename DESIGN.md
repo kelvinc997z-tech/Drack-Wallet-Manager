@@ -5,16 +5,18 @@ Aturan antislop (filter anti "AI slop") dipakai di atas arah ini.
 
 ## Identitas: "Bersih"
 
-- **Kepribadian:** bersih, rapi, enak dipandang. Sedikit warna, datar, tanpa gradasi dan tanpa hiasan. Ruang kosong yang lega lebih penting daripada isi tambahan. Kesan kaca cukup di bilah navigasi bawah.
+- **Kepribadian:** bersih, rapi, enak dipandang. Sedikit warna, tanpa hiasan. Ruang kosong yang lega lebih penting daripada isi tambahan.
+- **Efek kaca (bawaan nyala):** latar diberi tiga cahaya lembut yang sangat kabur dan rendah kontras, mengikuti palet; kartu dan kartu saldo jadi kaca beku (tembus pandang + blur + tepi terang 1dp). Saklar di Pengaturan → Tema → Efek kaca. Mati = tampilan datar Bersih persis seperti sebelumnya. Android di bawah 12 (tanpa `RenderEffect`) memakai kartu tembus pandang tanpa blur.
 - **Mode:** terang (latar gading hangat) dan gelap (hitam grafit). Pengguna memilih di Pengaturan → Tema. Saklar siang/malam di Beranda disembunyikan pada tema bawaan supaya baris atas lega (tema kustom tetap menampilkannya).
-- **Warna pilihan:** palet bawaan Netral (gading, putih, tinta). Mint Mentega bisa dipilih di Pengaturan → Tema → Warna. Palet baru cukup ditambahkan ke `FreshSchemes.all`.
+- **Warna pilihan:** palet bawaan Netral (gading, putih, tinta). Mint Mentega dan Material You bisa dipilih di Pengaturan → Tema → Warna. Palet baru cukup ditambahkan ke `FreshSchemes.all`.
+- **Material You (Android 12+):** warna dari wallpaper (`dynamicLightColorScheme` / `dynamicDarkColorScheme`) dipetakan ke susunan Bersih oleh `FreshSchemes.fromMaterial`: kartu saldo = wadah primer, ubin = wadah sekunder, latar dan permukaan = nada permukaan, cahaya latar kaca = wadah primer, tersier, sekunder. Tata letak dan huruf tidak berubah. Di Android lama pilihannya disembunyikan dengan catatan singkat dan palet jatuh ke Netral.
 - **Susunan layar:**
   - Judul besar tebal, tanpa subjudul pada tema bawaan.
   - Satu kartu saldo datar satu warna: label kecil kiri atas, angka besar kiri bawah, ruang kosong di tengah (`CleanBalanceCard`, `FreshHeroCard`).
   - Beranda: satu baris tombol bulat (Catat terisi, Pemasukan, Transfer, Analisis bergaris tipis).
   - Judul bagian tebal dengan tombol bulat di kanan (`FreshSectionHeader`, `FreshRoundButton`).
   - Baris yang berkaitan dikelompokkan dalam satu wadah membulat: ikon kiri dalam lingkaran abu, judul + subjudul redup, angka kanan, tanpa garis pemisah, baris tinggi (`FreshAccountList`, transaksi Mutasi per hari).
-- **Kartu:** permukaan datar padat (putih / `#181818`) dengan garis tipis, tanpa blur, kilau, atau bayangan (`GlassCard` tema bawaan). Kartu warna: `freshBlock` di `CleanHome.kt`.
+- **Kartu:** dengan efek kaca, kaca beku lewat `Modifier.luxGlass` (`Glass.kt`). Tanpa efek kaca, permukaan datar padat (putih / `#181818`) dengan garis tipis, tanpa blur, kilau, atau bayangan (`GlassCard` tema bawaan). Kartu warna: `freshBlock` di `CleanHome.kt`.
 - **Tombol:** tombol utama dan chip terpilih berupa pil tinta berteks putih (terang) / pil gading berteks tinta (gelap).
 - **Uang:** pemasukan hijau, pengeluaran tinta biasa dengan tanda minus (tema bawaan). Merah, oranye, kuning hanya untuk penanda kecil.
 - **Huruf:** Plus Jakarta Sans (OFL, semi bulat) untuk semuanya. Judul ExtraBold dengan jarak huruf sedikit rapat, isi Medium/Regular, angka besar Bold/ExtraBold. Onest di web.
@@ -37,7 +39,7 @@ Palet Netral (bawaan):
 
 Palet Mint Mentega (pilihan): kartu saldo `#D5EFC3` dengan teks `#161616`, ubin mentega `#FDE7A7` dan mint `#E7F5DD`, aksen `#2F5A33` (terang) / `#CDEBB8` (gelap).
 
-Kontras dijaga `FreshPaletteContrastTest` untuk semua palet di kedua mode (teks di kartu saldo dan di ubin).
+Kontras dijaga `FreshPaletteContrastTest` untuk semua palet di kedua mode (teks di kartu saldo, di ubin, dan teks redup di atas cahaya latar kaca), termasuk pemetaan Material You.
 Tema kustom (Pro, Alam, Thumbelina, dan lainnya) tidak berubah warnanya maupun susunannya; ikon dan huruf baru berlaku di semua tema.
 
 ## Warna lama (lavender, sebelum tema Embun)
@@ -53,7 +55,7 @@ Web masih memakai palet lavender ini.
 ## Bentuk
 
 - **Radius:** kartu 28 dp/px (kartu saldo 30), kontrol (field, ubin ikon) 18, lencana 10. Tombol (tinggi 48dp), chip filter, dan tab bar berbentuk pil penuh.
-- **Kaca cair:** pada tema bawaan hanya bilah navigasi bawah yang berkaca; kartu dan kontrol kecil datar. Tema kustom bergaya kaca tetap memakai kaca di kartunya.
+- **Kaca cair:** bilah navigasi bawah selalu berkaca. Dengan efek kaca nyala, kartu dan kartu saldo ikut jadi kaca beku di atas latar cahaya kabur; mati = kartu datar. Tema kustom bergaya kaca tetap memakai kaca di kartunya.
 - **Bayangan:** satu tingkat lembut untuk kartu, satu tingkat lebih kuat untuk yang melayang (tab bar, menu kartu, dialog).
 - **Ikon:** satu set per platform (lucide di web, Phosphor gaya bold di Android). Panah transaksi sama di semua platform: pengeluaran naik (uang keluar), pemasukan turun (uang masuk), transfer dua arah.
 

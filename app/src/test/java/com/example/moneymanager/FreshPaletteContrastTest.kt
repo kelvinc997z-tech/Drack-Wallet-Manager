@@ -28,6 +28,11 @@ class FreshPaletteContrastTest {
             chk("dim/mist (kartu kaca terang)", lightDim, mist)
             chk("dim/sand (kartu kaca terang)", lightDim, sand)
             chk("dim/darkSurface", darkDim, darkSurface)
+            // Efek kaca: teks redup tetap terbaca bila kartu kaca berada tepat di atas cahaya latar
+            listOf(glowA, glowB, glowC).forEachIndexed { i, g ->
+                if (g.light.alpha > 0f) chk("dim/glow$i terang", lightDim, g.light)
+                if (g.dark.alpha > 0f) chk("dim/glow$i gelap", darkDim, g.dark)
+            }
             chk("accent/darkBg", darkAccent, darkBg)
             chk("ink/ivory (chip, tombol gelap)", lightInk, ivory)
             chk("ink/white (chip terang)", lightInk, Color.White)
@@ -48,6 +53,12 @@ class FreshPaletteContrastTest {
 
     @Test fun allSchemesReadable() {
         val bad = FreshSchemes.all.flatMap { check(it) }
+        assertTrue("kontras kurang: $bad", bad.isEmpty())
+    }
+
+    /** Material You: pemetaan dari skema Material 3 (di sini skema dasar) tetap terbaca. */
+    @Test fun materialYouReadable() {
+        val bad = check(FreshSchemes.fromMaterial(androidx.compose.material3.lightColorScheme(), androidx.compose.material3.darkColorScheme()))
         assertTrue("kontras kurang: $bad", bad.isEmpty())
     }
 }

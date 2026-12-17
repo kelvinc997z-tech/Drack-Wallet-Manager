@@ -1,6 +1,15 @@
 package com.example.moneymanager
 
+import android.content.Context
+import android.os.Build
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 
 /*
  * Palet tema bawaan (mode terang dan gelap, tanpa tema kustom).
@@ -43,6 +52,10 @@ data class FreshScheme(
     val ivory: Color, val mist: Color, val sand: Color,
     /** Warna lensa kaca di bilah navigasi bawah (dikalikan ke isi lensa). Transparan = kilau putih biasa. */
     val navLens: Duo,
+    /** Latar kaca: tiga cahaya lembut yang dikaburkan di belakang kartu (rendah kontras). */
+    val glowA: Duo = Duo(Color.Transparent, Color.Transparent),
+    val glowB: Duo = Duo(Color.Transparent, Color.Transparent),
+    val glowC: Duo = Duo(Color.Transparent, Color.Transparent),
 )
 
 object FreshSchemes {
@@ -65,6 +78,10 @@ object FreshSchemes {
         heroDim = Duo(Color(0xFF5C5B57), Color(0xFFA8A6A1)),
         ivory = Color(0xFFEDEBE6), mist = Color(0xFFF1EFEB), sand = Color(0xFFE9E5DD),
         navLens = Duo(Color(0xFFE4E1DB), Color.Transparent),
+        // Netral: pasir hangat, kabut abu kebiruan, krem; gelap: kilau hangat dan dingin yang sangat redup
+        glowA = Duo(Color(0xFFE3D6C2), Color(0xFF2C2722)),
+        glowB = Duo(Color(0xFFD3DAE0), Color(0xFF1F252B)),
+        glowC = Duo(Color(0xFFEDE3D3), Color(0xFF262321)),
     )
 
     /** "Mint Mentega": krem hangat, kartu saldo mint, ubin kuning mentega. */
@@ -86,12 +103,64 @@ object FreshSchemes {
         heroDim = Duo(Color(0xFF45463F), Color(0xFF45463F)),
         ivory = Color(0xFFEEEBE4), mist = Color(0xFFF0EDE6), sand = Color(0xFFEAE5DA),
         navLens = Duo(Color(0xFFD5EFC3), Color.Transparent),
+        glowA = Duo(Color(0xFFC9EBB3), Color(0xFF1E3322)),
+        glowB = Duo(Color(0xFFFBE2A0), Color(0xFF332E1C)),
+        glowC = Duo(Color(0xFFE2F3D6), Color(0xFF1C2A1F)),
     )
 
     val all = listOf(Netral, MintMentega)
 
-    /** Skema pilihan pengguna (Pengaturan > Tema > Warna). */
-    val active: FreshScheme get() = all.firstOrNull { it.id == AppPrefs.palette } ?: Netral
+    /** Id pilihan "Material You" (warna dari wallpaper, Android 12+). */
+    const val YOU_ID = "you"
+
+    /** Material You hanya ada di Android 12 (API 31) ke atas. */
+    val youSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+    /** Skema Material You dari wallpaper; null bila belum dimuat atau Android di bawah 12. */
+    var you by mutableStateOf<FreshScheme?>(null); private set
+
+    /** Baca ulang warna wallpaper. Dipanggil saat Activity dibuat (ganti wallpaper membuat Activity dibuat ulang). */
+    fun loadDynamic(ctx: Context) {
+        you = if (youSupported) fromMaterial(dynamicLightColorScheme(ctx), dynamicDarkColorScheme(ctx)) else null
+    }
+
+    /** Pilihan di Pengaturan > Tema > Warna: skema tetap, ditambah Material You bila didukung. */
+    val choices: List<Pair<String, String>> get() = all.map { it.id to it.name } + (if (youSupported) listOf(YOU_ID to "Material You") else emptyList())
+
+    /** Skema pilihan pengguna (Pengaturan > Tema > Warna). Material You di Android lama jatuh ke Netral. */
+    val active: FreshScheme get() = if (AppPrefs.palette == YOU_ID) you ?: Netral else all.firstOrNull { it.id == AppPrefs.palette } ?: Netral
+
+    /**
+     * Petakan skema warna Material 3 (dari wallpaper) ke susunan Bersih: tata letak dan huruf sama,
+     * hanya aksen dan permukaan yang ikut nada wallpaper. Kartu tetap terang di mode terang dan gelap di mode gelap;
+     * kartu saldo memakai wadah primer, ubin memakai wadah sekunder, cahaya latar memakai ketiga wadah.
+     */
+    fun fromMaterial(l: ColorScheme, d: ColorScheme): FreshScheme {
+        fun dim(on: Color, bg: Color) = on.copy(alpha = 0.74f).compositeOver(bg)
+        fun glowDark(c: Color) = c.copy(alpha = 0.42f).compositeOver(d.surface)
+        return FreshScheme(
+            id = YOU_ID, name = "Material You",
+            lightBg = l.surfaceContainerLow, lightSurface = l.surfaceContainerLowest, lightInk = l.onSurface, lightDim = l.onSurfaceVariant,
+            lightMuted = l.outline, lightSubtle = l.surfaceContainer, lightControl = l.surfaceContainerHigh, lightOutline = l.outlineVariant,
+            lightAccent = l.primary, lightShadow = Netral.lightShadow,
+            darkBg = d.surface, darkSurface = d.surfaceContainerLow, darkCard = d.surfaceContainer, darkInk = d.onSurface,
+            darkDim = d.onSurfaceVariant, darkAccent = d.primary,
+            hero = Duo(l.primaryContainer, d.primaryContainer),
+            heroText = Duo(l.onPrimaryContainer, d.onPrimaryContainer),
+            heroTextDim = Duo(dim(l.onPrimaryContainer, l.primaryContainer), dim(d.onPrimaryContainer, d.primaryContainer)),
+            tileA = Duo(l.secondaryContainer, d.secondaryContainer),
+            tileB = Duo(l.secondaryContainer, d.secondaryContainer),
+            tileC = Duo(l.secondaryContainer, d.secondaryContainer),
+            blockBorder = Duo(Color.Transparent, Color.Transparent),
+            heroInk = Duo(l.onSecondaryContainer, d.onSecondaryContainer),
+            heroDim = Duo(dim(l.onSecondaryContainer, l.secondaryContainer), dim(d.onSecondaryContainer, d.secondaryContainer)),
+            ivory = l.primaryContainer, mist = l.surfaceContainer, sand = l.surfaceContainerHigh,
+            navLens = Duo(l.primaryContainer, Color.Transparent),
+            glowA = Duo(l.primaryContainer, glowDark(d.primaryContainer)),
+            glowB = Duo(l.tertiaryContainer, glowDark(d.tertiaryContainer)),
+            glowC = Duo(l.secondaryContainer, glowDark(d.secondaryContainer)),
+        )
+    }
 }
 
 /** Pintasan ke skema aktif; nama lama dipertahankan supaya pemakai tidak perlu tahu skema mana yang aktif. */
@@ -144,4 +213,8 @@ object Fresh {
     fun heroDim(dark: Boolean) = s.heroDim.of(dark)
 
     fun navLens(dark: Boolean) = s.navLens.of(dark)
+    /** Cahaya latar kaca (A, B, C) untuk mode aktif. */
+    val Glows get() = listOf(s.glowA.of(dark), s.glowB.of(dark), s.glowC.of(dark))
+    /** Efek kaca tema bawaan aktif: tidak ada tema kustom dan pengguna tidak mematikannya. */
+    val GlassOn get() = ThemeState.theme == null && AppPrefs.glassFx
 }
