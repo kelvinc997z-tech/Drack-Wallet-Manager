@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,8 +29,13 @@ class StreakAnimTest {
 
     private fun frames(days: Int): Int {
         ThemeState.init(ApplicationProvider.getApplicationContext())
-        rule.mainClock.autoAdvance = false
         rule.setContent { StreakBadge(Streak(days, days, true), Modifier.background(Color.White).padding(20.dp)) }
+        // Aset dimuat pada dispatcher IO, di luar jam animasi Compose.
+        rule.waitUntil(timeoutMillis = 5_000) {
+            rule.onAllNodesWithContentDescription(tr("Drako, maskot naga DRACK"), useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.mainClock.autoAdvance = false
         val seen = HashSet<Int>()
         repeat(12) {
             rule.mainClock.advanceTimeBy(150)
