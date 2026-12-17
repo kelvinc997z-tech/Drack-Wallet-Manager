@@ -316,6 +316,12 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     71 to ("1.1.68" to listOf(
         "Tombol terang dan gelap kini beranimasi gerhana: matahari tertutup, bercincin emas sesaat, lalu berubah jadi bulan sabit.",
     )),
+    72 to ("1.1.69" to listOf(
+        "Kenalan dengan Drako, naga kecil maskot DRACK. Ketuk lencana api di Beranda untuk melihat streak, kalender minggu ini, dan Drako yang tidur, bangun, dan terbang.",
+        "Perayaan setiap kali transaksi pertama hari itu tercatat, dan pembeku otomatis: satu hari bolong per minggu tidak memutus streak.",
+        "Pengingat streak pukul 19.30 bila hari itu belum mencatat (bisa dimatikan di Pengaturan > Preferensi).",
+        "Pindah Pribadi ke Pasangan kini beranimasi.",
+    )),
 )
 
 private const val PREFS = "drack_update"
