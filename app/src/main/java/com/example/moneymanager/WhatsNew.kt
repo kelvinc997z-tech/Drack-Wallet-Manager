@@ -343,6 +343,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     77 to ("1.1.74" to listOf(
         "Pindah Pribadi ke Pasangan beranimasi baru: kenop memanjang jadi kapsul berikon dua orang, lalu mendarat di sisi tujuan. Berlaku di semua tema.",
     )),
+    78 to ("1.1.75" to listOf(
+        "Asisten AI sekarang bernama Drako AI (sebelumnya Klepon AI). Fungsinya sama.",
+    )),
 )
 
 private const val PREFS = "drack_update"
