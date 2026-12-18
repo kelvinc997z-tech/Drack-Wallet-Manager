@@ -125,6 +125,9 @@ object FreshSchemes {
         you = if (youSupported) fromMaterial(dynamicLightColorScheme(ctx), dynamicDarkColorScheme(ctx)) else null
     }
 
+    /** Hanya untuk tes: pakai warna wallpaper tertentu. */
+    internal fun setDynamicForTest(s: FreshScheme?) { you = s }
+
     /** Hanya untuk tes: lupakan warna wallpaper, seperti proses aplikasi yang baru dibuka. */
     internal fun forgetDynamicForTest() { you = null }
 
@@ -164,6 +167,36 @@ object FreshSchemes {
             glowB = Duo(l.tertiaryContainer, glowDark(d.tertiaryContainer)),
             glowC = Duo(l.secondaryContainer, glowDark(d.secondaryContainer)),
         )
+    }
+}
+
+/**
+ * Warna pilihan (Pengaturan > Tampilan > Warna) berlaku di semua tema, bukan hanya tema bawaan.
+ * Netral = warna bawaan tema itu sendiri (tanpa perubahan). Hijau Mentega dan Material You mengganti aksen,
+ * tombol utama, dan kartu saldo. Latar, kartu, teks, dan gaya tema (kaca, bunga, titik) tetap,
+ * dan aksen dijaga terbaca (≥ 4,5:1) di atas kartu tema dalam mode terang maupun gelap.
+ */
+object ThemeColorOverride {
+    private var cache: Triple<ThemeDef, FreshScheme, ThemeDef>? = null
+
+    fun apply(t: ThemeDef): ThemeDef {
+        val s = FreshSchemes.active
+        if (s.id == FreshSchemes.Netral.id) return t
+        cache?.let { if (it.first == t && it.second === s) return it.third }
+        val raw = if (t.dark) s.darkAccent else s.lightAccent
+        // Bidang kaca penuh: ukur di atas kaca buram dengan latar terburuk, sama seperti teks redup
+        // (alfa kaca = nilai terkecil GlassFrost.fill; tidak dipanggil langsung karena GlassFrost membaca tema aktif)
+        val cardBg = if (t.fx == "lgfull" || t.fx == "nature") t.card.copy(alpha = if (t.dark) 0.76f else 0.7f).compositeOver(if (t.dark) Color.White else Color.Black) else t.card
+        val accent = NavInk.readable(raw, cardBg)
+        val ctaInk = if (NavInk.contrast(Color(0xFF0A0A0A), accent) > NavInk.contrast(Color.White, accent)) Color(0xFF0A0A0A) else Color.White
+        // Kartu saldo ikut warna pilihan, kecuali tema yang kartunya bagian dari gayanya (titik matriks, gradasi)
+        val keepHero = t.fx == "dotmatrix" || t.fx == "gradient"
+        val h = s.hero.of(t.dark)
+        // Tema gelap butuh kartu gelap (teksnya putih); kartu skema yang terang digelapkan
+        val hero = if (t.dark && h.luminance() > 0.3f) androidx.compose.ui.graphics.lerp(h, Color.Black, 0.72f) else h
+        val out = t.copy(accent = accent, cta = accent, ctaInk = ctaInk, hero = if (keepHero) t.hero else hero)
+        cache = Triple(t, s, out)
+        return out
     }
 }
 

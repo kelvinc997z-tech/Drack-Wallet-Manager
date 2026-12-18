@@ -303,7 +303,7 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
 
 /** Tiga baris menu preferensi (Tampilan, Beranda, Bahasa & wilayah). */
 fun preferenceRows(open: (String) -> Unit): List<@Composable () -> Unit> = listOf(
-    { SettingsNavRow("🎨", tr("Tampilan"), modeLabel() + if (ThemeState.theme == null) " · " + paletteLabel() else "", "pref_tampilan", accent = Sky) { open(SettingsRoute.TAMPILAN) } },
+    { SettingsNavRow("🎨", tr("Tampilan"), modeLabel() + " · " + paletteLabel(), "pref_tampilan", accent = Sky) { open(SettingsRoute.TAMPILAN) } },
     { SettingsNavRow("🏠", tr("Beranda"), if (AppPrefs.showStreak) tr("Streak tampil") else tr("Streak disembunyikan"), "pref_beranda", accent = Mint) { open(SettingsRoute.BERANDA) } },
     { SettingsNavRow("🌐", tr("Bahasa & wilayah"), I18n.lang.label.removePrefix("Bahasa ") + " · " + AppPrefs.currency, "pref_bahasa", accent = Color(0xFFF472B6)) { open(SettingsRoute.BAHASA) } },
 )
@@ -411,7 +411,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
         SettingsRoute.TAMPILAN -> SettingsPageFrame(tr("Tampilan"), "settings_page_tampilan", back) {
             SettingsGroup(null, listOf(
                 { SettingsNavRow("🌙", tr("Mode tampilan"), modeLabel(), "pref_theme", accent = Sky) { open(SettingsRoute.MODE) } },
-                { SettingsNavRow("💧", tr("Warna"), if (custom == null) paletteLabel() else tr("Tema bawaan saja"), "pref_palette", accent = Mint) { open(SettingsRoute.WARNA) } },
+                { SettingsNavRow("💧", tr("Warna"), paletteLabel(), "pref_palette", accent = Mint) { open(SettingsRoute.WARNA) } },
                 { SettingsNavRow("🧩", tr("Tema kustom"), custom?.let { tr(it.name) } ?: tr("Tidak dipakai"), "pref_custom_theme", accent = Coral) { open(SettingsRoute.KUSTOM) } },
             ))
             SettingsGroup(null, listOf(
@@ -444,12 +444,11 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
             SettingsGroup(null, FreshSchemes.choices.map { (id, name) ->
                 @Composable {
                     val swatch = (if (id == FreshSchemes.YOU_ID) FreshSchemes.you else FreshSchemes.all.firstOrNull { it.id == id })
-                    OptionRow(tr(name), when (id) { FreshSchemes.YOU_ID -> tr("Mengikuti warna wallpaper kamu"); "mint" -> tr("Hijau mint dan kuning mentega"); else -> tr("Krem, putih, dan hitam") },
-                        custom == null && FreshSchemes.active.id == id, "palette_$id",
+                    OptionRow(tr(name), when (id) { FreshSchemes.YOU_ID -> tr("Warna wallpaper kamu, di semua tema"); "mint" -> tr("Hijau mint dan kuning mentega"); else -> tr("Mengikuti warna bawaan tema") },
+                        FreshSchemes.active.id == id, "palette_$id",
                         leading = { PaletteSwatch(swatch) }
                     ) {
-                        // Tema kustom aktif: warna hanya berlaku di tema bawaan, jadi kembali ke tema bawaan dengan mode yang sama
-                        if (ThemeState.theme != null) ThemeState.setMode(ctx, if (ThemeState.isDark) "dark" else "light")
+                        // Warna berlaku di tema apa pun yang aktif; tema tidak diganti
                         AppPrefs.choosePalette(id)
                         DrackWidget.updateAll(ctx)
                     }

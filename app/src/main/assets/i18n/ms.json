@@ -2054,7 +2054,6 @@
 "Streak disembunyikan": "Streak disembunyikan",
 "Bahasa & wilayah": "Bahasa & wilayah",
 "Mode tampilan": "Mod paparan",
-"Tema bawaan saja": "Tema lalai sahaja",
 "Tidak dipakai": "Tidak digunakan",
 "Bilah navigasi": "Bar navigasi",
 "Gaya ikon": "Gaya ikon",
@@ -2064,9 +2063,7 @@
 "Ikon berwarna di lingkaran": "Ikon berwarna dalam bulatan",
 "Tema {n} sedang dipakai. Memilih mode di atas kembali ke tema bawaan.": "Tema {n} sedang digunakan. Memilih mod di atas kembali ke tema lalai.",
 "Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda.": "Boleh juga ditukar pantas melalui suis matahari/bulan di Laman Utama.",
-"Mengikuti warna wallpaper kamu": "Ikut warna kertas dinding anda",
 "Hijau mint dan kuning mentega": "Hijau pudina dan kuning mentega",
-"Krem, putih, dan hitam": "Krim, putih dan hitam",
 "Mode ringan": "Mod ringan",
 "Otomatis": "Automatik",
 "HP ini memakai mode ringan": "Telefon ini guna mod ringan",
@@ -2195,5 +2192,7 @@
 "{0} dihapus dari daftar pantau": "{0} dibuang dari senarai pantau",
 "Ganti {0} dengan": "Tukar {0} dengan",
 "Ganti": "Tukar",
-"Ganti aset": "Tukar aset"
+"Ganti aset": "Tukar aset",
+"Mengikuti warna bawaan tema": "Ikut warna asal tema",
+"Warna wallpaper kamu, di semua tema": "Warna kertas dinding anda, dalam semua tema"
 }

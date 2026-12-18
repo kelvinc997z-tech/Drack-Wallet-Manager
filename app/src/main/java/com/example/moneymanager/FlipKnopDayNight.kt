@@ -108,7 +108,9 @@ object ThemeState {
         val base = if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
         else THEMES.firstOrNull { it.id == natureResolve(if (customId == MATRIX_THEME_ID || customId == MATRIX_LIGHT_THEME_ID) matrixThemeId(isDark) else customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
         val want = modeOverride
-        return if (base != null && want != null && base.dark != want) base.withMode(want) else base
+        val moded = if (base != null && want != null && base.dark != want) base.withMode(want) else base
+        // Warna pilihan (Netral / Material You / lainnya) berlaku di semua tema
+        return moded?.let { ThemeColorOverride.apply(it) }
     }
 
     /** Pilihan terang/gelap dari tombol siang/malam untuk tema yang tidak punya pasangan siang/malam sendiri; null = bawaan tema. */

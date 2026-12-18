@@ -2058,7 +2058,6 @@
 "Streak disembunyikan": "隐藏连续记录",
 "Bahasa & wilayah": "语言和地区",
 "Mode tampilan": "显示模式",
-"Tema bawaan saja": "仅限默认主题",
 "Tidak dipakai": "未使用",
 "Bilah navigasi": "导航栏",
 "Gaya ikon": "图标样式",
@@ -2068,9 +2067,7 @@
 "Ikon berwarna di lingkaran": "圆形彩色图标",
 "Tema {n} sedang dipakai. Memilih mode di atas kembali ke tema bawaan.": "正在使用{n}主题。选择上方模式将恢复默认主题。",
 "Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda.": "也可通过首页的太阳/月亮开关快速切换。",
-"Mengikuti warna wallpaper kamu": "跟随你的壁纸颜色",
 "Hijau mint dan kuning mentega": "薄荷绿与奶油黄",
-"Krem, putih, dan hitam": "奶油色、白色和黑色",
 "Mode ringan": "轻量模式",
 "Otomatis": "自动",
 "HP ini memakai mode ringan": "此手机使用轻量模式",
@@ -2199,5 +2196,7 @@
 "{0} dihapus dari daftar pantau": "已从自选中移除 {0}",
 "Ganti {0} dengan": "将 {0} 替换为",
 "Ganti": "替换",
-"Ganti aset": "替换资产"
+"Ganti aset": "替换资产",
+"Mengikuti warna bawaan tema": "跟随主题自带颜色",
+"Warna wallpaper kamu, di semua tema": "使用壁纸颜色，适用于所有主题"
 }

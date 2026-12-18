@@ -206,4 +206,32 @@ class ThemeShotsTest {
 
     @Test fun light() = app(false, "terang")
     @Test fun dark() = app(true, "gelap")
+
+    /** Warna pilihan di tema kustom: Netral (warna bawaan tema), Hijau Mentega, Material You (wallpaper contoh mawar). */
+    private fun themeColor(id: String, palette: String, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            FreshSchemes.setDynamicForTest(ThemeColorTest.roseYou)
+            AppPrefs.choosePalette(palette)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { AppPrefs.choosePalette("netral"); FreshSchemes.forgetDynamicForTest(); ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun warnaStroberiNetral() = themeColor("stroberi", "netral", "warna-stroberi-1-netral")
+    @Test fun warnaStroberiMint() = themeColor("stroberi", "mint", "warna-stroberi-2-mint")
+    @Test fun warnaStroberiYou() = themeColor("stroberi", FreshSchemes.YOU_ID, "warna-stroberi-3-you")
+    @Test fun warnaKacaNetral() = themeColor("lgfull", "netral", "warna-kaca-1-netral")
+    @Test fun warnaKacaMint() = themeColor("lgfull", "mint", "warna-kaca-2-mint")
+    @Test fun warnaKacaYou() = themeColor("lgfull", FreshSchemes.YOU_ID, "warna-kaca-3-you")
+    @Test fun warnaTitikNetral() = themeColor("titik", "netral", "warna-titik-1-netral")
+    @Test fun warnaTitikMint() = themeColor("titik", "mint", "warna-titik-2-mint")
+    @Test fun warnaTitikYou() = themeColor("titik", FreshSchemes.YOU_ID, "warna-titik-3-you")
 }

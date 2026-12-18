@@ -2050,7 +2050,6 @@
 "Streak disembunyikan": "Streak hidden",
 "Bahasa & wilayah": "Language & region",
 "Mode tampilan": "Display mode",
-"Tema bawaan saja": "Default theme only",
 "Tidak dipakai": "Not used",
 "Bilah navigasi": "Navigation bar",
 "Gaya ikon": "Icon style",
@@ -2060,9 +2059,7 @@
 "Ikon berwarna di lingkaran": "Colorful icons in circles",
 "Tema {n} sedang dipakai. Memilih mode di atas kembali ke tema bawaan.": "The {n} theme is in use. Picking a mode above returns to the default theme.",
 "Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda.": "You can also switch quickly with the sun/moon toggle on Home.",
-"Mengikuti warna wallpaper kamu": "Follows your wallpaper colors",
 "Hijau mint dan kuning mentega": "Mint green and butter yellow",
-"Krem, putih, dan hitam": "Cream, white, and black",
 "Mode ringan": "Light mode (performance)",
 "Otomatis": "Automatic",
 "HP ini memakai mode ringan": "This phone uses light mode",
@@ -2192,5 +2189,7 @@
 "{0} dihapus dari daftar pantau": "{0} removed from watchlist",
 "Ganti {0} dengan": "Replace {0} with",
 "Ganti": "Replace",
-"Ganti aset": "Replace asset"
+"Ganti aset": "Replace asset",
+"Mengikuti warna bawaan tema": "Follows the theme's own colors",
+"Warna wallpaper kamu, di semua tema": "Your wallpaper colors, in every theme"
 }
