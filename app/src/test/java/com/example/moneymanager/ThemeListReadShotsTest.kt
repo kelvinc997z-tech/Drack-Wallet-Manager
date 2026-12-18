@@ -19,10 +19,11 @@ import java.io.File
 class ThemeListReadShotsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
-    @After fun reset() { ThemeState.customId = "" }
+    @After fun reset() { ThemeState.customId = ""; I18n.set(rule.activity, I18n.Lang.ID) }
 
-    private fun shot(id: String, dark: Boolean, file: String) {
+    private fun shot(id: String, dark: Boolean, file: String, lang: I18n.Lang = I18n.Lang.ID) {
         AccountGate.required = false
+        I18n.set(rule.activity, lang)
         ThemeState.customId = id; ThemeState.isDark = dark
         rule.setContent {
             CompositionLocalProvider(LocalIsDark provides dark) {
@@ -41,4 +42,7 @@ class ThemeListReadShotsTest {
     @Test fun alam() = shot(NATURE_DAY_ID, false, "tema-baca-alam")
     @Test fun titik() = shot("titikterang", false, "tema-baca-titik")
     @Test fun lgfull() = shot("lgfull", false, "tema-baca-lgfull")
+    @Test fun lgfullGelap() { ThemeState.modeOverride = true; try { shot("lgfull", true, "tema-baca-lgfull-gelap") } finally { ThemeState.modeOverride = null } }
+    @Test fun stroberiGelapEn() { ThemeState.modeOverride = true; try { shot("stroberi", true, "tema-baca-stroberi-gelap-en", I18n.Lang.EN) } finally { ThemeState.modeOverride = null } }
+    @Test fun stroberiGelap() { ThemeState.modeOverride = true; try { shot("stroberi", true, "tema-baca-stroberi-gelap") } finally { ThemeState.modeOverride = null } }
 }

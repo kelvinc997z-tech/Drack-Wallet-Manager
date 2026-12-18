@@ -189,8 +189,8 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val isDark = LocalIsDark.current
     val bgColor by animateColorAsState(
         targetValue = ThemeState.theme?.bg ?: if (isDark) BankBg else Fresh.LightBg,
-        // Tema diganti di tengah animasi saklar gerhana; latar memudar sepanjang paruh kedua (600 ms)
-        animationSpec = if (ThemeFade.active) androidx.compose.animation.core.snap() else tween(ECLIPSE_MILLIS / 2),
+        // Bila tidak ada transisi lingkaran (ThemeFade), latar memudar 600 ms
+        animationSpec = if (ThemeFade.active) androidx.compose.animation.core.snap() else tween(600),
         label = "bgColorAnim"
     )
 
@@ -202,6 +202,9 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     val preBlurred = if (ThemeState.theme?.fx == "lgfull" && !Perf.lite)
         rememberPreBlurredWallpaper(R.drawable.lg_wallpaper, bgSize, with(density) { GlassFrost.blur().dp.toPx() }).value
     else null
+    // Liquid Glass Penuh mode gelap: wallpaper yang sama, diredupkan seperti wallpaper malam iOS
+    val lgNightFilter = if (isDark && ThemeState.theme?.fx == "lgfull")
+        androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF05070F).copy(alpha = 0.55f), androidx.compose.ui.graphics.BlendMode.SrcAtop) else null
     Box(Modifier.fillMaxSize().onSizeChanged { bgSize = it }) {
     Box(
         Modifier
@@ -241,7 +244,7 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
                 modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }.blur(3.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
             )
             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.14f)))
-            // Thumbelina Malam: hanya latar yang digelapkan; kartu dan warna lain tetap seperti Thumbelina.
+            // Thumbelina Malam: taman bunga digelapkan, kartu memakai warna malam tema (kaca plum gelap).
             if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.6f)))
         }
         if (ThemeState.theme?.fx == "nature") {
@@ -269,11 +272,12 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
         if (preBlurred != null) androidx.compose.foundation.Image(
             bitmap = preBlurred, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
             filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+            colorFilter = lgNightFilter,
             modifier = Modifier.matchParentSize().layerBackdrop(glassBackdrop)
         )
         if (ThemeState.theme?.fx == "lgfull") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(R.drawable.lg_wallpaper),
-            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = Modifier.matchParentSize()
+            contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop, colorFilter = lgNightFilter, modifier = Modifier.matchParentSize()
         )
         if (ThemeState.theme?.fx == "frost") androidx.compose.foundation.Image(
             painter = androidx.compose.ui.res.painterResource(frostBg(isDark)),
@@ -407,7 +411,7 @@ fun GlassCard(
     frostAlpha: Float? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val isDark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
+    val isDark = LocalIsDark.current
     // Embun: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
     val flatLight = false
     val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
@@ -555,7 +559,7 @@ fun Modifier.glassSurface(
     tintAlpha: Float = 0.18f,
     rimAlpha: Float = 0.55f
 ): Modifier {
-    val dark = LocalIsDark.current && ThemeState.theme?.fx != "flowers"
+    val dark = LocalIsDark.current
     val base = tint ?: if (dark) Color.White else Color.White
     val full = isFullGlassTheme()
     val fillA = if (tint != null) tintAlpha else if (dark) 0.16f else if (full) 0.42f else 0.4f
@@ -620,6 +624,8 @@ fun isFullGlassTheme(): Boolean = ThemeState.theme?.fx.let { it == "lgfull" || i
 /** Tombol aksi di kartu hero. Tema Thumbelina: isi solid seragam agar keempat tombol sewarna (kaca biasa ikut warna bunga di belakangnya). */
 @Composable
 fun Modifier.heroActionSurface(shape: androidx.compose.ui.graphics.Shape, ink: Color): Modifier =
-    if (ThemeState.theme?.fx == "flowers")
+    if (ThemeState.theme?.fx == "flowers" && ThemeState.theme?.dark == true)
+        this.clip(shape).background(Color.White.copy(alpha = 0.14f)).border(1.dp, Color.White.copy(alpha = 0.28f), shape)
+    else if (ThemeState.theme?.fx == "flowers")
         this.clip(shape).background(Color.White.copy(alpha = 0.55f)).border(1.dp, Color.White.copy(alpha = 0.8f), shape)
     else glassSurface(shape, tint = ink, tintAlpha = 0.16f)

@@ -32,10 +32,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -52,11 +52,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/*
- * Calon pengganti saklar terang/gelap (EclipseThemeToggle). Belum dipasang di layar mana pun; Kelvin memilih dulu.
- * Ketiganya mengikuti tema: kaca di tema Liquid Glass (dan tema bawaan dengan Efek kaca), polos dengan warna tema
- * di tema lain. Posisi animasi dibaca di fase gambar, jadi pergantian tidak membangun ulang layar.
- */
+/* Saklar terang/gelap yang ikut tema. Posisi animasi dibaca di fase gambar, jadi pergantian tidak membangun ulang layar. */
 
 /** Pakai gaya kaca: tema kaca penuh, atau tema bawaan dengan Efek kaca nyala. */
 internal fun toggleUsesGlass(): Boolean = isFullGlassTheme() || (ThemeState.theme == null && AppPrefs.glassFx)
@@ -82,12 +78,17 @@ private fun Modifier.modeToggleClick(isDark: Boolean, onToggle: (Boolean) -> Uni
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val latest by rememberUpdatedState(onToggle)
+    val view = androidx.compose.ui.platform.LocalView.current
+    val reduce = rememberReduceMotion()
+    val center = remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
     return this
+        .onGloballyPositioned { c -> center.value = c.positionInWindow() + Offset(c.size.width / 2f, c.size.height / 2f) }
         .clickable(remember { MutableInteractionSource() }, indication = null) {
             val target = !ThemeState.isDark
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            ThemeState.toggle(context, target)
-            latest(target)
+            // Layar lama dipotret lalu tema baru terbuka melingkar dari saklar (sama dengan saklar sebelumnya)
+            if (reduce) { ThemeState.toggle(context, target); latest(target) }
+            else ThemeFade.run(view, center.value) { ThemeState.toggle(context, target); latest(target) }
         }
         .semantics {
             role = Role.Switch
@@ -122,41 +123,11 @@ private fun Modifier.toggleSurface(shape: androidx.compose.ui.graphics.Shape, gl
     else this.clip(shape).background(appSurfaceColor()).border(1.dp, appCardBorder(), shape)
 
 /**
- * Pilihan A, "Tombol bulat": satu tombol bulat 36dp seukuran tombol lonceng. Ikon matahari berputar dan
- * menyusut jadi bulan sabit. Paling tenang dan paling hemat tempat.
+ * Saklar terang/gelap: pil berisi matahari dan bulan, sorotan bulat bergeser ke ikon yang aktif (pilihan Kelvin).
+ * Kaca di tema Liquid Glass dan tema bawaan dengan Efek kaca; polos dengan warna aksen tema di tema lain.
  */
 @Composable
-fun ToggleOptionRound(
-    isDark: Boolean = LocalIsDark.current,
-    onToggle: (Boolean) -> Unit = {},
-    modifier: Modifier = Modifier,
-    glass: Boolean = toggleUsesGlass(),
-    size: Dp = 36.dp
-) {
-    val p = rememberModeProgress(isDark)
-    val ink = appTextPrimary()
-    Box(modifier.size(size).toggleSurface(CircleShape, glass, isDark).modeToggleClick(isDark, onToggle), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size(size * 0.5f)) {
-            val t = p.value
-            val c = center; val s = this.size.minDimension
-            val sw = s * 0.085f
-            rotate(t * 90f, c) {
-                // matahari memudar dan sinarnya masuk, bulan muncul dari ukuran kecil
-                val sunA = (1f - t * 1.6f).coerceIn(0f, 1f)
-                if (sunA > 0f) lineSun(c, s * 0.2f, ink.copy(alpha = sunA), sw, rays = 1f - t)
-            }
-            val moonA = ((t - 0.35f) / 0.65f).coerceIn(0f, 1f)
-            if (moonA > 0f) scale(0.7f + 0.3f * moonA, c) { rotate(-20f * (1f - moonA), c) { lineMoon(c, s * 0.36f, ink.copy(alpha = moonA), sw) } }
-        }
-    }
-}
-
-/**
- * Pilihan B, "Pil dua ikon": pil berisi matahari dan bulan; sorotan bulat bergeser ke ikon yang aktif.
- * Jelas terbaca mana yang sedang dipakai tanpa perlu menebak.
- */
-@Composable
-fun ToggleOptionSegment(
+fun ThemeModePill(
     isDark: Boolean = LocalIsDark.current,
     onToggle: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
@@ -196,65 +167,3 @@ fun ToggleOptionSegment(
         }
     }
 }
-
-/**
- * Pilihan C, "Saklar": saklar kecil biasa. Jalur berwarna aksen saat gelap, knob membawa ikon kecil.
- * Paling akrab, mirip saklar di Pengaturan.
- */
-@Composable
-fun ToggleOptionSwitch(
-    isDark: Boolean = LocalIsDark.current,
-    onToggle: (Boolean) -> Unit = {},
-    modifier: Modifier = Modifier,
-    glass: Boolean = toggleUsesGlass(),
-    height: Dp = 30.dp
-) {
-    val p = rememberModeProgress(isDark)
-    val accent = toggleAccent(isDark)
-    val shape = RoundedCornerShape(50)
-    val pad = 3.dp
-    val knob = height - pad * 2
-    val w = height * 1.75f
-    val trackOff = appControlFill()
-    Box(
-        modifier.size(w, height)
-            .then(if (glass) Modifier.glassSurface(shape) else Modifier.clip(shape).border(1.dp, appCardBorder(), shape))
-            .modeToggleClick(isDark, onToggle)
-    ) {
-        if (!glass) Canvas(Modifier.size(w, height)) {
-            drawRoundRect(lerp(trackOff, accent, p.value), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2f))
-        }
-        // Aksen terang (mis. tema bawaan gelap): knob gelap supaya ikon dan knob tetap terlihat di atas jalur
-        val knobFill = if (accent.luminance() > 0.6f) Color(0xFF1B1F24) else Color.White
-        val knobInk = if (glass) appTextPrimary() else accent
-        Box(
-            Modifier
-                .padding(pad)
-                .offset { IntOffset(((w - pad * 2 - knob).toPx() * p.value).roundToInt(), 0) }
-                .size(knob)
-                .shadow(2.dp, CircleShape)
-                .clip(CircleShape)
-                .background(if (glass) Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.95f), Color.White.copy(alpha = 0.7f))) else Brush.verticalGradient(listOf(knobFill, knobFill))),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(Modifier.size(knob * 0.62f)) {
-                val t = p.value
-                val s = size.minDimension; val sw = s * 0.1f
-                val ink = if (glass) Color(0xFF1B2230) else knobInk
-                if (t < 0.5f) lineSun(center, s * 0.19f, ink.copy(alpha = 1f - t * 2f), sw, rays = 1f - t * 2f)
-                else lineMoon(center, s * 0.34f, ink.copy(alpha = t * 2f - 1f), sw, fill = true)
-            }
-        }
-    }
-}
-
-/** Alat bantu agar tes bisa memotret satu posisi diam. */
-@Composable
-internal fun ToggleOptionStatic(which: Char, dark: Boolean, glass: Boolean) {
-    when (which) {
-        'A' -> ToggleOptionRound(isDark = dark, glass = glass)
-        'B' -> ToggleOptionSegment(isDark = dark, glass = glass)
-        else -> ToggleOptionSwitch(isDark = dark, glass = glass)
-    }
-}
-

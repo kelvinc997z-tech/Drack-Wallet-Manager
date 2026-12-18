@@ -188,7 +188,13 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
     // 15 fps (langkah 2 dari skala 30) dan berhenti saat digulir: awan/burung bergerak lambat, jadi tidak terlihat; kaca tidak diburamkan ulang tiap frame.
     val frozenAt = remember { intArrayOf(0) }
     val tick = remember { androidx.compose.runtime.derivedStateOf { if (NatureMotion.scrolling) frozenAt[0] else ((tRaw.value * 30f).toInt() / 2 * 2).also { frozenAt[0] = it } } }
-    val hour = NatureWeather.hour
+    // Pilihan manual terang/gelap menang atas jam: adegan memakai jam malam/siang yang sesuai, bukan hanya diwarnai
+    val hourNow = NatureWeather.hour
+    val hour = when (NatureWeather.manualNight) {
+        true -> if (hourNow in 5.75f..18.25f) 21.5f else hourNow
+        false -> if (hourNow in 5.75f..18.25f) hourNow else 11f
+        null -> hourNow
+    }
     val night = NatureWeather.night
     val over = NatureWeather.overcast
     val rain = NatureWeather.isRain(); val snow = NatureWeather.isSnow(); val fog = NatureWeather.isFog(); val storm = NatureWeather.isStorm()
