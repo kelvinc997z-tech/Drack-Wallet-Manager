@@ -34,6 +34,7 @@ const I = {
   shield: <><path d="M12 3 4.5 6v6c0 4.8 3.2 8.4 7.5 9.8 4.3-1.4 7.5-5 7.5-9.8V6z" /><path d="M8.8 12.2l2.3 2.3 4.2-4.4" /></>,
   sync: <><path d="M20 8a8 8 0 0 0-14.5-2.5L4 7" /><path d="M4 3v4h4" /><path d="M4 16a8 8 0 0 0 14.5 2.5L20 17" /><path d="M20 21v-4h-4" /></>,
   moon: <><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></>,
+  mail: <><rect x="3.5" y="5.5" width="17" height="13" rx="2.5" /><path d="M4 7.5l8 6 8-6" /></>,
   spark: <><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4.5 3.5V17H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" /><path d="M8 10h8M8 13h5" /></>,
 }
 
@@ -473,10 +474,33 @@ export default function Landing() {
       <footer className="mm-foot">
         <div className="mm-wrap">
           <div className="mm-foot-top">
-            <div><a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a><p>{tr('Catatan keuangan pribadi dan dompet kripto non-kustodian dalam satu aplikasi. Nilai aset kripto bisa naik turun tajam. Simpan frasa pemulihan Anda secara offline, karena kami tidak menyimpannya dan tidak bisa memulihkannya untuk Anda.')}</p></div>
-            <div className="mm-foot-links"><a href="#fitur">{tr('Fitur')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/syarat">{tr('Syarat & Ketentuan')}</a><a href="mailto:support@drack.site">support@drack.site</a><a href="/app">{tr('Masuk')}</a></div>
+            <div className="mm-foot-id">
+              <a className="mm-foot-word" href="/"><img src="/logo.png" alt="" width={40} height={40} />DRACK Wallet</a>
+              <p className="mm-foot-copy">© {new Date().getFullYear()} PT Drack Things Indonesia. {tr('Hak cipta dilindungi.')}</p>
+              <div className="mm-foot-ico">
+                <a href="mailto:support@drack.site" aria-label={tr('Kirim email ke support@drack.site')} title="support@drack.site"><Line d={I.mail} size={18} /></a>
+              </div>
+            </div>
+            <nav className="mm-foot-cols" aria-label={tr('Tautan situs')}>
+              <div><h4>{tr('Aplikasi')}</h4>
+                <a href="https://dl.drack.site/drack-wallet.apk" rel="noopener">{tr('Unduh APK Android')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#tema">{tr('Tema')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Drako AI')}</a></div>
+              <div><h4>{tr('Perusahaan')}</h4>
+                <a href="/app">{tr('Dasbor web')}</a><a href="#keamanan">{tr('Keamanan')}</a><a href="mailto:support@drack.site">{tr('Hubungi kami')}</a></div>
+              <div><h4>{tr('Legal')}</h4>
+                <a href="/privasi">{tr('Kebijakan Privasi')}</a><a href="/syarat">{tr('Syarat & Ketentuan')}</a><a href="mailto:support@drack.site?subject=Permintaan%20hapus%20akun%20dan%20data">{tr('Hapus akun dan data')}</a></div>
+            </nav>
           </div>
-          <div className="mm-foot-bot"><span>© {new Date().getFullYear()} PT DRACK THINGS INDONESIA. {tr('Hak cipta dilindungi.')}</span><span>{tr('drack.site')}</span></div>
+          <div className="mm-foot-legal">
+            <p>{tr('DRACK Wallet dikelola oleh PT Drack Things Indonesia. DRACK bukan bank dan bukan penyedia layanan pembayaran. Kami tidak menyimpan dana Anda: saldo rekening di aplikasi adalah catatan yang Anda masukkan sendiri, dan dompet kripto bersifat non-kustodian.')}</p>
+            <p>{tr('Harga kripto, saham, ETF, dan emas, serta hasil analisis Drako AI, bersifat perkiraan dan bisa keliru atau tertunda. Semuanya bukan saran investasi, pajak, atau hukum. Nilai aset kripto bisa naik turun tajam.')}</p>
+            <p>{tr('Frasa pemulihan dompet dienkripsi di perangkat Anda dan tidak dikirim ke server. Kami tidak bisa memulihkannya bila hilang, jadi simpan secara offline.')}</p>
+            <p>{tr('Data pribadi Anda diproses sesuai Undang-Undang No. 27 Tahun 2022 tentang Pelindungan Data Pribadi. Rincian data yang kami simpan, tujuan, dan hak Anda ada di')} <a href="/privasi">{tr('Kebijakan Privasi')}</a>.</p>
+            <p>{tr('Waspada penipuan: DRACK tidak pernah meminta kata sandi, kode OTP, PIN, atau frasa pemulihan Anda lewat pesan, telepon, atau media sosial.')}</p>
+            <p className="mm-foot-upd">{tr('Terakhir diperbarui')}: 18 {tr('Desember')} 2026</p>
+          </div>
+          <button type="button" className="mm-foot-top-btn" onClick={() => window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })} aria-label={tr('Kembali ke atas')}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6" /></svg>
+          </button>
         </div>
       </footer>
     </div>
