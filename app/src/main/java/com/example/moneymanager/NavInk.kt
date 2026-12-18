@@ -57,9 +57,11 @@ object NavInk {
         val strongGlass = lux && AppPrefs.glassFx
         val navAlpha = if (Perf.lite || (strongGlass && android.os.Build.VERSION.SDK_INT < 31)) 0.94f else if (strongGlass) 0.80f else 0.72f
         val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = navAlpha) else Color.White.copy(alpha = navAlpha))
-            else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
+            else if (isDark) Color(0xFF1C1C1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
         val lensTint = if (lux) Fresh.navLens(isDark) else Color.Transparent
-        val base = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+        // Tema kustom gelap: tab aktif putih netral, atau aksen pilihan Warna (Hijau Mentega / Material You); tidak emas, tidak biru
+        val darkSel = if (FreshSchemes.active.id == FreshSchemes.Netral.id) Color.White else (ThemeState.theme?.accent ?: Color.White)
+        val base = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) darkSel else Color(0xFFB8892B)
         val inactive = if (lux) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
         // Perkiraan warna lensa: isi kapsul di atas latar, dikali warna lensa, lalu kilau putih tipis
         val bg = if (isDark) Color(0xFF101010) else Color(0xFFF4F2EE)

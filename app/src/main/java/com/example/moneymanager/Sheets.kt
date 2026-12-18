@@ -138,7 +138,10 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
                     }
                     .padding(horizontal = 8.dp, vertical = 4.dp)
             ) {
-                Text(tr("Pilih Tanggal 📅"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(tr("Pilih Tanggal"), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    AppIcon("📅", tint = Sky, size = 13.dp)
+                }
             }
         }
 

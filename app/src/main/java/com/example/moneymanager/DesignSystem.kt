@@ -218,6 +218,19 @@ fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.comp
     return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = h, vertical = v)
 }
 
+/**
+ * Wadah kelompok tombol di bilah atas Beranda (pil ruang, saklar mode, lonceng, profil): kapsul yang sama dengan tema
+ * kaca di semua tema. Tema bawaan memakai isian polos tipis (tanpa kaca).
+ */
+@Composable
+fun Modifier.topBarGroup(): Modifier {
+    if (ThemeState.theme != null) return themeScrim(8.dp, 4.dp)
+    val dark = LocalIsDark.current
+    return this.clip(RoundedCornerShape(20.dp))
+        .background(if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightControl.copy(alpha = 0.7f))
+        .padding(horizontal = 8.dp, vertical = 4.dp)
+}
+
 /** Header layar lengkap: [tombol kembali] judul + keterangan [aksi di kanan]. */
 @Composable
 fun ScreenHeader(

@@ -17,6 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -73,30 +77,37 @@ private fun rememberModeProgress(isDark: Boolean): State<Float> {
     )
 }
 
+/** Ganti terang/gelap dengan getar kecil dan buka melingkar dari saklar (sama untuk ketuk dan geser). */
+private class ModeToggler(val center: androidx.compose.runtime.MutableState<Offset>, val run: () -> Unit)
+
 @Composable
-private fun Modifier.modeToggleClick(isDark: Boolean, onToggle: (Boolean) -> Unit): Modifier {
+private fun rememberModeToggler(onToggle: (Boolean) -> Unit): ModeToggler {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val latest by rememberUpdatedState(onToggle)
     val view = androidx.compose.ui.platform.LocalView.current
     val reduce = rememberReduceMotion()
     val center = remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
-    return this
-        .onGloballyPositioned { c -> center.value = c.positionInWindow() + Offset(c.size.width / 2f, c.size.height / 2f) }
-        .clickable(remember { MutableInteractionSource() }, indication = null) {
+    return remember(context, view, reduce) {
+        ModeToggler(center) {
             val target = !ThemeState.isDark
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             // Layar lama dipotret lalu tema baru terbuka melingkar dari saklar (sama dengan saklar sebelumnya)
             if (reduce) { ThemeState.toggle(context, target); latest(target) }
             else ThemeFade.run(view, center.value) { ThemeState.toggle(context, target); latest(target) }
         }
-        .semantics {
-            role = Role.Switch
-            contentDescription = if (isDark) tr("Ganti ke mode terang") else tr("Ganti ke mode gelap")
-            stateDescription = if (isDark) tr("Mode gelap") else tr("Mode terang")
-        }
-        .testTag("theme_toggle")
+    }
 }
+
+private fun Modifier.modeToggleClick(isDark: Boolean, toggler: ModeToggler): Modifier = this
+    .onGloballyPositioned { c -> toggler.center.value = c.positionInWindow() + Offset(c.size.width / 2f, c.size.height / 2f) }
+    .clickable(MutableInteractionSource(), indication = null) { toggler.run() }
+    .semantics {
+        role = Role.Switch
+        contentDescription = if (isDark) tr("Ganti ke mode terang") else tr("Ganti ke mode gelap")
+        stateDescription = if (isDark) tr("Mode gelap") else tr("Mode terang")
+    }
+    .testTag("theme_toggle")
 
 /** Matahari garis: lingkaran dan 8 sinar pendek. [t] 0..1 memendekkan sinar (untuk peralihan). */
 internal fun DrawScope.lineSun(c: Offset, r: Float, color: Color, stroke: Float, rays: Float = 1f) {
@@ -134,14 +145,53 @@ fun ThemeModePill(
     glass: Boolean = toggleUsesGlass(),
     height: Dp = 36.dp
 ) {
-    val p = rememberModeProgress(isDark)
+    val anim = rememberModeProgress(isDark)
+    val toggler = rememberModeToggler(onToggle)
+    // Geser sorotan dengan jari: lepas lewat tengah = ganti mode, selain itu kembali ke tempatnya
+    var dragging by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    var from by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
+    val back = remember { androidx.compose.animation.core.Animatable(0f) }
+    var backing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val latestDark by rememberUpdatedState(isDark)
+    val p = remember(anim) {
+        object : State<Float> {
+            override val value: Float get() {
+                dragging?.let { return it }
+                if (backing) return back.value
+                val f = from ?: return anim.value
+                val v = anim.value
+                return if (latestDark) f + (1f - f) * v else f * v
+            }
+        }
+    }
     val ink = appTextPrimary()
     val muted = appTextMuted()
     val accent = toggleAccent(isDark)
     val shape = RoundedCornerShape(50)
     val pad = 3.dp
     val knob = height - pad * 2
-    Box(modifier.size(height * 1.9f, height).toggleSurface(shape, glass, isDark).modeToggleClick(isDark, onToggle)) {
+    val travel = with(androidx.compose.ui.platform.LocalDensity.current) { (height * 1.9f - pad * 2 - knob).toPx() }
+    Box(
+        modifier.size(height * 1.9f, height).toggleSurface(shape, glass, isDark).modeToggleClick(isDark, toggler)
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = { from = null; backing = false; dragging = if (latestDark) 1f else 0f },
+                    onDragEnd = {
+                        val d = dragging ?: return@detectHorizontalDragGestures
+                        dragging = null
+                        if ((d > 0.5f) != latestDark) {
+                            from = d; toggler.run()
+                            scope.launch { kotlinx.coroutines.delay(700); if (from == d) from = null }
+                        } else {
+                            backing = true
+                            scope.launch { back.snapTo(d); back.animateTo(if (latestDark) 1f else 0f, androidx.compose.animation.core.tween(160)); backing = false }
+                        }
+                    },
+                    onDragCancel = { dragging = null }
+                ) { change, dx -> change.consume(); dragging = ((dragging ?: return@detectHorizontalDragGestures) + dx / travel).coerceIn(0f, 1f) }
+            }
+    ) {
         // Sorotan: kaca lebih terang di tema kaca, warna aksen tema di tema polos
         Box(
             Modifier

@@ -2,6 +2,16 @@ package com.example.moneymanager
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.Animatable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,6 +73,10 @@ fun SpaceSwitch(
         if (couple) 1f else 0f, tween(if (rememberReduceMotion()) 0 else 260, easing = EaseInOutMove), label = "space"
     )
     val shape = RoundedCornerShape(50)
+    val latestPersonal by rememberUpdatedState(onPersonal)
+    val latestCouple by rememberUpdatedState(onCouple)
+    val latestCoupleNow by rememberUpdatedState(couple)
+    val scope = rememberCoroutineScope()
     BoxWithConstraints(
         modifier
             .then(if (compact) Modifier.width(84.dp).height(36.dp) else Modifier.fillMaxWidth().height(40.dp))
@@ -71,6 +85,16 @@ fun SpaceSwitch(
             .testTag("space_switch")
     ) {
         val half = maxWidth / 2
+        val travel = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth - half).toPx() }.coerceAtLeast(1f)
+        // Geser indikator dengan jari (semua tema). Lepas lewat tengah = pindah ruang; selain itu kembali.
+        val position = remember(position) { SpaceSwitchDrag.shown(position) }
+        val dragMod = Modifier.pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragStart = { SpaceSwitchDrag.start(if (latestCoupleNow) 1f else 0f) },
+                onDragEnd = { SpaceSwitchDrag.release(scope, latestCoupleNow, onPersonal = { latestPersonal() }, onCouple = { latestCouple() }) },
+                onDragCancel = { SpaceSwitchDrag.release(scope, latestCoupleNow, onPersonal = {}, onCouple = {}, forceStay = true) }
+            ) { change, dx -> change.consume(); SpaceSwitchDrag.by(dx / travel) }
+        }
         // Saat berpindah, indikator memanjang jadi kapsul di tengah dan memunculkan ikon dua orang; ujung kiri dan kanan tetap Pribadi / Pasangan.
         val stretch = sin(PI.toFloat() * position.value.coerceIn(0f, 1f))
         val indicatorWidth = half * (1f + 0.3f * stretch)
@@ -88,7 +112,7 @@ fun SpaceSwitch(
                 modifier = Modifier.size(if (compact) 20.dp else 22.dp).alpha(mergeAlpha).testTag("space_switch_merge")
             )
         }
-        Row(Modifier.fillMaxWidth().fillMaxHeight()) {
+        Row(Modifier.fillMaxWidth().fillMaxHeight().then(dragMod)) {
             listOf(false to tr("Pribadi"), true to tr("Pasangan")).forEach { (isCouple, label) ->
                 val on = isCouple == couple
                 val selectedFraction = if (isCouple) position.value else 1f - position.value
@@ -118,6 +142,53 @@ fun SpaceSwitch(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * Posisi indikator saat digeser, dibagi oleh saklar di Beranda dan di Ruang Pasangan (keduanya tampil selama peralihan).
+ * Setelah dilepas, posisi tampil berlanjut dari titik lepas ke ujung, mengikuti animasi pindah ruang yang sedang berjalan.
+ */
+internal object SpaceSwitchDrag {
+    /** Posisi jari 0..1 selama menggeser; null = tidak digeser. */
+    private var dragging by mutableStateOf<Float?>(null)
+    /** Titik lepas dan tujuan, selama animasi pindah ruang berjalan. */
+    private var from by mutableStateOf<Float?>(null)
+    private var target = 0f
+    private val back = Animatable(0f)
+    private var backing by mutableStateOf(false)
+
+    fun start(at: Float) { from = null; backing = false; dragging = at }
+    fun by(d: Float) { dragging = ((dragging ?: return) + d).coerceIn(0f, 1f) }
+
+    fun release(scope: kotlinx.coroutines.CoroutineScope, couple: Boolean, onPersonal: () -> Unit, onCouple: () -> Unit, forceStay: Boolean = false) {
+        val d = dragging ?: return
+        dragging = null
+        val goCouple = d > 0.5f
+        if (!forceStay && goCouple != couple) {
+            from = d; target = if (goCouple) 1f else 0f
+            if (goCouple) onCouple() else onPersonal()
+            // Setelah animasi pindah ruang selesai, kembali memakai posisi biasa (juga bila ruang batal berpindah)
+            scope.launch { kotlinx.coroutines.delay(700); if (from == d) from = null }
+        } else {
+            backing = true
+            scope.launch {
+                back.snapTo(d)
+                back.animateTo(if (couple) 1f else 0f, tween(160, easing = EaseInOutMove))
+                backing = false
+            }
+        }
+    }
+
+    /** Posisi yang digambar: jari, kembali ke tempat, atau lanjutan dari titik lepas mengikuti [p]. */
+    fun shown(p: State<Float>): State<Float> = object : State<Float> {
+        override val value: Float get() {
+            dragging?.let { return it }
+            if (backing) return back.value
+            val f = from ?: return p.value
+            val v = p.value
+            return if (target == 1f) f + (1f - f) * v else f * v
         }
     }
 }

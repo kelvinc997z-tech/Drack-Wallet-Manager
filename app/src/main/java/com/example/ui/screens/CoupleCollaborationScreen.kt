@@ -441,7 +441,7 @@ fun CoupleCollaborationScreen(
                 onDepositGoal(goal.id, amount)
                 depositGoalTarget = null
                 val reached = goal.targetAmount > 0 && goal.currentAmount < goal.targetAmount && goal.currentAmount + amount >= goal.targetAmount
-                GooseyCenter.toast(if (reached) tr("Selamat, {0} tercapai! 🎉", goal.title) else tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
+                GooseyCenter.toast(if (reached) tr("Selamat, {0} tercapai!", goal.title) else tr("{0} masuk ke {1}", amount.rupiah(), goal.title))
             }
         )
     }
@@ -906,7 +906,10 @@ private fun GoalCard(goal: FamilyGoal, onDepositClick: () -> Unit, onEditClick: 
         )
         if (done) {
             Spacer(Modifier.height(6.dp))
-            Text(tr("Impian tercapai, selamat berdua! 🎉"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                AppIcon("🎉", tint = appIncomeColor(), size = 14.dp)
+                Text(tr("Impian tercapai, selamat berdua!"), color = appIncomeColor(), fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
+            }
         } else if (daysLeft != null) {
             Spacer(Modifier.height(6.dp))
             val date = goal.targetDateMillis!!.fmtDate()

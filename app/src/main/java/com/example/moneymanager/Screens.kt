@@ -185,8 +185,11 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                                 "MONTHLY" -> tr("Bulanan")
                                 else -> tr("Rutin")
                             }
-                            val unlimitedBadge = if (t.isUnlimitedRecurring) " ♾️" else ""
-                            Text("🔄 $freqText$unlimitedBadge", color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                                AppIcon("🔄", tint = Sky, size = 11.dp)
+                                Text(freqText, color = Sky, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                if (t.isUnlimitedRecurring) AppIcon("♾", tint = Sky, size = 12.dp)
+                            }
                         }
                     }
                 }
@@ -283,12 +286,12 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
-                Box(Modifier.themeScrim(8.dp, 4.dp)) {
+                Box(Modifier.topBarGroup()) {
                     SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true, transitionPosition = spacePosition)
                 }
 
                 Row(
-                    Modifier.themeScrim(8.dp, 4.dp),
+                    Modifier.topBarGroup(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -586,7 +589,7 @@ fun HomeScreen(
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(if (isOverLimit) "⚠️" else if (isNearLimit) "⚡" else "🛡️", fontSize = 16.sp)
+                            AppIcon(if (isOverLimit) "⚠" else if (isNearLimit) "⚡" else "🛡", tint = if (isOverLimit) Coral else if (isNearLimit) Warn else Sky, size = 18.dp)
                         }
                         Column {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -811,7 +814,10 @@ fun HomeScreen(
                             .testTag("btn_process_recurring_now"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("🔄 Proses", color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            AppIcon("🔄", tint = Sky, size = 14.dp)
+                            Text(tr("Proses"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                        }
                     }
                 }
 

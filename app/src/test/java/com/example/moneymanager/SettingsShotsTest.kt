@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,11 @@ class SettingsShotsTest {
             assertEquals("twotone", ThemeState.mode)
             assertEquals(true, ThemePreference(app).twoTone)
             // Tema kustom: tema karakter tersimpan dan mode mengikuti tema; mode bawaan melepasnya lagi
-            go(SettingsRoute.KUSTOM)
+            // Tema kustom sekarang di Mode tampilan: baris di bawah mode standar membuka pop up
+            assertEquals(0, rule.onAllNodesWithTag("custom_theme_sheet").fetchSemanticsNodes().size)
+            rule.onNodeWithTag("pref_custom_theme").performScrollTo().performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("custom_theme_sheet").assertExists()
             rule.onNodeWithTag("theme_stroberi").performScrollTo().performClick()
             assertEquals("custom", ThemeState.mode)
             assertEquals("stroberi", ThemePreference(app).custom)
@@ -89,6 +94,7 @@ class SettingsShotsTest {
             rule.onNodeWithTag("theme_thumbelina").performScrollTo().performClick()
             assertEquals("flowers", ThemeState.theme?.fx)
             save("pengaturan-tema-thumbelina")
+            go(SettingsRoute.ANIMASI)
             go(SettingsRoute.MODE)
             rule.onNodeWithTag("theme_twotone").performScrollTo().performClick()
             assertEquals("twotone", ThemeState.mode)
@@ -125,7 +131,7 @@ class SettingsShotsTest {
             rule.onNodeWithTag("theme_light").performClick()
             save("pengaturan-terang")
         } finally {
-            ThemeState.setMode(app, "dark"); AppPrefs.chooseAnimation("full"); AppPrefs.chooseVoiceLang("id")
+            ThemeState.setMode(app, "dark"); AppPrefs.chooseAnimation("fast"); AppPrefs.chooseVoiceLang("id")
             AppPrefs.chooseTickerMove(true); AppPrefs.chooseNavGlass(true); AppPrefs.chooseTickerOn(false); ThemeState.isDark = true
             AppPrefs.chooseShowStreak(true); AppPrefs.chooseIconStyle("line"); AppPrefs.choosePerfMode("auto")
         }

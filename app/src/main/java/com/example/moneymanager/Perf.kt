@@ -22,7 +22,19 @@ object Perf {
     /** Mode ringan yang berlaku sekarang, gabungan deteksi dan pilihan di Pengaturan > Tema > Efek kaca. */
     val lite: Boolean get() = when (AppPrefs.perfMode) { "on" -> true; "off" -> false; else -> weakDevice }
 
+    /** Mode hemat baterai sistem sedang menyala (dipantau selama aplikasi hidup). */
+    var powerSave by mutableStateOf(false); private set
+    private var watching = false
+
     fun init(ctx: Context) {
+        val pm = ctx.getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+        powerSave = runCatching { pm?.isPowerSaveMode == true }.getOrDefault(false)
+        if (!watching && pm != null) runCatching {
+            ctx.applicationContext.registerReceiver(object : android.content.BroadcastReceiver() {
+                override fun onReceive(c: Context?, i: android.content.Intent?) { powerSave = runCatching { pm.isPowerSaveMode }.getOrDefault(false) }
+            }, android.content.IntentFilter(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED))
+            watching = true
+        }
         val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
         val mem = ActivityManager.MemoryInfo().also { runCatching { am?.getMemoryInfo(it) } }
         weakDevice = isWeak(Build.VERSION.SDK_INT, am?.isLowRamDevice == true, mem.totalMem, Runtime.getRuntime().availableProcessors())

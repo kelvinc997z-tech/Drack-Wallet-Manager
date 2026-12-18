@@ -35,8 +35,10 @@ object AppPrefs {
     var iconStyle by mutableStateOf("line"); private set
     /** Bagian daftar yang sedang dilipat (mis. "rekening", "investasi"); diingat antar buka aplikasi. */
     var collapsed by mutableStateOf<Set<String>>(emptySet()); private set
-    /** "off" | "fast" | "full" */
-    var animation by mutableStateOf("full"); private set
+    /** Pilihan animasi: "auto" (Otomatis, bawaan) | "fast" (Penuh) | "off" (Cepat). Animasi panjang lama sudah dibuang. */
+    var animChoice by mutableStateOf("auto"); private set
+    /** Animasi yang berlaku: Otomatis memilih Cepat ("off") di HP lemah atau saat hemat baterai, selain itu Penuh ("fast"). */
+    val animation: String get() = if (animChoice != "auto") animChoice else if (Perf.weakDevice || Perf.powerSave) "off" else "fast"
     /** Kecepatan refresh layar: "max" (bawaan), "adaptive", atau "60". Lihat [RefreshRate]. */
     var refreshRate by mutableStateOf(RefreshRate.DEFAULT); private set
     /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
@@ -68,7 +70,8 @@ object AppPrefs {
         perfMode = p.getString("perf_mode", "auto")?.takeIf { it in listOf("auto", "on", "off") } ?: "auto"
         iconStyle = p.getString("icon_style", "line")?.takeIf { it == "line" || it == "color" } ?: "line"
         collapsed = p.getStringSet("collapsed_sections", emptySet())?.toSet() ?: emptySet()
-        animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
+        // "full" lama (animasi panjang) menjadi Otomatis
+        animChoice = p.getString("animation", "auto")?.takeIf { it == "off" || it == "fast" } ?: "auto"
         refreshRate = p.getString("refresh_rate", RefreshRate.DEFAULT)?.takeIf { it in RefreshRate.ALL } ?: RefreshRate.DEFAULT
         cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
             val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
@@ -105,7 +108,7 @@ object AppPrefs {
     fun choosePerfMode(v: String) { perfMode = v; sp?.edit()?.putString("perf_mode", v)?.apply() }
     fun chooseGlassFx(v: Boolean) { glassFx = v; sp?.edit()?.putBoolean("glass_fx", v)?.apply() }
     fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
-    fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }
+    fun chooseAnimation(v: String) { val a = v.takeIf { it == "off" || it == "fast" } ?: "auto"; animChoice = a; sp?.edit()?.putString("animation", a)?.apply() }
     fun chooseRefreshRate(v: String) { refreshRate = v; sp?.edit()?.putString("refresh_rate", v)?.apply() }
 
     /** Warna kartu satu rekening; null = kembali ke warna bawaan jenis. */
@@ -128,6 +131,6 @@ object AppPrefs {
         applyCurrency()
     }
 
-    /** Pengali durasi animasi: Mati 0, Cepat 0,5, Penuh 1. */
-    val animScale: Float get() = when (animation) { "off" -> 0f; "fast" -> 0.5f; else -> 1f }
+    /** Skala durasi animasi: Penuh ("fast") separuh durasi dasar, Cepat ("off") tanpa animasi. Durasi penuh 1x sudah dibuang. */
+    val animScale: Float get() = if (animation == "off") 0f else 0.5f
 }

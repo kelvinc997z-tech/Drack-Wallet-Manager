@@ -179,4 +179,25 @@ class SettingsMenuShotsTest {
             capture("beranda-streak-sembunyi-terang")
         } finally { AppPrefs.chooseShowStreak(true); ThemeState.setMode(app, "dark") }
     }
+
+    /** Mode tampilan: mode standar, lalu baris Tema kustom yang membuka pop up daftar tema. */
+    private fun modeSheet(dark: Boolean, t: String) {
+        start(dark)
+        try {
+            openProfile()
+            rule.onNodeWithTag("pref_tampilan").performScrollTo().performClick(); rule.waitForIdle()
+            rule.onNodeWithTag("pref_custom_theme").assertDoesNotExist() // tidak lagi di Tampilan
+            rule.onNodeWithTag("pref_theme").performClick(); rule.waitForIdle()
+            rule.onNodeWithTag("settings_page_mode").assertExists()
+            captureDialog("mode-$t-1-halaman")
+            rule.onNodeWithTag("pref_custom_theme").performClick(); rule.waitForIdle()
+            rule.onNodeWithTag("custom_theme_sheet").assertExists()
+            captureDialog("mode-$t-2-popup")
+            rule.onNodeWithTag("theme_stroberi").performScrollTo().performClick(); rule.waitForIdle()
+            assertEquals("stroberi", ThemeState.theme?.id)
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun modeSheetDark() = modeSheet(true, "gelap")
+    @Test fun modeSheetLight() = modeSheet(false, "terang")
 }

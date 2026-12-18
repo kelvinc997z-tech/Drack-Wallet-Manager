@@ -338,10 +338,10 @@ internal fun CoupleTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Box(Modifier.themeScrim(8.dp, 4.dp)) {
+        Box(Modifier.topBarGroup()) {
             SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true, transitionPosition = spacePosition)
         }
-        Row(Modifier.themeScrim(8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.topBarGroup(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FlipKnopDayNight(isDark = ThemeState.isDark, onToggle = onToggleTheme)
             Box(
                 Modifier.minimumInteractiveComponentSize().size(36.dp).clip(CircleShape).background(appControlFill()).border(1.dp, appOutline(), CircleShape).clickable { onOpenReminders() },

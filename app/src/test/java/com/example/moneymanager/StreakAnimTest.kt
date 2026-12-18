@@ -30,7 +30,7 @@ class StreakAnimTest {
         val previousPerf = AppPrefs.perfMode
         val previousAnimation = AppPrefs.animation
         AppPrefs.choosePerfMode("off")
-        AppPrefs.chooseAnimation("full")
+        AppPrefs.chooseAnimation("fast")
         try {
             // Compose membatalkan animasi berulang bila jam tes otomatis berjalan saat animasi dibuat.
             rule.mainClock.autoAdvance = false

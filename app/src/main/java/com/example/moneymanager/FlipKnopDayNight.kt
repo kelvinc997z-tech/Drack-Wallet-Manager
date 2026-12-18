@@ -78,7 +78,8 @@ private val DARK_VARIANTS: Map<String, List<Long>> = mapOf(
     "boba" to listOf(0xFF1A130E, 0xFF271D16, 0xFFF6ECE0, 0xFFBFA690, 0xFFD39A6A, 0xFF6B4228, 0xFFD39A6A, 0xFF24160C),
     "kapas" to listOf(0xFF10132A, 0xFF1A1E3D, 0xFFECEEFF, 0xFFA4A9D6, 0xFF8E95F2, 0xFF4A50B8, 0xFF8E95F2, 0xFF10133A),
     "rainbow" to listOf(0xFF140F1E, 0xFF201A2E, 0xFFF4EEFF, 0xFFB2A7C8, 0xFFA77BF3, 0xFF6F35D9, 0xFFA77BF3, 0xFF1A0F33),
-    "lgfull" to listOf(0xFF0A1226, 0xFF141D33, 0xFFEAF1FF, 0xFF9FB0CF, 0xFF6E9BFF, 0xFF2F66D6, 0xFF6E9BFF, 0xFF0A1633),
+    // Liquid Glass gelap: arang netral dan aksen putih kaca, tanpa biru (permintaan Kelvin)
+    "lgfull" to listOf(0xFF0E0E10, 0xFF1A1A1D, 0xFFF2F2F4, 0xFFA6A6AD, 0xFFE6E6EA, 0xFF2A2A2E, 0xFFF2F2F4, 0xFF111114),
 )
 
 /** Turunan terang/gelap dari tema yang sama: varian gelap rancangan sendiri bila ada, selain itu aksen dipertahankan dan latar/kartu/teks disesuaikan. */
@@ -87,7 +88,7 @@ internal fun ThemeDef.withMode(dark: Boolean): ThemeDef {
         val k = c.map { Color(it) }
         return copy(dark = true, bg = k[0], card = k[1], ink = k[2], dim = k[3], accent = k[4], hero = k[5], cta = k[6], ctaInk = k[7])
     }
-    val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0B0B10), accent, 0.12f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
+    val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0E0E10), accent, 0.03f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
     val card2 = if (dark) androidx.compose.ui.graphics.lerp(bg2, Color.White, 0.08f) else Color.White
     val ink2 = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)
     return copy(dark = dark, bg = bg2, card = card2, ink = ink2, dim = androidx.compose.ui.graphics.lerp(ink2, bg2, 0.3f), hero = if (dark) androidx.compose.ui.graphics.lerp(accent, Color.Black, 0.25f) else hero)

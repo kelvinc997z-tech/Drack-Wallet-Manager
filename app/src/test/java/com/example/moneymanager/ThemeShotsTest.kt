@@ -234,4 +234,45 @@ class ThemeShotsTest {
     @Test fun warnaTitikNetral() = themeColor("titik", "netral", "warna-titik-1-netral")
     @Test fun warnaTitikMint() = themeColor("titik", "mint", "warna-titik-2-mint")
     @Test fun warnaTitikYou() = themeColor("titik", FreshSchemes.YOU_ID, "warna-titik-3-you")
+
+    /** Pil atas Beranda: tema bawaan gelap dengan efek kaca mati (seperti di HP Kelvin) dan nyala. */
+    private fun pills(glass: Boolean, file: String) {
+        AppPrefs.init(app)
+        AppPrefs.chooseGlassFx(glass); AppPrefs.choosePalette("mint")
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setMode(app, "dark")
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { AppPrefs.chooseGlassFx(true); AppPrefs.choosePalette("netral"); ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun pilKacaMati() = pills(false, "pil-kaca-mati")
+    @Test fun pilKacaNyala() = pills(true, "pil-kaca-nyala")
+
+    /** Tema kustom dalam mode gelap (Beranda). */
+    private fun customDark(id: String, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            ThemeState.toggle(app, true)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun gelapKaca() = customDark("lgfull", "gelap-kaca")
+    @Test fun gelapKapas() = customDark("kapas", "gelap-kapas")
+    @Test fun gelapStroberi() = customDark("stroberi", "gelap-stroberi")
 }
