@@ -384,3 +384,25 @@
 .mm-tema-prev.fx-dotmatrix :is(small, b, span, p) { font-family:"Doto", monospace; font-weight:700; letter-spacing:.02em; }
 .mm-tema-prev.fx-dotmatrix .mm-tema-hero { border:1px solid rgba(255,255,255,.14); }
 .mm-tema-prev.fx-dotmatrix .mm-tema-card { background:#151515 !important; border:1px solid rgba(255,255,255,.14); }
+
+/* Footer gelap: identitas di kiri, tiga kolom tautan di kanan, teks legal di bawah garis */
+.mm-foot { position:relative; background:#0A0C12; color:#fff; border-top:0; padding:64px 0 40px; }
+.mm-foot .mm-wrap { position:relative; }
+.mm-foot-top { display:flex; justify-content:space-between; gap:48px; flex-wrap:wrap; }
+.mm-foot a.mm-foot-word { display:inline-flex; align-items:center; gap:12px; font-weight:800 !important; font-size:24px; line-height:1; letter-spacing:-.01em; color:#fff; }
+.mm-foot-word img { border-radius:10px; }
+.mm-foot-top p.mm-foot-copy { margin:16px 0 0 !important; font-size:14px; color:#B6BCCB; max-width:none; }
+.mm-foot-ico { display:flex; gap:10px; margin-top:20px; }
+.mm-foot-ico a { display:grid; place-items:center; width:40px; height:40px; border-radius:50%; background:rgba(255,255,255,.1); color:#fff; transition:background .2s; }
+.mm-foot-ico a:hover { background:rgba(255,255,255,.2); }
+.mm-foot-cols { display:flex; gap:clamp(32px, 6vw, 88px); flex-wrap:wrap; }
+.mm-foot-cols div { display:flex; flex-direction:column; gap:12px; min-width:130px; }
+.mm-foot-cols h4 { margin:0 0 4px; font-size:13px; font-weight:600; color:#8D94A6; }
+.mm-foot-cols a { font-size:15px; color:#fff; font-weight:500; }
+.mm-foot-cols a:hover, .mm-foot-legal a:hover { text-decoration:underline; }
+.mm-foot-legal { margin-top:48px; padding:28px 56px 0 0; border-top:1px solid rgba(255,255,255,.14); display:flex; flex-direction:column; gap:12px; }
+.mm-foot-legal p { margin:0; font-size:12.5px; line-height:1.65; color:#8D94A6; text-align:justify; max-width:none; }
+.mm-foot-legal a { color:#C9CEDB; text-decoration:underline; }
+.mm-foot-top-btn { position:absolute; right:clamp(16px, 4vw, 32px); bottom:0; width:44px; height:44px; border-radius:50%; border:0; background:#fff; color:#0A0C12; display:grid; place-items:center; cursor:pointer; }
+.mm-foot-top-btn:hover { background:#E6E9F2; }
+@media (max-width:640px) { .mm-foot-legal { padding-right:0; padding-bottom:60px; } .mm-foot-cols { gap:28px 40px; } }
