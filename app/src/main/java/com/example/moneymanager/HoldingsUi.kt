@@ -213,14 +213,17 @@ fun PriceTicker(keys: List<String>, prices: LivePrices, owned: Set<String> = emp
     // Seperti basicMarquee: hanya berjalan bila isinya lebih lebar dari pita
     val moving = !reduce && copyWidth > viewWidth && viewWidth > 0
     val speed = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() } / 1000f
+    // Posisi pecahan piksel, digeser lewat graphicsLayer (tanpa pembulatan per frame, tanpa komposisi ulang):
+    // kecepatan dihitung dari waktu frame, jadi sama halusnya di 60, 90, dan 120 Hz.
+    val offset = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     if (moving && !listOpen) LaunchedEffect(copyWidth, speed) {
-        var pos = scroll.value.toFloat()
-        var last = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
+        var pos = offset.floatValue
+        var last = androidx.compose.animation.core.withInfiniteAnimationFrameNanos { it }
         while (true) {
-            val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
-            pos += (now - last).coerceAtMost(100) * speed
+            val now = androidx.compose.animation.core.withInfiniteAnimationFrameNanos { it }
+            pos += ((now - last) / 1_000_000f).coerceAtMost(100f) * speed
             if (pos >= copyWidth) pos -= copyWidth
-            scroll.scrollTo(pos.toInt())
+            offset.floatValue = pos
             last = now
         }
     }
@@ -228,13 +231,19 @@ fun PriceTicker(keys: List<String>, prices: LivePrices, owned: Set<String> = emp
         Modifier.fillMaxWidth().themeScrim(0.dp, 0.dp).glassSurface(RoundedCornerShape(12.dp))
             .clickable(onClickLabel = tr("Lihat semua harga")) { listOpen = true }
             .onSizeChanged { viewWidth = it.width }
-            .horizontalScroll(scroll, enabled = !moving)
+            .clipToBounds()
+            .then(if (moving) Modifier else Modifier.horizontalScroll(scroll))
             .padding(vertical = 8.dp).testTag("price_ticker")
             .semantics { contentDescription = tr("Harga live") }
     ) {
-        Row(Modifier.onSizeChanged { copyWidth = it.width }) { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
-        // Salinan kedua supaya pita menyambung tanpa jeda saat berputar
-        if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
+        Row(
+            Modifier.wrapContentWidth(Alignment.Start, unbounded = true)
+                .graphicsLayer { translationX = if (moving) -offset.floatValue else 0f }
+        ) {
+            Row(Modifier.onSizeChanged { copyWidth = it.width }) { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
+            // Salinan kedua supaya pita menyambung tanpa jeda saat berputar
+            if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
+        }
     }
     if (listOpen) PriceListScreen(keys.distinct(), prices, owned, editWatch) { listOpen = false }
 }
@@ -692,15 +701,14 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
     }
     GlassCard(Modifier.fillMaxWidth().testTag("holdings_section")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(tr("Crypto & ETF"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(status, color = if (prices.error) Color(0xFFD97706) else appTextDim(), fontSize = 11.sp)
-            }
+            Text(tr("Crypto & ETF"), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
             Box(
                 Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(appTextPrimary()).clickable(onClick = onAdd)
                     .padding(horizontal = 14.dp).testTag("btn_add_holding"), contentAlignment = Alignment.Center
             ) { Text("+ " + tr("Aset"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
+        // Baris status selebar kartu di bawah judul, supaya tidak terpotong tombol + Aset
+        Text(status, color = if (prices.error) Color(0xFFD97706) else appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(top = 2.dp))
         Spacer(Modifier.height(10.dp))
         PriceTicker(keys, prices, holdings.map { Holdings.priceKey(it) }.toSet(), editWatch)
         if (holdings.isNotEmpty()) {

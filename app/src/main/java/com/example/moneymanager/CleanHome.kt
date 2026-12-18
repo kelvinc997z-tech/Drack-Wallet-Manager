@@ -255,16 +255,20 @@ fun FreshHeroCard(
     label: String, amount: String, detail: String?, modifier: Modifier = Modifier, amountTag: String? = null,
     fill: Color = Fresh.Hero, ink: Color = Fresh.HeroText, dim: Color = Fresh.HeroTextDim
 ) {
-    FreshBlockBox(modifier.fillMaxWidth().heightIn(min = 168.dp), RoundedCornerShape(30.dp), fill, hero = true) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Column {
-                Spacer(Modifier.height(32.dp))
-                Text(
-                    amount, color = ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(),
-                    letterSpacing = (-1).sp, maxLines = 1, modifier = if (amountTag != null) Modifier.testTag(amountTag) else Modifier
-                )
-                if (detail != null) Text(detail, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+    // Ukuran sama dengan kartu saldo Beranda (CleanBalanceCard): sudut 26dp, baris label 48dp, angka langsung di bawahnya
+    FreshBlockBox(modifier.fillMaxWidth(), RoundedCornerShape(26.dp), fill, hero = true) {
+        Column(Modifier.padding(start = 22.dp, end = 20.dp, top = 4.dp, bottom = 16.dp)) {
+            Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
+                Text(label, color = ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                amount, color = ink, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(),
+                letterSpacing = (-1.2).sp, maxLines = 1, modifier = if (amountTag != null) Modifier.testTag(amountTag) else Modifier
+            )
+            if (detail != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(detail, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
             }
         }
     }
