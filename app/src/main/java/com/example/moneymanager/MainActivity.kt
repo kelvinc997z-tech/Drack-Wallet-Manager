@@ -295,7 +295,7 @@ fun AppRoot(
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat,
     // 7: Ruang Pasangan, 8: Daftar, 9: DeFi, 10: Utang & Piutang
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    val spaceDuration = if (reduceMotion) 0 else (260 * AppPrefs.animScale).toInt()
+    val spaceDuration = if (reduceMotion) 0 else (TabHost.ENTER_MS * AppPrefs.animScale).toInt()
     val spacePosition = animateFloatAsState(
         if (tab == 7 && Pro.isPro) 1f else 0f,
         tween(spaceDuration, easing = EaseInOutMove), label = "spacePosition"
@@ -403,22 +403,13 @@ fun AppRoot(
         } else {
             Box(Modifier.fillMaxSize().statusBarsPadding()) {
               CompositionLocalProvider(LocalHazeState provides (if (useBlur) hazeState else null)) {
-                AnimatedContent(
-                    targetState = tab,
+                // Pindah layar: layar utama tetap hidup, transisi hanya pudar di tahap gambar (lihat TabHost.kt)
+                TabHostContent(
+                    current = tab,
+                    reduceMotion = reduceMotion,
+                    prewarm = !Perf.lite && !isAppLocked,
                     // Mode ringan: layar tidak direkam untuk blur bilah bawah (menghemat satu salinan layar per frame)
-                    modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
-                    transitionSpec = {
-                        if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-                        else if (Pro.isPro && ((initialState == 0 && targetState == 7) || (initialState == 7 && targetState == 0))) {
-                            val direction = if (targetState == 7) 1 else -1
-                            val enter = fadeIn(tween(spaceDuration)) +
-                                slideInHorizontally(tween(spaceDuration, easing = EaseOutEntrance)) { direction * it / 12 }
-                            val exit = fadeOut(tween(spaceDuration)) +
-                                slideOutHorizontally(tween(spaceDuration, easing = EaseInOutMove)) { -direction * it / 18 }
-                            enter togetherWith exit
-                        } else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
-                    },
-                    label = "tabTransition"
+                    modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier)
                 ) { currentTab ->
                     when (currentTab) {
                         0 -> HomeScreen(
@@ -594,7 +585,6 @@ fun AppRoot(
                     balance = sh.balance,
                     s = s,
                     vm = vm,
-                    onEditAccount = { sheet = Sheet.ManageAccounts },
                     onDone = { sheet = null }
                 )
             }

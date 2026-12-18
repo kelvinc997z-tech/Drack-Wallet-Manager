@@ -149,12 +149,13 @@ class SettingsMenuShotsTest {
     }
 
     /** Gaya ikon: Garis (ikut warna tema) dan Berwarna, di beberapa warna. */
-    private fun icons(style: String, palette: String, dark: Boolean, file: String) {
+    private fun icons(style: String, palette: String, dark: Boolean, file: String, glass: Boolean = false) {
         AppPrefs.init(app)
         AppPrefs.chooseIconStyle(style)
         if (palette == FreshSchemes.YOU_ID) FreshSchemes.loadDynamic(app)
         AppPrefs.choosePalette(palette)
         start(dark)
+        if (glass) { ThemeState.setCustom(app, THEMES.first { it.id == "lgfull" }); rule.waitForIdle() }
         try {
             openProfile()
             scrollToMenu()
@@ -164,6 +165,8 @@ class SettingsMenuShotsTest {
 
     @Test fun iconsColorLight() = icons("color", "netral", false, "ikon-berwarna-terang")
     @Test fun iconsLineMint() = icons("line", "mint", false, "ikon-garis-mint-terang")
+    @Test fun iconsColorGlass() = icons("color", "netral", false, "ikon-berwarna-kaca", glass = true)
+    @Test fun iconsLineGlass() = icons("line", "netral", true, "ikon-garis-kaca", glass = true)
     @Test fun iconsLineYouDark() = icons("line", FreshSchemes.YOU_ID, true, "ikon-garis-material-you-gelap")
 
     /** Streak disembunyikan dari Pengaturan > Beranda. */

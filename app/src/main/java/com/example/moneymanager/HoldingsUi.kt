@@ -31,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -179,28 +180,184 @@ fun tickerLabel(k: String) = when {
     else -> k.substringAfter(':')
 }
 
-/** Pita harga berjalan (statis bila "kurangi gerakan"). */
-@OptIn(ExperimentalFoundationApi::class)
+private fun tickerKind(k: String) = if (k.startsWith("c:")) "CRYPTO" else if (k.startsWith("g:")) "GOLD" else "ETF"
+
+/**
+ * Pita harga berjalan (statis bila "kurangi gerakan"). Tiap item bisa diketuk untuk membuka detail harga.
+ * Berjalan lewat posisi gulir (bukan geser saat menggambar), jadi titik ketuk selalu tepat di item yang terlihat.
+ * Kecepatannya berbasis waktu (40 dp per detik), sama di 60, 90, atau 120 Hz.
+ */
 @Composable
-fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>) {
+fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>, updatedAt: Long = 0L) {
     val items = keys.distinct().filter { quotes[it] != null }
     if (items.isEmpty()) return
     // Diam bila "kurangi gerakan" atau Pengaturan → Gerak pita: Diam
     val reduce = rememberReduceMotion() || !AppPrefs.tickerMove
+    var open by remember { mutableStateOf<String?>(null) }
+    val scroll = rememberScrollState()
+    var copyWidth by remember { mutableIntStateOf(0) }
+    var viewWidth by remember { mutableIntStateOf(0) }
+    // Seperti basicMarquee: hanya berjalan bila isinya lebih lebar dari pita
+    val moving = !reduce && copyWidth > viewWidth && viewWidth > 0
+    val speed = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() } / 1000f
+    val paused = open != null
+    if (moving && !paused) LaunchedEffect(copyWidth, speed) {
+        var pos = scroll.value.toFloat()
+        var last = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
+        while (true) {
+            val now = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
+            pos += (now - last).coerceAtMost(100) * speed
+            if (pos >= copyWidth) pos -= copyWidth
+            scroll.scrollTo(pos.toInt())
+            last = now
+        }
+    }
     Row(
         Modifier.fillMaxWidth().themeScrim(0.dp, 0.dp).glassSurface(RoundedCornerShape(12.dp))
-            .then(if (reduce) Modifier.horizontalScroll(rememberScrollState()) else Modifier.basicMarquee(iterations = Int.MAX_VALUE, velocity = 40.dp))
-            .padding(vertical = 8.dp).testTag("price_ticker")
+            .onSizeChanged { viewWidth = it.width }
+            .horizontalScroll(scroll, enabled = !moving)
+            .padding(vertical = 4.dp).testTag("price_ticker")
             .semantics { contentDescription = tr("Harga live") }
     ) {
-        items.forEach { k ->
-            val q = quotes.getValue(k)
-            Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Mono(if (k.startsWith("c:")) "CRYPTO" else if (k.startsWith("g:")) "GOLD" else "ETF", tickerSymbol(k), 18)
-                Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
-                LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
-                Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        Row(Modifier.onSizeChanged { copyWidth = it.width }) { items.forEach { k -> TickerItem(k, quotes.getValue(k), tagged = true) { open = k } } }
+        // Salinan kedua supaya pita menyambung tanpa jeda saat berputar
+        if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k), tagged = false) { open = k } } }
+    }
+    open?.let { k -> quotes[k]?.let { q -> PriceDetailSheet(k, q, updatedAt) { open = null } } }
+}
+
+@Composable
+private fun TickerItem(k: String, q: Quote, tagged: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = tr("Lihat detail harga"), onClick = onClick)
+            .then(if (tagged) Modifier.testTag("ticker_item_$k") else Modifier)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Mono(tickerKind(k), tickerSymbol(k), 18)
+        Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
+        LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
+        Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    }
+}
+
+/** Lembar detail harga satu aset dari pita harga. Langsung tampil dengan harga yang sudah ada; grafik menyusul. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PriceDetailSheet(key: String, quote: Quote, updatedAt: Long, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = SheetSurface) {
+        PriceDetailContent(key, quote, updatedAt)
+    }
+}
+
+private fun kindName(k: String) = when {
+    k.startsWith("c:") -> tr("Kripto"); k.startsWith("g:") -> tr("Emas"); k.startsWith("fx:") -> tr("Kurs mata uang"); else -> tr("ETF / saham")
+}
+
+private val PriceHistory.Range.trLabel: String get() = tr(label)
+
+/** Isi lembar detail harga (dipisah supaya bisa ditangkap di tes tampilan). */
+@Composable
+fun PriceDetailContent(key: String, quote: Quote, updatedAt: Long) {
+    var range by remember(key) { mutableStateOf(PriceHistory.Range.H24) }
+    var series by remember(key) { mutableStateOf<PriceHistory.Series?>(null) }
+    var day by remember(key) { mutableStateOf<PriceHistory.Series?>(null) }
+    var failed by remember(key) { mutableStateOf(false) }
+    var loading by remember(key) { mutableStateOf(true) }
+    LaunchedEffect(key, range) {
+        loading = true; failed = false
+        val s = runCatching { PriceHistory.load(key, quote, range) }.getOrNull()
+        series = s; failed = s == null; loading = false
+        if (range == PriceHistory.Range.H24 && s != null) day = s
+    }
+    LaunchedEffect(key) { if (day == null) day = runCatching { PriceHistory.load(key, quote, PriceHistory.Range.H24) }.getOrNull() }
+    val amount = PriceHistory.changeAmount(quote.price, quote.change24h)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp).testTag("price_detail")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Mono(tickerKind(key), tickerSymbol(key), 40)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(tickerLabel(key), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                Text(kindName(key), color = appTextDim(), fontSize = 12.sp)
             }
+        }
+        Spacer(Modifier.height(16.dp))
+        LiveText(Holdings.fmtPrice(quote.price), quote.price, appTextPrimary(), 28, bold = true, modifier = Modifier.testTag("price_detail_price"))
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+            val c = changeColor(quote.change24h)
+            Text(Holdings.fmtChange(quote.change24h), color = c, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            if (amount != null) Text(" (" + (if (amount > 0) "+" else if (amount < 0) "−" else "") + Holdings.fmtPrice(kotlin.math.abs(amount)) + ")", color = c, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text("  " + tr("24 jam"), color = appTextDim(), fontSize = 13.sp)
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PriceHistory.Range.entries.forEach { r ->
+                val sel = r == range
+                Box(
+                    Modifier.weight(1f).heightIn(min = 36.dp).chipSurface(sel, Sky).clickable { range = r }.testTag("price_range_${r.name}")
+                        .semantics { contentDescription = r.trLabel }, contentAlignment = Alignment.Center
+                ) { Text(r.trLabel, color = chipLabel(sel, Sky), fontWeight = FontWeight.SemiBold, fontSize = 12.sp, maxLines = 1) }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.fillMaxWidth().height(170.dp).testTag("price_chart"), contentAlignment = Alignment.Center) {
+            val s = series
+            when {
+                s != null -> PriceChart(s, range)
+                loading -> Text(tr("Memuat grafik…"), color = appTextDim(), fontSize = 12.sp)
+                failed -> Text(tr("Grafik belum bisa dimuat. Coba lagi nanti."), color = appTextDim(), fontSize = 12.sp)
+            }
+        }
+        series?.changePct?.let { pct ->
+            Text(tr("Selama {0}: {1}", range.trLabel, Holdings.fmtChange(pct)), color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        }
+        Spacer(Modifier.height(14.dp))
+        val hi = day?.high?.let { maxOf(it, quote.price) }
+        val lo = day?.low?.let { minOf(it, quote.price) }
+        Row(Modifier.fillMaxWidth()) {
+            DetailStat(tr("Tertinggi 24 jam"), hi?.let { Holdings.fmtPrice(it) } ?: "–", Modifier.weight(1f).testTag("price_high"))
+            DetailStat(tr("Terendah 24 jam"), lo?.let { Holdings.fmtPrice(it) } ?: "–", Modifier.weight(1f).testTag("price_low"))
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth()) {
+            DetailStat(tr("Diperbarui"), if (updatedAt > 0) timeOf(updatedAt) else "–", Modifier.weight(1f))
+            DetailStat(tr("Sumber"), if (key.startsWith("c:") && PriceHistory.COINS.containsKey(key.substringAfter(':'))) "CoinGecko" else "Yahoo Finance", Modifier.weight(1f))
+        }
+        Text(tr("Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi."), color = appTextDim(), fontSize = 10.sp, modifier = Modifier.padding(top = 14.dp))
+    }
+}
+
+@Composable
+private fun DetailStat(label: String, value: String, modifier: Modifier) {
+    Column(modifier) {
+        Text(label, color = appTextDim(), fontSize = 11.sp)
+        Text(value, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Grafik garis sederhana: hijau bila naik dalam rentang, merah bila turun; label waktu awal dan akhir di bawah. */
+@Composable
+private fun PriceChart(s: PriceHistory.Series, range: PriceHistory.Range) {
+    val pts = s.points
+    val up = (s.changePct ?: 0.0) >= 0
+    val line = if (up) GainColor else LossColor
+    val hi = s.high ?: return; val lo = s.low ?: return
+    val fmt = DateTimeFormatter.ofPattern(when (range) { PriceHistory.Range.H1 -> "HH:mm"; PriceHistory.Range.H24 -> "d MMM HH:mm"; else -> "d MMM" }, java.util.Locale(I18n.lang.code))
+    Column(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxWidth().weight(1f)) {
+            val t0 = pts.first().t.toFloat(); val t1 = pts.last().t.toFloat().coerceAtLeast(t0 + 1)
+            val span = (hi - lo).takeIf { it > 0 } ?: 1.0
+            fun x(t: Long) = (t - t0) / (t1 - t0) * size.width
+            fun y(v: Double) = (size.height * 0.92f) - ((v - lo) / span).toFloat() * size.height * 0.84f
+            val path = androidx.compose.ui.graphics.Path().apply { pts.forEachIndexed { i, p -> if (i == 0) moveTo(x(p.t), y(p.price)) else lineTo(x(p.t), y(p.price)) } }
+            val fill = androidx.compose.ui.graphics.Path().apply { addPath(path); lineTo(size.width, size.height); lineTo(0f, size.height); close() }
+            drawPath(fill, androidx.compose.ui.graphics.Brush.verticalGradient(listOf(line.copy(alpha = 0.22f), line.copy(alpha = 0f))))
+            drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+            drawCircle(line, 3.5.dp.toPx(), Offset(x(pts.last().t), y(pts.last().price)))
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+            Text(Instant.ofEpochMilli(pts.first().t).atZone(ZoneId.systemDefault()).format(fmt), color = appTextDim(), fontSize = 10.sp, modifier = Modifier.weight(1f))
+            Text(Instant.ofEpochMilli(pts.last().t).atZone(ZoneId.systemDefault()).format(fmt), color = appTextDim(), fontSize = 10.sp)
         }
     }
 }
@@ -231,7 +388,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
             ) { Text("+ " + tr("Aset"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
         Spacer(Modifier.height(10.dp))
-        PriceTicker(keys, q)
+        PriceTicker(keys, q, prices.updatedAt)
         if (holdings.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -366,5 +523,5 @@ fun HomeMarketTicker(vm: MainViewModel) {
     val keys = Holdings.homeTickerKeys(holdings)
     val prices = rememberLivePrices(keys)
     LaunchedEffect(prices.updatedAt) { AppPrefs.saveFx(prices.quotes, prices.updatedAt) }
-    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices.quotes) }
+    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices.quotes, prices.updatedAt) }
 }

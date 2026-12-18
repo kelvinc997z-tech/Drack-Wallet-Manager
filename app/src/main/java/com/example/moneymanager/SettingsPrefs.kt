@@ -284,7 +284,7 @@ internal fun SettingsGroup(title: String? = null, rows: List<@Composable () -> U
         if (title != null) SectionLabel(title, Modifier.padding(start = 6.dp, bottom = 6.dp))
         GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
             rows.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 60.dp, end = 4.dp))
+                if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 4.dp + settingsIconSlot() + 14.dp, end = 4.dp))
                 r()
             }
         }

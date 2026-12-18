@@ -1677,9 +1677,10 @@ private fun CoupleAccountsView(
     var dialogFor by remember { mutableStateOf<String?>(null) }
     // Rincian rekening (saldo, saldo awal, riwayat) seperti di ruang pribadi
     var detailFor by remember { mutableStateOf<String?>(null) }
+    // Ubah Rekening di rincian: formulir dompet ini terbuka di atas rincian, rincian tetap terbuka setelah disimpan
     detailFor?.let { id ->
         wallets.firstOrNull { it.id == id }?.let { w ->
-            CoupleWalletDetailSheet(w, transactions, onEdit = { detailFor = null; dialogFor = id }, onDismiss = { detailFor = null })
+            CoupleWalletDetailSheet(w, transactions, onEdit = { dialogFor = id }, onDismiss = { detailFor = null })
         }
     }
     val shown = wallets.filter { it.archived == showArchived }
@@ -1707,8 +1708,8 @@ private fun CoupleAccountsView(
             onDismiss = { dialogFor = null },
             onSave = { name, init, type, icon, _ -> onSave(existing?.id, name, init, type, icon, existing?.archived ?: false); dialogFor = null },
             creditEnabled = false,
-            onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null },
-            onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null }
+            onArchiveToggle = { existing?.let { onSave(it.id, it.name, it.initialBalance, it.type, it.icon, !it.archived) }; dialogFor = null; detailFor = null },
+            onDelete = { existing?.let { onDelete(it.id) }; dialogFor = null; detailFor = null }
         )
     }
 
