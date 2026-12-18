@@ -253,6 +253,30 @@ class ThemeShotsTest {
         } finally { AppPrefs.chooseGlassFx(true); AppPrefs.choosePalette("netral"); ThemeState.setMode(app, "dark") }
     }
 
+    /** Kartu Total nilai aset di tema kustom: Beranda dan Aset (ukuran ringkas, sama dengan tema bawaan). */
+    private fun heroCards(id: String, dark: Boolean, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            if (dark) ThemeState.toggle(app, true)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            show { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture("$file-1-beranda")
+            tab("nav_item_aset"); capture("$file-2-aset")
+        } finally { ThemeState.customId = ""; ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun kartuKacaTerang() = heroCards("lgfull", false, "kartu-kaca-terang")
+    @Test fun kartuKacaGelap() = heroCards("lgfull", true, "kartu-kaca-gelap")
+    @Test fun kartuStroberi() = heroCards("stroberi", false, "kartu-stroberi")
+    @Test fun kartuThumbelinaSiang() = heroCards("thumbelina", false, "kartu-thumbelina-siang")
+    @Test fun kartuThumbelinaMalam() = heroCards("thumbelina", true, "kartu-thumbelina-malam")
+
     @Test fun pilKacaMati() = pills(false, "pil-kaca-mati")
     @Test fun pilKacaNyala() = pills(true, "pil-kaca-nyala")
 

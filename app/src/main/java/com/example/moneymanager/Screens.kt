@@ -373,95 +373,54 @@ fun HomeScreen(
                 return@item
             }
             val heroInk = ThemeState.theme?.let { if (isFullGlassTheme() || it.hero.luminance() > 0.5f) it.ink else null } ?: Color.White
+            val heroDim = heroInk.copy(alpha = 0.78f)
+            // Kartu ringkas, ukuran sama persis dengan kartu saldo tema bawaan (CleanBalanceCard): label + Drako + mata,
+            // angka besar, satu baris bulan ini. Tombol Catat dan Analisis di bawah kartu, bukan di dalamnya.
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             TiltParallaxCard(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .semantics { contentDescription = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market)) else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)) }
                     .testTag("okx_balance_hero"),
-                // Tema dua nada: hero monokrom gelap di atas latar terang
                 background = Brush.linearGradient(
                     ThemeState.theme?.let { t -> when (t.fx) {
                         // Pelangi digelapkan 12% agar teks putih tetap terbaca (sama dengan web)
                         "rainbow" -> RAINBOW.map { androidx.compose.ui.graphics.lerp(it, Color.Black, 0.12f) }
                         "glass" -> listOf(t.hero.copy(alpha = 0.8f), t.hero.copy(alpha = 0.66f))
-                        // Tanpa blur latar: sisi bawah sedikit digelapkan agar teks putih tetap terbaca di atas bunga
-                        // Thumbelina: kaca mawar tembus pandang di atas taman bunga
                         "flowers" -> listOf(t.hero, t.hero) // pink solid #F5C7C9, sama dengan kartu di website
                         "liquid" -> listOf(Color.White.copy(alpha = 0.12f), Color(0xFF0C0D10).copy(alpha = 0.55f))
                         "frost" -> listOf(t.hero.copy(alpha = 0.46f), t.hero.copy(alpha = 0.32f))
                         "gradient" -> t.grad!!
                         else -> listOf(t.hero, androidx.compose.ui.graphics.lerp(t.hero, Color.Black, 0.22f))
-                    } } ?:
-                    if (ThemeState.twoTone) listOf(Color(0xFF0B0B0C), Color(0xFF17171C), Color(0xFF221D3A))
-                    else listOf(Color(0xFF1E1650), Color(0xFF3B2A8C), Color(0xFF5B3DD6), Color(0xFF6D4AE8))
+                    } } ?: listOf(Color(0xFF1E1650), Color(0xFF5B3DD6))
                 ),
                 glowColor = Color(0xFF8B6CF6)
             ) {
-                // Tema karakter: maskot menggantikan hiasan koin
-                val mascot = ThemeState.theme?.mascot
-                if (mascot != null) androidx.compose.foundation.Image(
-                    androidx.compose.ui.res.painterResource(mascot), null,
-                    Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp).size(84.dp)
-                ) else TiltCoinDecoration()
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Column(Modifier.parallax(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        // FlowRow: bila lencana tidak muat berdampingan (layar sempit/streak), lencana turun satu baris, bukan terpotong dua baris
-                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                        androidx.compose.foundation.layout.FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            itemVerticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(tr("Total Nilai Aset"), color = heroInk.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                                AppIcon(
-                                    emoji = if (hide) "🙈" else "👁",
-                                    tint = heroInk.copy(alpha = 0.85f),
-                                    size = 16.dp,
-                                    contentDescription = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
-                                    modifier = Modifier.clip(CircleShape).clickable { hide = !hide }
-                                )
-                                StreakBadge(vm.streak.collectAsState().value, tint = heroInk)
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(heroInk.copy(alpha = 0.18f))
-                                    .padding(horizontal = 8.dp, vertical = 3.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AppIcon(if (isSurplus) "📈" else "📉", tint = heroInk, size = 12.dp)
-                                Spacer(Modifier.width(4.dp))
-                                AnimatedRp(
-                                    value = kotlin.math.abs(cashflowDiff), hide = false, color = heroInk, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                                    prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow"
-                                )
-                            }
-                        }
-                        AnimatedRp(
-                            value = s.wealth + market, hide = hide, color = heroInk,
-                            fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.5).sp, once = "home_total"
-                        )
-                        Text(
-                            text = if (market > 0) tr("Rekening: {0}  ·  Kantong: {1}  ·  Investasi: {2}", h(s.accountTotal), h(s.pocketAllTime), h(market))
-                                   else tr("Rekening: {0}  ·  Kantong: {1}", h(s.accountTotal), h(s.pocketAllTime)),
-                            color = heroInk.copy(alpha = 0.78f),
-                            fontSize = 11.sp
-                        )
+                Column(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, top = 4.dp, bottom = 16.dp)) {
+                    Row(Modifier.parallax(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Total nilai aset"), color = heroInk, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        StreakBadge(vm.streak.collectAsState().value, tint = heroInk)
+                        Box(
+                            Modifier.minimumInteractiveComponentSize().clip(CircleShape)
+                                .clickable(role = Role.Button, onClickLabel = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo")) { hide = !hide }
+                                .semantics { contentDescription = if (hide) tr("Tampilkan saldo") else tr("Sembunyikan saldo") },
+                            contentAlignment = Alignment.Center
+                        ) { Icon(if (hide) Ph.EyeSlash else Ph.Eye, null, tint = heroDim, modifier = Modifier.size(20.dp)) }
                     }
-
-                    Spacer(Modifier.height(4.dp))
-
-                    // Tombol aksi: bentuk pil 2x2 yang sama dengan tema bawaan — lapisan terdepan
-                    // Dua aksi: Catat (pemasukan & transfer dipilih di dalamnya) dan Analisis
-                    Row(Modifier.fillMaxWidth().parallax(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CleanActionTile(Modifier.weight(1f), tr("Catat"), "okx_btn_send", filled = true, ink = heroInk, onClick = { onNavigateToAddTxType(0) }) { Icon(Ph.Plus, null, tint = it, modifier = Modifier.size(18.dp)) }
-                        CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", ink = heroInk, onClick = { onNavigateToAnalytics() }) { AppIcon("📊", tint = it, size = 18.dp) }
+                    Spacer(Modifier.height(2.dp))
+                    Column(Modifier.parallax(6.dp).padding(end = 10.dp)) {
+                        AnimatedRp(value = s.wealth + market, hide = hide, color = heroInk, fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, once = "home_total", fontFamily = displayFont())
+                        Spacer(Modifier.height(2.dp))
+                        AnimatedRp(value = kotlin.math.abs(cashflowDiff), hide = false, color = heroDim, fontSize = 13.sp, fontWeight = FontWeight.Medium, prefix = if (isSurplus) "+ " else "- ", suffix = tr(" bulan ini"), once = "home_cashflow", fontFamily = displayFont())
                     }
                 }
+            }
+            // Dua aksi di bawah kartu: Catat (pemasukan & transfer dipilih di dalamnya) dan Analisis, lebar sama
+            val btnInk = ThemeState.theme?.ink ?: appTextPrimary()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CleanActionTile(Modifier.weight(1f), tr("Catat"), "okx_btn_send", filled = true, ink = btnInk, onClick = { onNavigateToAddTxType(0) }) { Icon(Ph.Plus, null, tint = it, modifier = Modifier.size(18.dp)) }
+                CleanActionTile(Modifier.weight(1f), tr("Analisis"), "okx_btn_analytics", ink = btnInk, onClick = { onNavigateToAnalytics() }) { AppIcon("📊", tint = it, size = 18.dp) }
+            }
             }
         }
         // Pintasan Pengingat, Analisis, Pasangan, dan Utang & Piutang dihapus: semuanya ada di menu kartu tab bawah
