@@ -205,8 +205,7 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDes
 fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
         // Tema bawaan: judul besar tebal satu warna, tanpa campuran tebal-tipis
-        if (ThemeState.theme == null) Text(title, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.9).sp, lineHeight = 34.sp)
-        else Text(title, color = Ink, fontSize = AppType.screenTitle, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.8).sp, lineHeight = 32.sp)
+        Text(title, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.9).sp, lineHeight = 34.sp)
         if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
     }
 }
@@ -214,8 +213,8 @@ fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Mo
 /** Tema berlatar (foto/gradien): lapisan kaca di belakang teks lepas agar terbaca; mode terang/gelap biasa tidak berubah. */
 @Composable
 fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
-    val t = ThemeState.theme ?: return this
-    return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = h, vertical = v)
+    // Tema hanya mengganti warna, latar, dan kaca: tidak ada lapisan atau jarak tambahan, tata letak sama dengan Netral
+    return this
 }
 
 /**
@@ -224,7 +223,9 @@ fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.comp
  */
 @Composable
 fun Modifier.topBarGroup(): Modifier {
-    if (ThemeState.theme != null) return themeScrim(8.dp, 4.dp)
+    ThemeState.theme?.let { t ->
+        return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = 8.dp, vertical = 4.dp)
+    }
     val dark = LocalIsDark.current
     return this.clip(RoundedCornerShape(20.dp))
         .background(if (dark) Color.White.copy(alpha = 0.06f) else Fresh.LightControl.copy(alpha = 0.7f))
@@ -300,8 +301,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = t
 /** Teks judul bagian: tebal satu warna di semua tema. */
 @Composable
 private fun SectionTitleText(text: String, modifier: Modifier) {
-    if (ThemeState.theme == null) Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
-    else Text(text, color = Ink, fontSize = AppType.sectionTitle, fontWeight = FontWeight.Bold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
+    Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
 }
 
 /** Label kelompok huruf besar kecil (dipakai di atas kartu pengaturan). */

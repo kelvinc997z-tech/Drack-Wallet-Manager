@@ -262,7 +262,7 @@ fun ManualAddTxScreen(
                     // Nominal panjang (mis. Rp500.000.000.000) mengecil supaya tetap satu baris di dalam kartu
                     androidx.compose.foundation.text.BasicText(
                         "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
-                        style = androidx.compose.ui.text.TextStyle(color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = if (ThemeState.theme == null) (-1).sp else androidx.compose.ui.unit.TextUnit.Unspecified),
+                        style = androidx.compose.ui.text.TextStyle(color = amountTone, fontSize = 44.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-1).sp),
                         maxLines = 1, softWrap = false,
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 44.sp, stepSize = 2.sp),
                         modifier = Modifier.weight(1f, fill = false).testTag("amount_display")

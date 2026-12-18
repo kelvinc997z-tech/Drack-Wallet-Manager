@@ -208,7 +208,7 @@ private fun glassLabel(): String = (if (AppPrefs.glassFx) tr("Nyala") else tr("M
 private fun refreshLabel(): String = when (AppPrefs.refreshRate) { RefreshRate.ADAPTIVE -> tr("Adaptif"); RefreshRate.STANDARD -> tr("Standar 60 Hz"); else -> tr("Maksimum") }
 /** Keterangan di bawah grup pengaturan. Di tema kustom diberi alas seperti label bagian, supaya terbaca di atas wallpaper. */
 @Composable
-private fun Modifier.settingsNote(): Modifier = if (ThemeState.theme != null) this.themeScrim(12.dp, 8.dp) else this.padding(horizontal = 6.dp)
+private fun Modifier.settingsNote(): Modifier = this.padding(horizontal = 6.dp)
 private fun settingsNoteColor(): Color = if (ThemeState.theme != null) Ink.copy(alpha = 0.82f) else Dim
 private fun animLabel(): String = when (AppPrefs.animChoice) { "off" -> tr("Cepat"); "fast" -> tr("Penuh"); else -> tr("Otomatis") }
 

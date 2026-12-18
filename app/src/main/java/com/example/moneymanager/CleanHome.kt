@@ -95,12 +95,14 @@ fun CleanBalanceCard(
     streak: Streak = Streak(0, 0, false),
     onToggleHide: () -> Unit,
     onExpense: () -> Unit,
-    onAnalytics: () -> Unit
+    onAnalytics: () -> Unit,
+    // Tema kustom hanya mengganti warna kartu; tata letak dan ukuran sama untuk semua tema
+    fill: Color = Fresh.Hero,
+    fg: Color = Fresh.HeroText,
+    dim: Color = Fresh.HeroTextDim
 ) {
-    val fg = Fresh.HeroText
-    val dim = Fresh.HeroTextDim
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        FreshBlockBox(Modifier.fillMaxWidth().semantics { contentDescription = breakdown }.testTag("okx_balance_hero"), RoundedCornerShape(26.dp), Fresh.Hero, hero = true) {
+        FreshBlockBox(Modifier.fillMaxWidth().semantics { contentDescription = breakdown }.testTag("okx_balance_hero"), RoundedCornerShape(26.dp), fill, hero = true) {
         // Kartu ringkas: label, angka besar, dan baris bulan ini rapat, tanpa ruang kosong di tengah
         Column(Modifier.padding(start = 22.dp, end = 10.dp, top = 4.dp, bottom = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -133,14 +135,16 @@ fun CleanBalanceCard(
 @Composable
 private fun PillAction(modifier: Modifier, label: String, icon: ImageVector, tag: String, filled: Boolean = false, onClick: () -> Unit) {
     val dark = ThemeState.isDark
-    val ink = if (dark) Fresh.DarkInk else Fresh.LightInk
-    val surface = if (dark) Fresh.DarkCard else Fresh.LightSurface
-    val bg = if (filled) ink else surface
-    val fg = if (filled) (if (dark) Fresh.LightInk else Color.White) else ink
+    val theme = ThemeState.theme
+    val ink = theme?.ink ?: if (dark) Fresh.DarkInk else Fresh.LightInk
+    val surface = theme?.card ?: if (dark) Fresh.DarkCard else Fresh.LightSurface
+    val bg = if (filled) theme?.cta ?: ink else surface
+    val fg = if (filled) theme?.ctaInk ?: (if (dark) Fresh.LightInk else Color.White) else ink
+    val edge = theme?.ink?.copy(alpha = 0.12f) ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightOutline
     val shape = RoundedCornerShape(50)
     Row(
         modifier.height(52.dp).clip(shape).background(bg)
-            .then(if (filled) Modifier else Modifier.border(1.dp, if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightOutline, shape))
+            .then(if (filled) Modifier else Modifier.border(1.dp, edge, shape))
             .pressScale(targetScale = 0.96f, onClick = onClick)
             .semantics(mergeDescendants = true) { role = Role.Button }
             .testTag(tag),
@@ -157,13 +161,13 @@ private fun PillAction(modifier: Modifier, label: String, icon: ImageVector, tag
  * Dipakai berpasangan di ringkasan bulan (Pemasukan, Pengeluaran).
  */
 @Composable
-fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: ImageVector, content: @Composable () -> Unit) {
+fun FreshStatTile(modifier: Modifier, label: String, fill: Color, icon: ImageVector, dim: Color = Fresh.HeroDim, content: @Composable () -> Unit) {
         FreshBlockBox(modifier, RoundedCornerShape(18.dp), fill) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         content()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(icon, null, tint = Fresh.HeroDim, modifier = Modifier.size(14.dp))
-            Text(label, color = Fresh.HeroDim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Icon(icon, null, tint = dim, modifier = Modifier.size(14.dp))
+            Text(label, color = dim, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         }
     }
     }
