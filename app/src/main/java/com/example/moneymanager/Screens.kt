@@ -234,6 +234,7 @@ fun HomeScreen(
     onNavigateToAnalytics: () -> Unit = {},
     onNavigateToReminders: () -> Unit = {},
     onNavigateToCoupleSpace: () -> Unit = {},
+    spacePosition: androidx.compose.runtime.State<Float>? = null,
     /** Buka tab Mutasi (daftar transaksi lengkap). */
     onNavigateToMutasi: () -> Unit = {},
     /** Buka menu Rekening & Kantong. */
@@ -283,7 +284,7 @@ fun HomeScreen(
             ) {
                 // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
                 Box(Modifier.themeScrim(8.dp, 4.dp)) {
-                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true)
+                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true, transitionPosition = spacePosition)
                 }
 
                 Row(

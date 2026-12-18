@@ -430,6 +430,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                         // Tema kustom aktif: warna hanya berlaku di tema bawaan, jadi kembali ke tema bawaan dengan mode yang sama
                         if (ThemeState.theme != null) ThemeState.setMode(ctx, if (ThemeState.isDark) "dark" else "light")
                         AppPrefs.choosePalette(id)
+                        DrackWidget.updateAll(ctx)
                     }
                 }
             })
@@ -445,10 +446,10 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 Column {
                     SectionLabel(tr(g), Modifier.padding(start = 6.dp, bottom = 6.dp))
                     GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
-                        // Thumbelina Malam tidak ditampilkan karena sudah berpindah lewat tombol terang/gelap
+                        // Varian terang/gelap tersedia lewat saklar di Beranda.
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id != "thumbelinamalam" && it.id != NATURE_NIGHT_ID }.forEach { t ->
-                                val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam") || (t.id == NATURE_DAY_ID && custom?.id == NATURE_NIGHT_ID)
+                            THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id !in setOf("thumbelinamalam", NATURE_NIGHT_ID, MATRIX_LIGHT_THEME_ID) }.forEach { t ->
+                                val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam") || (t.id == NATURE_DAY_ID && custom?.id == NATURE_NIGHT_ID) || (t.id == MATRIX_THEME_ID && custom?.id == MATRIX_LIGHT_THEME_ID)
                                 CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) { ThemeState.setCustom(ctx, t); if (t.id == NATURE_DAY_ID) (ctx.findActivityOrNull())?.let { a -> if (a.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 7711) } } }
                             }
                             // Tema kustom (pemilih warna sendiri) di sebelah Thumbelina
@@ -489,7 +490,9 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
         }
         SettingsRoute.BERANDA -> SettingsPageFrame(tr("Beranda"), "settings_page_beranda", back) {
             SettingsGroup(null, listOf(
-                { SwitchRow("🔥", tr("Tampilkan streak"), tr("Lencana api di kartu saldo"), AppPrefs.showStreak, "pref_streak", accent = Coral) { AppPrefs.chooseShowStreak(it) } },
+                { SwitchRow("🥚", tr("Tampilkan streak"), tr("Drako di kartu saldo, tumbuh dari telur"), AppPrefs.showStreak, "pref_streak", accent = Coral) { AppPrefs.chooseShowStreak(it) } },
+                { val c = androidx.compose.ui.platform.LocalContext.current
+                  SwitchRow("🔔", tr("Pengingat streak"), tr("Notifikasi pukul 19.30 bila hari ini belum mencatat"), StreakReminder.enabled, "pref_streak_remind", accent = Coral) { StreakReminder.setEnabled(c, it) } },
                 { SwitchRow("📈", tr("Pita harga pasar"), tr("Kripto, emas, kurs, dan aset kamu"), AppPrefs.tickerOn, "pref_ticker", accent = Amber) { AppPrefs.chooseTickerOn(it) } },
             ))
             SettingsGroup(tr("Gerak pita"), listOf(

@@ -9,10 +9,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +47,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
+        StreakReminder.init(applicationContext)
 
         // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
@@ -288,6 +292,11 @@ fun AppRoot(
     // 0: Beranda, 1: Mutasi, 2: Analisis (Visualisasi & AI Gemini), 3: Kantong, 4: Catat Transaksi, 5: Akun, 6: Pengingat,
     // 7: Ruang Pasangan, 8: Daftar, 9: DeFi, 10: Utang & Piutang
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val spaceDuration = if (reduceMotion) 0 else (260 * AppPrefs.animScale).toInt()
+    val spacePosition = animateFloatAsState(
+        if (tab == 7 && Pro.isPro) 1f else 0f,
+        tween(spaceDuration, easing = EaseInOutMove), label = "spacePosition"
+    )
     // Riwayat layar: tombol Back kembali ke layar SEBELUMNYA (bukan langsung ke Beranda). Beranda = akar.
     var tabHistory by rememberSaveable { mutableStateOf("") }
     fun go(t: Int) {
@@ -397,7 +406,14 @@ fun AppRoot(
                     modifier = Modifier.fillMaxSize().then(if (Perf.lite) Modifier else Modifier.layerBackdrop(navBackdrop)).then(if (useBlur) Modifier.hazeSource(state = hazeState) else Modifier),
                     transitionSpec = {
                         if (reduceMotion) EnterTransition.None togetherWith ExitTransition.None
-                        else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
+                        else if (Pro.isPro && ((initialState == 0 && targetState == 7) || (initialState == 7 && targetState == 0))) {
+                            val direction = if (targetState == 7) 1 else -1
+                            val enter = fadeIn(tween(spaceDuration)) +
+                                slideInHorizontally(tween(spaceDuration, easing = EaseOutEntrance)) { direction * it / 12 }
+                            val exit = fadeOut(tween(spaceDuration)) +
+                                slideOutHorizontally(tween(spaceDuration, easing = EaseInOutMove)) { -direction * it / 18 }
+                            enter togetherWith exit
+                        } else { val k = AppPrefs.animScale; (fadeIn(tween((240 * k).toInt())) + slideInVertically(tween((280 * k).toInt())) { it / 24 }) togetherWith fadeOut(tween((120 * k).toInt())) }
                     },
                     label = "tabTransition"
                 ) { currentTab ->
@@ -411,6 +427,7 @@ fun AppRoot(
                             onNavigateToAnalytics = { go(2) },
                             onNavigateToReminders = { go(6) },
                             onNavigateToCoupleSpace = { go(7) },
+                            spacePosition = spacePosition,
                             onNavigateToMutasi = { go(1) },
                             onNavigateToAssets = { go(3) },
                             onNavigateToDebts = { go(10) },
@@ -473,7 +490,8 @@ fun AppRoot(
                             onLogin = { go(5) },
                             onToggleTheme = handleToggleTheme,
                             onOpenReminders = { go(6) },
-                            onOpenProfile = { go(5) }
+                            onOpenProfile = { go(5) },
+                            spacePosition = spacePosition
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
@@ -549,6 +567,9 @@ fun AppRoot(
         GooseyDropHost(modifier = Modifier.align(Alignment.TopCenter))
         // Pulau pencatat otomatis dari notifikasi bank/e-wallet (desain "One island, every state")
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
+        StreakCelebrationHost(vm)
+        // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeOverlay()
     }
 
     UpdatePrompt()

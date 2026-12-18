@@ -150,7 +150,7 @@ private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
     Box(
         modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).testTag("key_$label"),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = dotFont()) }
+    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont()) }
 }
 
 /**

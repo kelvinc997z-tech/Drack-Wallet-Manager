@@ -634,7 +634,7 @@ internal fun CoupleHome(
                 Text(
                     (if (shown < 0) "- " else "") + kotlin.math.abs(shown).toDouble().idr(),
                     color = if (shown < 0) appExpenseColor() else appTextPrimary(),
-                    fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = com.example.moneymanager.dotFont(), style = TabularNumber, maxLines = 1
+                    fontSize = 34.sp, fontWeight = FontWeight.Bold, fontFamily = com.example.moneymanager.displayFont(), style = TabularNumber, maxLines = 1
                 )
                 if (hasAssets) Text(
                     tr("Rekening: {0}", accountsTotal.toDouble().idr()) + if (investTotal > 0) " · " + tr("Investasi: {0}", investTotal.toDouble().idr()) else "",
