@@ -66,11 +66,11 @@ class ThemeShotsTest {
         assertTrue(File(dir, "$file.jpg").length() > 0)
     }
 
-    private fun app(dark: Boolean, prefix: String) {
+    private fun app(dark: Boolean, prefix: String, mode: String = if (dark) "dark" else "light") {
         // Foto dalam Bahasa Indonesia, bahasa utama aplikasi
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
-        ThemeState.setMode(app, if (dark) "dark" else "light")
+        ThemeState.setMode(app, mode)
         AccountGate.required = false
         seed()
         try {
@@ -206,6 +206,7 @@ class ThemeShotsTest {
 
     @Test fun light() = app(false, "terang")
     @Test fun dark() = app(true, "gelap")
+    @Test fun duaNada() = app(false, "dua-nada", "twotone")
 
     /** Warna pilihan di tema kustom: Netral (warna bawaan tema), Hijau Mentega, Material You (wallpaper contoh mawar). */
     private fun themeColor(id: String, palette: String, file: String) {

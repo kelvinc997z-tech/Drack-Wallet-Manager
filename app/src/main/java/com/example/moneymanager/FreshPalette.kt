@@ -204,8 +204,15 @@ object ThemeColorOverride {
 object Fresh {
     private val s get() = FreshSchemes.active
     private val dark get() = ThemeState.isDark
+    /** Dua nada: latar putih bersih dengan blok arang (kartu saldo dan ubin), teks putih. Hanya tema bawaan mode terang. */
+    private val tt get() = ThemeState.twoTone && !ThemeState.isDark && ThemeState.theme == null
+    private val TT_BG = Color(0xFFF7F7F8)
+    private val TT_HERO = Color(0xFF17161A)
+    private val TT_TILE = Color(0xFF222225)
+    private val TT_INK = Color(0xFFFFFFFF)
+    private val TT_DIM = Color(0xFFB9B9BF)
     // Terang
-    val LightBg get() = s.lightBg
+    val LightBg get() = if (tt) TT_BG else s.lightBg
     val LightSurface get() = s.lightSurface
     val LightInk get() = s.lightInk
     val LightDim get() = s.lightDim
@@ -225,10 +232,10 @@ object Fresh {
     val DarkAccent get() = s.darkAccent
 
     // Blok (mengikuti mode)
-    val Hero get() = s.hero.of(dark)
-    val HeroText get() = s.heroText.of(dark)
+    val Hero get() = if (tt) TT_HERO else s.hero.of(dark)
+    val HeroText get() = if (tt) TT_INK else s.heroText.of(dark)
     /** Teks redup kartu saldo. Dengan efek kaca kartunya tembus pandang, jadi dipakai teks utama yang sedikit diredupkan. */
-    val HeroTextDim get() = if (GlassOn) s.heroText.of(dark).copy(alpha = HERO_GLASS_DIM) else s.heroTextDim.of(dark)
+    val HeroTextDim get() = if (tt) TT_DIM else if (GlassOn) s.heroText.of(dark).copy(alpha = HERO_GLASS_DIM) else s.heroTextDim.of(dark)
     /** Ketebalan warna kaca kartu saldo saat efek kaca nyala (sisanya latar kabur yang tembus). */
     const val HeroGlassAlpha = 0.72f
 
@@ -242,10 +249,10 @@ object Fresh {
         return base.copy(alpha = fill.alpha * if (light) 0.92f else 0.88f)
     }
     const val HERO_GLASS_DIM = 0.82f
-    val TileA get() = s.tileA.of(dark)
-    val TileB get() = s.tileB.of(dark)
-    val TileC get() = s.tileC.of(dark)
-    val BlockBorder get() = s.blockBorder.of(dark)
+    val TileA get() = if (tt) TT_TILE else s.tileA.of(dark)
+    val TileB get() = if (tt) TT_TILE else s.tileB.of(dark)
+    val TileC get() = if (tt) TT_TILE else s.tileC.of(dark)
+    val BlockBorder get() = if (tt) Color(0xFF34343A) else s.blockBorder.of(dark)
 
     // Pil terang
     val Ivory get() = s.ivory
@@ -258,14 +265,14 @@ object Fresh {
     val StatusYellow = Color(0xFFE6C229)
 
     // Teks di atas kartu saldo dan ubin
-    val HeroInk get() = s.heroInk.of(dark)
-    val HeroDim get() = s.heroDim.of(dark)
+    val HeroInk get() = if (tt) TT_INK else s.heroInk.of(dark)
+    val HeroDim get() = if (tt) TT_DIM else s.heroDim.of(dark)
     fun heroInk(dark: Boolean) = s.heroInk.of(dark)
     fun heroDim(dark: Boolean) = s.heroDim.of(dark)
 
     fun navLens(dark: Boolean) = s.navLens.of(dark)
     /** Cahaya latar kaca (A, B, C) untuk mode aktif. */
-    val Glows get() = listOf(s.glowA.of(dark), s.glowB.of(dark), s.glowC.of(dark))
+    val Glows get() = if (tt) listOf(Color(0xFFE4E6EA), Color(0xFFEDEEF1), Color(0xFFE1E3E8)) else listOf(s.glowA.of(dark), s.glowB.of(dark), s.glowC.of(dark))
     /** Efek kaca tema bawaan aktif: tidak ada tema kustom dan pengguna tidak mematikannya. */
     val GlassOn get() = ThemeState.theme == null && AppPrefs.glassFx
 }
