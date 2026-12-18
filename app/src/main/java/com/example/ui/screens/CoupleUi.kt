@@ -5,6 +5,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -223,11 +224,20 @@ internal fun rememberPulse(): Float {
     return v
 }
 
+/** Sama dengan [rememberPulse], sebagai State supaya bisa dibaca di fase gambar. */
+@Composable
+internal fun rememberPulseState(): androidx.compose.runtime.State<Float> {
+    if (!rememberAnimationsEnabled()) return androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    val t = rememberInfiniteTransition(label = "pulse")
+    return t.animateFloat(0.35f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "pulseValue")
+}
+
 /** Kotak kerangka untuk tampilan memuat. */
 @Composable
 internal fun SkeletonBlock(modifier: Modifier = Modifier, height: Dp = 16.dp) {
-    val pulse = rememberPulse()
-    Box(modifier.height(height).alpha(pulse).clip(RoundedCornerShape(8.dp)).background(appTrackColor()))
+    // Kedipan dibaca di fase gambar: kerangka berkedip tanpa recomposition per frame
+    val pulse = rememberPulseState()
+    Box(modifier.height(height).graphicsLayer { alpha = pulse.value }.clip(RoundedCornerShape(8.dp)).background(appTrackColor()))
 }
 
 /** Kerangka tampilan Ruang Pasangan saat data dimuat (pengganti spinner kosong). */

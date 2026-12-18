@@ -173,10 +173,11 @@ object SettingsRoute {
     const val KACA = "tampilan/kaca"
     const val NAV = "tampilan/nav"
     const val ANIMASI = "tampilan/animasi"
+    const val REFRESH = "tampilan/refresh"
     const val BERANDA = "beranda"
     const val BAHASA = "bahasa"
     const val SUARA = "bahasa/suara"
-    val ALL = setOf(TAMPILAN, MODE, WARNA, KUSTOM, KACA, NAV, ANIMASI, BERANDA, BAHASA, SUARA)
+    val ALL = setOf(TAMPILAN, MODE, WARNA, KUSTOM, KACA, NAV, ANIMASI, REFRESH, BERANDA, BAHASA, SUARA)
     // Halaman Profil akun (digambar oleh EmailAuthScreen)
     const val CATAT = "catat"
     const val KEUANGAN = "keuangan"
@@ -190,6 +191,7 @@ object SettingsRoute {
 private fun modeLabel(): String = when (ThemeState.mode) { "custom" -> tr("Ikut tema {n}").replace("{n}", tr(ThemeState.theme?.name.orEmpty())); "light" -> tr("Terang"); "twotone" -> tr("Dua nada"); else -> tr("Gelap") }
 private fun paletteLabel(): String = tr(FreshSchemes.choices.firstOrNull { it.first == FreshSchemes.active.id }?.second ?: "Netral")
 private fun glassLabel(): String = (if (AppPrefs.glassFx) tr("Nyala") else tr("Mati")) + if (Perf.lite) " · " + tr("ringan") else ""
+private fun refreshLabel(): String = when (AppPrefs.refreshRate) { RefreshRate.ADAPTIVE -> tr("Adaptif"); RefreshRate.STANDARD -> tr("Standar 60 Hz"); else -> tr("Maksimum") }
 private fun animLabel(): String = when (AppPrefs.animation) { "off" -> tr("Mati"); "fast" -> tr("Cepat"); else -> tr("Penuh") }
 
 /** Baris menu: ubin ikon, judul, nilai sekarang (abu-abu), panah. Mengetuknya membuka halaman pengaturannya. */
@@ -397,6 +399,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
             SettingsGroup(null, listOf(
                 { SettingsNavRow("💎", tr("Efek kaca"), glassLabel(), "pref_glass", accent = Sky) { open(SettingsRoute.KACA) } },
                 { SettingsNavRow("✨", tr("Animasi"), animLabel(), "pref_anim", accent = Coral) { open(SettingsRoute.ANIMASI) } },
+                { SettingsNavRow("⚡", tr("Kecepatan layar"), refreshLabel(), "pref_refresh", accent = Mint) { open(SettingsRoute.REFRESH) } },
             ))
             SettingsGroup(tr("Gaya ikon"), listOf(
                 { OptionRow(tr("Garis"), tr("Ikon garis mengikuti warna tema"), AppPrefs.iconStyle == "line", "icon_style_line") { AppPrefs.chooseIconStyle("line") } },
@@ -479,6 +482,15 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Kaca"), tr("Kaca tembus pandang dengan kilau"), AppPrefs.navGlass, "nav_style_glass") { AppPrefs.chooseNavGlass(true) } },
                 { OptionRow(tr("Bawaan"), tr("Solid, kontras paling jelas"), !AppPrefs.navGlass, "nav_style_default") { AppPrefs.chooseNavGlass(false) } },
             ))
+        }
+        SettingsRoute.REFRESH -> SettingsPageFrame(tr("Kecepatan layar"), "settings_page_refresh", back) {
+            val maxHz = remember { (ctx as? android.app.Activity)?.let { RefreshRate.maxHz(it) } ?: 60 }
+            SettingsGroup(null, listOf(
+                { OptionRow(tr("Maksimum"), if (maxHz > 60) tr("Selalu {0} Hz, paling mulus", maxHz.toString()) else tr("Kecepatan tertinggi layar HP"), AppPrefs.refreshRate == RefreshRate.MAX, "refresh_max") { AppPrefs.chooseRefreshRate(RefreshRate.MAX) } },
+                { OptionRow(tr("Adaptif"), tr("Ikut pengaturan HP, naik turun sesuai kebutuhan"), AppPrefs.refreshRate == RefreshRate.ADAPTIVE, "refresh_adaptive") { AppPrefs.chooseRefreshRate(RefreshRate.ADAPTIVE) } },
+                { OptionRow(tr("Standar 60 Hz"), tr("Paling hemat baterai"), AppPrefs.refreshRate == RefreshRate.STANDARD, "refresh_60") { AppPrefs.chooseRefreshRate(RefreshRate.STANDARD) } },
+            ))
+            Text(tr("Maksimum membuat gulir dan animasi lebih mulus di HP 90/120 Hz, dengan pemakaian baterai sedikit lebih besar."), color = Dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 6.dp))
         }
         SettingsRoute.ANIMASI -> SettingsPageFrame(tr("Animasi"), "settings_page_animasi", back) {
             SettingsGroup(null, listOf(

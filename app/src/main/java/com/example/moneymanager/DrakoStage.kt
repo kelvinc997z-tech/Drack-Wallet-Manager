@@ -116,12 +116,11 @@ private fun StageFrames(stage: DrakoStage, modifier: Modifier, hatch: Boolean, s
 private fun StageFallback(stage: DrakoStage, modifier: Modifier, sample: Int = 1, bust: Float = 1f) {
     when (stage) {
         DrakoStage.EGG, DrakoStage.CRACK -> {
-            val t = if (rememberReduceMotion()) 0f else {
+            val t: androidx.compose.runtime.State<Float> = if (rememberReduceMotion()) androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) } else {
                 val inf = rememberInfiniteTransition(label = "egg")
-                val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "t")
-                v
+                inf.animateFloat(0f, 1f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "t")
             }
-            Canvas(modifier.semantics { contentDescription = tr(stage.label) }) { drawDragonEgg(t, stage == DrakoStage.CRACK) }
+            Canvas(modifier.semantics { contentDescription = tr(stage.label) }) { drawDragonEgg(t.value, stage == DrakoStage.CRACK) }
         }
         else -> DrakoMascot(DrakoMood.IDLE, modifier, sample = sample, bust = bust)
     }

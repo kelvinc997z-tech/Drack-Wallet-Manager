@@ -89,12 +89,12 @@ internal fun DrawScope.drawStreakFlame(t: Float, lit: Boolean = true) {
 @Composable
 fun StreakFlame(lit: Boolean, modifier: Modifier = Modifier) {
     val calm = rememberReduceMotion()
-    val t = if (calm || !lit) 0.25f else {
+    // Nilai animasi dibaca di fase gambar: api bergerak tanpa recomposition per frame
+    val t: androidx.compose.runtime.State<Float> = if (calm || !lit) androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.25f) } else {
         val inf = rememberInfiniteTransition(label = "flame")
-        val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "t")
-        v
+        inf.animateFloat(0f, 1f, infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart), label = "t")
     }
-    Canvas(modifier) { drawStreakFlame(t, lit) }
+    Canvas(modifier) { drawStreakFlame(t.value, lit) }
 }
 
 /** Status satu hari di kalender streak. */

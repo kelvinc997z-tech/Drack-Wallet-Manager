@@ -66,6 +66,9 @@ class MainActivity : FragmentActivity() {
         // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
         if (savedInstanceState == null) CoupleInviteLink.handle(intent)
         setContent {
+            // Kecepatan refresh layar dari Pengaturan > Tampilan > Kecepatan layar (diterapkan ulang saat diganti)
+            val refresh = AppPrefs.refreshRate
+            androidx.compose.runtime.LaunchedEffect(refresh) { RefreshRate.apply(this@MainActivity, refresh) }
             DrackWalletApp()
         }
     }

@@ -101,12 +101,14 @@ internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, a
 fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null, sample: Int = 1, still: Boolean = false) {
     if (frames.isEmpty()) return
     val calm = rememberReduceMotion() || still
-    val idx = if (calm) 0 else {
+    // Bingkai dibaca di fase gambar (bukan komposisi): tidak ada recomposition per frame, dan gambar hanya
+    // dibuat ulang saat nomor bingkai berganti (24 per detik), bukan di setiap refresh layar.
+    val idx: androidx.compose.runtime.State<Int> = if (calm) androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) } else {
         val inf = rememberInfiniteTransition(label = "drakoLoop")
-        val v by inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
-        v.toInt().coerceIn(0, frames.size - 1)
+        val v = inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
+        androidx.compose.runtime.remember(frames.size) { androidx.compose.runtime.derivedStateOf { v.value.toInt() } }
     }
-    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx], flip, crop = crop, sample = sample) }
+    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx.value.coerceIn(0, frames.size - 1)], flip, crop = crop, sample = sample) }
 }
 
 internal fun moodAnim(m: DrakoMood) = when (m) {

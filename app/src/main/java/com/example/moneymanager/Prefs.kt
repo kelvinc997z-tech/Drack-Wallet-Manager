@@ -35,6 +35,8 @@ object AppPrefs {
     var collapsed by mutableStateOf<Set<String>>(emptySet()); private set
     /** "off" | "fast" | "full" */
     var animation by mutableStateOf("full"); private set
+    /** Kecepatan refresh layar: "max" (bawaan), "adaptive", atau "60". Lihat [RefreshRate]. */
+    var refreshRate by mutableStateOf(RefreshRate.MAX); private set
     /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
     var cardColors by mutableStateOf<Map<Long, Long>>(emptyMap()); private set
 
@@ -64,6 +66,7 @@ object AppPrefs {
         iconStyle = p.getString("icon_style", "line")?.takeIf { it == "line" || it == "color" } ?: "line"
         collapsed = p.getStringSet("collapsed_sections", emptySet())?.toSet() ?: emptySet()
         animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
+        refreshRate = p.getString("refresh_rate", RefreshRate.MAX)?.takeIf { it in RefreshRate.ALL } ?: RefreshRate.MAX
         cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
             val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
             val id = k.toLongOrNull() ?: return@mapNotNull null
@@ -94,6 +97,7 @@ object AppPrefs {
     fun chooseGlassFx(v: Boolean) { glassFx = v; sp?.edit()?.putBoolean("glass_fx", v)?.apply() }
     fun chooseNavGlass(v: Boolean) { navGlass = v; sp?.edit()?.putBoolean("nav_glass", v)?.apply() }
     fun chooseAnimation(v: String) { animation = v; sp?.edit()?.putString("animation", v)?.apply() }
+    fun chooseRefreshRate(v: String) { refreshRate = v; sp?.edit()?.putString("refresh_rate", v)?.apply() }
 
     /** Warna kartu satu rekening; null = kembali ke warna bawaan jenis. */
     fun setCardColor(accountId: Long, color: Long?) {
