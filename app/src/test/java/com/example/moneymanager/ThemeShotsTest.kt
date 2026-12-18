@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.ui.test.performScrollToNode
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -148,6 +149,8 @@ class ThemeShotsTest {
         AppPrefs.init(app)
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
+        // Tema kustom dari tes sebelumnya tidak boleh terbawa (setMode("dark") memetakan Thumbelina ke saudaranya)
+        ThemeState.customId = ""; ThemeState.modeOverride = null
         ThemeState.setMode(app, "dark")
         AccountGate.required = false
         seed()
@@ -160,6 +163,12 @@ class ThemeShotsTest {
             rule.waitForIdle()
             val out = System.getProperty("undernav.prefix") ?: "bawah-nav"
             // Beranda: gulir sampai baris transaksi terakhir tepat di bawah bilah navigasi
+            // Data dari basis data datang tidak serentak: tunggu baris transaksi pertama muncul
+            rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.hasTestTag("btn_see_all_tx")).fetchSemanticsNodes().isNotEmpty() && vm.state.value.recent.isNotEmpty() }
+            rule.waitForIdle()
+            // Daftar malas: gulir dulu ke tombol "Lihat semua" supaya baris transaksi tersusun, apa pun keadaan tes sebelumnya
+            rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasTestTag("home_month_summary")))
+                .performScrollToNode(androidx.compose.ui.test.hasTestTag("btn_see_all_tx")); rule.waitForIdle()
             rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("baris transaksi") { n ->
                 (if (n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag)) n.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] else null)?.startsWith("tx_row_") == true
             }).let { rows -> rows[rows.fetchSemanticsNodes().size - 1].performScrollTo() }
