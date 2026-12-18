@@ -10,7 +10,7 @@ const BENEFITS = [
   'Anggaran per kategori & subkategori',
   'Planner, Ruang Pasangan, dan Investasi (kripto, ETF, saham, emas)',
   'Ekspor Excel, PDF, CSV',
-  'Klepon AI 60× per hari',
+  'Drako AI 60× per hari',
   'Semua widget HP',
 ]
 

@@ -52,7 +52,7 @@ object ExternalPick {
     }
 }
 
-/** Hasil baca nota dari Worker Klepon (Gemini). Selalu diperiksa pengguna sebelum disimpan. */
+/** Hasil baca nota dari Worker Drako (Gemini). Selalu diperiksa pengguna sebelum disimpan. */
 data class ScannedReceipt(val merchant: String, val total: Long, val date: String, val category: String, val items: List<String>)
 
 /**
@@ -151,7 +151,7 @@ private suspend fun scanReceipt(context: android.content.Context, uri: Uri): Sca
     return ScannedReceipt(r.optString("merchant"), r.optLong("total"), r.optString("date"), r.optString("category", "Lainnya"), items)
 }
 
-/** Tombol "Foto nota" (membuka kamera langsung) dan "Galeri": hasil dibaca Klepon lalu [onResult] mengisi form. */
+/** Tombol "Foto nota" (membuka kamera langsung) dan "Galeri": hasil dibaca Drako lalu [onResult] mengisi form. */
 @Composable
 fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, onResult: (ScannedReceipt) -> Unit) {
     val context = LocalContext.current

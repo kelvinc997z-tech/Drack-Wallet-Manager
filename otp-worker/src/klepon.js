@@ -1,4 +1,4 @@
-// Klepon 1.0 di website lewat Worker: memanggil Gemini (Google AI Studio API key, paket gratis) di server,
+// Drako 1.0 di website lewat Worker: memanggil Gemini (Google AI Studio API key, paket gratis) di server,
 // hanya untuk pengguna DRACK yang login, dengan batas harian per akun. Prompt sistem tetap di server
 // sehingga endpoint ini tidak bisa dipakai sebagai proxy AI umum.
 import { HttpError } from './google.js'
@@ -7,8 +7,8 @@ import { parseInput2, computeV2, metricsPrompt, SYSTEM_ANALYZE2, ANALYZE2_INSTRU
 export const KLEPON_MODEL = 'gemini-3.5-flash-lite'
 export const DAILY_LIMIT = 60 // permintaan per akun per hari (WIB)
 
-const SYSTEM_CHAT = 'Anda Klepon 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi atau aplikasi DRACK, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
-const SYSTEM_ANALYZE = 'Anda Klepon 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data keuangan pengguna dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi. Jangan memberi saran membeli aset investasi tertentu.'
+const SYSTEM_CHAT = 'Anda Drako 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi atau aplikasi DRACK, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
+const SYSTEM_ANALYZE = 'Anda Drako 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data keuangan pengguna dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi. Jangan memberi saran membeli aset investasi tertentu.'
 
 const ANALYZE_INSTRUCTIONS = `Kembalikan JSON:
 - summary: 2-3 kalimat ringkasan eksekutif (sebut skor & status dari data).
@@ -103,25 +103,25 @@ async function consumeQuota(ctx, env, fetchImpl) {
   const v2 = await call('klepon_consume_v2', { p_day: todayKey() })
   if (v2.ok) {
     const r = await v2.json()
-    if (r == null) throw new HttpError(429, 'resource-exhausted', 'Kuota Klepon habis. Gratis: 3 pertanyaan per bulan; DRACK Pro: 60 per hari.')
+    if (r == null) throw new HttpError(429, 'resource-exhausted', 'Kuota Drako habis. Gratis: 3 pertanyaan per bulan; DRACK Pro: 60 per hari.')
     return Number(r.limit) - Number(r.used)
   }
   if (v2.status !== 404) {
-    console.error('Kuota Klepon gagal', v2.status, (await v2.text()).slice(0, 300))
-    throw new HttpError(503, 'unavailable', 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+    console.error('Kuota Drako gagal', v2.status, (await v2.text()).slice(0, 300))
+    throw new HttpError(503, 'unavailable', 'Drako sedang tidak dapat dihubungi. Coba lagi nanti.')
   }
   const res = await call('klepon_consume_self', { p_day: todayKey(), p_limit: DAILY_LIMIT })
   if (!res.ok) {
-    console.error('Kuota Klepon gagal', res.status, (await res.text()).slice(0, 300))
-    throw new HttpError(503, 'unavailable', 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+    console.error('Kuota Drako gagal', res.status, (await res.text()).slice(0, 300))
+    throw new HttpError(503, 'unavailable', 'Drako sedang tidak dapat dihubungi. Coba lagi nanti.')
   }
   const used = await res.json()
-  if (used == null) throw new HttpError(429, 'resource-exhausted', `Batas harian Klepon (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
+  if (used == null) throw new HttpError(429, 'resource-exhausted', `Batas harian Drako (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
   return DAILY_LIMIT - Number(used)
 }
 
 export async function klepon(ctx, env, body, fetchImpl = fetch) {
-  if (!env.GEMINI_API_KEY) throw new HttpError(503, 'unavailable', 'Klepon AI di website belum dikonfigurasi (GEMINI_API_KEY).')
+  if (!env.GEMINI_API_KEY) throw new HttpError(503, 'unavailable', 'Drako AI di website belum dikonfigurasi (GEMINI_API_KEY).')
   const req = parseKleponBody(body)
   const remaining = await consumeQuota(ctx, env, fetchImpl)
   const model = env.KLEPON_MODEL || KLEPON_MODEL
@@ -148,18 +148,18 @@ export async function klepon(ctx, env, body, fetchImpl = fetch) {
   if (!res.ok) {
     console.error('Gemini menolak', res.status, (await res.text()).slice(0, 400))
     throw new HttpError(res.status === 429 ? 429 : 503, res.status === 429 ? 'resource-exhausted' : 'unavailable',
-      res.status === 429 ? 'Klepon sedang ramai. Coba lagi sebentar lagi.' : 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+      res.status === 429 ? 'Drako sedang ramai. Coba lagi sebentar lagi.' : 'Drako sedang tidak dapat dihubungi. Coba lagi nanti.')
   }
   const j = await res.json()
   const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
-  if (!text) throw new HttpError(503, 'unavailable', 'Klepon tidak memberi jawaban. Coba ubah pertanyaan Anda.')
+  if (!text) throw new HttpError(503, 'unavailable', 'Drako tidak memberi jawaban. Coba ubah pertanyaan Anda.')
   if (req.mode === 'analyze') {
-    try { return { mode: 'analyze', report: JSON.parse(text), remaining } } catch { throw new HttpError(503, 'unavailable', 'Jawaban Klepon tidak valid. Coba lagi.') }
+    try { return { mode: 'analyze', report: JSON.parse(text), remaining } } catch { throw new HttpError(503, 'unavailable', 'Jawaban Drako tidak valid. Coba lagi.') }
   }
   return { mode: 'chat', answer: text, remaining }
 }
 
-/** Klepon 2.0: metrik pasti selalu dikembalikan; narasi AI opsional (bila Gemini gagal, klien memakai metrik saja). */
+/** Drako 2.0: metrik pasti selalu dikembalikan; narasi AI opsional (bila Gemini gagal, klien memakai metrik saja). */
 async function analyze2(input, env, model, remaining, fetchImpl) {
   const metrics = computeV2(input)
   const payload = {
@@ -177,7 +177,7 @@ async function analyze2(input, env, model, remaining, fetchImpl) {
       const text = (j.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? '').join('').trim()
       report = text ? JSON.parse(text) : null
     } else console.error('Gemini menolak (v2)', res.status, (await res.text()).slice(0, 400))
-  } catch (e) { console.error('Narasi Klepon 2.0 gagal', String(e).slice(0, 300)) }
+  } catch (e) { console.error('Narasi Drako 2.0 gagal', String(e).slice(0, 300)) }
   return { mode: 'analyze2', metrics, report, remaining }
 }
 

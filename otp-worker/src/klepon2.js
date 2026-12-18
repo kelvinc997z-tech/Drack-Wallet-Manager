@@ -1,4 +1,4 @@
-// Klepon 2.0: analisis rinci. Angka dihitung PASTI di sini (satu sumber untuk HP dan web), Gemini hanya menulis narasi.
+// Drako 2.0: analisis rinci. Angka dihitung PASTI di sini (satu sumber untuk HP dan web), Gemini hanya menulis narasi.
 // Masukan = ringkasan teragregasi dari aplikasi (tanpa nama orang di utang/piutang, tanpa daftar transaksi lengkap).
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
@@ -8,7 +8,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 const round = (v) => Math.round(v)
 const pct = (a, b) => (b > 0 ? (a / b) * 100 : null)
 
-/** Kategori kebutuhan pokok (50) vs keinginan (30), sama dengan Klepon 1.0 di web. */
+/** Kategori kebutuhan pokok (50) vs keinginan (30), sama dengan Drako 1.0 di web. */
 const NEEDS = /makan|minum|groceri|belanja harian|sembako|transport|bensin|bbm|parkir|tol|tagihan|listrik|air|pdam|internet|pulsa|telepon|sewa|kos|kontrakan|rumah|cicilan|kpr|kredit|kesehatan|obat|dokter|bpjs|asuransi|pendidikan|sekolah|kuliah|anak|pajak|zakat|utilit/i
 const kindOf = (name) => (NEEDS.test(name) ? 'needs' : 'wants')
 const DAYS = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu']
@@ -46,7 +46,7 @@ export function parseInput2(raw) {
   }
 }
 
-/** Semua angka Klepon 2.0. Fungsi murni: diuji di test/klepon2.test.js. */
+/** Semua angka Drako 2.0. Fungsi murni: diuji di test/klepon2.test.js. */
 export function computeV2(s) {
   const cur = { income: s.months.at(-1)?.income ?? 0, expense: s.months.at(-1)?.expense ?? 0 }
   const income = cur.income, expense = cur.expense, net = income - expense
@@ -137,7 +137,7 @@ export function computeV2(s) {
   }
 }
 
-export const SYSTEM_ANALYZE2 = 'Anda Klepon 2.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Tulis dalam Bahasa Indonesia yang lugas, hangat, dan konkret. Gunakan HANYA angka dari METRIK; jangan menghitung ulang, jangan mengarang transaksi atau nama orang. Jangan menyarankan membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
+export const SYSTEM_ANALYZE2 = 'Anda Drako 2.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Tulis dalam Bahasa Indonesia yang lugas, hangat, dan konkret. Gunakan HANYA angka dari METRIK; jangan menghitung ulang, jangan mengarang transaksi atau nama orang. Jangan menyarankan membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
 
 export const ANALYZE2_INSTRUCTIONS = `Berdasarkan METRIK di atas (sudah dihitung pasti), kembalikan JSON:
 - summary: 2-3 kalimat ringkasan eksekutif, sebut skor & status.

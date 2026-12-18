@@ -36,7 +36,7 @@ import kotlin.math.sin
 @Composable
 fun BouncingBallThinking(
     modifier: Modifier = Modifier,
-    title: String = tr("Klepon sedang berpikir..."),
+    title: String = tr("Drako sedang berpikir..."),
     subtitle: String = tr("Menganalisis pola pengeluaran, rasio tabungan, dan rekomendasi hemat...")
 ) {
     val ballColors = listOf(

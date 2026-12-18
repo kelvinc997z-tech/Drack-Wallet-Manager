@@ -30,7 +30,7 @@ function Gauge({ score, tone }: { score: number; tone: string }) {
 
 type Msg = { who: 'me' | 'ai'; text: string }
 
-/** Kartu Klepon 1.0: analisis keuangan terstruktur + tanya jawab lanjutan untuk bulan yang dipilih. */
+/** Kartu Drako 1.0: analisis keuangan terstruktur + tanya jawab lanjutan untuk bulan yang dipilih. */
 export function KleponCard({ stats, input2, compact }: { stats: MonthStats; input2?: KleponInput2; compact?: boolean }) {
   const { user, setView } = useApp()
   const key = `klepon3:${user.uid}:${stats.monthName}:${stats.income}:${stats.expense}`
@@ -65,7 +65,7 @@ export function KleponCard({ stats, input2, compact }: { stats: MonthStats; inpu
       setMsgs((m) => [...m, { who: 'ai', text: a || tr('Maaf, saya belum bisa menjawab itu.') }])
     } catch (e) {
       chat.current = null
-      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? tr('Tanya jawab Klepon tersedia setelah masuk dengan akun Anda.') : e instanceof KleponError ? e.message : !kleponAiAvailable() ? tr('Tanya jawab Klepon di website sedang disiapkan. Sementara itu, gunakan analisis di atas atau Klepon di aplikasi HP.') : tr('Klepon sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.') }])
+      setMsgs((m) => [...m, { who: 'ai', text: user.demo ? tr('Tanya jawab Drako tersedia setelah masuk dengan akun Anda.') : e instanceof KleponError ? e.message : !kleponAiAvailable() ? tr('Tanya jawab Drako di website sedang disiapkan. Sementara itu, gunakan analisis di atas atau Drako di aplikasi HP.') : tr('Drako sedang tidak dapat dihubungi. Periksa koneksi lalu coba lagi.') }])
     } finally { setThinking(false) }
   }
 
@@ -75,17 +75,17 @@ export function KleponCard({ stats, input2, compact }: { stats: MonthStats; inpu
 
   return (
     <div className="card klepon c12">
-      <CardHead tileClass="klepon-ic" icon={<Spark />} title={tr('Klepon 2.0 · Analisis Keuangan')} sub={'Asisten AI · ' + stats.monthName}>
+      <CardHead tileClass="klepon-ic" icon={<Spark />} title={tr('Drako 2.0 · Analisis Keuangan')} sub={'Asisten AI · ' + stats.monthName}>
         {compact && report && <button className="btn ghost sm" onClick={() => setView('pie')}>{tr('Lihat analisis lengkap')}</button>}
         <button className="btn primary sm" onClick={run} disabled={busy} id="btn-klepon">
-          {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? tr('Analisis ulang') : tr('Analisis dengan Klepon')}
+          {busy ? <span className="spinner" /> : <Spark size={15} />}{report ? tr('Analisis ulang') : tr('Analisis dengan Drako')}
         </button>
       </CardHead>
 
-      {busy && <div className="klepon-thinking"><span /><span /><span /><b>{tr('Klepon sedang menganalisis pemasukan & pengeluaran…')}</b></div>}
+      {busy && <div className="klepon-thinking"><span /><span /><span /><b>{tr('Drako sedang menganalisis pemasukan & pengeluaran…')}</b></div>}
 
       {!busy && !report && (
-        <div className="klepon-empty">{tr('Klepon menilai kesehatan keuangan Anda (skor 0–100), membandingkan setiap kategori dengan bulan lalu, menguji pola 50/30/20, memproyeksikan pengeluaran akhir bulan, dan menyusun rekomendasi berprioritas lengkap dengan estimasi penghematan.')}</div>
+        <div className="klepon-empty">{tr('Drako menilai kesehatan keuangan Anda (skor 0–100), membandingkan setiap kategori dengan bulan lalu, menguji pola 50/30/20, memproyeksikan pengeluaran akhir bulan, dan menyusun rekomendasi berprioritas lengkap dengan estimasi penghematan.')}</div>
       )}
 
       {!busy && report && m && (
@@ -176,7 +176,7 @@ export function KleponCard({ stats, input2, compact }: { stats: MonthStats; inpu
               </div>
             </>
           )}
-          <div className="klepon-src">{report.source === 'ai' ? tr('Narasi & rekomendasi oleh Klepon 2.0 (Gemini); angka dihitung dari data akun Anda') : user.demo ? tr('Mode demo · analisis cepat di perangkat') : tr('Analisis cepat di perangkat berbasis aturan perencana keuangan')} {tr('· bukan nasihat keuangan profesional')}</div>
+          <div className="klepon-src">{report.source === 'ai' ? tr('Narasi & rekomendasi oleh Drako 2.0 (Gemini); angka dihitung dari data akun Anda') : user.demo ? tr('Mode demo · analisis cepat di perangkat') : tr('Analisis cepat di perangkat berbasis aturan perencana keuangan')} {tr('· bukan nasihat keuangan profesional')}</div>
         </div>
       )}
 
@@ -190,7 +190,7 @@ export function KleponCard({ stats, input2, compact }: { stats: MonthStats; inpu
           )}
           {msgs.length === 0 && <div className="klepon-chips">{SUGGEST.map((s) => <button key={s} type="button" className="fchip" onClick={() => send(tr(s))}>{tr(s)}</button>)}</div>}
           <form className="klepon-input" onSubmit={(e) => { e.preventDefault(); void send(q) }}>
-            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Tanya Klepon tentang keuangan bulan ini…')} maxLength={300} aria-label={tr('Pertanyaan untuk Klepon')} />
+            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={tr('Tanya Drako tentang keuangan bulan ini…')} maxLength={300} aria-label={tr('Pertanyaan untuk Drako')} />
             <button className="btn primary" disabled={!q.trim() || thinking} type="submit">{tr('Kirim')}</button>
           </form>
         </div>
@@ -205,7 +205,7 @@ const spark = (h: number[]) => {
 }
 const DAYS = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min']
 
-/** Bagian Klepon 2.0: tren beberapa bulan, pola, utang & aset, rencana aksi. */
+/** Bagian Drako 2.0: tren beberapa bulan, pola, utang & aset, rencana aksi. */
 function KleponV2Sections({ v2 }: { v2: KleponV2 }) {
   const m = v2.metrics
   const maxMonth = Math.max(1, ...m.months.flatMap((x) => [x.income, x.expense]))

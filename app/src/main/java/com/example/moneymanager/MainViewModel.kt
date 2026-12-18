@@ -1356,7 +1356,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun restore(txs: List<TxEntity>) = viewModelScope.launch { writeLock.withLock { dao.insertTxs(txs) } }
 
-    // --- Klepon AI (Cloudflare Worker drack-otp) Financial Analysis ---
+    // --- Drako AI (Cloudflare Worker drack-otp) Financial Analysis ---
     private val _aiState = MutableStateFlow<AiAnalysisState>(AiAnalysisState.Idle)
     val aiState: StateFlow<AiAnalysisState> = _aiState.asStateFlow()
 
@@ -1450,7 +1450,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         )
     }
 
-    // --- Tanya Klepon (obrolan lanjutan, sama dengan di website: Worker mode "chat") ---
+    // --- Tanya Drako (obrolan lanjutan, sama dengan di website: Worker mode "chat") ---
     data class KleponMsg(val mine: Boolean, val text: String)
     private val _kleponMsgs = MutableStateFlow<List<KleponMsg>>(emptyList())
     val kleponMsgs: StateFlow<List<KleponMsg>> = _kleponMsgs.asStateFlow()
@@ -1511,20 +1511,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _kleponThinking.value = true
         viewModelScope.launch {
             try {
-                val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException(tr("Masuk untuk memakai Klepon."))
+                val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException(tr("Masuk untuk memakai Drako."))
                 val body = JSONObject().put("mode", "chat").put("stats", kleponChatStats(monthName)).put("question", q)
                     .put("history", org.json.JSONArray(history.map { JSONObject().put("role", if (it.mine) "user" else "model").put("text", it.text.take(800)) }))
                 val answer = postKlepon(token, body, 35_000L).optString("answer").trim()
-                if (answer.isBlank()) throw IllegalStateException(tr("Jawaban Klepon kosong"))
+                if (answer.isBlank()) throw IllegalStateException(tr("Jawaban Drako kosong"))
                 _kleponMsgs.value = _kleponMsgs.value + KleponMsg(false, answer)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
-                _kleponMsgs.value = _kleponMsgs.value + KleponMsg(false, "⚠ " + (e.message?.takeIf { it.isNotBlank() && e !is kotlinx.coroutines.TimeoutCancellationException } ?: tr("Klepon sedang tidak dapat dihubungi. Coba lagi nanti.")))
+                _kleponMsgs.value = _kleponMsgs.value + KleponMsg(false, "⚠ " + (e.message?.takeIf { it.isNotBlank() && e !is kotlinx.coroutines.TimeoutCancellationException } ?: tr("Drako sedang tidak dapat dihubungi. Coba lagi nanti.")))
             } finally { _kleponThinking.value = false }
         }
     }
 
-    /** POST ke Worker Klepon; melempar bila gagal. */
+    /** POST ke Worker Drako; melempar bila gagal. */
     private suspend fun postKlepon(token: String, body: JSONObject, timeoutMs: Long = 25_000L): JSONObject {
         val text = withTimeout(timeoutMs) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -1539,11 +1539,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         val root = JSONObject(text.ifBlank { "{}" })
-        root.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Klepon gagal")) }
+        root.optJSONObject("error")?.let { throw IllegalStateException(it.optString("message", "Drako gagal")) }
         return root
     }
 
-    /** Klepon 2.0: kirim ringkasan teragregasi, terima metrik pasti + narasi. null bila Worker belum mendukung v2. */
+    /** Drako 2.0: kirim ringkasan teragregasi, terima metrik pasti + narasi. null bila Worker belum mendukung v2. */
     private suspend fun analyzeV2(token: String, monthName: String, income: Long): AiAnalysisState.Success? {
         val st = state.value
         val ym = st.month
@@ -1591,7 +1591,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 Supa.client.auth.currentAccessTokenOrNull()?.let { tk ->
                     try { analyzeV2(tk, monthName, income)?.let { _aiState.value = it; return@launch } }
                     catch (e: CancellationException) { throw e }
-                    catch (e: Exception) { Log.w("MainViewModel", "Klepon 2.0 gagal, mencoba 1.0", e) }
+                    catch (e: Exception) { Log.w("MainViewModel", "Drako 2.0 gagal, mencoba 1.0", e) }
                 }
                 val breakdownText = if (breakdown.isEmpty()) {
                     tr("Tidak ada data pengeluaran tercatat.")
@@ -1601,7 +1601,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
 
-                // Klepon AI lewat Cloudflare Worker drack-otp (Gemini di server, khusus pengguna yang login)
+                // Drako AI lewat Cloudflare Worker drack-otp (Gemini di server, khusus pengguna yang login)
                 val token = Supa.client.auth.currentAccessTokenOrNull() ?: throw IllegalStateException("Mode tamu: pakai analisis lokal")
                 val stats = "Bulan: $monthName\nPemasukan: Rp $income\nPengeluaran: Rp $expense\nArus kas bersih: Rp $netCashflow\nPengeluaran per kategori:\n$breakdownText"
                 val responseText = withTimeout(25_000L) {
@@ -1620,8 +1620,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (responseText.isNotBlank()) {
                     val root = JSONObject(responseText)
                     val report = root.optJSONObject("report")
-                        ?: throw IllegalStateException(root.optJSONObject("error")?.optString("message") ?: "Jawaban Klepon kosong")
-                    // Petakan laporan Klepon ke bentuk yang dipakai layar Analisis
+                        ?: throw IllegalStateException(root.optJSONObject("error")?.optString("message") ?: "Jawaban Drako kosong")
+                    // Petakan laporan Drako ke bentuk yang dipakai layar Analisis
                     val json = JSONObject()
                         .put("summary", report.optString("summary"))
                         .put("topCategoryObservations", report.optJSONArray("observations") ?: org.json.JSONArray())

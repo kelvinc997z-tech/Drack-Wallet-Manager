@@ -27,7 +27,7 @@ export async function refreshPro() {
   if (u !== uid) return
   if (error || !data) {
     // shortcut: gagal memuat & belum ada cache → anggap Pro agar pembeli/early adopter tidak terkunci karena jaringan;
-    // penguncian ini hanya di klien (kuota Klepon tetap dijaga server). Upgrade: cek di server bila ada fitur Pro berbiaya.
+    // penguncian ini hanya di klien (kuota Drako tetap dijaga server). Upgrade: cek di server bila ada fitur Pro berbiaya.
     if (!st.loaded) set({ pro: true, loaded: true })
     return
   }

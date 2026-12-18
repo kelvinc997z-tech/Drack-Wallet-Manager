@@ -9,7 +9,7 @@
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
 // POST /klepon        Authorization: Bearer <Supabase access token>   body { mode: 'analyze'|'analyze2'|'chat', stats?, input?, question?, history? }
-//   → Klepon 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
+//   → Drako 1.0 (Gemini) untuk website; batas harian per akun (lihat klepon.js)
 //   → bila benar: akun ditandai emailVerified = true (Firebase Auth admin) + profil users/{uid}.
 //     200 { verified: true } | { verified: false, reason: 'wrong'|'locked'|'expired', attemptsLeft? }
 // Error: { error: { code, message, retryAfterS? } } dengan status HTTP yang sesuai.
@@ -105,7 +105,7 @@ async function context(req, env, fetchImpl) {
   return { uid: claims.sub, email: user.email, verified: !!user.emailVerified, users, db: firestore(env, token, fetchImpl) }
 }
 
-/** Klepon: akun Supabase. Token dicek ke Supabase Auth; token yang sama dipakai untuk RPC kuota (RLS tetap berlaku). */
+/** Drako: akun Supabase. Token dicek ke Supabase Auth; token yang sama dipakai untuk RPC kuota (RLS tetap berlaku). */
 async function supabaseContext(req, env, fetchImpl) {
   const auth = req.headers.get('Authorization') || ''
   if (!auth.startsWith('Bearer ') || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) throw new HttpError(401, 'unauthenticated', 'Silakan masuk terlebih dahulu.')

@@ -757,7 +757,7 @@ fun AiFinancialAnalysisCard(
                     ) {
                         Icon(
                             imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = tr("AI Klepon"),
+                            contentDescription = tr("AI Drako"),
                             tint = Color.White,
                             modifier = Modifier.size(18.dp)
                         )
@@ -771,7 +771,7 @@ fun AiFinancialAnalysisCard(
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = tr("Powered by Klepon 2.0"),
+                            text = tr("Powered by Drako 2.0"),
                             color = Sky,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium
@@ -843,7 +843,7 @@ fun AiFinancialAnalysisCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp),
-                            title = tr("Klepon sedang berpikir..."),
+                            title = tr("Drako sedang berpikir..."),
                             subtitle = tr("Menganalisis rasio pengeluaran per kategori, arus kas, dan menyusun rekomendasi hemat...")
                         )
                         AiAnalysisSkeletonCard(
@@ -1177,7 +1177,7 @@ fun AiAnalysisSkeletonCard(modifier: Modifier = Modifier) {
 }
 
 
-/** Bagian Klepon 2.0: tren beberapa bulan, pola belanja, rencana aksi, utang/piutang & aset. */
+/** Bagian Drako 2.0: tren beberapa bulan, pola belanja, rencana aksi, utang/piutang & aset. */
 @Composable
 private fun KleponV2Sections(v: KleponV2Ui) {
     @Composable fun Head(t: String, c: Color = Sky) = Text(t, color = c, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))

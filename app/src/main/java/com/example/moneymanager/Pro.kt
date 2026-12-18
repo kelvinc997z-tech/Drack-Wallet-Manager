@@ -86,7 +86,7 @@ object Pro {
             if (!pro && !p.getBoolean("intro_$userId", false)) { p.edit().putBoolean("intro_$userId", true).apply(); upgrade = "" }
         }
         // shortcut: gagal memuat & belum ada cache → tetap Pro (fail-open) agar early adopter tidak terkunci saat offline;
-        // penguncian hanya di klien (kuota Klepon dijaga server). Upgrade: validasi di server bila ada fitur Pro berbiaya.
+        // penguncian hanya di klien (kuota Drako dijaga server). Upgrade: validasi di server bila ada fitur Pro berbiaya.
     }
 
     val BENEFITS = listOf(
@@ -94,7 +94,7 @@ object Pro {
         "Anggaran per kategori & subkategori",
         "Planner, Ruang Pasangan, dan Investasi (kripto, ETF, saham, emas)",
         "Ekspor Excel, PDF, CSV",
-        "Klepon AI 60× per hari",
+        "Drako AI 60× per hari",
         "Semua widget HP",
     )
 }

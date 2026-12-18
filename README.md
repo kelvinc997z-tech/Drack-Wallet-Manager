@@ -28,7 +28,7 @@ Aplikasi keuangan pribadi Android yang cantik, cepat, dan privat. Lengkap dengan
 - **Pencatat otomatis.** Pulau pencatat dan notifikasi membaca transaksi dari notifikasi bank, lalu kamu tinggal menambah atau mengurungkannya.
 - **Semua rekeningmu di satu tempat.** Kartu rekening, kantong, anggaran, tagihan, utang, dan laporan berikut ekspor PDF multi-halaman.
 - **Ruang Pasangan.** Kelola keuangan berdua dengan undangan sekali klik.
-- **Klepon, asisten AI.** Tanya atau catat lewat percakapan.
+- **Drako, asisten AI.** Tanya atau catat lewat percakapan.
 - **Streak harian** supaya mencatat jadi kebiasaan, bukan beban.
 - **Tampilan yang enak dipandang.** Mode terang dan gelap, banyak tema, widget layar utama.
 - **DeFi Wallet non-kustodian.** Ethereum dan jaringan EVM lain, plus Kaspa. Seed phrase tidak pernah meninggalkan HP.
@@ -57,7 +57,7 @@ Menemukan celah? Lihat bagian [Melapor masalah keamanan](#melapor-masalah-keaman
 |---|---|---|
 | Aplikasi Android | [`app/`](app/) | Kotlin + Jetpack Compose, Room, WorkManager |
 | Website | [`web/`](web/) | React + Vite, di-deploy ke Cloudflare Pages (drack.site) |
-| Worker OTP, Klepon, MCP pemasaran | [`otp-worker/`](otp-worker/) | Cloudflare Worker (kirim email lewat Resend) |
+| Worker OTP, Drako, MCP pemasaran | [`otp-worker/`](otp-worker/) | Cloudflare Worker (kirim email lewat Resend) |
 | Skema database dan fungsi | [`supabase/`](supabase/) | Migrasi SQL, RLS, tes, edge function |
 | DeFi Wallet | `app/.../moneymanager/defi/` | Lihat [`docs/defi-wallet.md`](docs/defi-wallet.md) |
 | Video promosi | [`promo/`](promo/) | Remotion |

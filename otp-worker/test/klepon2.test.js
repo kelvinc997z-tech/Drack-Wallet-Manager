@@ -21,7 +21,7 @@ const input = () => parseInput2({
   assets: { accountsTotal: 9_000_000, pockets: [{ name: 'Darurat', balance: 3_000_000, goal: 12_000_000 }] },
 })
 
-test('Klepon 2.0: tren, pola, utang, rencana dihitung pasti', () => {
+test('Drako 2.0: tren, pola, utang, rencana dihitung pasti', () => {
   const m = computeV2(input())
   assert.equal(m.version, 2)
   assert.equal(m.net, 6_000_000)
@@ -43,7 +43,7 @@ test('Klepon 2.0: tren, pola, utang, rencana dihitung pasti', () => {
   assert.ok(m.score >= 0 && m.score <= 100)
 })
 
-test('Klepon 2.0: data kosong aman, masukan dibatasi', () => {
+test('Drako 2.0: data kosong aman, masukan dibatasi', () => {
   const m = computeV2(parseInput2({ months: [{ label: 'Nov', income: 0, expense: 0 }] }))
   assert.equal(m.patterns.peakDay, null)
   assert.equal(m.savingsRatePct, null)
