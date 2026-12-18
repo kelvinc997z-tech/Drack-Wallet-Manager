@@ -8,6 +8,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import kotlin.math.roundToInt
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
+import kotlinx.coroutines.launch
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -189,7 +200,7 @@ private fun tickerKind(k: String) = if (k.startsWith("c:")) "CRYPTO" else if (k.
  * (40 dp per detik), sama di 60, 90, atau 120 Hz; berhenti selama daftar terbuka.
  */
 @Composable
-fun PriceTicker(keys: List<String>, prices: LivePrices) {
+fun PriceTicker(keys: List<String>, prices: LivePrices, owned: Set<String> = emptySet(), editWatch: Boolean = false) {
     val quotes = prices.quotes
     val items = keys.distinct().filter { quotes[it] != null }
     if (items.isEmpty()) return
@@ -225,7 +236,7 @@ fun PriceTicker(keys: List<String>, prices: LivePrices) {
         // Salinan kedua supaya pita menyambung tanpa jeda saat berputar
         if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
     }
-    if (listOpen) PriceListScreen(items, prices) { listOpen = false }
+    if (listOpen) PriceListScreen(keys.distinct(), prices, owned, editWatch) { listOpen = false }
 }
 
 @Composable
@@ -254,8 +265,15 @@ private fun tickerName(k: String): String = when {
  * Tampil seketika dengan harga yang sudah ada; grafik mini menyusul. Ketuk baris → detail harga. Kembali → Aset.
  */
 @Composable
-fun PriceListScreen(keys: List<String>, prices: LivePrices, onClose: () -> Unit) {
+fun PriceListScreen(keys: List<String>, prices: LivePrices, owned: Set<String> = emptySet(), editWatch: Boolean = false, onClose: () -> Unit) {
     var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var replacing by rememberSaveable { mutableStateOf<String?>(null) }
+    var swiped by remember { mutableStateOf<String?>(null) }
+    var removed by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val watch = Holdings.watchKeys(owned, AppPrefs.watchlist)
+    // "Urungkan" tampil sebentar setelah menghapus
+    removed?.let { r -> LaunchedEffect(r) { delay(4000); if (removed == r) removed = null } }
     var sparks by remember { mutableStateOf<Map<String, List<Double>>>(emptyMap()) }
     LaunchedEffect(keys) { sparks = runCatching { PriceHistory.sparks(keys, prices.quotes) }.getOrDefault(emptyMap()) }
     androidx.compose.ui.window.Dialog(
@@ -281,23 +299,212 @@ fun PriceListScreen(keys: List<String>, prices: LivePrices, onClose: () -> Unit)
                     }
                 }
                 item(key = "card") {
-                    GlassCard(Modifier.fillMaxWidth()) {
-                        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Tanpa jarak dalam kartu: blok aksi geser menempel di tepi kanan kartu; isi diberi jarak sendiri
+                    GlassCard(Modifier.fillMaxWidth(), contentPadding = 0.dp) {
+                        Spacer(Modifier.height(12.dp))
+                        // Kepala kolom sejajar dengan isi baris: "Aset" di atas nama (setelah logo), "7 hari" di atas grafik mini,
+                        // "Harga · 24 jam" di kolom harga, lalu tombol + di ujung kanan.
+                        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(horizontal = 16.dp).padding(bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Spacer(Modifier.width(48.dp))
                             Text(tr("Aset"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.weight(1f))
                             Text(tr("7 hari"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.width(60.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                            Text(tr("Harga · 24 jam"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 10.dp).width(PRICE_COL), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            Text(tr("Harga · 24 jam"), color = appTextDim(), fontSize = 11.sp, maxLines = 1,
+                                modifier = Modifier.padding(start = 10.dp).width(if (editWatch) PRICE_COL - 42.dp else PRICE_COL),
+                                textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                            if (editWatch) {
+                                Spacer(Modifier.width(8.dp))
+                                HeaderRoundButton(Icons.Default.Add, tr("Tambah ke daftar pantau"), Modifier.testTag("btn_watch_add")) { adding = true }
+                            }
                         }
                         keys.forEachIndexed { i, k ->
-                            val q = prices.quotes[k] ?: return@forEachIndexed
-                            if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f))
-                            PriceListRow(k, q, sparks[k]) { open = k }
+                            if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(horizontal = 16.dp))
+                            val editable = editWatch && k in watch && k !in owned
+                            SwipeActionsRow(
+                                key = k, enabled = editable, open = swiped == k,
+                                onOpenChange = { o -> swiped = if (o) k else if (swiped == k) null else swiped },
+                                onEdit = { swiped = null; replacing = k },
+                                onDelete = { swiped = null; removed = k to watch.indexOf(k); AppPrefs.saveWatchlist(watch - k) }
+                            ) {
+                                PriceListRow(k, prices.quotes[k], sparks[k], owned = k in owned) {
+                                    if (swiped != null) swiped = null else if (prices.quotes[k] != null) open = k
+                                }
+                            }
                         }
-                        Text(tr("Ketuk aset untuk melihat grafik dan detailnya. Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi."),
-                            color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                        if (keys.isEmpty()) Text(tr("Daftar pantau masih kosong. Ketuk + untuk menambah."), color = appTextDim(), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+                        Text(
+                            (if (editWatch) tr("Ketuk aset untuk grafik dan detail. Geser ke kiri untuk mengganti atau menghapus.") else tr("Ketuk aset untuk melihat grafik dan detailnya.")) +
+                                " " + tr("Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi."),
+                            color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 16.dp))
                     }
                 }
             }
+            removed?.let { (k, idx) ->
+                Row(
+                    Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp)).background(appTextPrimary()).padding(start = 16.dp, end = 4.dp).heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(tr("{0} dihapus dari daftar pantau", tickerLabel(k)), color = com.example.moneymanager.inverseOnInk(), fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        val cur = Holdings.watchKeys(owned, AppPrefs.watchlist)
+                        AppPrefs.saveWatchlist(cur.toMutableList().apply { if (k !in this) add(idx.coerceIn(0, size), k) })
+                        removed = null
+                    }, modifier = Modifier.testTag("watch_undo")) { Text(tr("Urungkan"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold) }
+                }
+            }
             open?.let { k -> prices.quotes[k]?.let { q -> PriceDetailSheet(k, q, prices.updatedAt) { open = null } } }
+            if (adding) WatchAddSheet(existing = keys.toSet(), onDismiss = { adding = false }) { k -> adding = false; AppPrefs.saveWatchlist(watch + k) }
+            replacing?.let { old ->
+                // Ubah = ganti aset ini dengan aset lain, di posisi yang sama
+                WatchAddSheet(existing = keys.toSet(), replacing = old, onDismiss = { replacing = null }) { k ->
+                    replacing = null
+                    AppPrefs.saveWatchlist(watch.map { if (it == old) k else it })
+                }
+            }
+        }
+    }
+}
+
+/** Tombol bulat kecil (28 dp, latar tipis seperti tombol kembali; area sentuh tetap 48 dp). */
+@Composable
+private fun HeaderRoundButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        // Bulatan seperti tombol kembali: abu lembut di tema biasa, kaca di Liquid Glass
+        modifier.size(34.dp)
+            .then(if (isFullGlassTheme()) Modifier.glassSurface(CircleShape) else Modifier.clip(CircleShape).background(Hairline.copy(alpha = 0.10f)))
+            .clip(CircleShape)
+            .clickable(onClickLabel = label, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center
+    ) { Icon(icon, contentDescription = null, tint = Ink, modifier = Modifier.size(20.dp)) }
+}
+
+/**
+ * Tambah aset ke daftar pantau: pencarian yang sama dengan "+ Aset" (jenis, simbol populer, simbol bebas, harga live),
+ * tanpa jumlah. Aset baru langsung tampil di daftar Harga live dan di pita.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun WatchAddSheet(existing: Set<String>, replacing: String? = null, onDismiss: () -> Unit, onAdd: (String) -> Unit) {
+    var kind by remember { mutableStateOf("CRYPTO") }
+    var symbol by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf("") }
+    val sym = Holdings.normSymbol(symbol)
+    val key = sym?.let { Holdings.priceKey(kind, it) }
+    val prices = rememberLivePrices(listOfNotNull(key))
+    val quote = key?.let { prices.quotes[it] }
+    val already = key != null && key in existing
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = SheetSurface, properties = ImeFirstSheetProperties) {
+        ImeFirstBack(onDismiss)
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 28.dp).navigationBarsPadding().testTag("watch_add_sheet"),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(if (replacing == null) tr("Tambah ke daftar pantau") else tr("Ganti {0} dengan", tickerLabel(replacing)), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            SymbolPickerFields(kind, { kind = it; symbol = if (it == "GOLD") "XAU" else "" }, symbol, { s, _ -> symbol = s }, query, { query = it }, sym, quote, prices)
+            if (already) Text(tr("Aset ini sudah ada di daftar."), color = appTextDim(), fontSize = 12.sp)
+            Button({ key?.let(onAdd) }, Modifier.fillMaxWidth().testTag("btn_watch_save"), enabled = key != null && !already) { Text(if (replacing == null) tr("Tambah") else tr("Ganti")) }
+        }
+    }
+}
+
+private val SWIPE_ACTION = 64.dp
+
+/**
+ * Baris yang bisa digeser ke kiri untuk memperlihatkan dua blok aksi persegi di tepi kanan: Ubah (ganti aset, warna aksen)
+ * lalu Hapus (merah). Lepas lewat separuh → terbuka, selain itu menutup; satu baris terbuka sekaligus (diatur pemanggil).
+ */
+@Composable
+private fun SwipeActionsRow(
+    key: String, enabled: Boolean, open: Boolean, onOpenChange: (Boolean) -> Unit,
+    onEdit: () -> Unit, onDelete: () -> Unit, content: @Composable () -> Unit
+) {
+    if (!enabled) { Box(Modifier.padding(horizontal = 16.dp)) { content() }; return }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val reveal = with(density) { (SWIPE_ACTION * 2).toPx() }
+    val offset = remember(key) { androidx.compose.animation.core.Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val reduce = rememberReduceMotion()
+    val spec = androidx.compose.animation.core.tween<Float>(if (reduce) 0 else (180 * AppPrefs.animScale).toInt(), easing = androidx.compose.animation.core.FastOutSlowInEasing)
+    LaunchedEffect(open) { offset.animateTo(if (open) -reveal else 0f, spec) }
+    Box(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clipToBounds().testTag("swipe_$key")) {
+        // Blok aksi hanya selebar bagian yang terbuka (kartu kaca tembus pandang, jadi baris tidak bisa menutupinya)
+        val shown by remember(key) { derivedStateOf { offset.value < -0.5f } }
+        if (shown) Row(
+            Modifier.align(Alignment.CenterEnd).fillMaxHeight()
+                .layout { m, c ->
+                    val w = (-offset.value).roundToInt().coerceIn(0, c.maxWidth)
+                    val p = m.measure(c.copy(minWidth = 0, maxWidth = androidx.compose.ui.unit.Constraints.Infinity))
+                    layout(w, p.height) { p.place(0, 0) }
+                }
+                .clipToBounds()
+        ) {
+            Box(
+                Modifier.width(SWIPE_ACTION).fillMaxHeight().background(Sky).clickable(onClickLabel = tr("Ganti aset"), onClick = onEdit)
+                    .testTag("watch_edit_$key").semantics { contentDescription = tr("Ganti aset") },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.SwapHoriz, contentDescription = null, tint = Color.White) }
+            Box(
+                Modifier.width(SWIPE_ACTION).fillMaxHeight().background(Color(0xFFE5484D)).clickable(onClickLabel = tr("Hapus dari daftar pantau"), onClick = onDelete)
+                    .testTag("watch_delete_$key").semantics { contentDescription = tr("Hapus dari daftar pantau") },
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Default.Close, contentDescription = null, tint = Color.White) }
+        }
+        Box(
+            Modifier.fillMaxWidth()
+                .graphicsLayer { translationX = offset.value }
+                .draggable(
+                    orientation = androidx.compose.foundation.gestures.Orientation.Horizontal,
+                    state = androidx.compose.foundation.gestures.rememberDraggableState { d -> scope.launch { offset.snapTo((offset.value + d).coerceIn(-reveal, 0f)) } },
+                    onDragStopped = { v ->
+                        val o = offset.value < -reveal / 2 || v < -800f
+                        offset.animateTo(if (o) -reveal else 0f, spec)
+                        onOpenChange(o)
+                    }
+                )
+                .padding(horizontal = 16.dp)
+        ) { content() }
+    }
+}
+
+/** Pilihan jenis + cari simbol populer + simbol bebas + harga live; dipakai "+ Aset" dan daftar pantau. */
+@Composable
+private fun SymbolPickerFields(
+    kind: String, onKind: (String) -> Unit, symbol: String, onSymbol: (String, String?) -> Unit,
+    query: String, onQuery: (String) -> Unit, sym: String?, quote: Quote?, prices: LivePrices
+) {
+    OkxSegmentedTabs(
+        selectedTab = Holdings.KINDS.indexOf(kind).coerceAtLeast(0),
+        onTabSelected = { onKind(Holdings.KINDS[it]) },
+        tabs = Holdings.KINDS.map { kindLabel(it) }
+    )
+    OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = query, onValueChange = { onQuery(it.take(30)) },
+        placeholder = { Text(tr("Cari simbol populer…")) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("holding_search"))
+    val list = Holdings.POPULAR.getValue(kind).filter { query.isBlank() || it.first.contains(query.trim(), true) || it.second.contains(query.trim(), true) }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        list.forEach { (s, n) ->
+            val sel = sym == s
+            Column(
+                Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) Sky.copy(alpha = 0.18f) else Color.Transparent)
+                    .border(1.dp, if (sel) Sky else Hairline.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                    .clickable { onSymbol(s, n) }.padding(vertical = 8.dp).testTag("sym_$s"),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) { Mono(kind, s, 30); Text(s, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 10.sp, maxLines = 1) }
+        }
+    }
+    OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = symbol, onValueChange = { onSymbol(it.uppercase().take(20), null) },
+        placeholder = { Text(when (kind) { "STOCK" -> "BBCA.JK / AAPL"; "ETF" -> "SPY"; "GOLD" -> "XAU"; else -> "BTC" }) }, singleLine = true,
+        modifier = Modifier.fillMaxWidth().testTag("holding_symbol"))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("holding_live_price")) {
+        when {
+            sym == null -> Text(tr("Pilih atau ketik simbol."), color = appTextDim(), fontSize = 12.sp)
+            quote != null -> {
+                Text(tr("Harga live") + ": ", color = appTextDim(), fontSize = 12.sp)
+                LiveText(Holdings.fmtPrice(quote.price), quote.price, appTextPrimary(), 12, bold = true)
+                Text(" " + Holdings.fmtChange(quote.change24h) + if (prices.sample) " · " + tr("contoh") else "", color = changeColor(quote.change24h), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            }
+            prices.loading -> Text(tr("Memuat harga…"), color = appTextDim(), fontSize = 12.sp)
+            else -> Text(tr("Harga belum tersedia untuk simbol ini."), color = appTextDim(), fontSize = 12.sp)
         }
     }
 }
@@ -306,24 +513,28 @@ fun PriceListScreen(keys: List<String>, prices: LivePrices, onClose: () -> Unit)
 private val PRICE_COL = 118.dp
 
 @Composable
-private fun PriceListRow(k: String, q: Quote, spark: List<Double>?, onClick: () -> Unit) {
+private fun PriceListRow(k: String, q: Quote?, spark: List<Double>?, owned: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(12.dp))
-            .clickable(onClickLabel = tr("Lihat detail harga"), onClick = onClick).padding(vertical = 8.dp).testTag("price_row_$k"),
+        Modifier.fillMaxWidth().heightIn(min = 60.dp)
+            .clickable(onClickLabel = tr("Lihat detail harga"), onClick = onClick)
+            .padding(vertical = 8.dp).testTag("price_row_$k"),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Mono(tickerKind(k), tickerSymbol(k), 36)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
-            Text(tickerName(k), color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(if (owned) tickerName(k) + " · " + tr("Aset kamu") else tickerName(k), color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Box(Modifier.width(60.dp).height(26.dp), contentAlignment = Alignment.Center) {
             if (spark != null && spark.size >= 2) Sparkline(spark, Modifier.fillMaxSize())
         }
         Column(Modifier.padding(start = 10.dp).widthIn(min = PRICE_COL), horizontalAlignment = Alignment.End) {
-            LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 14, bold = true)
-            Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            if (q == null) Text(tr("Memuat harga…"), color = appTextDim(), fontSize = 12.sp)
+            else {
+                LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 14, bold = true)
+                Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            }
         }
     }
 }
@@ -469,7 +680,7 @@ private fun timeOf(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefa
 
 /** Bagian "Crypto & ETF" di tab Investasi. */
 @Composable
-fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: List<String>, onAdd: () -> Unit, onEdit: (HoldingEntity) -> Unit) {
+fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: List<String>, onAdd: () -> Unit, onEdit: (HoldingEntity) -> Unit, editWatch: Boolean = false) {
     val q = prices.quotes
     val total = Holdings.total(holdings, q)
     val status = when {
@@ -491,7 +702,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
             ) { Text("+ " + tr("Aset"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
         Spacer(Modifier.height(10.dp))
-        PriceTicker(keys, prices)
+        PriceTicker(keys, prices, holdings.map { Holdings.priceKey(it) }.toSet(), editWatch)
         if (holdings.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -565,40 +776,10 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(if (existing == null) tr("Tambah Aset") else tr("Ubah Aset"), color = appTextPrimary(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            OkxSegmentedTabs(
-                selectedTab = Holdings.KINDS.indexOf(kind).coerceAtLeast(0),
-                onTabSelected = { kind = Holdings.KINDS[it]; if (existing == null) { symbol = if (kind == "GOLD") "XAU" else ""; name = "" } },
-                tabs = Holdings.KINDS.map { kindLabel(it) }
+            SymbolPickerFields(
+                kind, { kind = it; if (existing == null) { symbol = if (it == "GOLD") "XAU" else ""; name = "" } },
+                symbol, { s, n -> symbol = s; if (n != null) name = n }, query, { query = it }, sym, quote, prices
             )
-            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = query, onValueChange = { query = it.take(30) },
-                placeholder = { Text(tr("Cari simbol populer…")) }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("holding_search"))
-            val list = Holdings.POPULAR.getValue(kind).filter { query.isBlank() || it.first.contains(query.trim(), true) || it.second.contains(query.trim(), true) }
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                list.forEach { (s, n) ->
-                    val sel = sym == s
-                    Column(
-                        Modifier.width(64.dp).clip(RoundedCornerShape(12.dp)).background(if (sel) Sky.copy(alpha = 0.18f) else Color.Transparent)
-                            .border(1.dp, if (sel) Sky else Hairline.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                            .clickable { symbol = s; name = n }.padding(vertical = 8.dp).testTag("sym_$s"),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) { Mono(kind, s, 30); Text(s, color = if (sel) appTextPrimary() else appTextDim(), fontSize = 10.sp, maxLines = 1) }
-                }
-            }
-            OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = symbol, onValueChange = { symbol = it.uppercase().take(20) },
-                placeholder = { Text(when (kind) { "STOCK" -> "BBCA.JK / AAPL"; "ETF" -> "SPY"; "GOLD" -> "XAU"; else -> "BTC" }) }, singleLine = true,
-                modifier = Modifier.fillMaxWidth().testTag("holding_symbol"))
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("holding_live_price")) {
-                when {
-                    sym == null -> Text(tr("Pilih atau ketik simbol."), color = appTextDim(), fontSize = 12.sp)
-                    quote != null -> {
-                        Text(tr("Harga live") + ": ", color = appTextDim(), fontSize = 12.sp)
-                        LiveText(Holdings.fmtPrice(quote.price), quote.price, appTextPrimary(), 12, bold = true)
-                        Text(" " + Holdings.fmtChange(quote.change24h) + if (prices.sample) " · " + tr("contoh") else "", color = changeColor(quote.change24h), fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    }
-                    prices.loading -> Text(tr("Memuat harga…"), color = appTextDim(), fontSize = 12.sp)
-                    else -> Text(tr("Harga belum tersedia untuk simbol ini."), color = appTextDim(), fontSize = 12.sp)
-                }
-            }
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = name, onValueChange = { name = it.take(60) },
                 placeholder = { Text(tr("Nama (opsional)")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(colors = appFieldColors(), shape = AppFieldShape, value = qty, onValueChange = { v -> qty = v.filter { it.isDigit() || it == ',' || it == '.' }.take(27) },
@@ -623,8 +804,8 @@ fun HoldingSheet(existing: HoldingEntity?, onDismiss: () -> Unit, onSave: (Strin
 @Composable
 fun HomeMarketTicker(vm: MainViewModel) {
     val holdings by vm.holdings.collectAsState()
-    val keys = Holdings.homeTickerKeys(holdings)
+    val keys = Holdings.homeTickerKeys(holdings, AppPrefs.watchlist)
     val prices = rememberLivePrices(keys)
     LaunchedEffect(prices.updatedAt) { AppPrefs.saveFx(prices.quotes, prices.updatedAt) }
-    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices) }
+    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices, holdings.map { Holdings.priceKey(it) }.toSet(), editWatch = true) }
 }

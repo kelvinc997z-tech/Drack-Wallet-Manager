@@ -100,7 +100,7 @@ fun AssetsScreen(
     }
     // Crypto & ETF: harga live dipakai di header (total aset) dan tab Investasi
     val holdings by vm.holdings.collectAsState()
-    val priceKeys = if (holdings.isEmpty()) Holdings.TICKER_DEFAULT else holdings.map { Holdings.priceKey(it) }
+    val priceKeys = Holdings.assetTickerKeys(holdings, AppPrefs.watchlist)
     val prices = rememberLivePrices(priceKeys)
     val market = Holdings.total(holdings, prices.quotes)
     var holdingSheet by remember { mutableStateOf<HoldingEntity?>(null) }
@@ -171,7 +171,7 @@ fun AssetsScreen(
             val open = section !in AppPrefs.collapsed
             if (inv) {
                 item { AssetSubtotal(tr("Total investasi"), list.sumOf { it.second } + market, "📈", tr("Akun investasi {0} + nilai pasar {1}", list.sumOf { it.second }.rp(), market.rp()), Holdings.totalPnl(holdings, prices.quotes)) }
-                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }) }
+                item(key = "holdings") { HoldingsSection(holdings, prices, priceKeys, onAdd = { if (Pro.allow("Investasi")) holdingNew = true }, onEdit = { holdingSheet = it }, editWatch = true) }
             }
             item {
                 FreshSectionHeader(

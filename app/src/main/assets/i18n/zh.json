@@ -2189,5 +2189,15 @@
 "Lihat semua harga": "查看全部价格",
 "Kurs {0} ke rupiah": "{0}兑印尼盾汇率",
 "Harga · 24 jam": "价格 · 24小时",
-"Ketuk aset untuk melihat grafik dan detailnya. Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi.": "点按资产可查看图表和详情。价格可能有延迟，仅供参考，不构成投资建议。"
+"Tambah ke daftar pantau": "添加到自选",
+"Hapus dari daftar pantau": "从自选中移除",
+"Daftar pantau masih kosong. Ketuk + untuk menambah.": "自选列表还是空的，点按 + 添加。",
+"Ketuk aset untuk melihat grafik dan detailnya.": "点按资产可查看图表和详情。",
+"Aset kamu": "你持有的",
+"Aset ini sudah ada di daftar.": "该资产已在列表中。",
+"Ketuk aset untuk grafik dan detail. Geser ke kiri untuk mengganti atau menghapus.": "点按资产查看图表和详情，向左滑动可替换或移除。",
+"{0} dihapus dari daftar pantau": "已从自选中移除 {0}",
+"Ganti {0} dengan": "将 {0} 替换为",
+"Ganti": "替换",
+"Ganti aset": "替换资产"
 }

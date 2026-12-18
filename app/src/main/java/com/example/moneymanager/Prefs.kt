@@ -20,6 +20,8 @@ object AppPrefs {
     var fxAt by mutableStateOf(0L); private set
     var tickerOn by mutableStateOf(false); private set
     var tickerMove by mutableStateOf(true); private set
+    /** Daftar pantau harga (kunci c:BTC, s:SPY, …); null = belum pernah diubah, pakai bawaan (lihat [Holdings.watchKeys]). */
+    var watchlist by mutableStateOf<List<String>?>(null); private set
     var navGlass by mutableStateOf(true); private set
     /** Warna tema bawaan: id [FreshScheme] ("netral", "mint"). */
     var palette by mutableStateOf("netral"); private set
@@ -58,6 +60,7 @@ object AppPrefs {
         fxAt = p.getLong("fx_at", 0L)
         tickerOn = p.getBoolean("ticker_on", false)
         tickerMove = p.getBoolean("ticker_move", true)
+        watchlist = p.getString("watchlist", null)?.split(',')?.filter { it.isNotBlank() }
         navGlass = p.getBoolean("nav_glass", true)
         palette = p.getString("palette", "netral") ?: "netral"
         glassFx = p.getBoolean("glass_fx", true)
@@ -85,6 +88,12 @@ object AppPrefs {
     fun chooseVoiceLang(v: String) { voiceLang = v; sp?.edit()?.putString("voice_lang", v)?.apply() }
     fun chooseCurrency(v: String) { currency = v; sp?.edit()?.putString("currency", v)?.apply(); applyCurrency() }
     fun chooseTickerOn(v: Boolean) { tickerOn = v; sp?.edit()?.putBoolean("ticker_on", v)?.apply() }
+    fun saveWatchlist(v: List<String>) {
+        val w = v.distinct().take(40)
+        watchlist = w; sp?.edit()?.putString("watchlist", w.joinToString(","))?.apply()
+    }
+    /** Kembali ke daftar pantau bawaan. */
+    fun resetWatchlist() { watchlist = null; sp?.edit()?.remove("watchlist")?.apply() }
     fun chooseTickerMove(v: Boolean) { tickerMove = v; sp?.edit()?.putBoolean("ticker_move", v)?.apply() }
     fun choosePalette(v: String) { palette = v; sp?.edit()?.putString("palette", v)?.apply() }
     fun setCollapsed(key: String, v: Boolean) {

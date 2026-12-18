@@ -2185,5 +2185,15 @@
 "Lihat semua harga": "Lihat semua harga",
 "Kurs {0} ke rupiah": "Kadar {0} ke rupiah",
 "Harga · 24 jam": "Harga · 24 jam",
-"Ketuk aset untuk melihat grafik dan detailnya. Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi.": "Ketik aset untuk melihat carta dan butirannya. Harga mungkin lewat dan hanya anggaran. Bukan nasihat pelaburan."
+"Tambah ke daftar pantau": "Tambah ke senarai pantau",
+"Hapus dari daftar pantau": "Buang dari senarai pantau",
+"Daftar pantau masih kosong. Ketuk + untuk menambah.": "Senarai pantau masih kosong. Ketik + untuk menambah.",
+"Ketuk aset untuk melihat grafik dan detailnya.": "Ketik aset untuk melihat carta dan butirannya.",
+"Aset kamu": "Aset anda",
+"Aset ini sudah ada di daftar.": "Aset ini sudah ada dalam senarai.",
+"Ketuk aset untuk grafik dan detail. Geser ke kiri untuk mengganti atau menghapus.": "Ketik aset untuk carta dan butiran. Leret ke kiri untuk menukar atau membuang.",
+"{0} dihapus dari daftar pantau": "{0} dibuang dari senarai pantau",
+"Ganti {0} dengan": "Tukar {0} dengan",
+"Ganti": "Tukar",
+"Ganti aset": "Tukar aset"
 }

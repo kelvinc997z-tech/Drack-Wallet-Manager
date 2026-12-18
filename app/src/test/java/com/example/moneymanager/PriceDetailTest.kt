@@ -11,6 +11,9 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
@@ -49,7 +52,56 @@ class PriceDetailTest {
         })
     }
 
-    @After fun reset() { PriceHistory.override = null }
+    @After fun reset() { PriceHistory.override = null; PriceHistory.sparkOverride = null; AppPrefs.resetWatchlist() }
+
+    /** Tombol + di kepala kolom: tambah ke daftar pantau (pencarian sama dengan "+ Aset"); tekan lama: hapus. */
+    @Test fun watchlistAddAndRemove() {
+        I18n.set(app, I18n.Lang.ID)
+        AppPrefs.init(app)
+        AppPrefs.resetWatchlist()
+        ThemeState.init(app)
+        PriceHistory.sparkOverride = { emptyMap() }
+        val keysNow = { Holdings.assetTickerKeys(emptyList(), AppPrefs.watchlist) }
+        assertEquals(Holdings.TICKER_DEFAULT, keysNow())
+        rule.setContent {
+            val keys = Holdings.assetTickerKeys(emptyList(), AppPrefs.watchlist)
+            CompositionLocalProvider(LocalSamplePrices provides sample) {
+                Box(Modifier.fillMaxSize().padding(16.dp)) {
+                    HoldingsSection(emptyList(), LivePrices(sample, 1_766_000_000_000L, sample = true), keys, onAdd = {}, onEdit = {}, editWatch = true)
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithTag("price_ticker").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("btn_watch_add").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("watch_add_sheet").assertExists()
+        rule.onNodeWithTag("sym_BTC").performClick(); rule.waitForIdle()
+        rule.onNodeWithText("Aset ini sudah ada di daftar.").assertExists() // BTC sudah dipantau
+        rule.onNodeWithTag("holding_search").performTextInput("DOGE"); rule.waitForIdle()
+        rule.onNodeWithTag("sym_DOGE").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("btn_watch_save").performClick(); rule.waitForIdle()
+        assertTrue("c:DOGE" in AppPrefs.watchlist!!)
+        rule.onNodeWithTag("price_row_c:DOGE").assertExists()
+        // Geser kiri → Hapus, lalu Urungkan mengembalikan ke posisi semula
+        rule.onNodeWithTag("swipe_c:SOL").performTouchInput { swipeLeft() }; rule.waitForIdle()
+        rule.onNodeWithTag("watch_delete_c:SOL").performClick(); rule.waitForIdle()
+        assertTrue("c:SOL" !in AppPrefs.watchlist!!)
+        rule.onNodeWithTag("price_row_c:SOL").assertDoesNotExist()
+        rule.onNodeWithTag("watch_undo").performClick(); rule.waitForIdle()
+        assertEquals(2, AppPrefs.watchlist!!.indexOf("c:SOL"))
+        // Geser kiri → Ubah: XRP diganti ADA di posisi yang sama
+        val xrpAt = AppPrefs.watchlist!!.indexOf("c:XRP")
+        rule.onNodeWithTag("swipe_c:XRP").performTouchInput { swipeLeft() }; rule.waitForIdle()
+        rule.onNodeWithTag("watch_edit_c:XRP").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("holding_search").performTextInput("ADA"); rule.waitForIdle()
+        rule.onNodeWithTag("sym_ADA").performClick(); rule.waitForIdle()
+        rule.onNodeWithTag("btn_watch_save").performClick(); rule.waitForIdle()
+        assertEquals(xrpAt, AppPrefs.watchlist!!.indexOf("c:ADA"))
+        assertTrue("c:XRP" !in AppPrefs.watchlist!!)
+        rule.onNodeWithTag("watch_delete_c:SOL").assertDoesNotExist()
+        AppPrefs.saveWatchlist(AppPrefs.watchlist!! - "c:SOL"); rule.waitForIdle()
+        assertEquals(Holdings.TICKER_DEFAULT.map { if (it == "c:XRP") "c:ADA" else it } - "c:SOL" + "c:DOGE", keysNow())
+    }
 
     @Test fun parsersAndTargets() {
         val cg = PriceHistory.parseCoinGecko("""{"prices":[[1000,10.5],[2000,null],[3000,12.0]]}""")
@@ -85,7 +137,7 @@ class PriceDetailTest {
                 CompositionLocalProvider(LocalSamplePrices provides sample, LocalIsDark provides ThemeState.isDark) {
                     GlassBackground {
                         Box(Modifier.fillMaxSize().padding(16.dp)) {
-                            HoldingsSection(emptyList(), LivePrices(sample, 1_766_000_000_000L, sample = true), sample.keys.toList(), onAdd = {}, onEdit = {})
+                            HoldingsSection(emptyList(), LivePrices(sample, 1_766_000_000_000L, sample = true), sample.keys.toList(), onAdd = {}, onEdit = {}, editWatch = true)
                         }
                     }
                 }
@@ -103,6 +155,13 @@ class PriceDetailTest {
                 captureWindow(w, bmp)
                 val dir = File("build/price-shots").apply { mkdirs() }
                 File(dir, "$file.jpg").outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                // Baris digeser ke kiri: blok Ubah + Hapus
+                rule.onNodeWithTag("swipe_c:ETH").performTouchInput { swipeLeft() }; rule.waitForIdle()
+                rule.onNodeWithTag("watch_delete_c:ETH").assertExists()
+                captureWindow(w, bmp)
+                File(dir, "$file-geser.jpg").outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                rule.onNodeWithTag("price_row_c:ETH").performClick(); rule.waitForIdle() // ketuk menutup geser dulu
+                rule.onNodeWithTag("watch_delete_c:ETH").assertDoesNotExist()
             }
             rule.onNodeWithTag("price_row_c:ETH").performClick()
             rule.waitForIdle()

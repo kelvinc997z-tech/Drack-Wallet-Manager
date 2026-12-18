@@ -2182,5 +2182,15 @@
 "Lihat semua harga": "See all prices",
 "Kurs {0} ke rupiah": "{0} to rupiah rate",
 "Harga · 24 jam": "Price · 24 hr",
-"Ketuk aset untuk melihat grafik dan detailnya. Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi.": "Tap an asset to see its chart and details. Prices may be delayed and are only estimates. Not investment advice."
+"Tambah ke daftar pantau": "Add to watchlist",
+"Hapus dari daftar pantau": "Remove from watchlist",
+"Daftar pantau masih kosong. Ketuk + untuk menambah.": "Your watchlist is empty. Tap + to add one.",
+"Ketuk aset untuk melihat grafik dan detailnya.": "Tap an asset to see its chart and details.",
+"Aset kamu": "You own this",
+"Aset ini sudah ada di daftar.": "This asset is already on the list.",
+"Ketuk aset untuk grafik dan detail. Geser ke kiri untuk mengganti atau menghapus.": "Tap an asset for its chart and details. Swipe left to replace or remove it.",
+"{0} dihapus dari daftar pantau": "{0} removed from watchlist",
+"Ganti {0} dengan": "Replace {0} with",
+"Ganti": "Replace",
+"Ganti aset": "Replace asset"
 }
