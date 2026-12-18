@@ -74,7 +74,7 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
         }
         Spacer(Modifier.height(8.dp))
         if (msgs.isEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
                 SUGGEST.forEach { s ->
                     Text(
                         tr(s), color = appTextPrimary(), fontSize = 13.sp,
@@ -86,7 +86,7 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
         } else {
             val scroll = androidx.compose.foundation.rememberScrollState()
             LaunchedEffect(msgs.size, thinking) { scroll.animateScrollTo(scroll.maxValue) }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp).verticalScroll(scroll)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp).verticalScroll(scroll)) {
                 msgs.forEach { m ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = if (m.mine) Arrangement.End else Arrangement.Start) {
                         Text(

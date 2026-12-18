@@ -349,6 +349,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     79 to ("1.1.76" to listOf(
         "Kolom Tanya Drako tidak lagi terpotong di tema Titik Matriks.",
     )),
+    80 to ("1.1.77" to listOf(
+        "Drako dewasa tampil baru: naga panjang yang lebih gagah, dengan moncong panjang, taring, dan rambut merah.",
+        "Kolom Tanya Drako tetap terlihat saat keyboard terbuka.",
+    )),
 )
 
 private const val PREFS = "drack_update"
