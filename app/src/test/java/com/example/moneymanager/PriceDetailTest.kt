@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.After
+import org.robolectric.shadows.ShadowDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -71,27 +72,52 @@ class PriceDetailTest {
         assertTrue(s.high!! > s.low!!)
     }
 
-    @Test fun tickerItemOpensDetail() {
+    /** Ketuk pita → layar daftar harga; ketuk baris → detail; Kembali → daftar lagi. */
+    private fun flow(dark: Boolean, glass: Boolean, file: String?) {
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
+        ThemeState.setMode(app, if (dark) "dark" else "light")
+        if (glass) ThemeState.setCustom(app, THEMES.first { it.id == "lgfull" })
         PriceHistory.override = { _, r -> fake(r) }
-        rule.setContent {
-            CompositionLocalProvider(LocalSamplePrices provides sample) {
-                Box(Modifier.fillMaxSize().padding(16.dp)) {
-                    HoldingsSection(emptyList(), LivePrices(sample, 1_766_000_000_000L, sample = true), sample.keys.toList(), onAdd = {}, onEdit = {})
+        PriceHistory.sparkOverride = { keys -> keys.associateWith { k -> fake(PriceHistory.Range.D7).points.map { it.price * (if (k == "c:ETH") 2 - it.price / 1.5e9 else 1.0) } } }
+        try {
+            rule.setContent {
+                CompositionLocalProvider(LocalSamplePrices provides sample, LocalIsDark provides ThemeState.isDark) {
+                    GlassBackground {
+                        Box(Modifier.fillMaxSize().padding(16.dp)) {
+                            HoldingsSection(emptyList(), LivePrices(sample, 1_766_000_000_000L, sample = true), sample.keys.toList(), onAdd = {}, onEdit = {})
+                        }
+                    }
                 }
             }
-        }
-        rule.waitForIdle()
-        rule.onNodeWithTag("ticker_item_c:ETH").performClick()
-        rule.waitForIdle()
-        rule.onNodeWithTag("price_detail").assertExists()
-        rule.onNodeWithTag("price_detail_price").assertExists()
-        rule.onNodeWithTag("price_chart").assertExists()
-        rule.onNodeWithTag("price_high").assertExists()
-        rule.onNodeWithTag("price_range_D7").performClick(); rule.waitForIdle()
-        rule.onNodeWithText("Selama 7 hari", substring = true).assertExists()
+            rule.waitForIdle()
+            rule.onNodeWithTag("price_ticker").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("price_list").assertExists()
+            rule.onNodeWithTag("price_row_c:BTC").assertExists()
+            rule.onNodeWithTag("price_row_s:SPY").assertExists()
+            if (file != null) {
+                val w = ShadowDialog.getLatestDialog().window!!
+                val v = w.decorView
+                val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+                captureWindow(w, bmp)
+                val dir = File("build/price-shots").apply { mkdirs() }
+                File(dir, "$file.jpg").outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+            }
+            rule.onNodeWithTag("price_row_c:ETH").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithTag("price_detail").assertExists()
+            rule.onNodeWithTag("price_chart").assertExists()
+            rule.onNodeWithTag("price_range_D7").performClick(); rule.waitForIdle()
+            rule.onNodeWithText("Selama 7 hari", substring = true).assertExists()
+            (ShadowDialog.getLatestDialog() as androidx.activity.ComponentDialog).onBackPressedDispatcher.onBackPressed(); rule.waitForIdle()
+            rule.onNodeWithTag("price_detail").assertDoesNotExist()
+            rule.onNodeWithTag("price_list").assertExists()
+        } finally { ThemeState.setMode(app, "dark"); PriceHistory.sparkOverride = null }
     }
+
+    @Test fun tickerOpensListThenDetail() = flow(dark = false, glass = false, file = "daftar-harga-terang")
+    @Test fun listGlass() = flow(dark = true, glass = true, file = "daftar-harga-kaca")
 
     private fun shot(dark: Boolean, glass: Boolean, file: String) {
         I18n.set(app, I18n.Lang.ID)

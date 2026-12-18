@@ -1,6 +1,7 @@
 package com.example.moneymanager
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -104,6 +105,49 @@ object PriceHistory {
     fun clip(points: List<Point>, r: Range): List<Point> {
         val last = points.lastOrNull()?.t ?: return emptyList()
         return points.filter { it.t >= last - r.spanMs }
+    }
+
+    /** Untuk tes/pratinjau: ganti pengambil grafik mini. */
+    @Volatile var sparkOverride: (suspend (List<String>) -> Map<String, List<Double>>)? = null
+
+    fun marketsUrl(ids: Collection<String>) =
+        "https://api.coingecko.com/api/v3/coins/markets?vs_currency=idr&sparkline=true&ids=" + ids.joinToString(",")
+
+    /** Jawaban CoinGecko /coins/markets → id koin → harga 7 hari (per jam, IDR). */
+    fun parseMarkets(body: String): Map<String, List<Double>> {
+        val arr = runCatching { org.json.JSONArray(body) }.getOrNull() ?: return emptyMap()
+        val out = HashMap<String, List<Double>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val p = o.optJSONObject("sparkline_in_7d")?.optJSONArray("price") ?: continue
+            val v = (0 until p.length()).mapNotNull { j -> p.optDouble(j, Double.NaN).takeIf { !it.isNaN() && it > 0 } }
+            if (v.size >= 2) out[o.optString("id")] = v
+        }
+        return out
+    }
+
+    /** Kurangi jumlah titik supaya grafik mini ringan digambar. */
+    fun thin(v: List<Double>, max: Int = 48): List<Double> =
+        if (v.size <= max) v else (0 until max).map { i -> v[(i * (v.size - 1).toDouble() / (max - 1)).toInt()] }
+
+    /**
+     * Grafik mini 7 hari untuk daftar harga: semua kripto dalam satu panggilan CoinGecko, sisanya (ETF, saham, emas, kurs)
+     * dari Yahoo per aset, berjalan bersamaan. Yang gagal dilewati (baris tetap tampil tanpa grafik mini).
+     */
+    suspend fun sparks(keys: List<String>, quotes: Map<String, Quote>): Map<String, List<Double>> {
+        sparkOverride?.let { return it(keys) }
+        val (cg, other) = keys.partition { yahooTarget(it, quotes[it]) == null && it.startsWith("c:") && COINS.containsKey(it.substringAfter(':')) }
+        val out = HashMap<String, List<Double>>()
+        kotlinx.coroutines.coroutineScope {
+            val c = async(Dispatchers.IO) {
+                if (cg.isEmpty()) emptyMap() else runCatching { parseMarkets(get(marketsUrl(cg.mapNotNull { COINS[it.substringAfter(':')] }.distinct()))) }.getOrDefault(emptyMap())
+            }
+            val o = other.map { k -> async { k to runCatching { load(k, quotes[k], Range.D7) }.getOrNull()?.points?.map { it.price } } }
+            val byId = c.await()
+            cg.forEach { k -> byId[COINS[k.substringAfter(':')]]?.let { out[k] = thin(it) } }
+            o.forEach { d -> val (k, v) = d.await(); if (v != null && v.size >= 2) out[k] = thin(v) }
+        }
+        return out
     }
 
     suspend fun load(key: String, quote: Quote?, r: Range): Series? {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -183,25 +184,25 @@ fun tickerLabel(k: String) = when {
 private fun tickerKind(k: String) = if (k.startsWith("c:")) "CRYPTO" else if (k.startsWith("g:")) "GOLD" else "ETF"
 
 /**
- * Pita harga berjalan (statis bila "kurangi gerakan"). Tiap item bisa diketuk untuk membuka detail harga.
- * Berjalan lewat posisi gulir (bukan geser saat menggambar), jadi titik ketuk selalu tepat di item yang terlihat.
- * Kecepatannya berbasis waktu (40 dp per detik), sama di 60, 90, atau 120 Hz.
+ * Pita harga berjalan (statis bila "kurangi gerakan"). Ketuk pita di mana saja untuk membuka daftar harga;
+ * dari daftar, ketuk satu aset untuk detailnya. Berjalan lewat posisi gulir dengan kecepatan berbasis waktu
+ * (40 dp per detik), sama di 60, 90, atau 120 Hz; berhenti selama daftar terbuka.
  */
 @Composable
-fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>, updatedAt: Long = 0L) {
+fun PriceTicker(keys: List<String>, prices: LivePrices) {
+    val quotes = prices.quotes
     val items = keys.distinct().filter { quotes[it] != null }
     if (items.isEmpty()) return
     // Diam bila "kurangi gerakan" atau Pengaturan → Gerak pita: Diam
     val reduce = rememberReduceMotion() || !AppPrefs.tickerMove
-    var open by remember { mutableStateOf<String?>(null) }
+    var listOpen by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberScrollState()
     var copyWidth by remember { mutableIntStateOf(0) }
     var viewWidth by remember { mutableIntStateOf(0) }
     // Seperti basicMarquee: hanya berjalan bila isinya lebih lebar dari pita
     val moving = !reduce && copyWidth > viewWidth && viewWidth > 0
     val speed = with(androidx.compose.ui.platform.LocalDensity.current) { 40.dp.toPx() } / 1000f
-    val paused = open != null
-    if (moving && !paused) LaunchedEffect(copyWidth, speed) {
+    if (moving && !listOpen) LaunchedEffect(copyWidth, speed) {
         var pos = scroll.value.toFloat()
         var last = androidx.compose.animation.core.withInfiniteAnimationFrameMillis { it }
         while (true) {
@@ -214,30 +215,132 @@ fun PriceTicker(keys: List<String>, quotes: Map<String, Quote>, updatedAt: Long 
     }
     Row(
         Modifier.fillMaxWidth().themeScrim(0.dp, 0.dp).glassSurface(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = tr("Lihat semua harga")) { listOpen = true }
             .onSizeChanged { viewWidth = it.width }
             .horizontalScroll(scroll, enabled = !moving)
-            .padding(vertical = 4.dp).testTag("price_ticker")
+            .padding(vertical = 8.dp).testTag("price_ticker")
             .semantics { contentDescription = tr("Harga live") }
     ) {
-        Row(Modifier.onSizeChanged { copyWidth = it.width }) { items.forEach { k -> TickerItem(k, quotes.getValue(k), tagged = true) { open = k } } }
+        Row(Modifier.onSizeChanged { copyWidth = it.width }) { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
         // Salinan kedua supaya pita menyambung tanpa jeda saat berputar
-        if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k), tagged = false) { open = k } } }
+        if (moving) Row { items.forEach { k -> TickerItem(k, quotes.getValue(k)) } }
     }
-    open?.let { k -> quotes[k]?.let { q -> PriceDetailSheet(k, q, updatedAt) { open = null } } }
+    if (listOpen) PriceListScreen(items, prices) { listOpen = false }
 }
 
 @Composable
-private fun TickerItem(k: String, q: Quote, tagged: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClickLabel = tr("Lihat detail harga"), onClick = onClick)
-            .then(if (tagged) Modifier.testTag("ticker_item_$k") else Modifier)
-            .padding(horizontal = 12.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
+private fun TickerItem(k: String, q: Quote) {
+    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Mono(tickerKind(k), tickerSymbol(k), 18)
         Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.ExtraBold, fontSize = 12.sp)
         LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 12)
         Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+    }
+}
+
+/** Nama lengkap aset untuk daftar harga (Bitcoin, SPDR S&P 500, Emas…); simbol bila tidak dikenal. */
+private fun tickerName(k: String): String = when {
+    k.startsWith("fx:") -> tr("Kurs {0} ke rupiah", k.removePrefix("fx:"))
+    k.startsWith("g:") -> tr("Emas")
+    else -> {
+        val sym = k.substringAfter(':')
+        val kinds = if (k.startsWith("c:")) listOf("CRYPTO") else listOf("ETF", "STOCK")
+        kinds.firstNotNullOfOrNull { kd -> Holdings.POPULAR[kd]?.firstOrNull { it.first == sym }?.second } ?: sym
+    }
+}
+
+/**
+ * Layar daftar harga dari pita: semua aset yang dipantau, dengan harga live, perubahan 24 jam, dan grafik mini 7 hari.
+ * Tampil seketika dengan harga yang sudah ada; grafik mini menyusul. Ketuk baris → detail harga. Kembali → Aset.
+ */
+@Composable
+fun PriceListScreen(keys: List<String>, prices: LivePrices, onClose: () -> Unit) {
+    var open by rememberSaveable { mutableStateOf<String?>(null) }
+    var sparks by remember { mutableStateOf<Map<String, List<Double>>>(emptyMap()) }
+    LaunchedEffect(keys) { sparks = runCatching { PriceHistory.sparks(keys, prices.quotes) }.getOrDefault(emptyMap()) }
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onClose,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        GlassBackground {
+            androidx.compose.foundation.lazy.LazyColumn(
+                Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp).testTag("price_list"),
+                contentPadding = PaddingValues(bottom = 32.dp)
+            ) {
+                item(key = "head") {
+                    Column {
+                        Spacer(Modifier.height(4.dp))
+                        ScreenHeader(tr("Harga live"), onBack = onClose)
+                        val status = when {
+                            prices.sample -> tr("Harga contoh, bukan harga sungguhan")
+                            prices.error && prices.updatedAt > 0 -> tr("Offline · terakhir diperbarui {0}", timeOf(prices.updatedAt))
+                            prices.updatedAt > 0 -> tr("Diperbarui {0} · otomatis tiap 45 dtk", timeOf(prices.updatedAt))
+                            else -> tr("Memuat harga…")
+                        }
+                        Text(status, color = appTextDim(), fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp))
+                    }
+                }
+                item(key = "card") {
+                    GlassCard(Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(tr("Aset"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.weight(1f))
+                            Text(tr("7 hari"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.width(60.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Text(tr("Harga · 24 jam"), color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(start = 10.dp).width(PRICE_COL), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                        }
+                        keys.forEachIndexed { i, k ->
+                            val q = prices.quotes[k] ?: return@forEachIndexed
+                            if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f))
+                            PriceListRow(k, q, sparks[k]) { open = k }
+                        }
+                        Text(tr("Ketuk aset untuk melihat grafik dan detailnya. Harga bisa tertunda dan hanya perkiraan. Bukan saran investasi."),
+                            color = appTextDim(), fontSize = 11.sp, modifier = Modifier.padding(top = 10.dp))
+                    }
+                }
+            }
+            open?.let { k -> prices.quotes[k]?.let { q -> PriceDetailSheet(k, q, prices.updatedAt) { open = null } } }
+        }
+    }
+}
+
+/** Lebar kolom harga di daftar (cukup untuk "Rp 1.520.000.000"), supaya grafik mini sejajar di semua baris. */
+private val PRICE_COL = 118.dp
+
+@Composable
+private fun PriceListRow(k: String, q: Quote, spark: List<Double>?, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = tr("Lihat detail harga"), onClick = onClick).padding(vertical = 8.dp).testTag("price_row_$k"),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Mono(tickerKind(k), tickerSymbol(k), 36)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(tickerLabel(k), color = appTextPrimary(), fontWeight = FontWeight.Bold, fontSize = 15.sp, maxLines = 1)
+            Text(tickerName(k), color = appTextDim(), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Box(Modifier.width(60.dp).height(26.dp), contentAlignment = Alignment.Center) {
+            if (spark != null && spark.size >= 2) Sparkline(spark, Modifier.fillMaxSize())
+        }
+        Column(Modifier.padding(start = 10.dp).widthIn(min = PRICE_COL), horizontalAlignment = Alignment.End) {
+            LiveText(Holdings.fmtPrice(q.price), q.price, appTextPrimary(), 14, bold = true)
+            Text(Holdings.fmtChange(q.change24h), color = changeColor(q.change24h), fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+        }
+    }
+}
+
+/** Grafik mini: hijau bila naik dalam rentangnya, merah bila turun. */
+@Composable
+private fun Sparkline(values: List<Double>, modifier: Modifier) {
+    val color = if (values.last() >= values.first()) GainColor else LossColor
+    Canvas(modifier) {
+        val hi = values.max(); val lo = values.min(); val span = (hi - lo).takeIf { it > 0 } ?: 1.0
+        val step = size.width / (values.size - 1)
+        val path = androidx.compose.ui.graphics.Path()
+        values.forEachIndexed { i, v ->
+            val x = i * step; val y = size.height - ((v - lo) / span).toFloat() * size.height
+            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+        }
+        drawPath(path, color, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
     }
 }
 
@@ -388,7 +491,7 @@ fun HoldingsSection(holdings: List<HoldingEntity>, prices: LivePrices, keys: Lis
             ) { Text("+ " + tr("Aset"), color = com.example.moneymanager.inverseOnInk(), fontWeight = FontWeight.Bold, fontSize = 12.sp) }
         }
         Spacer(Modifier.height(10.dp))
-        PriceTicker(keys, q, prices.updatedAt)
+        PriceTicker(keys, prices)
         if (holdings.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -523,5 +626,5 @@ fun HomeMarketTicker(vm: MainViewModel) {
     val keys = Holdings.homeTickerKeys(holdings)
     val prices = rememberLivePrices(keys)
     LaunchedEffect(prices.updatedAt) { AppPrefs.saveFx(prices.quotes, prices.updatedAt) }
-    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices.quotes, prices.updatedAt) }
+    Box(Modifier.fillMaxWidth().testTag("home_ticker")) { PriceTicker(keys, prices) }
 }
