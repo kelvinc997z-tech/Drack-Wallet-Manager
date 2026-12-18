@@ -58,6 +58,11 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
     val thinking by vm.kleponThinking.collectAsState()
     var q by rememberSaveable { mutableStateOf("") }
     val send = { text: String -> if (text.isNotBlank() && !thinking) { vm.askKlepon(text, monthName); q = "" } }
+    // Tinggi baris dipatok supaya huruf titik (Doto) tidak terpotong di dalam kolom input
+    val fieldText = androidx.compose.material3.LocalTextStyle.current.copy(
+        fontSize = 14.sp, lineHeight = 22.sp,
+        lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center, androidx.compose.ui.text.style.LineHeightStyle.Trim.None)
+    )
     Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp).testTag("klepon_chat")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Sky, modifier = Modifier.size(18.dp))
@@ -100,11 +105,12 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = q, onValueChange = { q = it.take(300) },
-                placeholder = { Text(tr("Tanya Drako tentang keuangan bulan ini…"), fontSize = 13.sp) },
+                textStyle = fieldText,
+                placeholder = { Text(tr("Tanya Drako tentang keuangan bulan ini…"), style = fieldText.copy(fontSize = 13.sp, lineHeight = 20.sp)) },
                 maxLines = 3, colors = appFieldColors(), shape = AppFieldShape,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send(q) }),
-                modifier = Modifier.weight(1f).testTag("input_klepon")
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp).testTag("input_klepon")
             )
             val ok = q.isNotBlank() && !thinking
             Box(
