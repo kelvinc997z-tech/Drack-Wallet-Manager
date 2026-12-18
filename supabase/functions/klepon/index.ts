@@ -1,4 +1,4 @@
-// Supabase Edge Function "klepon": Klepon 1.0 memanggil Gemini di server untuk pengguna DRACK yang login.
+// Supabase Edge Function "klepon": Drako 1.0 memanggil Gemini di server untuk pengguna DRACK yang login.
 // Kunci Gemini disimpan sebagai secret GEMINI_API_KEY (Supabase → Edge Functions → Secrets), tidak pernah di aplikasi.
 // Batas harian per akun di tabel public.klepon_usage (hanya bisa diakses service role).
 import { createClient } from 'npm:@supabase/supabase-js@2'
@@ -10,8 +10,8 @@ class HttpError extends Error {
 const KLEPON_MODEL = 'gemini-3.5-flash-lite'
 const DAILY_LIMIT = 60 // permintaan per akun per hari (WIB)
 
-const SYSTEM_CHAT = 'Anda Klepon 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi atau aplikasi DRACK, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
-const SYSTEM_ANALYZE = 'Anda Klepon 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data keuangan pengguna dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi. Jangan memberi saran membeli aset investasi tertentu.'
+const SYSTEM_CHAT = 'Anda Drako 1.0, asisten keuangan pribadi di aplikasi DRACK Wallet. Jawab dalam Bahasa Indonesia, singkat (maks. 5 kalimat atau 5 butir), ramah, konkret dengan angka Rupiah dari data pengguna. Jangan mengarang transaksi. Bila ditanya di luar keuangan pribadi atau aplikasi DRACK, arahkan kembali dengan sopan. Jangan memberi saran membeli aset investasi atau kripto tertentu dan jangan menjanjikan keuntungan.'
+const SYSTEM_ANALYZE = 'Anda Drako 1.0, perencana keuangan pribadi di aplikasi DRACK Wallet. Analisis data keuangan pengguna dalam Bahasa Indonesia yang lugas dan konkret. Gunakan HANYA angka dari data; jangan mengarang transaksi. Jangan memberi saran membeli aset investasi tertentu.'
 
 const ANALYZE_INSTRUCTIONS = `Kembalikan JSON:
 - summary: 2-3 kalimat ringkasan eksekutif (sebut skor & status dari data).
@@ -64,20 +64,20 @@ Deno.serve(async (req) => {
   try {
     if (req.method !== 'POST') throw new HttpError(405, 'method-not-allowed', 'Gunakan POST.')
     const apiKey = Deno.env.get('GEMINI_API_KEY')
-    if (!apiKey) throw new HttpError(503, 'unavailable', 'Klepon AI belum dikonfigurasi (GEMINI_API_KEY).')
+    if (!apiKey) throw new HttpError(503, 'unavailable', 'Drako AI belum dikonfigurasi (GEMINI_API_KEY).')
     const url = Deno.env.get('SUPABASE_URL')!
     const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
     // Pastikan pemanggil adalah pengguna yang login (token akses Supabase)
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
     const { data: u, error: ue } = await admin.auth.getUser(token)
-    if (ue || !u?.user) throw new HttpError(401, 'unauthenticated', 'Masuk untuk memakai Klepon.')
+    if (ue || !u?.user) throw new HttpError(401, 'unauthenticated', 'Masuk untuk memakai Drako.')
     const uid = u.user.id
 
     const body = parseKleponBody(await req.json().catch(() => ({})))
     // Kuota harian (atomik lewat fungsi SQL)
     const { data: used, error: qe } = await admin.rpc('klepon_consume', { p_user: uid, p_day: todayKey(), p_limit: DAILY_LIMIT })
-    if (qe) throw new HttpError(503, 'unavailable', 'Kuota Klepon tidak bisa diperiksa. Coba lagi nanti.')
-    if (used === null || used === undefined) throw new HttpError(429, 'resource-exhausted', `Batas harian Klepon (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
+    if (qe) throw new HttpError(503, 'unavailable', 'Kuota Drako tidak bisa diperiksa. Coba lagi nanti.')
+    if (used === null || used === undefined) throw new HttpError(429, 'resource-exhausted', `Batas harian Drako (${DAILY_LIMIT} pertanyaan) tercapai. Coba lagi besok.`)
     const remaining = DAILY_LIMIT - Number(used)
 
     const model = Deno.env.get('KLEPON_MODEL') || KLEPON_MODEL
@@ -102,18 +102,18 @@ Deno.serve(async (req) => {
     if (!res.ok) {
       console.error('Gemini menolak', res.status, (await res.text()).slice(0, 400))
       throw new HttpError(res.status === 429 ? 429 : 503, res.status === 429 ? 'resource-exhausted' : 'unavailable',
-        res.status === 429 ? 'Klepon sedang ramai. Coba lagi sebentar lagi.' : 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+        res.status === 429 ? 'Drako sedang ramai. Coba lagi sebentar lagi.' : 'Drako sedang tidak dapat dihubungi. Coba lagi nanti.')
     }
     const j = await res.json()
     const text = (j.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('').trim()
-    if (!text) throw new HttpError(503, 'unavailable', 'Klepon tidak memberi jawaban. Coba ubah pertanyaan Anda.')
+    if (!text) throw new HttpError(503, 'unavailable', 'Drako tidak memberi jawaban. Coba ubah pertanyaan Anda.')
     if (body.mode === 'analyze') {
       try { return json(200, { mode: 'analyze', report: JSON.parse(text), remaining }) }
-      catch { throw new HttpError(503, 'unavailable', 'Jawaban Klepon tidak valid. Coba lagi.') }
+      catch { throw new HttpError(503, 'unavailable', 'Jawaban Drako tidak valid. Coba lagi.') }
     }
     return json(200, { mode: 'chat', answer: text, remaining })
   } catch (e) {
-    const err = e instanceof HttpError ? e : new HttpError(500, 'internal', 'Terjadi kesalahan pada Klepon.')
+    const err = e instanceof HttpError ? e : new HttpError(500, 'internal', 'Terjadi kesalahan pada Drako.')
     if (!(e instanceof HttpError)) console.error(e)
     return json(err.status, { error: { code: err.code, message: err.message } })
   }

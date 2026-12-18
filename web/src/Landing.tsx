@@ -113,7 +113,7 @@ const FEATURES: [ReactNode, string, string][] = [
   [I.grid, 'Widget layar utama', 'Saldo, catat cepat, anggaran, transaksi terakhir, dan pengingat tanpa membuka aplikasi.'],
   [I.doc, 'Ekspor laporan', 'Unduh laporan ke Excel, PDF, atau CSV dari HP maupun dasbor web.'],
   [I.cloud, 'Cadangan otomatis', 'Data dicadangkan otomatis ke Google Drive dan cloud DRACK. Pulihkan dari sana kapan pun perlu.'],
-  [I.doc, 'Scan nota dengan AI', 'Foto struk dari kamera atau galeri, lalu Klepon mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.'],
+  [I.doc, 'Scan nota dengan AI', 'Foto struk dari kamera atau galeri, lalu Drako mengisi nominal, tanggal, dan kategorinya. Anda memeriksa dulu sebelum menyimpan.'],
   [I.grid, 'Template kartu bank', 'Pilih tampilan kartu rekening seperti kartu bank sungguhan, mis. Mandiri Gold atau BRI Simpedes. Tersedia di aplikasi Android.'],
   [I.grid, 'Subkategori & anggaran', 'Buat subkategori dengan ikon sendiri dan pasang batas anggaran sampai ke subkategori.'],
   [I.sun, 'Tema & mode terang gelap', 'Mode terang, dua nada, atau gelap, plus tema lucu, Thumbelina, Alam Live, Liquid Glass Penuh, dan Tema Kustom, di aplikasi maupun dasbor web.'],
@@ -278,7 +278,7 @@ export default function Landing() {
       <nav className={'mm-nav mm-nav-float' + (pastHero ? ' show' : '')} aria-hidden={!pastHero}>
         <div className="mm-wrap mm-nav-in">
           <a className="mm-brand" href="/"><img src="/logo.png" alt="" width={34} height={34} />{tr('DRACK Wallet')}</a>
-          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#widget">{tr('Widget')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
+          <div className="mm-links"><a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#tema">{tr('Tema')}</a><a href="#widget">{tr('Widget')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Drako AI')}</a><a href="#keamanan">{tr('Keamanan')}</a></div>
           <button type="button" className="mm-theme" onClick={(e) => toggleTheme(e)} tabIndex={pastHero ? 0 : -1} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>
             <span className="mm-theme-ic">{dark ? <Line d={I.sun} size={18} /> : <Line d={I.moon} size={18} />}</span>
           </button>
@@ -433,20 +433,20 @@ export default function Landing() {
         <div className="mm-wrap mm-split-in">
           <div className="mm-art">
             <div className="mm-chat-panel">
-              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>{tr('Klepon 2.0')}</b><small>{tr('Contoh percakapan dengan data demo')}</small></div></div>
+              <div className="mm-chat-head"><span className="mm-ai-ava"><Line d={I.spark} size={16} /></span><div><b>{tr('Drako 2.0')}</b><small>{tr('Contoh percakapan dengan data demo')}</small></div></div>
               <div className="mm-chat">{CHAT.map(([who, t], i) => <div key={i} className={'mm-bub ' + who} data-bubble>{tr(t)}</div>)}</div>
             </div>
           </div>
           <div className="mm-copy">
-            <h2 data-anim="up">{tr('Tanya Klepon soal')} {tr('uang Anda sendiri')}</h2>
-            <p className="mm-p">{tr('Klepon 2.0 membaca catatan Anda sampai 6 bulan ke belakang, lalu menyusun skor, pola belanja, dan rencana aksi per minggu. Anda juga bisa bertanya langsung dengan bahasa sehari-hari.')}</p>
+            <h2 data-anim="up">{tr('Tanya Drako soal')} {tr('uang Anda sendiri')}</h2>
+            <p className="mm-p">{tr('Drako 2.0 membaca catatan Anda sampai 6 bulan ke belakang, lalu menyusun skor, pola belanja, dan rencana aksi per minggu. Anda juga bisa bertanya langsung dengan bahasa sehari-hari.')}</p>
             <div className="mm-quad" data-anim="stagger">
               <div><h3>{tr('Tren 6 bulan')}</h3><p>{tr('Kategori yang naik atau turun dibanding rata-rata bulan-bulan sebelumnya.')}</p></div>
               <div><h3>{tr('Pola belanja')}</h3><p>{tr('Hari paling boros, subkategori terbesar, transaksi tidak biasa, dan tagihan berulang.')}</p></div>
               <div><h3>{tr('Utang & dana darurat')}</h3><p>{tr('Sisa utang dan piutang, serta berapa bulan saldo Anda bisa menutup pengeluaran.')}</p></div>
               <div><h3>{tr('Rencana aksi')}</h3><p>{tr('Batas belanja per minggu, target tabungan, dan jatah aman per hari.')}</p></div>
             </div>
-            <p className="mm-note">{tr('Di aplikasi Android, ketuk tombol bulat Klepon di layar Analisis untuk bertanya langsung soal keuangan bulan ini.')}</p>
+            <p className="mm-note">{tr('Di aplikasi Android, ketuk tombol bulat Drako di layar Analisis untuk bertanya langsung soal keuangan bulan ini.')}</p>
           </div>
         </div>
       </section>

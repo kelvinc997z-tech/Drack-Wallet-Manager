@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 
-/** Masukan Klepon 2.0 di HP harus sama dengan buildInput2() di web (data uji yang sama, hasil yang sama). */
+/** Masukan Drako 2.0 di HP harus sama dengan buildInput2() di web (data uji yang sama, hasil yang sama). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class KleponInputTest {

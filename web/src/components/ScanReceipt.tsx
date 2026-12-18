@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { scanReceipt, type Receipt } from '../data/klepon'
 import { tr } from '../i18n'
 
-/** Tombol "Scan nota": foto/pilih gambar → Klepon membaca total, toko, tanggal, kategori → form terisi, pengguna memeriksa dulu. */
+/** Tombol "Scan nota": foto/pilih gambar → Drako membaca total, toko, tanggal, kategori → form terisi, pengguna memeriksa dulu. */
 export function ScanReceipt({ onResult }: { onResult: (r: Receipt) => void }) {
   const ref = useRef<HTMLInputElement>(null)
   const gal = useRef<HTMLInputElement>(null)
@@ -20,7 +20,7 @@ export function ScanReceipt({ onResult }: { onResult: (r: Receipt) => void }) {
       <button type="button" className="btn sm" disabled={busy} onClick={() => ref.current?.click()}>{busy ? tr('Membaca nota…') : tr('Foto nota')}</button>
       <button type="button" className="btn sm" disabled={busy} onClick={() => gal.current?.click()}>{tr('Galeri')}</button>
       {err && <div className="err" role="alert">{err}</div>}
-      {!err && !busy && <small>{tr('Foto dibaca Klepon lalu dibuang. Periksa hasilnya sebelum menyimpan.')}</small>}
+      {!err && !busy && <small>{tr('Foto dibaca Drako lalu dibuang. Periksa hasilnya sebelum menyimpan.')}</small>}
     </div>
   )
 }

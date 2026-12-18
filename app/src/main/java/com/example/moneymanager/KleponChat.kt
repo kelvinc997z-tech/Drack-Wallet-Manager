@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.sp
 
 private val SUGGEST = listOf("Kategori mana yang paling boros?", "Berapa aman dipakai per hari?", "Buatkan rencana hemat 3 langkah")
 
-/** Tombol melayang "Tanya Klepon" + sheet obrolan (layar Analisis). */
+/** Tombol melayang "Tanya Drako" + sheet obrolan (layar Analisis). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifier) {
@@ -36,10 +36,10 @@ fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifie
     val fg = if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White
     if (!open) Box(
         modifier.size(56.dp).shadow(6.dp, androidx.compose.foundation.shape.CircleShape).clip(androidx.compose.foundation.shape.CircleShape).background(Ink)
-            .clickable(role = Role.Button, onClickLabel = tr("Tanya Klepon")) { open = true }.testTag("btn_klepon_fab"),
+            .clickable(role = Role.Button, onClickLabel = tr("Tanya Drako")) { open = true }.testTag("btn_klepon_fab"),
         contentAlignment = Alignment.Center
     ) {
-        Icon(Icons.Default.AutoAwesome, contentDescription = tr("Tanya Klepon"), tint = fg, modifier = Modifier.size(26.dp))
+        Icon(Icons.Default.AutoAwesome, contentDescription = tr("Tanya Drako"), tint = fg, modifier = Modifier.size(26.dp))
     }
     if (open) androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = { open = false },
@@ -51,7 +51,7 @@ fun KleponFab(vm: MainViewModel, monthName: String, modifier: Modifier = Modifie
     }
 }
 
-/** Isi obrolan Klepon: obrolan lanjutan dengan data bulan terpilih, sama seperti di website. */
+/** Isi obrolan Drako: obrolan lanjutan dengan data bulan terpilih, sama seperti di website. */
 @Composable
 fun KleponChatCard(vm: MainViewModel, monthName: String) {
     val msgs by vm.kleponMsgs.collectAsState()
@@ -61,7 +61,7 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
     Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 20.dp).padding(bottom = 20.dp).testTag("klepon_chat")) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Sky, modifier = Modifier.size(18.dp))
-            Text(tr("Tanya Klepon"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(tr("Tanya Drako"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (msgs.isNotEmpty()) Text(
                 tr("Hapus"), color = Dim, fontSize = 12.sp,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.resetKleponChat() }.padding(8.dp).testTag("klepon_chat_clear")
@@ -93,14 +93,14 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
                         )
                     }
                 }
-                if (thinking) Text(tr("Klepon sedang berpikir..."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).testTag("klepon_thinking"))
+                if (thinking) Text(tr("Drako sedang berpikir..."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).testTag("klepon_thinking"))
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(
                 value = q, onValueChange = { q = it.take(300) },
-                placeholder = { Text(tr("Tanya Klepon tentang keuangan bulan ini…"), fontSize = 13.sp) },
+                placeholder = { Text(tr("Tanya Drako tentang keuangan bulan ini…"), fontSize = 13.sp) },
                 maxLines = 3, colors = appFieldColors(), shape = AppFieldShape,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send(q) }),
@@ -115,6 +115,6 @@ fun KleponChatCard(vm: MainViewModel, monthName: String) {
                 Icon(Icons.Default.Send, contentDescription = tr("Kirim"), tint = if (ok) (if (LocalIsDark.current) androidx.compose.ui.graphics.Color(0xFF14111F) else androidx.compose.ui.graphics.Color.White) else Dim)
             }
         }
-        Text(tr("Jawaban Klepon bukan nasihat keuangan profesional."), color = Dim, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Jawaban Drako bukan nasihat keuangan profesional."), color = Dim, fontSize = 10.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }

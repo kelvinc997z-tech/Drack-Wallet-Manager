@@ -4,7 +4,7 @@ import './fluid-hero.css'
 import { tr } from './i18n'
 
 const HEADING = 'Uang harian dan dompet kripto Anda, di satu tempat'
-const SUB = 'Catat pemasukan dan pengeluaran di HP atau web, lalu tanya Klepon AI ke mana uang Anda pergi. Dompet kripto non-kustodian ada di aplikasi Android.'
+const SUB = 'Catat pemasukan dan pengeluaran di HP atau web, lalu tanya Drako AI ke mana uang Anda pergi. Dompet kripto non-kustodian ada di aplikasi Android.'
 
 /** Teks yang muncul kata demi kata (tiap kata punya jeda sendiri). */
 function Words({ text, base, stagger, cls }: { text: string; base: number; stagger: number; cls: string }) {
@@ -47,7 +47,7 @@ export function FluidHero({ dark, onToggleTheme }: { dark: boolean; onToggleThem
       <header className="fs-nav fs-rv" style={{ transitionDelay: '150ms' }}>
         <a className="fs-brand" href="/"><img src="/logo.png" alt="" width={28} height={28} />{tr('DRACK Wallet')}</a>
         <nav className="fs-links" aria-label={tr('Navigasi')}>
-          <a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Klepon AI')}</a><a href="#keamanan">{tr('Keamanan')}</a>
+          <a href="#dasbor">{tr('Dasbor')}</a><a href="#fitur">{tr('Fitur')}</a><a href="#galeri">{tr('Tampilan')}</a><a href="#defi">{tr('DeFi Wallet')}</a><a href="#klepon">{tr('Drako AI')}</a><a href="#keamanan">{tr('Keamanan')}</a>
         </nav>
         <div className="fs-right">
           <button type="button" className="fs-theme" onClick={(e) => onToggleTheme(e)} aria-label={dark ? tr('Ganti ke mode terang') : tr('Ganti ke mode gelap')} title={dark ? tr('Mode terang') : tr('Mode gelap')}>

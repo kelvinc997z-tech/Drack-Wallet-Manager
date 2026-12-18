@@ -20,7 +20,7 @@ export default function Terms() {
         <p style={S.p}>Dengan membuat akun atau memakai DRACK Wallet, Anda menyetujui syarat ini. DRACK Wallet dikelola oleh {COMPANY} ("kami"). Cara kami memperlakukan data Anda dijelaskan di <a href="/privasi">Kebijakan Privasi</a>.</p>
 
         <h2 style={S.h2}>1. Layanan</h2>
-        <p style={S.p}>DRACK Wallet adalah alat pencatat keuangan pribadi dan bersama pasangan: transaksi, rekening, anggaran, utang dan piutang, daftar belanja, pelacak aset, asisten Klepon, dan dompet kripto yang kuncinya disimpan di perangkat Anda. Kami bukan bank, bukan penyedia pembayaran, dan bukan penasihat keuangan atau investasi.</p>
+        <p style={S.p}>DRACK Wallet adalah alat pencatat keuangan pribadi dan bersama pasangan: transaksi, rekening, anggaran, utang dan piutang, daftar belanja, pelacak aset, asisten Drako, dan dompet kripto yang kuncinya disimpan di perangkat Anda. Kami bukan bank, bukan penyedia pembayaran, dan bukan penasihat keuangan atau investasi.</p>
 
         <h2 style={S.h2}>2. Akun</h2>
         <ul>
@@ -31,7 +31,7 @@ export default function Terms() {
 
         <h2 style={S.h2}>3. Informasi bukan saran</h2>
         <ul>
-          <li style={S.li}>Analisis Klepon, harga aset, hasil scan nota, dan perhitungan lain bersifat perkiraan dan bisa keliru atau tertunda. Periksa hasilnya sebelum mengandalkannya.</li>
+          <li style={S.li}>Analisis Drako, harga aset, hasil scan nota, dan perhitungan lain bersifat perkiraan dan bisa keliru atau tertunda. Periksa hasilnya sebelum mengandalkannya.</li>
           <li style={S.li}>Tidak ada isi di aplikasi ini yang merupakan saran investasi, pajak, atau hukum. Keputusan keuangan sepenuhnya milik Anda.</li>
         </ul>
 
@@ -44,12 +44,12 @@ export default function Terms() {
         <h2 style={S.h2}>5. Penggunaan yang dilarang</h2>
         <ul>
           <li style={S.li}>Memakai layanan untuk melanggar hukum, penipuan, atau pencucian uang.</li>
-          <li style={S.li}>Mengganggu, membebani, atau mencoba menembus keamanan layanan, termasuk memakai Klepon atau scan nota sebagai alat AI umum atau mengirim konten yang bukan nota.</li>
+          <li style={S.li}>Mengganggu, membebani, atau mencoba menembus keamanan layanan, termasuk memakai Drako atau scan nota sebagai alat AI umum atau mengirim konten yang bukan nota.</li>
           <li style={S.li}>Membongkar, menyalin, atau menjual ulang aplikasi tanpa izin.</li>
         </ul>
 
         <h2 style={S.h2}>6. DRACK Pro dan dukungan</h2>
-        <p style={S.p}>Sebagian fitur (misalnya kuota Klepon yang lebih besar) tersedia untuk akun DRACK Pro. Rincian harga dan cara membayar ditampilkan di situs sebelum Anda membayar. Kuota dan fitur dapat berubah dengan pemberitahuan di aplikasi.</p>
+        <p style={S.p}>Sebagian fitur (misalnya kuota Drako yang lebih besar) tersedia untuk akun DRACK Pro. Rincian harga dan cara membayar ditampilkan di situs sebelum Anda membayar. Kuota dan fitur dapat berubah dengan pemberitahuan di aplikasi.</p>
 
         <h2 style={S.h2}>7. Pembaruan aplikasi</h2>
         <p style={S.p}>Aplikasi dibagikan lewat drack.site sebagai file APK. Pemasangan pembaruan selalu atas persetujuan Anda di layar pemasang Android. Unduh hanya dari drack.site agar file yang Anda pasang asli.</p>

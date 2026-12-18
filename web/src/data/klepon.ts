@@ -3,7 +3,7 @@ import { debtRemaining, splitSubNote, wealth, type Slice } from '../ledger'
 import type { Category, Tx, WalletData } from '../types'
 
 /**
- * Klepon 1.0 — analisis keuangan terstruktur.
+ * Drako 1.0 — analisis keuangan terstruktur.
  * Angka (skor, proyeksi, 50/30/20, perbandingan bulan lalu) dihitung PASTI di perangkat; Gemini (lewat Cloudflare Worker drack-otp,
  * model sama dengan Android) menulis narasi, penilaian per kategori, dan rekomendasi berprioritas. Bila AI tidak
  * tersedia, analisis berbasis aturan perencana keuangan dipakai dengan struktur yang sama.
@@ -27,7 +27,7 @@ export interface MonthStats {
   txCount?: number
 }
 
-/** Kumpulkan statistik lengkap satu bulan untuk Klepon. */
+/** Kumpulkan statistik lengkap satu bulan untuk Drako. */
 export function buildStats(all: Tx[], y: number, m: number, categoryOf: (id: string) => Category, monthName: string, budget: number | null): MonthStats {
   const from = new Date(y, m, 1).getTime(), to = new Date(y, m + 1, 1).getTime()
   const pf = new Date(y, m - 1, 1).getTime()
@@ -58,8 +58,8 @@ export function buildStats(all: Tx[], y: number, m: number, categoryOf: (id: str
   }
 }
 
-// ------------------------------------------------------------------ Klepon 2.0: masukan teragregasi (angka dihitung di Worker)
-/** Ringkasan untuk Klepon 2.0. Sama persis dengan buildKleponInput2() di Android (MainViewModel.kt). Tanpa nama orang utang/piutang. */
+// ------------------------------------------------------------------ Drako 2.0: masukan teragregasi (angka dihitung di Worker)
+/** Ringkasan untuk Drako 2.0. Sama persis dengan buildKleponInput2() di Android (MainViewModel.kt). Tanpa nama orang utang/piutang. */
 export function buildInput2(d: WalletData, y: number, m: number, categoryOf: (id: string) => Category, monthName: string, budget: number | null) {
   const SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
   const real = d.txs.filter((t) => !t.isTransfer)
@@ -117,7 +117,7 @@ export function buildInput2(d: WalletData, y: number, m: number, categoryOf: (id
 }
 export type KleponInput2 = ReturnType<typeof buildInput2>
 
-/** Metrik Klepon 2.0 dari Worker (lihat otp-worker/src/klepon2.js computeV2). */
+/** Metrik Drako 2.0 dari Worker (lihat otp-worker/src/klepon2.js computeV2). */
 export interface MetricsV2 {
   version: 2; score: number; status: Metrics['status']; scoreParts: Record<string, number>
   months: { label: string; income: number; expense: number }[]
@@ -277,13 +277,13 @@ export class KleponError extends Error {}
 
 const KLEPON_URL = '/api/klepon' // proxy drack.site/api (web/functions)
 
-/** Klepon di server: Cloudflare Worker (Gemini, khusus pengguna login, batas harian per akun). */
+/** Drako di server: Cloudflare Worker (Gemini, khusus pengguna login, batas harian per akun). */
 async function callKlepon<T>(body: Record<string, unknown>): Promise<T> {
   const token = supabase ? (await supabase.auth.getSession()).data.session?.access_token : undefined
-  if (!token) throw new KleponError('Masuk untuk memakai Klepon.')
+  if (!token) throw new KleponError('Masuk untuk memakai Drako.')
   const res = await withTimeout(fetch(KLEPON_URL, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), 45_000)
   const j = await res.json().catch(() => null)
-  if (!res.ok) throw new KleponError(j?.error?.message || 'Klepon sedang tidak dapat dihubungi. Coba lagi nanti.')
+  if (!res.ok) throw new KleponError(j?.error?.message || 'Drako sedang tidak dapat dihubungi. Coba lagi nanti.')
   return j as T
 }
 
@@ -302,7 +302,7 @@ export async function shrinkReceipt(file: File): Promise<string> {
   throw new KleponError('Foto terlalu besar. Coba foto lebih dekat.')
 }
 
-/** Scan nota lewat Worker (Gemini). Memakai kuota Klepon pengguna. */
+/** Scan nota lewat Worker (Gemini). Memakai kuota Drako pengguna. */
 export async function scanReceipt(file: File): Promise<Receipt> {
   if (!/^image\//.test(file.type)) throw new KleponError('Pilih file foto (JPEG/PNG/WebP).')
   const image = await shrinkReceipt(file)
@@ -333,7 +333,7 @@ export async function analyze(s: MonthStats, input2?: KleponInput2): Promise<Kle
       return withV2(r.report ? mergeAi(local, r.report) : local, r.metrics, r.report)
     }
     return mergeAi(local, (await callKlepon<{ report: AiJson }>({ mode: 'analyze', stats: statsText(s, local.metrics) })).report)
-  } catch (e) { console.warn('Klepon AI tidak tersedia, memakai analisis lokal', e); return local }
+  } catch (e) { console.warn('Drako AI tidak tersedia, memakai analisis lokal', e); return local }
 }
 
 /** Gabungkan metrik pasti v2 (skor baru, tren, pola, utang, rencana) ke laporan. */
@@ -374,5 +374,5 @@ export async function ask(chat: KleponChat, q: string): Promise<string> {
   return (await chat.send(q)).trim()
 }
 
-/** true bila Klepon AI (bukan analisis lokal) bisa dipakai di website. */
+/** true bila Drako AI (bukan analisis lokal) bisa dipakai di website. */
 export const kleponAiAvailable = () => Boolean(supabase)

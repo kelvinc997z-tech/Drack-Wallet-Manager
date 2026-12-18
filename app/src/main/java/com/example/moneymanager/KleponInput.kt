@@ -7,7 +7,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * Masukan Klepon 2.0: ringkasan teragregasi untuk Worker (angka dihitung di otp-worker/src/klepon2.js).
+ * Masukan Drako 2.0: ringkasan teragregasi untuk Worker (angka dihitung di otp-worker/src/klepon2.js).
  * Harus sama dengan buildInput2() di web/src/data/klepon.ts. Tanpa nama orang di utang/piutang.
  */
 object KleponInput {
@@ -91,7 +91,7 @@ object KleponInput {
 
 internal fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }.filter { it.isNotBlank() }
 
-/** Hasil Klepon 2.0 yang ditampilkan di layar Analisis (dari metrik Worker + narasi Gemini). */
+/** Hasil Drako 2.0 yang ditampilkan di layar Analisis (dari metrik Worker + narasi Gemini). */
 data class KleponV2Ui(
     val score: Int,
     val months: List<Triple<String, Long, Long>>,          // label, pemasukan, pengeluaran

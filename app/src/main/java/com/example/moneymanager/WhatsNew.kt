@@ -27,7 +27,7 @@ import com.example.BuildConfig
 private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     3 to ("1.1.0" to listOf(
         "Belanja pasangan: tiap barang punya harga, kategori, dan subkategori (boleh diketik sendiri). Saat dicentang, otomatis masuk ke pengeluaran Kas Bersama.",
-        "Scan nota: foto nota dibaca Klepon dan mengisi form pengeluaran, di pengeluaran pribadi maupun pasangan.",
+        "Scan nota: foto nota dibaca Drako dan mengisi form pengeluaran, di pengeluaran pribadi maupun pasangan.",
         "Tema Thumbelina memakai latar foto bunga.",
     )),
     4 to ("1.1.1" to listOf(
@@ -220,10 +220,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     )),
     50 to ("1.1.47" to listOf(
         "Keamanan kirim TRX: isi transaksi dari server diperiksa ketat dan ditolak bila ada yang berbeda dari yang Anda setujui.",
-        "Kuota Klepon AI dihitung di server; sinkron alamat Bitcoin dan TRON ke web diperbaiki.",
+        "Kuota Drako AI dihitung di server; sinkron alamat Bitcoin dan TRON ke web diperbaiki.",
     )),
     51 to ("1.1.48" to listOf(
-        "Tanya Klepon: tombol bulat di layar Analisis untuk mengobrol dengan Klepon AI tentang keuangan bulan ini.",
+        "Tanya Drako: tombol bulat di layar Analisis untuk mengobrol dengan Drako AI tentang keuangan bulan ini.",
         "Template kartu bank: pilih produk kartu (mis. Mandiri Gold, BRI Simpedes) di pengaturan rekening.",
         "Chat pasangan lebih mudah dibaca, ada tombol Rp untuk membagikan transaksi, dan tanda \"dibaca\" diperbaiki.",
         "Couple Space: rincian rekening bersama seperti di Personal, panel transparan di tema Thumbelina, panah kembali dihapus.",
@@ -232,7 +232,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     52 to ("1.1.49" to listOf(
         "DeFi Wallet: kirim dan terima USDT (TRC-20) di jaringan TRON, lengkap dengan saldo, perkiraan biaya TRX, dan pemeriksaan ketat isi transaksi sebelum ditandatangani.",
         "Tombol aksi di Beranda memakai bentuk yang sama di semua tema; tombol header bergaya kaca.",
-        "Sheet Tanya Klepon bisa ditarik ke atas; filter di layar Utang lebih mudah dibaca.",
+        "Sheet Tanya Drako bisa ditarik ke atas; filter di layar Utang lebih mudah dibaca.",
     )),
     53 to ("1.1.50" to listOf(
         "Scan nota: foto dari kamera kini diproses (tidak lagi terhenti karena kunci aplikasi), dan jam transaksi memakai jam saat memindai.",
