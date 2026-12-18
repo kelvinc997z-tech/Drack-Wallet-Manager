@@ -8,6 +8,7 @@ class RefreshRateTest {
     private val cur = Mode(1, 1080, 2400, 60f)
     private val modes = listOf(cur, Mode(2, 1080, 2400, 90f), Mode(3, 1080, 2400, 120f), Mode(4, 1440, 3200, 144f), Mode(5, 1080, 2400, 30f))
 
+    @Test fun defaultIsAdaptive() = assertEquals(RefreshRate.ADAPTIVE, RefreshRate.DEFAULT)
     @Test fun maxPicksHighestAtSameResolution() = assertEquals(3, RefreshRate.pickModeId(modes, cur, RefreshRate.MAX))
     @Test fun standardPicks60() = assertEquals(1, RefreshRate.pickModeId(modes, Mode(3, 1080, 2400, 120f), RefreshRate.STANDARD))
     @Test fun adaptiveLeavesItToSystem() = assertEquals(0, RefreshRate.pickModeId(modes, cur, RefreshRate.ADAPTIVE))

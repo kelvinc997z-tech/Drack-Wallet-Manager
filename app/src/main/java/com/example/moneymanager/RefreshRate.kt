@@ -16,6 +16,8 @@ object RefreshRate {
     const val ADAPTIVE = "adaptive"
     const val STANDARD = "60"
     val ALL = listOf(MAX, ADAPTIVE, STANDARD)
+    /** Bawaan: Adaptif, ikut pengaturan HP. */
+    const val DEFAULT = ADAPTIVE
 
     /** Satu mode layar: id, resolusi, dan refresh (Hz). */
     data class Mode(val id: Int, val width: Int, val height: Int, val hz: Float)

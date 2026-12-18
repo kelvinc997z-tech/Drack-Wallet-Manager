@@ -94,7 +94,7 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
             Box(Modifier.fillMaxWidth(0.55f).height(6.dp).clip(CircleShape).background(line))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, color = if (selected) Ink else Dim, fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal)
+        Text(label, color = if (selected) Ink else Ink.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium)
     }
 }
 
@@ -120,7 +120,8 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(Color(0xFFFFB547)).padding(horizontal = 5.dp, vertical = 1.dp))
         }
         Spacer(Modifier.height(4.dp))
-        Text(tr(t.name), color = if (selected) Ink else Dim, fontSize = 11.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal, maxLines = 2, lineHeight = 13.sp)
+        // Nama tema yang tidak dipilih tetap tebal sedang dan gelap, supaya terbaca juga dengan huruf titik (Titik Matriks)
+        Text(tr(t.name), color = if (selected) Ink else Ink.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 2, lineHeight = 13.sp)
     }
 }
 
@@ -192,6 +193,10 @@ private fun modeLabel(): String = when (ThemeState.mode) { "custom" -> tr("Ikut 
 private fun paletteLabel(): String = tr(FreshSchemes.choices.firstOrNull { it.first == FreshSchemes.active.id }?.second ?: "Netral")
 private fun glassLabel(): String = (if (AppPrefs.glassFx) tr("Nyala") else tr("Mati")) + if (Perf.lite) " · " + tr("ringan") else ""
 private fun refreshLabel(): String = when (AppPrefs.refreshRate) { RefreshRate.ADAPTIVE -> tr("Adaptif"); RefreshRate.STANDARD -> tr("Standar 60 Hz"); else -> tr("Maksimum") }
+/** Keterangan di bawah grup pengaturan. Di tema kustom diberi alas seperti label bagian, supaya terbaca di atas wallpaper. */
+@Composable
+private fun Modifier.settingsNote(): Modifier = if (ThemeState.theme != null) this.themeScrim(12.dp, 8.dp) else this.padding(horizontal = 6.dp)
+private fun settingsNoteColor(): Color = if (ThemeState.theme != null) Ink.copy(alpha = 0.82f) else Dim
 private fun animLabel(): String = when (AppPrefs.animation) { "off" -> tr("Mati"); "fast" -> tr("Cepat"); else -> tr("Penuh") }
 
 /** Baris menu: ubin ikon, judul, nilai sekarang (abu-abu), panah. Mengetuknya membuka halaman pengaturannya. */
@@ -420,7 +425,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                     color = Dim, fontSize = 12.sp, lineHeight = 16.sp
                 )
             }
-            Text(tr("Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.WARNA -> SettingsPageFrame(tr("Warna"), "settings_page_warna", back) {
             SettingsGroup(null, FreshSchemes.choices.map { (id, name) ->
@@ -440,7 +445,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
             // Keterangan hanya saat Material You tidak tersedia (baris Material You sudah menjelaskan dirinya)
             if (!FreshSchemes.youSupported) Text(
                 tr("Material You butuh Android 12 ke atas"),
-                color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp).testTag("palette_note")
+                color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote().testTag("palette_note")
             )
         }
         SettingsRoute.KUSTOM -> SettingsPageFrame(tr("Tema kustom"), "settings_page_kustom", back) {
@@ -464,7 +469,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                     }
                 }
             }
-            if (custom != null) Text(tr("Pilih Terang, Dua nada, atau Gelap di Mode tampilan untuk kembali ke tema bawaan."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            if (custom != null) Text(tr("Pilih Terang, Dua nada, atau Gelap di Mode tampilan untuk kembali ke tema bawaan."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.KACA -> SettingsPageFrame(tr("Efek kaca"), "settings_page_kaca", back) {
             SettingsGroup(null, listOf(
@@ -475,7 +480,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Selalu ringan"), tr("Tanpa blur, paling hemat baterai"), AppPrefs.perfMode == "on", "perf_on") { AppPrefs.choosePerfMode("on") } },
                 { OptionRow(tr("Selalu efek penuh"), tr("Blur di semua HP, bisa terasa berat di HP lama"), AppPrefs.perfMode == "off", "perf_off") { AppPrefs.choosePerfMode("off") } },
             ))
-            Text(tr("Mode ringan mematikan blur di balik bilah navigasi dan kartu. Warna dan tata letak tetap sama."), color = Dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Mode ringan mematikan blur di balik bilah navigasi dan kartu. Warna dan tata letak tetap sama."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.NAV -> SettingsPageFrame(tr("Bilah navigasi"), "settings_page_nav", back) {
             SettingsGroup(null, listOf(
@@ -490,7 +495,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Adaptif"), tr("Ikut pengaturan HP, naik turun sesuai kebutuhan"), AppPrefs.refreshRate == RefreshRate.ADAPTIVE, "refresh_adaptive") { AppPrefs.chooseRefreshRate(RefreshRate.ADAPTIVE) } },
                 { OptionRow(tr("Standar 60 Hz"), tr("Paling hemat baterai"), AppPrefs.refreshRate == RefreshRate.STANDARD, "refresh_60") { AppPrefs.chooseRefreshRate(RefreshRate.STANDARD) } },
             ))
-            Text(tr("Maksimum membuat gulir dan animasi lebih mulus di HP 90/120 Hz, dengan pemakaian baterai sedikit lebih besar."), color = Dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Maksimum membuat gulir dan animasi lebih mulus di HP 90/120 Hz, dengan pemakaian baterai sedikit lebih besar."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.ANIMASI -> SettingsPageFrame(tr("Animasi"), "settings_page_animasi", back) {
             SettingsGroup(null, listOf(
@@ -498,7 +503,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Cepat"), tr("Animasi singkat"), AppPrefs.animation == "fast", "anim_fast") { AppPrefs.chooseAnimation("fast") } },
                 { OptionRow(tr("Mati"), tr("Tanpa animasi"), AppPrefs.animation == "off", "anim_off") { AppPrefs.chooseAnimation("off") } },
             ))
-            if (rememberReduceMotion() && AppPrefs.animation != "off") Text(tr("Pengaturan sistem kamu sedang mengurangi gerakan, jadi animasi ikut dikurangi."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            if (rememberReduceMotion() && AppPrefs.animation != "off") Text(tr("Pengaturan sistem kamu sedang mengurangi gerakan, jadi animasi ikut dikurangi."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.BERANDA -> SettingsPageFrame(tr("Beranda"), "settings_page_beranda", back) {
             SettingsGroup(null, listOf(
@@ -523,7 +528,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 if (cur == "IDR") tr("Rupiah · data disimpan dalam rupiah")
                 else if (AppPrefs.fxAt > 0 && AppPrefs.fxRates[cur] != null) tr("Kurs terakhir diperbarui {0}", timeOf(AppPrefs.fxAt))
                 else tr("Kurs belum tersedia · tampil dalam rupiah"),
-                color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp)
+                color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote()
             )
         }
         SettingsRoute.SUARA -> SettingsPageFrame(tr("Bahasa suara"), "settings_page_suara", back) {
@@ -531,7 +536,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow("Indonesia", null, AppPrefs.voiceLang == "id", "voice_id") { AppPrefs.chooseVoiceLang("id") } },
                 { OptionRow("English", null, AppPrefs.voiceLang == "en", "voice_en") { AppPrefs.chooseVoiceLang("en") } },
             ))
-            Text(tr("Untuk mencatat transaksi dengan suara"), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Untuk mencatat transaksi dengan suara"), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
     }
 }

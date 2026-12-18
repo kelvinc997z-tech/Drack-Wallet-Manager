@@ -36,7 +36,7 @@ object AppPrefs {
     /** "off" | "fast" | "full" */
     var animation by mutableStateOf("full"); private set
     /** Kecepatan refresh layar: "max" (bawaan), "adaptive", atau "60". Lihat [RefreshRate]. */
-    var refreshRate by mutableStateOf(RefreshRate.MAX); private set
+    var refreshRate by mutableStateOf(RefreshRate.DEFAULT); private set
     /** Warna kartu rekening pilihan pengguna: id rekening → ARGB. Hanya di perangkat ini (tidak ikut sinkron). */
     var cardColors by mutableStateOf<Map<Long, Long>>(emptyMap()); private set
 
@@ -66,7 +66,7 @@ object AppPrefs {
         iconStyle = p.getString("icon_style", "line")?.takeIf { it == "line" || it == "color" } ?: "line"
         collapsed = p.getStringSet("collapsed_sections", emptySet())?.toSet() ?: emptySet()
         animation = p.getString("animation", "full")?.takeIf { it in listOf("off", "fast", "full") } ?: "full"
-        refreshRate = p.getString("refresh_rate", RefreshRate.MAX)?.takeIf { it in RefreshRate.ALL } ?: RefreshRate.MAX
+        refreshRate = p.getString("refresh_rate", RefreshRate.DEFAULT)?.takeIf { it in RefreshRate.ALL } ?: RefreshRate.DEFAULT
         cardColors = (p.getString("card_colors", "") ?: "").split(';').mapNotNull { e ->
             val (k, v) = e.split('=').takeIf { it.size == 2 } ?: return@mapNotNull null
             val id = k.toLongOrNull() ?: return@mapNotNull null
