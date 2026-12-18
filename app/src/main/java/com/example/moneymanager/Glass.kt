@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.ui.res.imageResource
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -237,13 +238,13 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
             }
     ) {
         if (ThemeState.theme?.fx == "flowers") {
+            // Kolam Senja: lukisan piksel statis (gaya sama dengan tema Alam): digambar apa adanya, tanpa blur, tanpa biaya per bingkai.
+            val art = androidx.compose.ui.graphics.ImageBitmap.imageResource(R.drawable.thumbelina_bg)
             androidx.compose.foundation.Image(
-                painter = androidx.compose.ui.res.painterResource(R.drawable.thumbelina_bg),
-                // Sedikit buram (Android 12+) + diperbesar 6% agar tepi buram tak terlihat, lalu diredupkan.
-                contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-                modifier = Modifier.matchParentSize().graphicsLayer { scaleX = 1.06f; scaleY = 1.06f }.blur(3.dp, androidx.compose.ui.draw.BlurredEdgeTreatment.Unbounded)
+                bitmap = art, contentDescription = null, contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.None,
+                modifier = Modifier.matchParentSize()
             )
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.14f)))
             // Thumbelina Malam: taman bunga digelapkan, kartu memakai warna malam tema (kaca plum gelap).
             if (ThemeState.theme?.dark == true) Box(Modifier.matchParentSize().background(Color(0xFF1A0F1C).copy(alpha = 0.6f)))
         }
