@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -69,6 +70,13 @@ fun ManualAddTxScreen(
     // 0: Pengeluaran (OUT), 1: Pemasukan (IN), 2: Transfer (Rekening ke Rekening)
     var txTypeIndex by rememberSaveable(initialType, editTx?.id) { mutableIntStateOf(if (editTx != null) (if (editTx.type == TxType.IN) 1 else 0) else initialType.coerceIn(0, 2)) }
     var amountString by rememberSaveable(editTx?.id) { mutableStateOf(if (editTx != null) editTx.amount.toString() else if (prefillAmount > 0L) prefillAmount.toString() else "") }
+    var calculatorExpression by rememberSaveable(editTx?.id) { mutableStateOf<String?>(null) }
+    var calculatorError by rememberSaveable(editTx?.id) { mutableStateOf(false) }
+    fun closeCalculator() {
+        calculatorExpression = null
+        calculatorError = false
+    }
+    BackHandler(enabled = calculatorExpression != null) { closeCalculator() }
     // Pilihan rekening dipertahankan saat data rekening diperbarui (mis. sinkronisasi); hanya diisi ulang
     // bila rekening yang dipilih hilang/diarsipkan atau belum ada pilihan.
     var selectedFromAccountId by rememberSaveable(editTx?.id) { mutableStateOf((editTx?.accountId ?: initialAccountId)?.takeIf { id -> accts.any { it.first.id == id } } ?: accts.firstOrNull()?.first?.id) }
@@ -100,7 +108,7 @@ fun ManualAddTxScreen(
 
     val amountLong = amountString.toLongOrNull() ?: 0L
 
-    val isValid = amountLong > 0 && selectedFromAccountId != null && if (txTypeIndex == 2) {
+    val isValid = calculatorExpression == null && amountLong > 0 && selectedFromAccountId != null && if (txTypeIndex == 2) {
         selectedToAccountId != null && selectedFromAccountId != selectedToAccountId
     } else {
         selectedCategoryId != null
@@ -217,12 +225,14 @@ fun ManualAddTxScreen(
             if (onBack != null) QuickRoundButton(Icons.Default.Close, tr("Tutup"), "btn_close_add_tx") { onBack() } else Spacer(Modifier.size(40.dp))
             Text(if (isEdit) tr("Ubah Transaksi") else tr("Catat transaksi"), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             if (!isEdit && txTypeIndex != 2) VoiceEntryButton(compact = true) { v ->
+                closeCalculator()
                 txTypeIndex = if (v.income) 1 else 0
                 if (v.amount > 0) amountString = v.amount.toString()
                 selectedCategoryId = matchVoiceCategory(v.category, CATEGORIES.filter { it.income == v.income }) { it.name }?.id
                 note = v.title.take(100)
             }
             if (!isEdit && txTypeIndex == 0) ScanReceiptButton(compact = true) { r ->
+                closeCalculator()
                 amountString = r.total.toString()
                 matchReceiptCategory(r.category, CATEGORIES.filter { !it.income }, { it.name }, (listOf(r.merchant) + r.items).joinToString(" "))?.let { selectedCategoryId = it.id }
                 note = (listOf(r.merchant) + r.items.take(3)).filter { it.isNotBlank() }.joinToString(" · ").take(100)
@@ -247,7 +257,7 @@ fun ManualAddTxScreen(
                 }
             }
 
-            QuickTabs(if (isEdit) listOf(tr("Pengeluaran"), tr("Pemasukan")) else listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { txTypeIndex = it }, "type_toggle_")
+            QuickTabs(if (isEdit) listOf(tr("Pengeluaran"), tr("Pemasukan")) else listOf(tr("Pengeluaran"), tr("Pemasukan"), tr("Transfer")), txTypeIndex, { if (txTypeIndex != it) closeCalculator(); txTypeIndex = it }, "type_toggle_")
 
             // Nominal besar di tengah
             Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -281,7 +291,9 @@ fun ManualAddTxScreen(
                     val desc = tr("Tambah {0} ribu rupiah", k)
                     Box(
                         Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(appSubtleFill())
-                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) { amountString = ((amountLong + v).coerceAtMost(999_999_999_999L)).toString() }
+                            .clickable(enabled = calculatorExpression == null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) {
+                                amountString = ((amountLong + v).coerceAtMost(TRANSACTION_KEYPAD_MAX)).toString()
+                            }
                             .semantics { contentDescription = desc }.testTag("quick_amount_$v"),
                         contentAlignment = Alignment.Center
                     ) { Text(label, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
@@ -417,14 +429,47 @@ fun ManualAddTxScreen(
             Spacer(Modifier.height(8.dp))
         }
 
-        if (!imeVisible) SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
-        if (!imeVisible) QuickNumPad(
-            onDigit = { d -> amountString = (amountString + d).trimStart('0').take(12) },
-            onBackspace = { amountString = amountString.dropLast(1) },
-            onClear = { amountString = "" },
-            canSave = isValid, onSave = { save(again = false) },
-            modifier = Modifier.navigationBarsPadding()
-        )
+        if (!imeVisible) {
+            val expression = calculatorExpression
+            if (expression == null) {
+                SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
+                QuickNumPad(
+                    onDigit = { digit -> amountString = (amountString + digit).trimStart('0').take(TRANSACTION_KEYPAD_DIGITS) },
+                    onBackspace = { amountString = amountString.dropLast(1) },
+                    onClear = { amountString = "" },
+                    canSave = isValid, onSave = { save(again = false) },
+                    modifier = Modifier.navigationBarsPadding(),
+                    onCalculator = if (txTypeIndex != 2) ({ calculatorExpression = amountString }) else null
+                )
+            } else {
+                TransactionCalculatorPad(
+                    expression = expression,
+                    hasError = calculatorError,
+                    onKey = { key ->
+                        calculatorExpression = appendCalculatorKey(expression, key)
+                        calculatorError = false
+                    },
+                    onBackspace = {
+                        calculatorExpression = expression.dropLast(1)
+                        calculatorError = false
+                    },
+                    onClear = {
+                        calculatorExpression = ""
+                        calculatorError = false
+                    },
+                    onClose = { closeCalculator() },
+                    onResult = {
+                        val result = calculatorAmount(expression)
+                        if (result == null) calculatorError = true
+                        else {
+                            amountString = result.toString()
+                            closeCalculator()
+                        }
+                    },
+                    modifier = Modifier.navigationBarsPadding()
+                )
+            }
+        }
     }
         doneDetail?.let { d -> SaveDoneOverlay(title = tr("Tersimpan"), detail = d) { doneDetail = null; onSuccessSaved?.invoke() } }
     }

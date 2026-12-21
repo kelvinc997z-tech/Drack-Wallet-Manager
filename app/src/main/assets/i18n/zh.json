@@ -2156,5 +2156,11 @@
 "Kolom Tanya Drako tidak lagi terpotong di tema Titik Matriks.": "“问 Drako”输入框在 Titik Matriks 主题下不再被截断。",
 "Drako dewasa tampil baru: naga panjang yang lebih gagah, dengan moncong panjang, taring, dan rambut merah.": "成年版 Drako 焕然一新：更长更威武的龙，长吻、獠牙和红色鬃发。",
 "Kolom Tanya Drako tetap terlihat saat keyboard terbuka.": "打开键盘时，“问 Drako”输入框保持可见。",
-"Drako dewasa kembali ke tampilan sebelumnya.": "成年版 Drako 恢复为之前的样子。"
+"Drako dewasa kembali ke tampilan sebelumnya.": "成年版 Drako 恢复为之前的样子。",
+  "Kalkulator": "计算器",
+  "Kurang": "减",
+  "Kali": "乘",
+  "Bagi": "除",
+  "Pakai hasil": "使用结果",
+  "Periksa hitungan. Nominal harus positif dan maksimal 12 digit.": "请检查计算。金额必须为正，且最多为 12 位数字。"
 }

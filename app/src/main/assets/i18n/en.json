@@ -2149,5 +2149,11 @@
 "Kolom Tanya Drako tidak lagi terpotong di tema Titik Matriks.": "The Ask Drako field is no longer clipped in the Titik Matriks theme.",
 "Drako dewasa tampil baru: naga panjang yang lebih gagah, dengan moncong panjang, taring, dan rambut merah.": "The adult Drako has a new look: a longer, more imposing dragon with a long snout, fangs and red hair.",
 "Kolom Tanya Drako tetap terlihat saat keyboard terbuka.": "The Ask Drako field stays visible when the keyboard is open.",
-"Drako dewasa kembali ke tampilan sebelumnya.": "The adult Drako is back to its previous look."
+"Drako dewasa kembali ke tampilan sebelumnya.": "The adult Drako is back to its previous look.",
+  "Kalkulator": "Calculator",
+  "Kurang": "Subtract",
+  "Kali": "Multiply",
+  "Bagi": "Divide",
+  "Pakai hasil": "Use result",
+  "Periksa hitungan. Nominal harus positif dan maksimal 12 digit.": "Check the calculation. Enter a positive amount of up to 12 digits."
 }
