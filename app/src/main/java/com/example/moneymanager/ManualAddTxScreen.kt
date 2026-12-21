@@ -430,45 +430,55 @@ fun ManualAddTxScreen(
         }
 
         if (!imeVisible) {
-            val expression = calculatorExpression
-            if (expression == null) {
-                SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
-                QuickNumPad(
-                    onDigit = { digit -> amountString = (amountString + digit).trimStart('0').take(TRANSACTION_KEYPAD_DIGITS) },
-                    onBackspace = { amountString = amountString.dropLast(1) },
-                    onClear = { amountString = "" },
-                    canSave = isValid, onSave = { save(again = false) },
-                    modifier = Modifier.navigationBarsPadding(),
-                    onCalculator = if (txTypeIndex != 2) ({ calculatorExpression = amountString }) else null
-                )
-            } else {
-                TransactionCalculatorPad(
-                    expression = expression,
-                    hasError = calculatorError,
-                    onKey = { key ->
-                        calculatorExpression = appendCalculatorKey(expression, key)
+            SlideToConfirm(tr("Geser untuk simpan"), enabled = isValid, onConfirm = { save(again = false) }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).testTag("slide_to_save"))
+            QuickNumPad(
+                onDigit = { digit ->
+                    val expression = calculatorExpression
+                    if (expression == null) amountString = (amountString + digit).trimStart('0').take(TRANSACTION_KEYPAD_DIGITS)
+                    else {
+                        calculatorExpression = appendCalculatorKey(expression, digit)
                         calculatorError = false
-                    },
-                    onBackspace = {
-                        calculatorExpression = expression.dropLast(1)
-                        calculatorError = false
-                    },
-                    onClear = {
-                        calculatorExpression = ""
-                        calculatorError = false
-                    },
-                    onClose = { closeCalculator() },
-                    onResult = {
-                        val result = calculatorAmount(expression)
-                        if (result == null) calculatorError = true
-                        else {
-                            amountString = result.toString()
+                    }
+                },
+                onBackspace = {
+                    val expression = calculatorExpression
+                    if (expression == null) amountString = amountString.dropLast(1)
+                    else {
+                        val shorter = expression.dropLast(1)
+                        if (shorter.any { it in CALCULATOR_OPERATORS }) {
+                            calculatorExpression = shorter
+                            calculatorError = false
+                        } else {
+                            amountString = shorter
                             closeCalculator()
                         }
-                    },
-                    modifier = Modifier.navigationBarsPadding()
-                )
-            }
+                    }
+                },
+                onClear = {
+                    amountString = ""
+                    closeCalculator()
+                },
+                canSave = isValid, onSave = { save(again = false) },
+                modifier = Modifier.navigationBarsPadding(),
+                operators = if (txTypeIndex == 2) null else ({
+                    TransactionCalculatorKeys(
+                        expression = calculatorExpression,
+                        hasError = calculatorError,
+                        onOperator = { operator ->
+                            calculatorExpression = appendCalculatorKey(calculatorExpression ?: amountString.ifEmpty { "0" }, operator)
+                            calculatorError = false
+                        },
+                        onResult = {
+                            val result = calculatorExpression?.let(::calculatorAmount)
+                            if (result == null) calculatorError = true
+                            else {
+                                amountString = result.toString()
+                                closeCalculator()
+                            }
+                        }
+                    )
+                })
+            )
         }
     }
         doneDetail?.let { d -> SaveDoneOverlay(title = tr("Tersimpan"), detail = d) { doneDetail = null; onSuccessSaved?.invoke() } }
