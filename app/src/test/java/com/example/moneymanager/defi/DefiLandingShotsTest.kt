@@ -5,12 +5,16 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import com.example.moneymanager.GlassBackground
+import com.example.moneymanager.FreshTypography
+import com.example.moneymanager.I18n
+import com.example.moneymanager.MATRIX_THEME_ID
+import com.example.moneymanager.THEMES
 import com.example.moneymanager.LocalIsDark
 import com.example.moneymanager.ThemeState
 import com.example.moneymanager.captureWindow
@@ -35,6 +39,8 @@ class DefiLandingShotsTest {
     private fun shot(name: String, content: @androidx.compose.runtime.Composable (DefiController) -> Unit) {
         val app = rule.activity.applicationContext as android.app.Application
         ThemeState.init(app); ThemeState.setMode(app, "dark")
+        ThemeState.setCustom(app, THEMES.first { it.id == MATRIX_THEME_ID })
+        I18n.set(app, I18n.Lang.ID)
         DefiStore(rule.activity, "demo").networkId = TRX_ID
         val c = DefiController(rule.activity, CoroutineScope(Dispatchers.Unconfined), "demo")
         c.trxAddress = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
@@ -45,7 +51,7 @@ class DefiLandingShotsTest {
         c.prices = mapOf("tron" to 3_300.0, "ethereum" to 52_000_000.0)
         rule.setContent {
             CompositionLocalProvider(LocalIsDark provides true) {
-                MaterialTheme(colorScheme = lightColorScheme()) {
+                MaterialTheme(colorScheme = darkColorScheme(), typography = FreshTypography) {
                     GlassBackground { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) { content(c) } }
                 }
             }
@@ -53,8 +59,9 @@ class DefiLandingShotsTest {
         rule.waitForIdle()
         val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
         captureWindow(rule.activity.window, bmp)
-        File("build/shots").mkdirs()
-        File("build/shots/$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        File("build/slim-shots").mkdirs()
+        File("build/slim-shots/$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        ThemeState.setMode(app, "dark")
     }
     @Test fun home() = shot("ld-defi-home") { c -> DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun send() = shot("ld-defi-kirim") { c -> Trc20SendPage(c, false, onTrx = {}) { _, _, _ -> } }

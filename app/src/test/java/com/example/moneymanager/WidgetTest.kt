@@ -163,6 +163,18 @@ class WidgetTest {
         assertTrue(File(dir, "widgets-gelap.png").length() > 0)
     }
 
+    @Test fun landingMatrixBalance() {
+        seed()
+        val prefs = ThemePreference(app)
+        try {
+            prefs.saveTheme(MATRIX_THEME_ID, dark = true, twoTone = false)
+            val views = renderAll()
+            save(bitmapOf(views.getValue(DrackWidget.Kind.BALANCE)), File("build/slim-shots"), "matrix-widget")
+        } finally {
+            prefs.saveTheme("", dark = true, twoTone = false)
+        }
+    }
+
     @Test fun matrixWidgetFollowsTheSavedToggle() {
         val prefs = ThemePreference(app)
         try {

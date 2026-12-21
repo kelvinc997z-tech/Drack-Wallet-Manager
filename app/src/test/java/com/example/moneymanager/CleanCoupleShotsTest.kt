@@ -37,16 +37,16 @@ class CleanCoupleShotsTest {
     private val app get() = ApplicationProvider.getApplicationContext<android.app.Application>()
 
     private val space = CoupleSpace(
-        id = "c1", inviteCode = "DW-AB12CD34", partner1Uid = "u1", partner1Name = "Kelvin Tan", partner1Role = "Suami",
+        id = "c1", inviteCode = "DW-AB12CD34", partner1Uid = "u1", partner1Name = "Ardi", partner1Role = "Suami",
         partner2Uid = "u2", partner2Name = "Nadia", partner2Role = "Istri", memberUids = listOf("u1", "u2"),
         partner1Income = 12_000_000.0, partner2Income = 8_000_000.0
     )
     private val now = System.currentTimeMillis()
     private val day = 86_400_000L
     private val txs = listOf(
-        SharedTransaction("t1", "Gaji masuk kas", 6_000_000.0, "INCOME", "Gaji", wallet = "Kantong Bersama", paidByUid = "u1", paidByName = "Kelvin Tan", dateMillis = now),
+        SharedTransaction("t1", "Gaji masuk kas", 6_000_000.0, "INCOME", "Gaji", wallet = "Kantong Bersama", paidByUid = "u1", paidByName = "Ardi", dateMillis = now),
         SharedTransaction("t2", "Belanja bulanan", 1_250_000.0, "EXPENSE", "Kebutuhan Rumah Tangga", wallet = "Dapur", paidByUid = "u2", paidByName = "Nadia", dateMillis = now - day, splitType = "50_50"),
-        SharedTransaction("t3", "Listrik & air", 650_000.0, "EXPENSE", "Tagihan", paidByUid = "u1", paidByName = "Kelvin Tan", dateMillis = now - 2 * day, splitType = "FAIR_SHARE"),
+        SharedTransaction("t3", "Listrik & air", 650_000.0, "EXPENSE", "Tagihan", paidByUid = "u1", paidByName = "Ardi", dateMillis = now - 2 * day, splitType = "FAIR_SHARE"),
     )
     private val goals = listOf(
         FamilyGoal("g1", "Liburan Bali", 15_000_000.0, 6_500_000.0, targetDateMillis = now + 90 * day),
@@ -64,14 +64,27 @@ class CleanCoupleShotsTest {
     }
     @Test fun talk() = run(false, "couple-obrolan-terang") { rule.onNodeWithTag("couple_nav_talk").performClick() }
 
-    private fun run(dark: Boolean, file: String, act: () -> Unit) {
+    @Test fun matrixHome() = run(true, "matrix-pasangan-beranda", matrix = true) {}
+    @Test fun matrixMoney() = run(true, "matrix-pasangan-uang", matrix = true) {
+        rule.onNodeWithTag("couple_nav_money").performClick()
+    }
+    @Test fun matrixGoals() = run(true, "matrix-pasangan-impian", matrix = true) {
+        rule.onNodeWithTag("couple_nav_plan").performClick()
+    }
+    @Test fun matrixHealth() = run(true, "matrix-pasangan-kesehatan", matrix = true) {
+        rule.onNodeWithTag("couple_nav_money").performClick()
+        rule.onNodeWithText("Kesehatan").performClick()
+    }
+
+    private fun run(dark: Boolean, file: String, matrix: Boolean = false, act: () -> Unit) {
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
+        if (matrix) ThemeState.setCustom(app, THEMES.first { it.id == MATRIX_THEME_ID })
         I18n.set(app, I18n.Lang.ID)
         try {
             rule.setContent {
                 CompositionLocalProvider(LocalIsDark provides dark) {
-                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme()) {
+                    MaterialTheme(colorScheme = if (dark) darkColorScheme() else lightColorScheme(), typography = FreshTypography) {
                         GlassBackground {
                             Box(Modifier.fillMaxSize()) {
                                 CoupleCollaborationScreen(
