@@ -12,6 +12,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertTrue
@@ -54,7 +57,24 @@ class SlimShotsTest {
     @Test fun addFormDark() = shot(true, "form-catat-gelap") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
     @Test fun addFormLight() = shot(false, "form-catat-terang") { s, vm -> ManualAddTxScreen(s = s, vm = vm, initialType = 0) }
 
-    private fun shot(dark: Boolean, file: String, body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit) {
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xhdpi")
+    @Test fun calculatorExpense() = calculatorShot(dark = false, type = 0, file = "kalkulator-pengeluaran")
+
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xhdpi")
+    @Test fun calculatorIncome() = calculatorShot(dark = true, type = 1, file = "kalkulator-pemasukan")
+
+    private fun calculatorShot(dark: Boolean, type: Int, file: String) = shot(dark, file, beforeCapture = {
+        rule.onNodeWithTag("key_calculator").performClick()
+        listOf("+", "1", "2", "0", "00").forEach { key -> rule.onNodeWithTag("calculator_key_$key").performClick() }
+        rule.onNodeWithTag("calculator_expression").assertTextContains("50000+12000")
+    }) { s, vm ->
+        ManualAddTxScreen(s, vm, onBack = {}, initialType = type, prefillAmount = 50_000L)
+    }
+
+    private fun shot(
+        dark: Boolean, file: String, beforeCapture: () -> Unit = {},
+        body: @androidx.compose.runtime.Composable (UiState, MainViewModel) -> Unit
+    ) {
         ThemeState.init(app)
         ThemeState.setMode(app, if (dark) "dark" else "light")
         try {
@@ -67,6 +87,7 @@ class SlimShotsTest {
                     }
                 }
             }
+            beforeCapture()
             rule.waitForIdle()
             val v = rule.activity.window.decorView
             val bmp = Bitmap.createBitmap(v.width.coerceAtLeast(1), v.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
