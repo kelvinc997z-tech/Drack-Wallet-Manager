@@ -359,6 +359,9 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     82 to ("1.1.79" to listOf(
         "Keyboard nominal Pemasukan dan Pengeluaran kini punya kalkulator. Ketuk = untuk memakai hasilnya.",
     )),
+    83 to ("1.1.80" to listOf(
+        "Operator kalkulator sekarang langsung tersedia di keyboard Pemasukan dan Pengeluaran.",
+    )),
 )
 
 private const val PREFS = "drack_update"

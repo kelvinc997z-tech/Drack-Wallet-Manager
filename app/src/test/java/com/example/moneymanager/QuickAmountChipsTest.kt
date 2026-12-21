@@ -1,6 +1,8 @@
 package com.example.moneymanager
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -41,26 +43,26 @@ class QuickAmountChipsTest {
         rule.setContent { MaterialTheme { ManualAddTxScreen(UiState(accounts = accounts), vm) } }
 
         rule.onNodeWithTag("quick_amount_10000").performClick()
-        rule.onNodeWithTag("key_calculator").performClick()
-        rule.onNodeWithTag("calculator_expression").assertTextContains("10000")
-        rule.onNodeWithTag("calculator_key_+").performClick()
-        rule.onNodeWithTag("calculator_key_5").performClick()
-        repeat(2) { rule.onNodeWithTag("calculator_key_00").performClick() }
+        rule.onNodeWithTag("save_transaction_button").assertIsEnabled()
+        rule.onNodeWithTag("calculator_key_+").assertIsDisplayed().performClick()
+        rule.onNodeWithTag("calculator_expression").assertTextContains("10000+")
+        rule.onNodeWithTag("save_transaction_button").assertIsNotEnabled()
+        rule.onNodeWithTag("key_5").performClick()
+        repeat(2) { rule.onNodeWithTag("key_00").performClick() }
         rule.onNodeWithTag("calculator_result").performClick()
         rule.onNodeWithTag("amount_display").assertTextContains("60.000", substring = true)
 
         rule.onNodeWithTag("type_toggle_1").performClick()
-        rule.onNodeWithTag("key_calculator").performClick()
         rule.onNodeWithTag("calculator_key_÷").performClick()
-        rule.onNodeWithTag("calculator_key_0").performClick()
+        rule.onNodeWithTag("key_0").performClick()
         rule.onNodeWithTag("calculator_result").performClick()
         rule.onNodeWithTag("calculator_error").assertIsDisplayed()
-        rule.onNodeWithTag("calculator_backspace").performClick()
-        rule.onNodeWithTag("calculator_key_4").performClick()
+        rule.onNodeWithTag("key_backspace").performClick()
+        rule.onNodeWithTag("key_4").performClick()
         rule.onNodeWithTag("calculator_result").performClick()
         rule.onNodeWithTag("amount_display").assertTextContains("15.000", substring = true)
 
         rule.onNodeWithTag("type_toggle_2").performClick()
-        rule.onNodeWithTag("key_calculator").assertDoesNotExist()
+        rule.onNodeWithTag("calculator_key_+").assertDoesNotExist()
     }
 }
