@@ -12,9 +12,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backspace
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -146,11 +151,15 @@ private val KeyHeight = 54.dp
 private val KeyGap = 8.dp
 
 @Composable
-private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun Key(
+    label: String, modifier: Modifier = Modifier, actionLabel: String? = null, result: Boolean = false,
+    tag: String = "key_$label", onClick: () -> Unit
+) {
     Box(
-        modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick).testTag("key_$label"),
+        modifier.height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(if (result) Sky else KeyBg)
+            .clickable(role = Role.Button, onClickLabel = actionLabel, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center
-    ) { Text(label, color = KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont()) }
+    ) { Text(label, color = if (result) OnSky else KeyInk, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont()) }
 }
 
 /**
@@ -161,7 +170,7 @@ private fun Key(label: String, modifier: Modifier = Modifier, onClick: () -> Uni
 @Composable
 fun QuickNumPad(
     onDigit: (String) -> Unit, onBackspace: () -> Unit, onClear: () -> Unit,
-    canSave: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier
+    canSave: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier, onCalculator: (() -> Unit)? = null
 ) {
     Box(
         modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(PadBg)
@@ -182,8 +191,15 @@ fun QuickNumPad(
                     contentAlignment = Alignment.Center
                 ) { Icon(Icons.Default.Backspace, contentDescription = tr("Hapus digit"), tint = KeyInk, modifier = Modifier.size(22.dp)) }
                 Key("C", Modifier.fillMaxWidth()) { onClear() }
+                if (onCalculator != null) {
+                    Box(
+                        Modifier.fillMaxWidth().height(KeyHeight).clip(RoundedCornerShape(14.dp)).background(KeyBg)
+                            .clickable(role = Role.Button, onClick = onCalculator).testTag("key_calculator"),
+                        contentAlignment = Alignment.Center
+                    ) { Icon(Icons.Default.Calculate, contentDescription = tr("Kalkulator"), tint = KeyInk, modifier = Modifier.size(24.dp)) }
+                }
                 Box(
-                    Modifier.fillMaxWidth().height(KeyHeight * 2 + KeyGap).clip(RoundedCornerShape(14.dp)).background(if (canSave) Sky else KeyBg)
+                    Modifier.fillMaxWidth().height(if (onCalculator == null) KeyHeight * 2 + KeyGap else KeyHeight).clip(RoundedCornerShape(14.dp)).background(if (canSave) Sky else KeyBg)
                         .clickable(enabled = canSave, role = Role.Button, onClick = onSave).testTag("save_transaction_button"),
                     contentAlignment = Alignment.Center
                 ) {
@@ -191,6 +207,61 @@ fun QuickNumPad(
                 }
             }
         }
+    }
+}
+
+/** Kalkulator di area keyboard yang sama dengan papan angka transaksi. */
+@Composable
+fun TransactionCalculatorPad(
+    expression: String,
+    hasError: Boolean,
+    onKey: (String) -> Unit,
+    onBackspace: () -> Unit,
+    onClear: () -> Unit,
+    onClose: () -> Unit,
+    onResult: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(PadBg)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(KeyGap)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                expression.ifEmpty { "0" }, color = KeyInk, fontSize = 21.sp, fontFamily = displayFont(),
+                maxLines = 1, overflow = TextOverflow.StartEllipsis,
+                modifier = Modifier.weight(1f).padding(end = 8.dp).testTag("calculator_expression")
+            )
+            TextButton(onClick = onClear, modifier = Modifier.testTag("calculator_clear")) { Text("C", color = KeyInk) }
+            IconButton(onClick = onBackspace, modifier = Modifier.testTag("calculator_backspace")) {
+                Icon(Icons.Default.Backspace, contentDescription = tr("Hapus digit"), tint = KeyInk)
+            }
+            IconButton(onClick = onClose, modifier = Modifier.testTag("calculator_close")) {
+                Icon(Icons.Default.Close, contentDescription = tr("Tutup"), tint = KeyInk)
+            }
+        }
+        if (hasError) {
+            Text(
+                tr("Periksa hitungan. Nominal harus positif dan maksimal 12 digit."),
+                color = KeyInk, fontSize = 12.sp, modifier = Modifier.testTag("calculator_error")
+            )
+        }
+        val operatorLabels = listOf(tr("Tambah"), tr("Kurang"), tr("Kali"), tr("Bagi"))
+        listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("00", "0", "="))
+            .forEachIndexed { index, digits ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KeyGap)) {
+                    digits.forEach { digit ->
+                        if (digit == "=") {
+                            Key("=", Modifier.weight(1f), result = true, actionLabel = tr("Pakai hasil"), tag = "calculator_result", onClick = onResult)
+                        } else {
+                            Key(digit, Modifier.weight(1f), tag = "calculator_key_$digit") { onKey(digit) }
+                        }
+                    }
+                    val operator = CALCULATOR_OPERATORS[index].toString()
+                    Key(operator, Modifier.weight(1f), actionLabel = operatorLabels[index], tag = "calculator_key_$operator") { onKey(operator) }
+                }
+            }
     }
 }
 
