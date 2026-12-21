@@ -321,7 +321,6 @@
 .mm-hold-val small.up { color:#16A34A; } .mm-hold-val small.down { color:#DC2626; }
 .mm-hold-note { display:block; padding:10px 6px 0; font-size:11px; color:var(--dim); }
 .mm.dark .mm-hold { background:#0F1524; }
-.mm-motion .mm-gallery { scroll-snap-type:none; } /* posisi geser dikendalikan scroll halaman */
 
 /* ---------- Etalase tema ---------- */
 .mm-tema-tabs { display:flex; flex-wrap:wrap; gap:8px; margin-top:28px; }

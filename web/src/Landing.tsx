@@ -331,9 +331,9 @@ export default function Landing() {
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
+          <div className="mm-sec-head"><h2 id="galeri-title">{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
             <p className="mm-p">{tr('Tangkapan layar DRACK Wallet Android dengan tema Titik Matriks. Geser untuk melihat layar lainnya.')}</p></div>
-          <div className="mm-gallery" data-anim="grid">
+          <div className="mm-gallery" role="region" aria-labelledby="galeri-title" tabIndex={0} data-lenis-prevent-horizontal>
             {GALLERY.map(([src, t, d, wide]) => (
               <figure key={src}>
                 <Shot src={src} alt={tr(t)} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
