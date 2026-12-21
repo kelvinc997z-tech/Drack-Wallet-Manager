@@ -75,6 +75,7 @@ function Shot({ src, alt, className = '', w }: { src: string; alt: string; class
 const GALLERY: [string, string, string, boolean?][] = [
   ['/shots/beranda.webp', 'Ringkasan', 'Total aset, aksi cepat, statistik bulan ini, tema Titik Matriks'],
   ['/shots/transaksi.webp', 'Transaksi', 'Cari, ubah, atau hapus riwayat transaksi'],
+  ['/shots/kalkulator.webp', 'Kalkulator transaksi', 'Hitung nominal langsung di keyboard Pemasukan dan Pengeluaran'],
   ['/shots/analisis.webp', 'Analisis', 'Proporsi kategori, tren, dan anggaran'],
   ['/shots/aset.webp', 'Rekening & kantong', 'Saldo tiap rekening dan kantong tabungan'],
   ['/shots/investasi.webp', 'Investasi', 'Nilai pasar kripto dan ETF, untung rugi berjalan'],
@@ -97,6 +98,12 @@ const CHAT: ['me' | 'ai', string][] = [
   ['ai', 'Hari Sabtu. Akhir pekan menyumbang 38% pengeluaran bulan ini, paling banyak di subkategori Kopi.'],
   ['me', 'Dana daruratku cukup berapa lama?'],
   ['ai', 'Saldo rekening dan kantong cukup untuk 2,4 bulan pengeluaran. Minggu ini, batasi Hiburan Rp 150.000 supaya target tabungan Rp 1,7 jt tercapai.'],
+]
+
+const ANDROID_UPDATES: [ReactNode, string, string][] = [
+  [I.chart, 'Kalkulator langsung di keyboard', 'Jumlahkan, kurangi, kalikan, atau bagi nominal saat mencatat pemasukan dan pengeluaran. Tekan = untuk memakai hasilnya.'],
+  [I.sync, 'Pindah ruang lebih mulus', 'Beralih antara Pribadi dan Ruang Pasangan dari saklar di Beranda. Indikator bergerak mengikuti perpindahan layar.'],
+  [I.doc, 'Tanya Drako sambil mengetik', 'Kolom Tanya Drako tetap terlihat saat keyboard dibuka, termasuk saat memakai tema Titik Matriks.'],
 ]
 
 /** Tiga fitur yang paling sering dipakai, ditampilkan lebih besar. */
@@ -325,13 +332,27 @@ export default function Landing() {
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
           <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
-            <p className="mm-p">{tr('Dasbor web yang dibuka di ponsel, ditambah DeFi Wallet dan widget dari aplikasi Android. Geser ke samping untuk melihat semuanya.')}</p></div>
+            <p className="mm-p">{tr('Tangkapan layar DRACK Wallet Android dengan tema Titik Matriks. Geser untuk melihat layar lainnya.')}</p></div>
           <div className="mm-gallery" data-anim="grid">
             {GALLERY.map(([src, t, d, wide]) => (
               <figure key={src}>
-                <Shot src={src} alt={'Layar ' + t} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
+                <Shot src={src} alt={tr(t)} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
                 <figcaption>{tr(t)}<small>{tr(d)}</small></figcaption>
               </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="pembaruan" className="mm-sec mm-grid-sec">
+        <div className="mm-wrap">
+          <div className="mm-sec-head" data-anim="up"><h2>{tr('Yang baru di Android')}</h2></div>
+          <div className="mm-feat-lead" data-anim="grid">
+            {ANDROID_UPDATES.map(([icon, title, description]) => (
+              <article className="mm-feat card mm-feat-lead-card" key={title}>
+                <div className="mm-feat-ic" aria-hidden="true"><Line d={icon} /></div>
+                <h3>{tr(title)}</h3><p>{tr(description)}</p>
+              </article>
             ))}
           </div>
         </div>
