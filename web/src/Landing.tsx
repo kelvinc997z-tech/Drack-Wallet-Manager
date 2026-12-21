@@ -266,9 +266,11 @@ export default function Landing() {
     let raf = 0
     const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop) }
     if (lenis) raf = requestAnimationFrame(loop)
+    const target = document.getElementById(window.location.hash.slice(1))
+    const anchorFrame = target ? requestAnimationFrame(() => target.scrollIntoView()) : 0
     const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.85)
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { cancelAnimationFrame(raf); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(anchorFrame); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
   }, [])
   useEffect(() => {
     document.title = 'DRACK Wallet: keuangan pribadi & dompet kripto dalam satu aplikasi'
@@ -331,9 +333,9 @@ export default function Landing() {
       {/* GALERI LAYAR ASLI */}
       <section id="galeri" className="mm-sec mm-gallery-sec">
         <div className="mm-wrap">
-          <div className="mm-sec-head" data-anim="up"><h2>{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
+          <div className="mm-sec-head"><h2 id="galeri-title">{tr('Sama rapinya di')} {tr('layar kecil')}</h2>
             <p className="mm-p">{tr('Tangkapan layar DRACK Wallet Android dengan tema Titik Matriks. Geser untuk melihat layar lainnya.')}</p></div>
-          <div className="mm-gallery" data-anim="grid">
+          <div className="mm-gallery" role="region" aria-labelledby="galeri-title" tabIndex={0} data-lenis-prevent-horizontal>
             {GALLERY.map(([src, t, d, wide]) => (
               <figure key={src}>
                 <Shot src={src} alt={tr(t)} className={wide ? 'wide' : ''} w={wide ? undefined : 230} />
