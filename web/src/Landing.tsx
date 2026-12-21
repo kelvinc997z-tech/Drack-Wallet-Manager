@@ -266,9 +266,11 @@ export default function Landing() {
     let raf = 0
     const loop = (t: number) => { lenis?.raf(t); raf = requestAnimationFrame(loop) }
     if (lenis) raf = requestAnimationFrame(loop)
+    const target = document.getElementById(window.location.hash.slice(1))
+    const anchorFrame = target ? requestAnimationFrame(() => target.scrollIntoView()) : 0
     const onScroll = () => setPastHero(window.scrollY > window.innerHeight * 0.85)
     onScroll(); window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { cancelAnimationFrame(raf); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
+    return () => { cancelAnimationFrame(raf); cancelAnimationFrame(anchorFrame); lenis?.destroy(); window.removeEventListener('scroll', onScroll) }
   }, [])
   useEffect(() => {
     document.title = 'DRACK Wallet: keuangan pribadi & dompet kripto dalam satu aplikasi'
