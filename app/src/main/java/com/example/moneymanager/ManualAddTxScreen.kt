@@ -262,7 +262,7 @@ fun ManualAddTxScreen(
                 )
                 AmountField(
                     digits = amountString,
-                    display = "Rp ${if (amountLong > 0) java.text.NumberFormat.getIntegerInstance(Locale("id", "ID")).format(amountLong) else "0"}",
+                    display = "Rp ${if (amountLong > 0) Money.dots(amountLong) else "0"}",
                     onDigits = { amountString = it }, color = amountTone, focus = amountFocus
                 )
               }

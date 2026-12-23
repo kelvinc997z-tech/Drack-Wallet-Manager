@@ -480,20 +480,24 @@ fun AppRoot(
                     )
                     // Catat Transaksi memakai tepi bawah untuk Geser untuk simpan, jadi bilah navigasi disembunyikan
                     if (tab != 4) {
-                    // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa
-                    if (tab == 7) CoupleGlassNav(
-                        menuOpen = navMenuOpen,
+                    // Ruang Pasangan punya bilah bawah sendiri; Pribadi mengembalikan bilah biasa. Keduanya tetap hidup setelah
+                    // pernah tampil: dulu tiap pindah ruang membangun kaca, ikon, dan teks bilah dari nol di frame pertama.
+                    val couple = tab == 7
+                    val shown = remember { BooleanArray(2) }; shown[if (couple) 1 else 0] = true
+                    if (shown[0]) LiquidGlassNav(
+                        currentTab = if (couple) 0 else tab, // keluar dari Ruang Pasangan selalu ke Beranda
+                        onTabSelected = { navMenuOpen = false; go(it) },
+                        menuOpen = navMenuOpen && !couple,
+                        onMenuClick = { navMenuOpen = !navMenuOpen },
+                        backdrop = navBackdrop,
+                        modifier = Modifier.align(Alignment.BottomCenter).placedWhen(!couple).navigationBarsPadding()
+                    )
+                    if (shown[1]) CoupleGlassNav(
+                        menuOpen = navMenuOpen && couple,
                         onMenuClick = { navMenuOpen = !navMenuOpen },
                         onTabPicked = { navMenuOpen = false },
                         backdrop = navBackdrop,
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                    ) else LiquidGlassNav(
-                        currentTab = tab,
-                        onTabSelected = { navMenuOpen = false; go(it) },
-                        menuOpen = navMenuOpen,
-                        onMenuClick = { navMenuOpen = !navMenuOpen },
-                        backdrop = navBackdrop,
-                        modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                        modifier = Modifier.align(Alignment.BottomCenter).placedWhen(couple).navigationBarsPadding()
                     )
                     }
                     if (navMenuOpen) androidx.activity.compose.BackHandler { navMenuOpen = false }

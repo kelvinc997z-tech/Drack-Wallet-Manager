@@ -1206,6 +1206,10 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         else activeTxSource.filter { it.accountId == selectedAccountId }
     }
     val selAcc = s.accounts.firstOrNull { it.first.id == selectedAccountId }
+    // Dikelompokkan sekali per perubahan data, bukan tiap layar disusun ulang (memformat tanggal semua transaksi)
+    val lang = I18n.locale
+    val days = remember(filteredTxs, lang) { filteredTxs.groupBy { it.date.fmtDate() }.map { (date, list) -> date to mergeTransferRows(list) } }
+    val routePool = remember(s.monthTx, s.recent) { s.monthTx + s.recent }
 
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -1312,14 +1316,15 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         } else {
             item { SwipeDeleteHint() }
         }
-        filteredTxs.groupBy { it.date.fmtDate() }.forEach { (date, list) ->
-            item { Title(date) }
-            item {
+        days.forEach { (date, list) ->
+            // Jenis isi disebut supaya baris yang keluar layar dipakai lagi oleh baris sejenis saat digulir
+            item(contentType = "tanggal") { Title(date) }
+            item(contentType = "hari") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     val nameOf: (Long) -> String? = { id -> s.accounts.firstOrNull { it.first.id == id }?.first?.name ?: s.archivedAccounts.firstOrNull { it.first.id == id }?.first?.name }
-                    mergeTransferRows(list).forEach { t ->
+                    list.forEach { t ->
                         val accName = nameOf(t.accountId)
-                        TxRow(t = t, accountName = accName, route = transferRoute(t, s.monthTx + s.recent, nameOf), onEdit = { editingTx = t }, showDate = false) { vm.deleteTx(t) }
+                        TxRow(t = t, accountName = accName, route = transferRoute(t, routePool, nameOf), onEdit = { editingTx = t }, showDate = false) { vm.deleteTx(t) }
                     }
                 }
             }

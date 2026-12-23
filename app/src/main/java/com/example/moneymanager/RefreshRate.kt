@@ -9,7 +9,7 @@ import android.view.Display
  * - "max": mode layar dengan refresh tertinggi yang ditawarkan HP (90/120/144 Hz) pada resolusi yang sama,
  * - "adaptive": ikut sistem (refresh variabel bawaan HP),
  * - "60": dibatasi 60 Hz (lebih hemat baterai).
- * Memakai preferredDisplayModeId jendela (Android 6+). HP 60 Hz tidak berubah apa pun.
+ * Memakai preferredDisplayModeId jendela (Android 6+) dan, di Android 15 ke atas, [android.view.Window.setFrameRatePowerSavingsBalanced]. HP 60 Hz tidak berubah apa pun.
  */
 object RefreshRate {
     const val MAX = "max"
@@ -51,6 +51,7 @@ object RefreshRate {
             val cur = d.mode
             val modes = d.supportedModes.map { Mode(it.modeId, it.physicalWidth, it.physicalHeight, it.refreshRate) }
             val id = pickModeId(modes, Mode(cur.modeId, cur.physicalWidth, cur.physicalHeight, cur.refreshRate), choice)
+            smooth(window, choice)
             val lp = window.attributes
             val hz = modes.firstOrNull { it.id == id }?.hz ?: 0f
             if (lp.preferredDisplayModeId == id && lp.preferredRefreshRate == hz) return
@@ -59,6 +60,18 @@ object RefreshRate {
             window.attributes = lp
         }
     }
+
+    /**
+     * Android 15 ke atas boleh menurunkan laju layar per jendela untuk menghemat baterai: animasi yang jalan setelah jari
+     * diangkat (bukaan tema, pil tab, lembar) turun ke 60 Hz walau layarnya 120 Hz. Hanya pilihan 60 Hz yang membolehkannya;
+     * di Adaptif laju tetap diatur HP, tapi aplikasi tidak lagi minta diturunkan.
+     */
+    private fun smooth(window: android.view.Window, choice: String) {
+        if (Build.VERSION.SDK_INT >= 35) window.isFrameRatePowerSavingsBalanced = maySlowDown(choice)
+    }
+
+    /** true bila HP boleh menurunkan laju saat animasi jalan tanpa sentuhan. */
+    fun maySlowDown(choice: String): Boolean = choice == STANDARD
 
     @Suppress("DEPRECATION")
     private fun display(activity: Activity): Display? =

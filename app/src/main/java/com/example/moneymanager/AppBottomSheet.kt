@@ -17,6 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.dismiss
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /** Lapisan lembar di tema bergambar: tembus pandang secukupnya, warna latar buram masih terasa. */
@@ -35,24 +37,17 @@ fun AppBottomSheet(
     properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    if (LocalSceneryBlur.current == null) {
-        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = containerColor, properties = properties) {
-            Box {
-                Column { OffScenery { content() } }
-                ThemeFadeOverlay(Modifier.matchParentSize())
-                WindowRefreshRate()
-            }
-        }
-        return
-    }
+    // Satu susunan untuk semua tema: dulu tema bergambar memakai lembar yang berbeda, jadi memilih tema dari dalam lembar
+    // menutup jendelanya, membangun yang baru, dan mengembalikan gulirannya ke atas.
+    val plated = LocalSceneryBlur.current != null
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = Color.Transparent, properties = properties,
+        onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = if (plated) Color.Transparent else containerColor, properties = properties,
         contentColor = Ink, dragHandle = null, contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         // Alas digambar di dalam lembar supaya ikut bergeser dan menutup sampai tepi bawah layar
         Box {
-            Column(Modifier.fillMaxWidth().sheetPlate().windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
-                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            Column(Modifier.fillMaxWidth().then(if (plated) Modifier.sheetPlate() else Modifier).windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
+                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally).semantics { dismiss { onDismissRequest(); true } })
                 OffScenery { content() }
             }
             ThemeFadeOverlay(Modifier.matchParentSize())

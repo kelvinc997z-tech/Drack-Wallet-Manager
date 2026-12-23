@@ -6,7 +6,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.NumberFormat
 import java.util.Locale
 
 /** Harga satu aset dari Worker /prices (IDR). */
@@ -97,7 +96,7 @@ object Holdings {
     }
 
     fun fmtPrice(v: Double): String {
-        val nf = NumberFormat.getNumberInstance(Locale("id", "ID")).apply { maximumFractionDigits = if (v < 1) 6 else if (v < 1000) 2 else 0 }
+        val nf = Money.numberFormat(0, if (v < 1) 6 else if (v < 1000) 2 else 0)
         return "Rp " + nf.format(v)
     }
 

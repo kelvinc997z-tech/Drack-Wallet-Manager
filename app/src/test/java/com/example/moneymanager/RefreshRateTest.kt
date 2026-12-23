@@ -12,6 +12,8 @@ class RefreshRateTest {
     @Test fun maxPicksHighestAtSameResolution() = assertEquals(3, RefreshRate.pickModeId(modes, cur, RefreshRate.MAX))
     @Test fun standardPicks60() = assertEquals(1, RefreshRate.pickModeId(modes, Mode(3, 1080, 2400, 120f), RefreshRate.STANDARD))
     @Test fun adaptiveLeavesItToSystem() = assertEquals(0, RefreshRate.pickModeId(modes, cur, RefreshRate.ADAPTIVE))
+    /** Android 15+: animasi tanpa sentuhan tidak boleh turun ke 60 Hz, kecuali pengguna memilih 60 Hz. */
+    @Test fun onlySixtyLetsTheSystemSlowDown() = assertEquals(listOf(RefreshRate.STANDARD), RefreshRate.ALL.filter { RefreshRate.maySlowDown(it) })
     @Test fun sixtyHzPhoneUnchanged() {
         val only = listOf(cur)
         assertEquals(1, RefreshRate.pickModeId(only, cur, RefreshRate.MAX))

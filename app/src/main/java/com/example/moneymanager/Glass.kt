@@ -152,11 +152,15 @@ fun Long.idr(): String = Money.idr(this)
 /** Tanggal ringkas: tahun disembunyikan bila tahun berjalan (agar tidak terpotong di baris sempit). */
 fun Long.fmtDateShort(): String {
     val d = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
-    return d.format(DateTimeFormatter.ofPattern(if (d.year == java.time.LocalDate.now().year) "d MMM" else "d MMM yyyy", I18n.locale))
+    return d.format(dateFormat(if (d.year == java.time.LocalDate.now().year) "d MMM" else "d MMM yyyy"))
 }
 
+/** Pola tanggal dibuat sekali per bahasa: membuatnya jauh lebih mahal daripada memakainya, dan daftar memakainya di tiap baris. */
+private val dateFormats = java.util.concurrent.ConcurrentHashMap<Pair<String, java.util.Locale>, DateTimeFormatter>()
+private fun dateFormat(pattern: String): DateTimeFormatter = dateFormats.getOrPut(pattern to I18n.locale) { DateTimeFormatter.ofPattern(pattern, I18n.locale) }
+
 fun Long.fmtDate(): String = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault()).toLocalDate()
-    .format(DateTimeFormatter.ofPattern("d MMM yyyy", I18n.locale))
+    .format(dateFormat("d MMM yyyy"))
 
 @Composable
 fun appBgColor(): Color = ThemeState.theme?.bg ?: if (LocalIsDark.current) BankBg else Fresh.LightBg
@@ -445,8 +449,7 @@ fun GlassCard(
 ) {
     val isDark = LocalIsDark.current
     // Embun: tema bawaan memakai kaca cair di kedua mode (dulu terang = kartu datar)
-    val flatLight = false
-    val shape = RoundedCornerShape(if (flatLight) 24.dp else 28.dp)
+    val shape = RoundedCornerShape(28.dp)
     val base = if (onClick != null) modifier.pressScale(onClick = onClick) else modifier
     // Gaya Apple: tema bawaan memakai permukaan solid datar (tanpa kilau, garis cahaya, atau tepi bergradien); tema bergaya kaca tetap
     val flat = ThemeState.theme == null
@@ -464,80 +467,52 @@ fun GlassCard(
     }
     val line = outline ?: cardOutline()
 
-    // Tema bawaan (bersih): kartu datar padat dengan garis tipis, tanpa blur, bayangan, atau kilau.
-    // Kaca cair cukup di bilah navigasi bawah supaya layar tetap rapi.
-    if (ThemeState.theme == null && AppPrefs.glassFx) {
-        // Kaca sebagai lapisan di belakang isi, supaya isi kartu ikut kabur di balik bilah navigasi bawah
-        Box(base, propagateMinConstraints = true) {
-            Box(Modifier.matchParentSize().luxGlass(shape, luxCardTint(isDark), outline = line))
-            Column(Modifier.padding(contentPadding), content = content)
-        }
-        return
-    }
-    if (solidTheme()) {
-        // Efek kaca mati: kartu polos dan padat, tepi tipis, tanpa blur, bayangan, atau kilau
-        Column(base.clip(shape).background(ThemeState.theme!!.card).border(1.dp, line, shape).padding(contentPadding)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() }
-        }
-        return
-    }
-    if (ThemeState.theme == null) {
-        val lux = if (isDark) Fresh.DarkSurface else Fresh.LightSurface
-        val fillLux = if (frostAlpha != null) lux.copy(alpha = frostAlpha.coerceAtLeast(0.9f)) else lux
-        Column(
-            base.clip(shape).background(fillLux)
-                .then((outline ?: Fresh.BlockBorder).let { if (it.alpha > 0f) Modifier.border(1.dp, it, shape) else Modifier })
-                .padding(contentPadding),
-            content = content
-        )
-        return
-    }
-
     val lg = LocalGlassBackdrop.current
     val full = isFullGlassTheme()
     val preBlurred = LocalBackdropPreBlurred.current
-    if (lg != null && frostAlpha == null && flatBackdrop()) {
+    // Hanya permukaannya yang berbeda antar tema. Susunan kartu selalu sama, jadi ganti tema tidak membuang dan membangun
+    // ulang isi kartu (teks, gambar, posisi geser): dulu tiap jenis tema punya cabang sendiri dan itulah jeda saat memilih tema.
+    var clipped = true
+    val surface: Modifier = when {
+        // Tema bawaan + Efek kaca. Kaca sebagai lapisan di belakang isi, supaya isi kartu ikut kabur di balik bilah navigasi bawah
+        ThemeState.theme == null && AppPrefs.glassFx -> { clipped = false; Modifier.luxGlass(shape, luxCardTint(isDark), outline = line) }
+        // Efek kaca mati: kartu polos dan padat, tepi tipis, tanpa blur, bayangan, atau kilau
+        solidTheme() -> Modifier.clip(shape).background(ThemeState.theme!!.card).border(1.dp, line, shape)
+        ThemeState.theme == null -> {
+            val lux = if (isDark) Fresh.DarkSurface else Fresh.LightSurface
+            Modifier.clip(shape).background(if (frostAlpha != null) lux.copy(alpha = frostAlpha.coerceAtLeast(0.9f)) else lux)
+                .then((outline ?: Fresh.BlockBorder).let { if (it.alpha > 0f) Modifier.border(1.dp, it, shape) else Modifier })
+        }
         // Latar rata (Stroberi, Matcha, Boba, Kapas, Kustom): warnanya sama persis dengan kaca, tanpa lapisan GPU per kartu
-        Column(base.clip(shape).background(flatGlass(cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f)))).border(1.dp, line, shape).padding(contentPadding)) {
+        lg != null && frostAlpha == null && flatBackdrop() ->
+            Modifier.clip(shape).background(flatGlass(cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f)))).border(1.dp, line, shape)
+        // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
+        lg != null && frostAlpha == null && ThemeState.theme?.fx != "nature" -> { clipped = false; Modifier
+            .drawBackdrop(
+                backdrop = lg,
+                shape = { shape },
+                effects = {
+                    vibrancy()
+                    if (full) { if (!preBlurred) backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
+                    else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
+                },
+                // Kilau hanya di Liquid Glass Penuh gelap; di mode terang kilau putih menghapus garis tepinya
+                highlight = { if (full && isDark) Highlight.Default.copy(alpha = 0.45f) else null },
+                shadow = { if (!isDark) Shadow(alpha = 0.07f) else if (full) Shadow(alpha = 0.22f) else Shadow.Default },
+                // Mode terang tanpa bayangan dalam: dulu tampak sebagai abu-abu kotor di tepi atas kartu
+                innerShadow = { if (!isDark) null else if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
+                onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f))) }
+            )
+            .border(1.dp, line, shape) }
+        // Tanpa bayangan ketinggian: di kartu tembus pandang bayangan itu terlihat dari dalam sebagai tepi abu-abu
+        else -> Modifier.clip(shape).background(fill).background(sheen).border(1.dp, line, shape)
+    }
+    Box(base, propagateMinConstraints = true) {
+        Box(Modifier.matchParentSize().then(surface))
+        Column((if (clipped) Modifier.clip(shape) else Modifier).padding(contentPadding)) {
             androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() }
         }
-        return
     }
-    // Alam Live: lanskap bergerak di belakang, jadi bias + blur latar per kartu terlalu berat saat digulir; kartu memakai isi tembus pandang biasa.
-    if (lg != null && !flatLight && frostAlpha == null && ThemeState.theme?.fx != "nature") {
-        Column(
-            base
-                .drawBackdrop(
-                    backdrop = lg,
-                    shape = { shape },
-                    effects = {
-                        vibrancy()
-                        if (full) { if (!preBlurred) backdropBlur(GlassFrost.blur().dp.toPx()); lens(GlassFrost.lens().dp.toPx(), 28f.dp.toPx(), chromaticAberration = true) }
-                        // Embun: kaca beku yang lebih buram dan lensa tipis di tepi, terasa tebal dan tenang
-                        else if (flat) { backdropBlur(14f.dp.toPx()); lens(12f.dp.toPx(), 24f.dp.toPx()) }
-                        else { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
-                    },
-                    // Kilau hanya di Liquid Glass Penuh gelap; di mode terang kilau putih menghapus garis tepinya
-                    highlight = { if (full && isDark) Highlight.Default.copy(alpha = 0.45f) else null },
-                    shadow = { if (!isDark) Shadow(alpha = 0.07f) else if (full) Shadow(alpha = 0.22f) else if (flat) Shadow(alpha = 0.28f) else Shadow.Default },
-                    // Mode terang tanpa bayangan dalam: dulu tampak sebagai abu-abu kotor di tepi atas kartu
-                    innerShadow = { if (!isDark) null else if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
-                    onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f))) }
-                )
-                .border(1.dp, line, shape)
-                .padding(contentPadding)
-        ) { androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() } }
-        return
-    }
-    Column(
-        base
-            // Tanpa bayangan ketinggian: di kartu tembus pandang bayangan itu terlihat dari dalam sebagai tepi abu-abu
-            .clip(shape)
-            .background(fill)
-            .background(sheen)
-            .border(1.dp, line, shape)
-            .padding(contentPadding)
-    ) { androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() } }
 }
 
 @Composable

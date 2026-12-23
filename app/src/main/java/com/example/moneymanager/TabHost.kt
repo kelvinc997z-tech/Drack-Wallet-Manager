@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 
 /**
@@ -139,3 +140,9 @@ fun TabHostContent(
         }
     }
 }
+
+/** Tetap disusun dan diukur, tapi hanya ditempatkan (digambar, bisa disentuh, dibaca TalkBack) bila [shown]. */
+internal fun Modifier.placedWhen(shown: Boolean): Modifier = this.then(Modifier.layout { m, c ->
+    val p = m.measure(c)
+    layout(p.width, p.height) { if (shown) p.place(0, 0) }
+})

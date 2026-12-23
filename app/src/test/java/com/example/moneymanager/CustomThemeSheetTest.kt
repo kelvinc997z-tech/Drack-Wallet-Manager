@@ -38,7 +38,7 @@ class CustomThemeSheetTest {
     private val app get() = ApplicationProvider.getApplicationContext<Application>()
     private val out = File("build/grup").apply { mkdirs() }
     private val groups = listOf("mode", "Lucu", "Karakter", "Alam", "Kaca", "Minimal")
-    private val themes = listOf("stroberi", "matcha", "boba", "kapas", "rainbow", "thumbelina", NATURE_DAY_ID, "lgfull", "titik")
+    private val themes = listOf("stroberi", "matcha", "boba", "kapas", "rainbow", "thumbelina", NATURE_DAY_ID, "lgfull", "titik", CUSTOM_THEME_ID)
 
     @After fun reset() { AppPrefs.chooseGlassFx(true); ThemeState.customId = ""; ThemeState.modeOverride = null; ThemeState.setMode(app, "dark"); NatureWeather.manualNight = null }
 
@@ -69,7 +69,7 @@ class CustomThemeSheetTest {
         listOf("btn_top_profile", "pref_tampilan", "pref_theme", "pref_custom_theme").forEach { click(it) }
         rule.mainClock.autoAdvance = false
     }
-    private fun use(theme: String, dark: Boolean) { ThemeState.customId = ""; ThemeState.modeOverride = null; ThemeState.setCustom(app, THEMES.first { it.id == theme }); ThemeState.toggle(app, dark) }
+    private fun use(theme: String, dark: Boolean) { ThemeState.customId = ""; ThemeState.modeOverride = null; ThemeState.setCustom(app, if (theme == CUSTOM_THEME_ID) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else THEMES.first { it.id == theme }); ThemeState.toggle(app, dark) }
     private fun settle() { repeat(12) { rule.mainClock.advanceTimeBy(150); rule.waitForIdle(); Thread.sleep(15) } }
 
     /** Warna penanda grup [g]: isi kartu, garis tepi, dan lembar di luar kartu, di pojok-pojok yang tidak berisi teks. */
@@ -136,6 +136,19 @@ class CustomThemeSheetTest {
             step("$id-terang") { ThemeState.toggle(app, false) }
         }
         assertTrue(bad.joinToString("\n"), bad.isEmpty())
+    }
+
+    /** Pindah antara tema polos dan tema bergambar tidak boleh membangun ulang lembarnya: jendela dan gulirannya tetap. */
+    @Test @Config(sdk = [36], qualifiers = "w393dp-h852dp-xhdpi") fun sheetSurvivesAnyThemeChange() {
+        open()
+        val w = sheet
+        rule.mainClock.autoAdvance = true; inSheet("theme_group_Minimal").performScrollTo(); rule.mainClock.autoAdvance = false; settle()
+        val y = box("theme_group_Minimal").top
+        for (id in listOf("lgfull", "titik", "thumbelina", "stroberi", NATURE_DAY_ID, "matcha")) {
+            use(id, false); settle()
+            assertTrue("$id: lembar dibangun ulang", w === sheet && w.decorView.isAttachedToWindow)
+            assertTrue("$id: guliran berubah ${box("theme_group_Minimal").top} dari $y", abs(box("theme_group_Minimal").top - y) <= 10f)
+        }
     }
 
     /** Ketuk saklar di lembar: sorotan bergerak di frame pertama, dan bukaan melingkar menutup lembar, bukan hanya layar di belakangnya. */
