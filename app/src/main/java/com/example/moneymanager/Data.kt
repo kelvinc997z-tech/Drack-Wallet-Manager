@@ -359,6 +359,9 @@ interface AppDao {
     @Query("DELETE FROM credit_cards WHERE accountId = :accountId") suspend fun deleteCreditCard(accountId: Long)
     @Query("SELECT * FROM installments ORDER BY startDate") fun installments(): Flow<List<InstallmentEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsertInstallment(i: InstallmentEntity)
+    @Query("SELECT * FROM installments ORDER BY startDate") suspend fun installmentsOnce(): List<InstallmentEntity>
+    @Query("DELETE FROM credit_cards") suspend fun clearCreditCards()
+    @Query("DELETE FROM installments") suspend fun clearInstallments()
     @Query("DELETE FROM installments WHERE id = :id") suspend fun deleteInstallment(id: Long)
     @Query("DELETE FROM installments WHERE accountId = :accountId") suspend fun deleteInstallmentsOf(accountId: Long)
 

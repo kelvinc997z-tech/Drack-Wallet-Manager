@@ -63,6 +63,8 @@ object GoogleDriveBackupManager {
         val subcategories = dao.subcategoriesOnce()
         val debts = dao.debtsOnce()
         val debtEntries = dao.debtEntriesOnce()
+        val creditCards = dao.creditCardsOnce()
+        val installments = dao.installmentsOnce()
 
         val root = JSONObject().apply {
             put("app", "DRACK_WALLET")
@@ -180,6 +182,21 @@ object GoogleDriveBackupManager {
                 })
             }
             put("debts", debtsArr)
+
+            // Kartu kredit & cicilan
+            put("credit_cards", JSONArray().apply {
+                creditCards.forEach { c ->
+                    put(JSONObject().apply { put("accountId", c.accountId); put("creditLimit", c.creditLimit); put("dueDay", c.dueDay) })
+                }
+            })
+            put("installments", JSONArray().apply {
+                installments.forEach { i ->
+                    put(JSONObject().apply {
+                        put("id", i.id); put("accountId", i.accountId); put("name", i.name); put("monthlyAmount", i.monthlyAmount)
+                        put("months", i.months); put("startDate", i.startDate); put("note", i.note)
+                    })
+                }
+            })
 
             // Riwayat cicilan & penambahan utang-piutang
             val debtEntriesArr = JSONArray()
@@ -366,6 +383,22 @@ object GoogleDriveBackupManager {
                 )
             }
 
+            // Kartu kredit & cicilan (cadangan lama tidak memilikinya)
+            val creditCards = (root.optJSONArray("credit_cards") ?: JSONArray()).let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+                    CreditCardEntity(accountId = o.getLong("accountId"), creditLimit = o.optLong("creditLimit", 0), dueDay = o.optInt("dueDay", 0))
+                }
+            }
+            val installments = (root.optJSONArray("installments") ?: JSONArray()).let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+                    InstallmentEntity(
+                        id = o.optLong("id", LocalIds.next()), accountId = o.getLong("accountId"), name = o.optString("name", ""),
+                        monthlyAmount = o.optLong("monthlyAmount", 0), months = o.optInt("months", 0),
+                        startDate = o.optLong("startDate", System.currentTimeMillis()), note = o.optString("note", "")
+                    )
+                }
+            }
+
             // Tulis ke database dalam satu transaksi (semua masuk, atau tidak sama sekali).
             // Memakai instance database yang sama dengan ViewModel, jadi layar langsung diperbarui.
             db.withTransaction {
@@ -378,6 +411,8 @@ object GoogleDriveBackupManager {
                 limits.forEach { dao.upsertSpendLimit(it) }
                 if (debts.isNotEmpty()) dao.insertDebts(debts)
                 if (debtEntries.isNotEmpty()) dao.insertDebtEntries(debtEntries)
+                creditCards.forEach { dao.upsertCreditCard(it) }
+                installments.forEach { dao.upsertInstallment(it) }
             }
 
             val stats = BackupStats(
