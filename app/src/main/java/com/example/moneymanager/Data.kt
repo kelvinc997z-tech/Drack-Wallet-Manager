@@ -340,6 +340,7 @@ interface AppDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertDebts(list: List<DebtEntity>)
     @Query("DELETE FROM debts WHERE id = :id") suspend fun deleteDebtById(id: Long)
     @Query("SELECT * FROM contacts ORDER BY name COLLATE NOCASE") fun contacts(): Flow<List<ContactEntity>>
+    @Query("SELECT * FROM contacts ORDER BY name COLLATE NOCASE") suspend fun contactsOnce(): List<ContactEntity>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun insertContacts(list: List<ContactEntity>)
     @Query("DELETE FROM contacts WHERE id = :id") suspend fun deleteContactById(id: Long)
     @Query("DELETE FROM contacts") suspend fun clearContacts()

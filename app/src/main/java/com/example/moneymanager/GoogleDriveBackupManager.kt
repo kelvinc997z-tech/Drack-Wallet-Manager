@@ -65,6 +65,8 @@ object GoogleDriveBackupManager {
         val debtEntries = dao.debtEntriesOnce()
         val creditCards = dao.creditCardsOnce()
         val installments = dao.installmentsOnce()
+        val contacts = dao.contactsOnce()
+        val holdings = dao.holdingsOnce()
 
         val root = JSONObject().apply {
             put("app", "DRACK_WALLET")
@@ -182,6 +184,19 @@ object GoogleDriveBackupManager {
                 })
             }
             put("debts", debtsArr)
+
+            // Kontak utang-piutang & aset yang dilacak
+            put("contacts", JSONArray().apply {
+                contacts.forEach { c -> put(JSONObject().apply { put("id", c.id); put("name", c.name); put("note", c.note) }) }
+            })
+            put("holdings", JSONArray().apply {
+                holdings.forEach { h ->
+                    put(JSONObject().apply {
+                        put("id", h.id); put("kind", h.kind); put("symbol", h.symbol); put("name", h.name)
+                        put("qty", h.qty); put("avgCost", h.avgCost); put("note", h.note)
+                    })
+                }
+            })
 
             // Kartu kredit & cicilan
             put("credit_cards", JSONArray().apply {
@@ -383,6 +398,21 @@ object GoogleDriveBackupManager {
                 )
             }
 
+            // Kontak & aset (cadangan lama tidak memilikinya)
+            val contacts = (root.optJSONArray("contacts") ?: JSONArray()).let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+                    ContactEntity(id = o.optLong("id", LocalIds.next()), name = o.optString("name", ""), note = o.optString("note", ""))
+                }
+            }
+            val holdings = (root.optJSONArray("holdings") ?: JSONArray()).let { arr ->
+                (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
+                    HoldingEntity(
+                        id = o.optLong("id", LocalIds.next()), kind = o.optString("kind", ""), symbol = o.optString("symbol", ""),
+                        name = o.optString("name", ""), qty = o.optString("qty", "0"), avgCost = o.optLong("avgCost", 0), note = o.optString("note", "")
+                    )
+                }
+            }
+
             // Kartu kredit & cicilan (cadangan lama tidak memilikinya)
             val creditCards = (root.optJSONArray("credit_cards") ?: JSONArray()).let { arr ->
                 (0 until arr.length()).map { arr.getJSONObject(it) }.map { o ->
@@ -411,6 +441,8 @@ object GoogleDriveBackupManager {
                 limits.forEach { dao.upsertSpendLimit(it) }
                 if (debts.isNotEmpty()) dao.insertDebts(debts)
                 if (debtEntries.isNotEmpty()) dao.insertDebtEntries(debtEntries)
+                if (contacts.isNotEmpty()) dao.insertContacts(contacts)
+                if (holdings.isNotEmpty()) dao.insertHoldings(holdings)
                 creditCards.forEach { dao.upsertCreditCard(it) }
                 installments.forEach { dao.upsertInstallment(it) }
             }
