@@ -42,44 +42,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-class MainActivity : FragmentActivity() {
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        CloudBackupWorker.sync(applicationContext, CloudBackup.autoEnabled(applicationContext))
-        StreakReminder.init(applicationContext)
-
-        // Lock window display to stable 60Hz and hardware acceleration for zero-jank scrolling
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.M) {
-            window.attributes.preferredRefreshRate = 60f
-        }
-        window.setFlags(
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED
-        )
-
-        // Sembunyikan saldo dari layar "aplikasi terbaru" bila kunci biometrik ATAU PIN aktif
-        if (com.example.security.BiometricAuthManager.isBiometricLockEnabled(this) || com.example.security.AppPinManager.isSet(this)) {
-            window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
-        }
-        ThemeState.init(this) // juga memuat warna wallpaper untuk Material You
-        // Tautan undangan Ruang Pasangan (drack.site/join?code=...); tidak diproses ulang saat Activity dibuat ulang
-        if (savedInstanceState == null) CoupleInviteLink.handle(intent)
-        setContent {
-            // Kecepatan refresh layar dari Pengaturan > Tampilan > Kecepatan layar (diterapkan ulang saat diganti)
-            val refresh = AppPrefs.refreshRate
-            androidx.compose.runtime.LaunchedEffect(refresh) { RefreshRate.apply(this@MainActivity, refresh) }
-            DrackWalletApp()
-        }
-    }
-
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        CoupleInviteLink.handle(intent)
-    }
-}
-
 @Composable
 fun DrackWalletApp(vm: MainViewModel = viewModel()) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -484,7 +446,8 @@ fun AppRoot(
                             onToggleTheme = handleToggleTheme,
                             onOpenReminders = { go(6) },
                             onOpenProfile = { go(5) },
-                            spacePosition = spacePosition
+                            spacePosition = spacePosition,
+                            reminders = vm.reminders.collectAsState().value.count { it.isEnabled }
                         ) else ProLockedScreen("Ruang Pasangan")
                         10 -> DebtScreen(
                             s = s,
@@ -545,6 +508,7 @@ fun AppRoot(
         CaptureIslandHost(modifier = Modifier.align(Alignment.TopCenter))
         StreakCelebrationHost(vm)
         // Pergantian terang/gelap: tema lama terbuka melingkar dari tombol
+        ThemeFadeDriver()
         ThemeFadeOverlay()
         // Lembar di dalam latar supaya blur dan huruf tema ikut berlaku
         sheet?.let { sh ->

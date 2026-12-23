@@ -103,6 +103,15 @@ object DrackWidget {
         Kind.MARKET -> DrackMarketWidgetProvider::class.java
     }
 
+    private var afterTheme: kotlinx.coroutines.Job? = null
+
+    /** Widget ikut warna tema, tetapi digambar setelah animasi ganti tema selesai supaya tidak berebut prosesor dengannya. */
+    fun updateAfterTheme(context: Context) {
+        val app = context.applicationContext
+        afterTheme?.cancel()
+        afterTheme = scope.launch { kotlinx.coroutines.delay(1_200); updateAll(app) }
+    }
+
     /** Memperbarui widget yang terpasang (aman dipanggil kapan saja; tanpa widget terpasang tidak melakukan apa pun). */
     fun updateAll(context: Context, kinds: Collection<Kind> = Kind.values().toList()) {
         val app = context.applicationContext

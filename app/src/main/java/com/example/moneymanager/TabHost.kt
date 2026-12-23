@@ -62,9 +62,12 @@ fun TabHostContent(
     modifier: Modifier = Modifier,
     screen: @Composable (Int) -> Unit
 ) {
-    // Urutan layar yang pernah dirangkai (bukan state: hanya berubah ketika [current] atau [warm] berubah)
+    // Layar yang pernah dibuka pengguna (bukan state: hanya berubah ketika [current] berubah)
     val visited = remember { LinkedHashSet<Int>() }
-    var warm by remember { mutableStateOf(emptySet<Int>()) }
+    // Layar yang hanya disiapkan di belakang dan belum pernah dibuka, untuk tema sekarang. Ganti tema membuangnya
+    // alih-alih menyusun ulang semuanya di frame yang sama; isinya belum disentuh, jadi tidak ada yang hilang.
+    val look = Triple(ThemeState.customId, ThemeState.isDark, ThemeState.modeOverride)
+    var warm by remember(look) { mutableStateOf(emptySet<Int>()) }
     val last = remember { IntArray(1) { current } }
     val switch = remember(current) {
         val from = last[0].takeIf { it != current }
@@ -79,16 +82,17 @@ fun TabHostContent(
             switch.done = true
         }
     }
-    if (prewarm) LaunchedEffect(Unit) {
-        kotlinx.coroutines.delay(1200)
+    val opening = remember { booleanArrayOf(true) }
+    if (prewarm) LaunchedEffect(look) {
+        // Setelah ganti tema ditunggu lebih lama supaya tidak mengganggu animasi dan ketukan berikutnya
+        kotlinx.coroutines.delay(if (opening[0]) 1200 else 3000); opening[0] = false
         for (t in TabHost.PREWARM) {
             if (t !in visited) { warm = warm + t; kotlinx.coroutines.delay(350) }
         }
     }
-    visited += warm.filter { TabHost.kept(it) }
     if (TabHost.kept(current)) visited += current
     val leaving = switch.from.takeIf { !switch.done }
-    val ids = TabHost.composed(visited, current, leaving)
+    val ids = TabHost.composed(visited + warm, current, leaving)
     // Layar tersembunyi tidak boleh menangkap tombol Back (mis. Ruang Pasangan yang tetap hidup di belakang Beranda):
     // mereka mendapat penerus Back sendiri yang tidak tersambung; saat tampil lagi, BackHandler-nya terdaftar ulang.
     val realBack = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current

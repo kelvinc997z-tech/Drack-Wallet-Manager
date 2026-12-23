@@ -107,14 +107,22 @@ object ThemeState {
     var twoTone by mutableStateOf(false)
     var customId by mutableStateOf("")
 
+    /** Hasil terakhir beserta masukannya. Dibaca ratusan kali per frame, jadi temanya hanya disusun ulang bila masukannya berubah. */
+    private class Memo(val id: String, val pro: Boolean, val want: Boolean?, val accent: Color, val bg: Color, val scheme: FreshScheme, val theme: ThemeDef?)
+    @Volatile private var memo: Memo? = null
+
     /** Tema kustom yang berlaku: tema gratis, atau semua tema untuk akun Pro (sama dengan activeTheme di web). */
     val theme: ThemeDef? get() {
-        val base = if (customId == CUSTOM_THEME_ID) (if (Pro.isPro) buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) else null)
-        else THEMES.firstOrNull { it.id == natureResolve(if (customId == MATRIX_THEME_ID || customId == MATRIX_LIGHT_THEME_ID) matrixThemeId(isDark) else customId) && it.id in KEPT_THEME_IDS && (it.free || Pro.isPro) }
-        val want = modeOverride
+        val chosen = customId
+        if (chosen.isEmpty()) return null
+        val id = natureResolve(if (chosen == MATRIX_THEME_ID || chosen == MATRIX_LIGHT_THEME_ID) matrixThemeId(isDark) else chosen)
+        val pro = Pro.isPro; val want = modeOverride; val accent = CustomThemeState.accent; val bg = CustomThemeState.bg; val scheme = FreshSchemes.active
+        memo?.let { if (it.id == id && it.pro == pro && it.want == want && it.accent == accent && it.bg == bg && it.scheme === scheme) return it.theme }
+        val base = if (id == CUSTOM_THEME_ID) (if (pro) buildCustomTheme(accent, bg) else null)
+        else THEMES.firstOrNull { it.id == id && it.id in KEPT_THEME_IDS && (it.free || pro) }
         val moded = if (base != null && want != null && base.dark != want) base.withMode(want) else base
         // Warna pilihan (Netral / Material You / lainnya) berlaku di semua tema
-        return moded?.let { ThemeColorOverride.apply(it) }
+        return moded?.let { ThemeColorOverride.apply(it) }.also { memo = Memo(id, pro, want, accent, bg, scheme, it) }
     }
 
     /** Pilihan terang/gelap dari tombol siang/malam untuk tema yang tidak punya pasangan siang/malam sendiri; null = bawaan tema. */
@@ -153,7 +161,7 @@ object ThemeState {
         val p = ThemePreference(context)
         isDark = mode == "dark"; twoTone = mode == "twotone"; customId = ""
         p.saveTheme("", isDark, twoTone)
-        DrackWidget.updateAll(context)
+        DrackWidget.updateAfterTheme(context)
     }
 
     /** Pasang tema kustom; mode gelap/terang mengikuti tema. */
@@ -165,7 +173,7 @@ object ThemeState {
         isDark = dark
         twoTone = false
         ThemePreference(context).saveTheme(customId, dark, twoTone = false)
-        DrackWidget.updateAll(context) // widget ikut warna tema
+        DrackWidget.updateAfterTheme(context) // widget ikut warna tema
     }
 
     fun toggle(context: Context, newMode: Boolean? = null) {
@@ -175,7 +183,7 @@ object ThemeState {
             NatureWeather.manualNight = target
             isDark = target
             ThemePreference(context).isDark = target
-            DrackWidget.updateAll(context)
+            DrackWidget.updateAfterTheme(context)
             return
         }
         thumbelinaSibling(target)?.let { return setCustom(context, it) }
@@ -184,14 +192,14 @@ object ThemeState {
             modeOverride = target
             isDark = target
             ThemePreference(context).isDark = target
-            DrackWidget.updateAll(context)
+            DrackWidget.updateAfterTheme(context)
             return
         }
         isDark = target
         twoTone = false
         customId = ""
         ThemePreference(context).saveTheme("", target, twoTone = false)
-        DrackWidget.updateAll(context)
+        DrackWidget.updateAfterTheme(context)
     }
 }
 

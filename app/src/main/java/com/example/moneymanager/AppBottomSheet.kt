@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,7 +37,11 @@ fun AppBottomSheet(
 ) {
     if (LocalSceneryBlur.current == null) {
         ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = containerColor, properties = properties) {
-            Column { OffScenery { content() } }
+            Box {
+                Column { OffScenery { content() } }
+                ThemeFadeOverlay(Modifier.matchParentSize())
+                WindowRefreshRate()
+            }
         }
         return
     }
@@ -45,10 +50,25 @@ fun AppBottomSheet(
         contentColor = Ink, dragHandle = null, contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         // Alas digambar di dalam lembar supaya ikut bergeser dan menutup sampai tepi bawah layar
-        Column(Modifier.fillMaxWidth().sheetPlate().windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
-            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
-            OffScenery { content() }
+        Box {
+            Column(Modifier.fillMaxWidth().sheetPlate().windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
+                BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+                OffScenery { content() }
+            }
+            ThemeFadeOverlay(Modifier.matchParentSize())
+            WindowRefreshRate()
         }
+    }
+}
+
+/** Lembar dan halaman pengaturan adalah jendela sendiri: kecepatan layar pilihan pengguna diterapkan juga di sana. */
+@Composable
+internal fun WindowRefreshRate() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val rate = AppPrefs.refreshRate
+    androidx.compose.runtime.LaunchedEffect(view, rate) {
+        val window = ThemeFade.dialogWindow(view) ?: return@LaunchedEffect
+        with(ThemeFade) { view.context.activity() }?.let { RefreshRate.apply(it, window, rate) }
     }
 }
 

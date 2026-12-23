@@ -44,18 +44,19 @@ object RefreshRate {
             .maxOf { it.refreshRate }.toInt()
     }.getOrDefault(60)
 
-    fun apply(activity: Activity, choice: String) {
+    /** Terapkan ke [window]: jendela utama, dan tiap lembar bawah karena lembar punya jendela sendiri. */
+    fun apply(activity: Activity, window: android.view.Window, choice: String) {
         runCatching {
             val d = display(activity) ?: return
             val cur = d.mode
             val modes = d.supportedModes.map { Mode(it.modeId, it.physicalWidth, it.physicalHeight, it.refreshRate) }
             val id = pickModeId(modes, Mode(cur.modeId, cur.physicalWidth, cur.physicalHeight, cur.refreshRate), choice)
-            val lp = activity.window.attributes
+            val lp = window.attributes
             val hz = modes.firstOrNull { it.id == id }?.hz ?: 0f
             if (lp.preferredDisplayModeId == id && lp.preferredRefreshRate == hz) return
             lp.preferredDisplayModeId = id
             lp.preferredRefreshRate = hz
-            activity.window.attributes = lp
+            window.attributes = lp
         }
     }
 

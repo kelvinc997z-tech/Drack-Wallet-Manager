@@ -1,7 +1,6 @@
 package com.example.moneymanager
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
@@ -28,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -67,40 +67,33 @@ private fun onColor(c: Color): Color = if (c.luminance() > 0.55f) Color(0xFF1418
 
 private fun Color.luminance(): Float = 0.2126f * red + 0.7152f * green + 0.0722f * blue
 
-@Composable
-private fun rememberModeProgress(isDark: Boolean): State<Float> {
-    val reduce = rememberReduceMotion()
-    return animateFloatAsState(
-        if (isDark) 1f else 0f,
-        if (reduce) spring(stiffness = Spring.StiffnessHigh, dampingRatio = 1f) else spring(dampingRatio = 0.78f, stiffness = 420f),
-        label = "mode"
-    )
-}
+/** Kotak saklar di jendelanya, dan aksi ganti mode (sama untuk ketuk dan geser). */
+private class ModeToggler(val bounds: androidx.compose.runtime.MutableState<Rect>, val run: () -> Unit)
 
-/** Ganti terang/gelap dengan getar kecil dan buka melingkar dari saklar (sama untuk ketuk dan geser). */
-private class ModeToggler(val center: androidx.compose.runtime.MutableState<Offset>, val run: () -> Unit)
-
+/** Ganti terang/gelap dengan getar kecil dan buka melingkar dari saklar. [onStart] menggeser sorotan sebelum pekerjaan ganti tema dimulai. */
 @Composable
-private fun rememberModeToggler(onToggle: (Boolean) -> Unit): ModeToggler {
+private fun rememberModeToggler(onToggle: (Boolean) -> Unit, onStart: (Boolean) -> Unit): ModeToggler {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val latest by rememberUpdatedState(onToggle)
+    val start by rememberUpdatedState(onStart)
     val view = androidx.compose.ui.platform.LocalView.current
     val reduce = rememberReduceMotion()
-    val center = remember { androidx.compose.runtime.mutableStateOf(Offset.Zero) }
+    val bounds = remember { androidx.compose.runtime.mutableStateOf(Rect.Zero) }
     return remember(context, view, reduce) {
-        ModeToggler(center) {
+        ModeToggler(bounds) {
             val target = !ThemeState.isDark
+            start(target)
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             // Layar lama dipotret lalu tema baru terbuka melingkar dari saklar (sama dengan saklar sebelumnya)
             if (reduce) { ThemeState.toggle(context, target); latest(target) }
-            else ThemeFade.run(view, center.value) { ThemeState.toggle(context, target); latest(target) }
+            else ThemeFade.run(view, bounds.value) { ThemeState.toggle(context, target); latest(target) }
         }
     }
 }
 
 private fun Modifier.modeToggleClick(isDark: Boolean, toggler: ModeToggler): Modifier = this
-    .onGloballyPositioned { c -> toggler.center.value = c.positionInWindow() + Offset(c.size.width / 2f, c.size.height / 2f) }
+    .onGloballyPositioned { c -> toggler.bounds.value = Rect(c.positionInWindow(), Size(c.size.width.toFloat(), c.size.height.toFloat())) }
     .clickable(MutableInteractionSource(), indication = null) { toggler.run() }
     .semantics {
         role = Role.Switch
@@ -145,26 +138,30 @@ fun ThemeModePill(
     glass: Boolean = toggleUsesGlass(),
     height: Dp = 36.dp
 ) {
-    val anim = rememberModeProgress(isDark)
-    val toggler = rememberModeToggler(onToggle)
-    // Geser sorotan dengan jari: lepas lewat tengah = ganti mode, selain itu kembali ke tempatnya
-    var dragging by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
-    var from by remember { androidx.compose.runtime.mutableStateOf<Float?>(null) }
-    val back = remember { androidx.compose.animation.core.Animatable(0f) }
-    var backing by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val reduce = rememberReduceMotion()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Posisi sorotan 0 (terang) sampai 1 (gelap). Satu nilai untuk ketuk, geser, dan perubahan dari luar.
+    val p = remember { androidx.compose.animation.core.Animatable(if (isDark) 1f else 0f) }
+    // Tujuan yang sudah diketuk tetapi temanya belum berganti: sorotan berangkat saat itu juga, tidak menunggu layar dipotret
+    var heading by remember { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
     val latestDark by rememberUpdatedState(isDark)
-    val p = remember(anim) {
-        object : State<Float> {
-            override val value: Float get() {
-                dragging?.let { return it }
-                if (backing) return back.value
-                val f = from ?: return anim.value
-                val v = anim.value
-                return if (latestDark) f + (1f - f) * v else f * v
+    fun glide(to: Boolean) {
+        val end = if (to) 1f else 0f
+        scope.launch {
+            val dir = end - p.value
+            if (reduce) p.animateTo(end, spring(stiffness = Spring.StiffnessHigh, dampingRatio = 1f))
+            else {
+                // Langkah pertama langsung terlihat di frame berikutnya
+                p.snapTo(p.value + dir * 0.08f)
+                p.animateTo(end, spring(dampingRatio = 0.78f, stiffness = 420f), initialVelocity = dir * 5f)
             }
         }
     }
+    androidx.compose.runtime.LaunchedEffect(isDark) {
+        if (heading != isDark && p.targetValue != (if (isDark) 1f else 0f)) glide(isDark)
+        heading = null
+    }
+    val toggler = rememberModeToggler(onToggle) { heading = it; glide(it) }
     val ink = appTextPrimary()
     val muted = appTextMuted()
     val accent = toggleAccent(isDark)
@@ -175,21 +172,13 @@ fun ThemeModePill(
     Box(
         modifier.size(height * 1.9f, height).toggleSurface(shape, glass, isDark).modeToggleClick(isDark, toggler)
             .pointerInput(Unit) {
+                // Geser sorotan dengan jari: lepas lewat tengah = ganti mode, selain itu kembali ke tempatnya
+                var at = 0f
                 detectHorizontalDragGestures(
-                    onDragStart = { from = null; backing = false; dragging = if (latestDark) 1f else 0f },
-                    onDragEnd = {
-                        val d = dragging ?: return@detectHorizontalDragGestures
-                        dragging = null
-                        if ((d > 0.5f) != latestDark) {
-                            from = d; toggler.run()
-                            scope.launch { kotlinx.coroutines.delay(700); if (from == d) from = null }
-                        } else {
-                            backing = true
-                            scope.launch { back.snapTo(d); back.animateTo(if (latestDark) 1f else 0f, androidx.compose.animation.core.tween(160)); backing = false }
-                        }
-                    },
-                    onDragCancel = { dragging = null }
-                ) { change, dx -> change.consume(); dragging = ((dragging ?: return@detectHorizontalDragGestures) + dx / travel).coerceIn(0f, 1f) }
+                    onDragStart = { at = p.value },
+                    onDragEnd = { if ((at > 0.5f) != latestDark) toggler.run() else glide(latestDark) },
+                    onDragCancel = { glide(latestDark) }
+                ) { change, dx -> change.consume(); at = (at + dx / travel).coerceIn(0f, 1f); val v = at; scope.launch { p.snapTo(v) } }
             }
     ) {
         // Sorotan: kaca lebih terang di tema kaca, warna aksen tema di tema polos

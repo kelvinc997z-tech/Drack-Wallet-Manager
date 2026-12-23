@@ -76,7 +76,7 @@ object StreakReminder {
             val ch = NotificationChannel(CHANNEL_ID, tr("Pengingat streak"), NotificationManager.IMPORTANCE_DEFAULT)
             (c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(ch)
         }
-        val intent = Intent(c, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
+        val intent = Intent(c, com.example.MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP }
         val pi = PendingIntent.getActivity(c, NOTIF_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val n = IslandNotif.builder(c, CHANNEL_ID, title, body, IslandNotif.Accent.AMBER, pi).setAutoCancel(true).build()
         try { NotificationManagerCompat.from(c).notify(NOTIF_ID, n) } catch (_: SecurityException) { }

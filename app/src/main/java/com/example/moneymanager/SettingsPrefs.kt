@@ -352,6 +352,8 @@ fun SettingsHost(
                     if (route in SettingsRoute.ALL) SettingsPage(route, open = { setStack(stack + it) }, back = pop, onPickLanguage = onPickLanguage, onPickCurrency = { pickCurrency = true }, onPickCustomColor = { pickCustom = true })
                     else extraPage(route, { setStack(stack + it) }, pop)
                 }
+                ThemeFadeOverlay(covers = true)
+                WindowRefreshRate()
             }
         }
     }
@@ -584,8 +586,9 @@ private fun CustomThemeSheet(onDismiss: () -> Unit, onPickCustomColor: () -> Uni
 internal fun CustomThemePicker(onPickCustomColor: () -> Unit) {
     val ctx = LocalContext.current
     val custom = ThemeState.theme
+    LaunchedEffect(Unit) { PreBlurred.warm(ctx.resources) }
     // Terang/gelap langsung di sini, saklar yang sama dengan Beranda. Pratinjau tema ikut mode.
-    SettingsGroup(null, listOf({
+    Box(Modifier.testTag("theme_group_mode")) { SettingsGroup(null, listOf({
         Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 8.dp).testTag("kustom_mode_row"), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(tr("Terang atau gelap"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -594,12 +597,12 @@ internal fun CustomThemePicker(onPickCustomColor: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             FlipKnopDayNight(isDark = ThemeState.isDark)
         }
-    }))
+    })) }
     // Satu tema gratis per grup, sisanya DRACK Pro
     listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->
         Column {
             SectionLabel(tr(g), Modifier.padding(start = 6.dp, bottom = 6.dp))
-            GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
+            GlassCard(Modifier.fillMaxWidth().testTag("theme_group_$g"), contentPadding = 12.dp) {
                 // Varian terang/gelap tersedia lewat saklar di Beranda.
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id !in setOf("thumbelinamalam", NATURE_NIGHT_ID, MATRIX_LIGHT_THEME_ID) }.forEach { t ->

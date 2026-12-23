@@ -40,6 +40,9 @@ object Perf {
         weakDevice = isWeak(Build.VERSION.SDK_INT, am?.isLowRamDevice == true, mem.totalMem, Runtime.getRuntime().availableProcessors())
     }
 
+    /** Hanya untuk tes: lupakan hasil deteksi supaya tes lain tidak memakai mode mesin tes. */
+    internal fun forgetForTest() { weakDevice = false; powerSave = false }
+
     /** Aturan deteksi, dipisah supaya bisa diuji. RAM di bawah 3 GB atau 4 inti ke bawah dianggap lemah. */
     internal fun isWeak(sdk: Int, lowRam: Boolean, totalMem: Long, cores: Int): Boolean =
         sdk < Build.VERSION_CODES.S || lowRam || (totalMem in 1 until 3L * 1024 * 1024 * 1024) || cores in 1..4

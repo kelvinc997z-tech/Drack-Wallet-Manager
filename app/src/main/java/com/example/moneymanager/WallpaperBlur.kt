@@ -1,11 +1,15 @@
 package com.example.moneymanager
 
+import android.content.res.Resources
+import com.example.R
 import android.graphics.BitmapFactory
 import android.graphics.Paint
 import android.graphics.Rect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -89,34 +93,64 @@ internal object WallpaperBlur {
 val LocalBackdropPreBlurred = staticCompositionLocalOf { false }
 
 /**
+ * Wallpaper buram yang sudah jadi, disimpan supaya tema bergambar langsung lengkap di frame pertama saat dipilih
+ * (dulu lembar sempat putih polos sampai blurnya selesai dihitung).
+ */
+internal object PreBlurred {
+    private data class Key(val res: Int, val size: IntSize, val radius: Float)
+    private val made = object : LinkedHashMap<Key, ImageBitmap>(4, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<Key, ImageBitmap>?) = size > 3
+    }
+    /** Ukuran latar aplikasi yang terakhir dipakai. */
+    @Volatile var screen: IntSize = IntSize.Zero
+
+    fun ready(resId: Int, size: IntSize, radiusPx: Float): ImageBitmap? = synchronized(made) { made[Key(resId, size, radiusPx)] }
+
+    suspend fun make(res: Resources, resId: Int, size: IntSize, radiusPx: Float): ImageBitmap? {
+        if (size.width <= 0 || size.height <= 0) return null
+        ready(resId, size, radiusPx)?.let { return it }
+        return withContext(Dispatchers.Default) { render(res, resId, size, radiusPx) }?.also { synchronized(made) { made[Key(resId, size, radiusPx)] = it } }
+    }
+
+    /** Siapkan kedua tema berwallpaper sebelum pengguna memilihnya (dipanggil saat daftar tema terbuka). */
+    suspend fun warm(res: Resources) {
+        val d = res.displayMetrics.density
+        make(res, R.drawable.thumbelina_bg, screen, FLOWERS_DP * d)
+        make(res, R.drawable.lg_wallpaper, screen, GLASS_DP * d)
+    }
+
+    const val FLOWERS_DP = 18f
+    const val GLASS_DP = 10f
+
+    private fun render(res: Resources, resId: Int, size: IntSize, radiusPx: Float): ImageBitmap? = runCatching {
+        val k = WallpaperBlur.DOWNSCALE
+        val w = (size.width / k).coerceAtLeast(1); val h = (size.height / k).coerceAtLeast(1)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(res, resId, bounds)
+        val sample = generateSequence(1) { it * 2 }.takeWhile { bounds.outWidth / (it * 2) >= w && bounds.outHeight / (it * 2) >= h }.lastOrNull() ?: 1
+        val img = BitmapFactory.decodeResource(res, resId, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
+        // Potong tengah seperti ContentScale.Crop
+        val scale = maxOf(w.toFloat() / img.width, h.toFloat() / img.height)
+        val sw = (w / scale).roundToInt().coerceIn(1, img.width); val sh = (h / scale).roundToInt().coerceIn(1, img.height)
+        val sl = (img.width - sw) / 2; val st = (img.height - sh) / 2
+        val small = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(small).drawBitmap(img, Rect(sl, st, sl + sw, st + sh), Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
+        img.recycle()
+        val px = IntArray(w * h); small.getPixels(px, 0, w, 0, 0, w, h)
+        val out = WallpaperBlur.blur(px, w, h, WallpaperBlur.sigmaForRadius(radiusPx) / k)
+        small.setPixels(out, 0, w, 0, 0, w, h)
+        small.asImageBitmap()
+    }.getOrNull()
+}
+
+/**
  * Wallpaper [resId] dipotong seperti ContentScale.Crop ke [size], diburamkan dengan blur setara [radiusPx],
  * dalam 1/[WallpaperBlur.DOWNSCALE] resolusi. Null selama dihitung (dan bila gagal); pemanggil memakai blur langsung.
  */
 @Composable
 fun rememberPreBlurredWallpaper(resId: Int, size: IntSize, radiusPx: Float): State<ImageBitmap?> {
     val res = LocalContext.current.resources
-    return produceState<ImageBitmap?>(null, resId, size, radiusPx) {
-        if (size.width <= 0 || size.height <= 0) { value = null; return@produceState }
-        value = withContext(Dispatchers.Default) {
-            runCatching {
-                val k = WallpaperBlur.DOWNSCALE
-                val w = (size.width / k).coerceAtLeast(1); val h = (size.height / k).coerceAtLeast(1)
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeResource(res, resId, bounds)
-                val sample = generateSequence(1) { it * 2 }.takeWhile { bounds.outWidth / (it * 2) >= w && bounds.outHeight / (it * 2) >= h }.lastOrNull() ?: 1
-                val img = BitmapFactory.decodeResource(res, resId, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
-                // Potong tengah seperti ContentScale.Crop
-                val scale = maxOf(w.toFloat() / img.width, h.toFloat() / img.height)
-                val sw = (w / scale).roundToInt().coerceIn(1, img.width); val sh = (h / scale).roundToInt().coerceIn(1, img.height)
-                val sl = (img.width - sw) / 2; val st = (img.height - sh) / 2
-                val small = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
-                android.graphics.Canvas(small).drawBitmap(img, Rect(sl, st, sl + sw, st + sh), Rect(0, 0, w, h), Paint(Paint.FILTER_BITMAP_FLAG))
-                img.recycle()
-                val px = IntArray(w * h); small.getPixels(px, 0, w, 0, 0, w, h)
-                val out = WallpaperBlur.blur(px, w, h, WallpaperBlur.sigmaForRadius(radiusPx) / k)
-                small.setPixels(out, 0, w, 0, 0, w, h)
-                small.asImageBitmap()
-            }.getOrNull()
-        }
-    }
+    val out = remember(resId, size, radiusPx) { mutableStateOf(PreBlurred.ready(resId, size, radiusPx)) }
+    LaunchedEffect(out) { if (out.value == null) out.value = PreBlurred.make(res, resId, size, radiusPx) }
+    return out
 }

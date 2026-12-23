@@ -42,7 +42,7 @@ fun Title(t: String) = Text(
 )
 
 /** Lencana jumlah pengingat: merah tua supaya angka putihnya terbaca. */
-private val ReminderBadge = Color(0xFFD92D20)
+internal val ReminderBadge = Color(0xFFD92D20)
 
 @Composable
 fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
@@ -281,80 +281,14 @@ fun HomeScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            // Baris atas: Pribadi | Pasangan di kiri; terang/gelap, pengingat, profil di kanan.
-            // Nama dompet pindah ke bawah (di atas sapaan) supaya baris ini lega.
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Pribadi | Pasangan: satu ketukan pindah ruang, tanpa baris sendiri
-                Box(Modifier.topBarGroup()) {
-                    SpaceSwitch(couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, compact = true, transitionPosition = spacePosition)
-                }
-
-                Row(
-                    Modifier.topBarGroup(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    // Saklar terang/gelap: ketuk atau geser knobnya (selaras dengan Pengaturan > Tampilan > Mode)
-                    FlipKnopDayNight(
-                        isDark = isDarkMode,
-                        onToggle = onToggleTheme
-                    )
-
-                    // Payment Reminder Button
-                    Box(Modifier.size(36.dp)) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .glassSurface(CircleShape)
-                                .clickable { onNavigateToReminders() }
-                                .testTag("btn_top_reminders"),
-                            contentAlignment = Alignment.Center
-                        ) { AppIcon("🔔", tint = appTextPrimary(), size = 18.dp) }
-                        // Lencana: jumlah pengingat aktif
-                        val activeReminders = reminderList.count { it.isEnabled }
-                        if (activeReminders > 0) {
-                            Box(
-                                // Kecil dan di sudut, supaya loncengnya tetap terlihat
-                                Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp)
-                                    .defaultMinSize(minWidth = 14.dp, minHeight = 14.dp)
-                                    .clip(CircleShape).background(ReminderBadge).padding(horizontal = 3.dp).testTag("reminder_badge"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(activeReminders.coerceAtMost(9).toString() + if (activeReminders > 9) "+" else "", color = Color.White,
-                                    style = androidx.compose.ui.text.TextStyle(fontFamily = dotTextFamily() ?: TextFamily, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold))
-                            }
-                        }
-                    }
-
-                    val activeUser = user
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .glassSurface(CircleShape)
-                            .then(if (activeUser != null) Modifier.border(1.dp, Mint, CircleShape) else Modifier)
-                            // Ketuk: profil. Tekan lama: dompet & rekening (sama dengan nama dompet di bawah)
-                            .combinedClickable(onClick = { onNavigateToAuth() }, onLongClick = { onOpenManageAccounts() })
-                            .semantics { contentDescription = tr("Profil. Tekan lama untuk dompet & rekening") }
-                            .testTag("btn_top_profile"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (activeUser != null) {
-                            Text(
-                                text = (activeUser.email?.take(1) ?: "U").uppercase(),
-                                color = NavInk.legible(Mint),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 13.sp
-                            )
-                        } else {
-                            AppIcon("👤", size = 15.dp)
-                        }
-                    }
-                }
-            }
+            SpaceTopBar(
+                couple = false, onPersonal = {}, onCouple = onNavigateToCoupleSpace, spacePosition = spacePosition,
+                isDark = isDarkMode, onToggleTheme = onToggleTheme,
+                reminders = reminderList.count { it.isEnabled }, onOpenReminders = onNavigateToReminders,
+                // Ketuk: profil. Tekan lama: dompet & rekening
+                email = user?.let { it.email ?: "U" }, onOpenProfile = onNavigateToAuth, onProfileLongPress = onOpenManageAccounts,
+                modifier = Modifier.padding(vertical = 4.dp)
+            )
         }
         // Label dompet dan judul besar dihapus: kartu saldo langsung di bawah bilah atas.
         // Ganti dompet: ketuk/tekan lama avatar. Ubah nama dompet: pensil di Profil akun.
@@ -466,15 +400,9 @@ fun HomeScreen(
             GlassCard(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(
-                        1.dp,
-                        if (isOverLimit) Coral.copy(alpha = 0.7f)
-                        else if (isNearLimit) Warn.copy(alpha = 0.6f)
-                        else if (hasLimit) Sky.copy(alpha = 0.35f)
-                        else appCardBorder(),
-                        RoundedCornerShape(20.dp)
-                    )
-                    .testTag("spend_limit_card")
+                    .testTag("spend_limit_card"),
+                // Satu garis mengikuti bentuk kartu; warnanya menandai keadaan batas
+                outline = if (isOverLimit) Coral.copy(alpha = 0.7f) else if (isNearLimit) Warn.copy(alpha = 0.6f) else if (hasLimit) Sky.copy(alpha = 0.35f) else null
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
