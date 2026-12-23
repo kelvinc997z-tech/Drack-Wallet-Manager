@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.AppBottomSheet
 import com.example.moneymanager.appExpenseColor
 import com.example.moneymanager.appIncomeColor
 import com.example.moneymanager.themeScrim
@@ -54,7 +55,6 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -535,7 +535,7 @@ private fun TaskSheet(
         }, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH)).show()
     }
 
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties,
@@ -645,7 +645,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
         Text(tx.title.ifBlank { tx.category }, color = appTextPrimary(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
         Text(
             (if (income) "+" else "−") + tx.amount.rp(),
-            color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
+            color = if (income) com.example.moneymanager.appIncomeColor() else appExpenseColor(), fontSize = 20.sp, fontWeight = FontWeight.ExtraBold
         )
         Text(listOf(tx.category, tx.wallet).filter { it.isNotBlank() }.joinToString(" · ") + " · " + dayLabel(tx.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label)
         Row(Modifier.align(Alignment.End).padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -659,7 +659,7 @@ private fun ChatTxCard(m: ChatMessage, mine: Boolean, cardTint: androidx.compose
 @OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun ChatTxPicker(transactions: List<com.example.data.model.SharedTransaction>, onPick: (com.example.data.model.SharedTransaction) -> Unit, onDismiss: () -> Unit) {
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ImeFirstSheetProperties, containerColor = SheetSurface
     ) {
@@ -682,7 +682,7 @@ private fun ChatTxPicker(transactions: List<com.example.data.model.SharedTransac
                             Text(t.title.ifBlank { t.category }, color = appTextPrimary(), fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1)
                             Text(t.category + " · " + dayLabel(t.dateMillis, System.currentTimeMillis()), color = Dim, fontSize = AppType.label, maxLines = 1)
                         }
-                        Text((if (income) "+" else "−") + t.amount.toLong().rp(), color = if (income) com.example.moneymanager.appIncomeColor() else Coral, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Text((if (income) "+" else "−") + t.amount.toLong().rp(), color = if (income) com.example.moneymanager.appIncomeColor() else appExpenseColor(), fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     }
                 }
             }

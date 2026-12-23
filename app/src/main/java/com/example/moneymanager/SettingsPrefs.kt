@@ -122,7 +122,7 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
                 .clickable(onClick = onClick)
         ) {
             Box(Modifier.padding(6.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).then(
-                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "flowers" -> Modifier.background(androidx.compose.ui.graphics.lerp(t.hero, t.ink, 0.18f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); "dotmatrix" -> Modifier.background(t.accent); else -> Modifier.background(t.hero) }))
+                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); "dotmatrix" -> Modifier.background(t.accent); else -> Modifier.background(t.hero) }))
             Row(Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.card).padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(t.accent))
@@ -208,7 +208,7 @@ private fun glassLabel(): String = (if (AppPrefs.glassFx) tr("Nyala") else tr("M
 private fun refreshLabel(): String = when (AppPrefs.refreshRate) { RefreshRate.ADAPTIVE -> tr("Adaptif"); RefreshRate.STANDARD -> tr("Standar 60 Hz"); else -> tr("Maksimum") }
 /** Keterangan di bawah grup pengaturan. Di tema kustom diberi alas seperti label bagian, supaya terbaca di atas wallpaper. */
 @Composable
-private fun Modifier.settingsNote(): Modifier = this.padding(horizontal = 6.dp)
+private fun Modifier.settingsNote(): Modifier = if (isPictureTheme()) this.themeScrim(12.dp, 4.dp) else this.padding(horizontal = 6.dp)
 private fun settingsNoteColor(): Color = if (ThemeState.theme != null) Ink.copy(alpha = 0.82f) else Dim
 private fun animLabel(): String = when (AppPrefs.animChoice) { "off" -> tr("Cepat"); "fast" -> tr("Penuh"); else -> tr("Otomatis") }
 
@@ -223,7 +223,8 @@ fun SettingsNavRow(icon: String, title: String, value: String?, tag: String, ena
     ) {
         SettingsIconTile(icon, accent, 42.dp, enabled)
         Spacer(Modifier.width(14.dp))
-        Text(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+        if (ThemeState.theme?.fx == "dotmatrix") FitLine(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        else Text(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp, modifier = Modifier.weight(1f))
         if (value != null) {
             Spacer(Modifier.width(10.dp))
             Text(value, color = Dim, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 124.dp))
@@ -563,7 +564,7 @@ private tailrec fun android.content.Context.findActivityOrNull(): android.app.Ac
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CustomThemeSheet(onDismiss: () -> Unit, onPickCustomColor: () -> Unit) {
-    ModalBottomSheet(
+    AppBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = SheetSurface,

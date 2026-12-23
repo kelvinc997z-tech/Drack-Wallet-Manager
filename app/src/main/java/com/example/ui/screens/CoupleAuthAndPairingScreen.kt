@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import com.example.moneymanager.NavInk
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -462,7 +463,7 @@ internal fun CoupleSegmented(
 @Composable
 internal fun InlineError(text: String) {
     Text(
-        text, color = Coral, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp,
+        text, color = NavInk.legible(Coral), fontSize = AppType.label, fontWeight = FontWeight.SemiBold, lineHeight = 17.sp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(com.example.moneymanager.AppTileShape)

@@ -170,7 +170,7 @@ fun NotifCaptureSection() {
         if (!postAllowed) {
             Text(
                 tr("Notifikasi DRACK belum diizinkan, jadi tawaran tidak akan muncul."),
-                color = Warn, fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
+                color = NavInk.legible(Warn), fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.padding(top = 12.dp, bottom = 8.dp).testTag("notif_post_denied")
             )
             AppSecondaryButton(

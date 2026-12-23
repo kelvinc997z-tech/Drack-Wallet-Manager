@@ -1,0 +1,56 @@
+package com.example.moneymanager
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetDefaults
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+
+/** Lapisan lembar di tema bergambar: tembus pandang secukupnya, warna latar buram masih terasa. */
+internal fun sheetVeil(t: ThemeDef): Color = t.card.copy(alpha = if (t.dark) 0.74f else 0.76f)
+
+/**
+ * Lembar bawah aplikasi. Di tema bergambar (Thumbelina, Alam Live, Liquid Glass Penuh) alasnya gambar latar yang diburamkan,
+ * jadi isi layar di belakang tidak terbaca tetapi lembar tetap tembus pandang. Tema lain dan Efek kaca mati: alas polos.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppBottomSheet(
+    onDismissRequest: () -> Unit,
+    sheetState: SheetState = rememberModalBottomSheetState(),
+    containerColor: Color = SheetSurface,
+    properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (LocalSceneryBlur.current == null) {
+        ModalBottomSheet(onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = containerColor, properties = properties) {
+            Column { OffScenery { content() } }
+        }
+        return
+    }
+    ModalBottomSheet(
+        onDismissRequest = onDismissRequest, sheetState = sheetState, containerColor = Color.Transparent, properties = properties,
+        contentColor = Ink, dragHandle = null, contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+    ) {
+        // Alas digambar di dalam lembar supaya ikut bergeser dan menutup sampai tepi bawah layar
+        Column(Modifier.fillMaxWidth().sheetPlate().windowInsetsPadding(BottomSheetDefaults.windowInsets)) {
+            BottomSheetDefaults.DragHandle(Modifier.align(Alignment.CenterHorizontally))
+            OffScenery { content() }
+        }
+    }
+}
+
+@Composable
+internal fun Modifier.sheetPlate(): Modifier = ThemeState.theme?.let { sceneryPlate(28.dp, sheetVeil(it), topOnly = true, rim = false) } ?: this

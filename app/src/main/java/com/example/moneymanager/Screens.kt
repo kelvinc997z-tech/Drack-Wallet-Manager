@@ -38,8 +38,11 @@ import java.util.Locale
 @Composable
 fun Title(t: String) = Text(
     t, color = appTextPrimary(), fontSize = 17.sp, fontWeight = FontWeight.Bold,
-    modifier = Modifier.padding(start = 4.dp, top = 8.dp)
+    modifier = if (isPictureTheme()) Modifier.padding(top = 8.dp).themeScrim(10.dp, 3.dp) else Modifier.padding(start = 4.dp, top = 8.dp)
 )
+
+/** Lencana jumlah pengingat: merah tua supaya angka putihnya terbaca. */
+private val ReminderBadge = Color(0xFFD92D20)
 
 @Composable
 fun MonthNav(s: UiState, vm: MainViewModel, compact: Boolean = false) {
@@ -164,7 +167,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                 if (c.icon.isNotBlank()) {
                     AppIcon(c.icon, tint = c.color, size = 20.dp)
                 } else {
-                    Text(c.name.take(1), color = c.color, fontWeight = FontWeight.Bold)
+                    Text(c.name.take(1), color = NavInk.legible(c.color, 0.2f), fontWeight = FontWeight.Bold)
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -194,7 +197,7 @@ private fun TxRowContent(t: TxEntity, accountName: String?, route: Pair<String, 
                     }
                 }
                 val accLabel = if (!accountName.isNullOrBlank()) (if (lux) " · $accountName" else " · 💳 $accountName") else ""
-                Text(if (!showDate) "${c.name}$accLabel" else "${c.name}$accLabel · ${t.date.fmtDateShort()}", color = appTextDim(), fontSize = if (lux) 13.sp else 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                DetailLine(if (!showDate) "${c.name}$accLabel" else "${c.name}$accLabel · ${t.date.fmtDateShort()}", color = appTextDim(), size = 13f)
             }
             Text((if (out) "- " else "+ ") + t.amount.rp(), color = if (out) appExpenseColor() else appIncomeColor(), fontSize = if (lux) 15.sp else androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight = FontWeight.SemiBold)
         }
@@ -218,7 +221,7 @@ fun transferRoute(t: TxEntity, pool: List<TxEntity>, accountName: (Long) -> Stri
 /** Petunjuk kecil di atas daftar transaksi. */
 @Composable
 fun SwipeDeleteHint(modifier: Modifier = Modifier) {
-    Row(modifier.padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.themeScrim(6.dp, 3.dp).padding(horizontal = 4.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         AppIcon("↙", tint = appTextDim(), size = 12.dp, modifier = Modifier.graphicsLayer { rotationZ = 45f })
         Spacer(Modifier.width(4.dp))
         Text(tr("Geser baris ke kiri atau kanan untuk Ubah dan Hapus"), color = appTextDim(), fontSize = 11.sp)
@@ -302,24 +305,28 @@ fun HomeScreen(
                     )
 
                     // Payment Reminder Button
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .glassSurface(CircleShape)
-                            .clickable { onNavigateToReminders() }
-                            .testTag("btn_top_reminders"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AppIcon("🔔", tint = appTextPrimary(), size = 18.dp)
+                    Box(Modifier.size(36.dp)) {
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .glassSurface(CircleShape)
+                                .clickable { onNavigateToReminders() }
+                                .testTag("btn_top_reminders"),
+                            contentAlignment = Alignment.Center
+                        ) { AppIcon("🔔", tint = appTextPrimary(), size = 18.dp) }
                         // Lencana: jumlah pengingat aktif
                         val activeReminders = reminderList.count { it.isEnabled }
                         if (activeReminders > 0) {
                             Box(
-                                Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 3.dp)
-                                    .defaultMinSize(minWidth = 16.dp, minHeight = 16.dp)
-                                    .clip(CircleShape).background(Coral).padding(horizontal = 4.dp),
+                                // Kecil dan di sudut, supaya loncengnya tetap terlihat
+                                Modifier.align(Alignment.TopEnd).offset(x = 2.dp, y = (-2).dp)
+                                    .defaultMinSize(minWidth = 14.dp, minHeight = 14.dp)
+                                    .clip(CircleShape).background(ReminderBadge).padding(horizontal = 3.dp).testTag("reminder_badge"),
                                 contentAlignment = Alignment.Center
-                            ) { Text(activeReminders.coerceAtMost(9).toString() + if (activeReminders > 9) "+" else "", color = Color.White, fontSize = 9.sp, fontWeight = FontWeight.Bold) }
+                            ) {
+                                Text(activeReminders.coerceAtMost(9).toString() + if (activeReminders > 9) "+" else "", color = Color.White,
+                                    style = androidx.compose.ui.text.TextStyle(fontFamily = dotTextFamily() ?: TextFamily, fontSize = 9.sp, lineHeight = 10.sp, fontWeight = FontWeight.Bold))
+                            }
                         }
                     }
 
@@ -338,7 +345,7 @@ fun HomeScreen(
                         if (activeUser != null) {
                             Text(
                                 text = (activeUser.email?.take(1) ?: "U").uppercase(),
-                                color = Mint,
+                                color = NavInk.legible(Mint),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 13.sp
                             )
@@ -358,7 +365,7 @@ fun HomeScreen(
             val cashflowDiff = s.income - s.expense
             val custom = ThemeState.theme
             val heroFill = custom?.hero ?: Fresh.Hero
-            val heroInk = if (custom == null) Fresh.HeroText else if (heroFill.luminance() > 0.179f) Color.Black else Color.White
+            val heroInk = if (custom == null) Fresh.HeroText else custom.heroInk
             val heroDim = if (custom == null) Fresh.HeroTextDim else heroInk.copy(alpha = 0.9f)
             CleanBalanceCard(
                 total = s.wealth + market,
@@ -396,10 +403,17 @@ fun HomeScreen(
             }
         }
         item {
-            Row(Modifier.fillMaxWidth().padding(start = 4.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f), scrim = false)
+            // Latar bergambar: baris ini diberi alas blur selebar kartu di bawahnya
+            val plate = isPictureTheme()
+            Row(
+                Modifier.fillMaxWidth().then(if (plate) Modifier.padding(top = 4.dp).textPlate(h = 0.dp, v = 0.dp, radius = 20.dp).padding(start = 16.dp, end = 4.dp) else Modifier.padding(start = 4.dp, top = 4.dp)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SectionTitle(tr("Transaksi Terbaru"), modifier = Modifier.weight(1f), scrim = false, color = onSceneryInk())
                 // Tautan teks dengan target sentuh 48dp (semua tema)
-                Text(tr("Rekening"), color = appTextDim(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                // Di latar bergambar dan huruf titik, abu-abu tidak terbaca: pakai warna judul
+                val linkColor = if (plate || ThemeState.theme?.fx == "dotmatrix") onSceneryInk() else appTextDim()
+                Text(tr("Rekening"), color = linkColor, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onNavigateToAssets() }.heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 14.dp).testTag("btn_home_to_assets"))
             }
         }
@@ -496,7 +510,7 @@ fun HomeScreen(
                                             .background(badgeColor.copy(alpha = 0.2f))
                                             .padding(horizontal = 6.dp, vertical = 1.dp)
                                     ) {
-                                        Text("$percentUsed% terpakai", color = badgeColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                        Text("$percentUsed% terpakai", maxLines = 1, softWrap = false, color = if (badgeColor == Mint) appIncomeColor() else badgeColor, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -522,7 +536,7 @@ fun HomeScreen(
                             .testTag("btn_set_spend_limit"),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(if (hasLimit) tr("Ubah ›") else tr("+ Atur Limit"), color = Sky, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (hasLimit) tr("Ubah ›") else tr("+ Atur Limit"), color = NavInk.legible(Sky, 0.15f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -558,7 +572,7 @@ fun HomeScreen(
                             Text(if (isOverLimit) tr("Melebihi Limit") else tr("Sisa Anggaran"), color = appTextDim(), fontSize = 11.sp)
                             Text(
                                 text = if (isOverLimit) "+ ${(s.expense - limitAmount).rp()}" else h(remainingBudget),
-                                color = if (isOverLimit) Coral else Mint,
+                                color = if (isOverLimit) Coral else appIncomeColor(),
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
@@ -597,7 +611,7 @@ fun HomeScreen(
                             ) {
                                 Text(
                                     text = tr("{0} kategori", categoryBreakdown.count { it.subcategory == null }),
-                                    color = Sky,
+                                    color = NavInk.legible(Sky, 0.18f),
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -749,7 +763,7 @@ fun HomeScreen(
                                         .background(c.color.copy(alpha = 0.22f)),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Text(c.name.take(1), color = c.color, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                    Text(c.name.take(1), color = NavInk.legible(c.color, 0.2f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Spacer(Modifier.width(10.dp))
                                 Column(modifier = Modifier.weight(1f)) {
@@ -858,7 +872,7 @@ fun HomeScreen(
                         showSetLimitDialog = false
                     },
                     enabled = limitParsed > 0,
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
                     shape = AppButtonShape,
                     modifier = Modifier.testTag("btn_save_spend_limit")
                 ) {
@@ -1147,7 +1161,7 @@ fun CategoryBudgetProgressRow(
                     } else {
                         Text(
                             text = cat.name.take(1),
-                            color = cat.color,
+                            color = NavInk.legible(cat.color, 0.2f),
                             fontWeight = FontWeight.Bold,
                             fontSize = 12.sp
                         )
@@ -1196,7 +1210,7 @@ fun CategoryBudgetProgressRow(
                     text = if (item.isOverLimit) "⚠️ ${item.percentFormatted}"
                            else if (item.isNearLimit) "⚡ ${item.percentFormatted}"
                            else item.percentFormatted,
-                    color = barColor,
+                    color = NavInk.legible(barColor, 0.18f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -1290,7 +1304,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
         // Account Filter Chips
         item {
             Row(
-                Modifier.fillMaxWidth().themeScrim(8.dp, 6.dp).horizontalScroll(rememberScrollState()),
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val totalCount = activeTxSource.size
@@ -1308,7 +1322,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                         selected = selectedAccountId == a.id,
                         onClick = { selectedAccountId = a.id },
                         label = { Text("${a.name} ($count)") },
-                        leadingIcon = { AccountLogo(a, size = 16.dp, tint = if (selectedAccountId == a.id) Sky else Dim) },
+                        leadingIcon = { AccountLogo(a, size = 16.dp, tint = if (selectedAccountId == a.id) (if (ThemeState.theme != null) OnButton else Sky) else Dim) },
                         colors = appFilterChipColors(),
                         border = appFilterChipBorder(selectedAccountId == a.id)
                     )
@@ -1331,7 +1345,7 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                                 AccountLogo(selAcc.first, size = 18.dp)
                                 Text(tr("Database: {0}", selAcc.first.name), color = Sky, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
-                            Text(tr("Saldo: {0}", selAcc.second.rp()), color = if (selAcc.second >= 0) Mint else Coral, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                            Text(tr("Saldo: {0}", selAcc.second.rp()), color = if (selAcc.second >= 0) appIncomeColor() else appExpenseColor(), fontSize = 20.sp, fontWeight = FontWeight.Bold)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(tr("Saldo Awal: {0}", selAcc.first.initialBalance.rp()), color = appTextDim(), fontSize = 11.sp)
@@ -1341,8 +1355,8 @@ fun MutasiScreen(s: UiState, vm: MainViewModel) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                        Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(dotShort(tr("Total Masuk: + {0}", totalIn.rp())), color = appIncomeColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(dotShort(tr("Total Keluar: - {0}", totalOut.rp())), color = appExpenseColor(), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {

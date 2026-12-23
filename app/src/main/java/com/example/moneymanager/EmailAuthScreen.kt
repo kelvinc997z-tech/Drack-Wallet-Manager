@@ -148,7 +148,7 @@ fun EmailAuthScreen(
             // Header Branding
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.padding(vertical = 4.dp)
+            modifier = Modifier.padding(vertical = 4.dp).themeScrim(16.dp, 4.dp)
         ) {
             Box(
                 modifier = Modifier
@@ -185,8 +185,7 @@ fun EmailAuthScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(Hairline.copy(alpha = 0.08f))
+                .controlBase(RoundedCornerShape(14.dp), Hairline.copy(alpha = 0.08f))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -197,10 +196,10 @@ fun EmailAuthScreen(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(if (selected) Sky.copy(alpha = 0.25f) else Color.Transparent)
+                        .background(if (selected) (if (ThemeState.theme != null) ButtonFill else Sky.copy(alpha = 0.25f)) else Color.Transparent)
                         .border(
                             width = if (selected) 1.dp else 0.dp,
-                            color = if (selected) Sky else Color.Transparent,
+                            color = if (selected && ThemeState.theme == null) Sky else Color.Transparent,
                             shape = RoundedCornerShape(10.dp)
                         )
                         .clickable {
@@ -218,7 +217,7 @@ fun EmailAuthScreen(
                 ) {
                     Text(
                         text = label,
-                        color = if (selected) Sky else Dim,
+                        color = if (selected) (if (ThemeState.theme != null) OnButton else Sky) else Dim,
                         fontSize = 13.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
                     )
@@ -244,7 +243,7 @@ fun EmailAuthScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = currentError,
-                        color = Coral,
+                        color = NavInk.legible(Coral),
                         fontSize = 12.sp,
                         lineHeight = 16.sp
                     )
@@ -264,7 +263,7 @@ fun EmailAuthScreen(
                     Spacer(Modifier.width(10.dp))
                     Text(
                         text = localNotice.orEmpty(),
-                        color = Mint,
+                        color = NavInk.legible(Mint),
                         fontSize = 12.sp
                     )
                 }
@@ -413,11 +412,11 @@ fun EmailAuthScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .then(if (canSubmit) Modifier.clip(RoundedCornerShape(14.dp)) else Modifier.controlBase(AppButtonShape, Color.Transparent))
                 .testTag("submit_auth_button"),
             colors = ButtonDefaults.buttonColors(
-                containerColor = Sky,
-                contentColor = OnSky,
+                containerColor = ButtonFill,
+                contentColor = OnButton,
                 disabledContainerColor = Hairline.copy(alpha = 0.12f),
                 disabledContentColor = Dim
             )
@@ -425,7 +424,7 @@ fun EmailAuthScreen(
             if (authLoading) {
                 CircularProgressIndicator(
                     modifier = Modifier.size(20.dp),
-                    color = OnSky,
+                    color = OnButton,
                     strokeWidth = 2.dp
                 )
                 Spacer(Modifier.width(10.dp))
@@ -447,7 +446,7 @@ fun EmailAuthScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
-            Text(" ATAU ", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp))
+            Text(" ATAU ", color = Dim, fontSize = 11.sp, modifier = Modifier.padding(horizontal = 8.dp).themeScrim(8.dp, 2.dp))
             HorizontalDivider(modifier = Modifier.weight(1f), color = Hairline.copy(alpha = 0.15f))
         }
 
@@ -458,7 +457,8 @@ fun EmailAuthScreen(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
+                .height(48.dp)
+                .controlBase(AppButtonShape, Color.Transparent),
             shape = AppButtonShape,
             border = BorderStroke(1.dp, appOutline()),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Ink)
@@ -474,7 +474,7 @@ fun EmailAuthScreen(
             fontSize = 11.sp,
             textAlign = TextAlign.Center,
             lineHeight = 15.sp,
-            modifier = Modifier.padding(horizontal = 12.dp)
+            modifier = Modifier.padding(horizontal = 12.dp).themeScrim(12.dp, 6.dp)
         )
         } // End of unauthenticated else block
 
@@ -700,7 +700,7 @@ fun EmailAuthScreen(
                                 .clickable { showSignOutConfirm = true }.padding(horizontal = 4.dp).testTag("btn_sign_out"),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
-                        ) { Text(tr("Keluar dari akun"), color = Coral, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+                        ) { Text(tr("Keluar dari akun"), color = NavInk.legible(Coral), fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
                     }))
                 }
             }
@@ -816,7 +816,7 @@ fun EmailAuthScreen(
                             )
                         }
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+                    colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton)
                 ) {
                     Text(tr("Kirim Tautan"))
                 }
@@ -1157,7 +1157,7 @@ private fun AccountTransactionExportCard(vm: MainViewModel) {
                 },
                 enabled = filteredList.isNotEmpty(),
                 shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
                 modifier = Modifier
                     .weight(1f)
                     .height(AppButtonHeight)

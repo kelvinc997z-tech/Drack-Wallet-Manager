@@ -157,7 +157,7 @@ fun AddTxSheet(s: UiState, vm: MainViewModel, onDone: () -> Unit) {
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+            colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
             onClick = {
                 if (type == 2) {
                     vm.transfer(from!!, to!!, amt, dateMillis, note)
@@ -199,7 +199,7 @@ fun PocketSheet(s: UiState, vm: MainViewModel, mode: String, pocket: PocketUi?, 
         Button(
             enabled = ok, modifier = Modifier.fillMaxWidth().height(AppButtonHeight),
             shape = AppButtonShape,
-            colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky),
+            colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton),
             onClick = {
                 if (mode == "new") vm.addPocket(name, amt, icon) else vm.movePocket(pocket!!.p, acc!!, amt, mode == "in")
                 onDone()
@@ -277,7 +277,7 @@ fun AccountDetailSheet(
                         .background(Sky.copy(alpha = 0.2f))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
-                    Text(tr("Jenis: {0}", accType.title), color = Sky, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("Jenis: {0}", accType.title), color = NavInk.legible(Sky, 0.2f), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
             Box(
@@ -296,7 +296,7 @@ fun AccountDetailSheet(
         // Summary Card
         GlassCard(Modifier.fillMaxWidth()) {
             Text(tr("Saldo Saat Ini"), color = Dim, fontSize = 11.sp)
-            Text(balance.rp(), color = if (balance >= 0) Mint else Coral, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(balance.rp(), color = if (balance >= 0) appIncomeColor() else appExpenseColor(), fontSize = 24.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
@@ -311,8 +311,8 @@ fun AccountDetailSheet(
             }
             Spacer(Modifier.height(6.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(tr("Total Masuk: + {0}", totalIn.rp()), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                Text(tr("Total Keluar: - {0}", totalOut.rp()), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(dotShort(tr("Total Masuk: + {0}", totalIn.rp())), color = appIncomeColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(dotShort(tr("Total Keluar: - {0}", totalOut.rp())), color = appExpenseColor(), fontSize = 11.sp, fontWeight = FontWeight.Medium)
             }
         }
 

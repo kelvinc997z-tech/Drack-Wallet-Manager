@@ -59,7 +59,7 @@ import kotlin.math.sin
 /* Saklar terang/gelap yang ikut tema. Posisi animasi dibaca di fase gambar, jadi pergantian tidak membangun ulang layar. */
 
 /** Pakai gaya kaca: tema kaca penuh, atau tema bawaan dengan Efek kaca nyala. */
-internal fun toggleUsesGlass(): Boolean = isFullGlassTheme() || (ThemeState.theme == null && AppPrefs.glassFx)
+internal fun toggleUsesGlass(): Boolean = AppPrefs.glassFx && (isFullGlassTheme() || ThemeState.theme == null)
 
 private fun toggleAccent(dark: Boolean): Color = ThemeState.theme?.accent ?: if (dark) Fresh.DarkAccent else Fresh.LightAccent
 

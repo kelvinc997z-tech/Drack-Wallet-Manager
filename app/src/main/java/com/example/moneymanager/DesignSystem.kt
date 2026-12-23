@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 /*
@@ -159,11 +160,12 @@ fun appSwitchColors(track: Color = Sky, thumb: Color = OnSky) = SwitchDefaults.c
     uncheckedTrackColor = Hairline.copy(alpha = 0.1f)
 )
 
-/** Warna FilterChip baku (Material) agar semua chip filter tampak sama. */
+/** Warna FilterChip baku (Material) agar semua chip filter tampak sama. Tema kustom: terpilih = pil warna penuh. */
 @Composable
 fun appFilterChipColors(accent: Color = Sky) = FilterChipDefaults.filterChipColors(
-    selectedContainerColor = accent.copy(alpha = 0.22f),
-    selectedLabelColor = accent,
+    containerColor = ThemeState.theme?.let { it.card.copy(alpha = if (solidTheme()) 1f else 0.7f) } ?: Color.Transparent,
+    selectedContainerColor = if (ThemeState.theme != null) ButtonFill else accent.copy(alpha = 0.22f),
+    selectedLabelColor = if (ThemeState.theme != null) OnButton else accent,
     labelColor = Ink
 )
 
@@ -172,7 +174,8 @@ fun appFilterChipColors(accent: Color = Sky) = FilterChipDefaults.filterChipColo
 fun appFilterChipBorder(selected: Boolean, accent: Color = Sky) = FilterChipDefaults.filterChipBorder(
     enabled = true,
     selected = selected,
-    borderColor = if (selected) accent else Hairline.copy(alpha = 0.15f)
+    borderColor = if (selected) accent else Hairline.copy(alpha = 0.15f),
+    selectedBorderColor = Color.Transparent
 )
 
 // ---------------------------------------------------------------------------------------------
@@ -202,20 +205,48 @@ fun AppBackButton(onClick: () -> Unit, modifier: Modifier = Modifier, contentDes
 
 /** Judul layar + keterangan (20sp tebal / 12sp redup). */
 @Composable
-fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier) {
+fun ScreenTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier, subtitleOneLine: Boolean = false) {
     Column(modifier) {
         // Tema bawaan: judul besar tebal satu warna, tanpa campuran tebal-tipis
         Text(title, color = Ink, fontSize = 30.sp, fontWeight = FontWeight.ExtraBold, fontFamily = displayFont(), letterSpacing = (-0.9).sp, lineHeight = 34.sp)
-        if (subtitle != null) Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
+        if (subtitle != null) {
+            if (subtitleOneLine) FitLine(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
+            else Text(subtitle, color = Dim, fontSize = AppType.screenSubtitle)
+        }
     }
 }
 
-/** Tema berlatar (foto/gradien): lapisan kaca di belakang teks lepas agar terbaca; mode terang/gelap biasa tidak berubah. */
+/**
+ * Teks yang di tema bawaan muat satu baris: di tema dengan huruf atau alas lebih lebar (Titik Matriks, latar bergambar)
+ * ukurannya mengecil seperlunya supaya tetap satu baris dan tidak terpotong. Tema lain: teks biasa.
+ */
 @Composable
-fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 8.dp): Modifier {
-    // Tema hanya mengganti warna, latar, dan kaca: tidak ada lapisan atau jarak tambahan, tata letak sama dengan Netral
-    return this
+fun FitLine(
+    text: String, modifier: Modifier = Modifier, color: Color = Ink, fontSize: TextUnit, fontWeight: FontWeight? = null,
+    fontFamily: androidx.compose.ui.text.font.FontFamily? = null, letterSpacing: TextUnit = TextUnit.Unspecified
+) {
+    if (ThemeState.theme?.fx != "dotmatrix" && !isPictureTheme()) {
+        Text(text, modifier = modifier, color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing)
+        return
+    }
+    val style = androidx.compose.material3.LocalTextStyle.current.merge(
+        androidx.compose.ui.text.TextStyle(color = color, fontSize = fontSize, fontWeight = fontWeight, fontFamily = fontFamily, letterSpacing = letterSpacing)
+    )
+    androidx.compose.foundation.text.BasicText(
+        text, modifier = modifier, style = style, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = fontSize * 0.75f, maxFontSize = fontSize, stepSize = 0.5.sp)
+    )
 }
+
+/** Titik Matriks: hurufnya selebar mesin tik, jadi "Total Masuk/Keluar" dipendekkan supaya dua nilai tetap muat satu baris. */
+internal fun dotShort(s: String): String = if (ThemeState.theme?.fx == "dotmatrix") s.removePrefix("Total ").replaceFirstChar { it.uppercase() } else s
+
+/**
+ * Tema berlatar gambar (Thumbelina, Alam Live, Liquid Glass Penuh): alas blur di belakang teks lepas agar terbaca.
+ * Tinggi tata letak tidak berubah: alas melebar [v] ke atas dan bawah hanya saat digambar. Tema lain dan isi kartu tidak berubah.
+ */
+@Composable
+fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.compose.ui.unit.Dp = 4.dp): Modifier = textPlate(h, minOf(v, 4.dp))
 
 /**
  * Wadah kelompok tombol di bilah atas Beranda (pil ruang, saklar mode, lonceng, profil): kapsul yang sama dengan tema
@@ -224,7 +255,7 @@ fun Modifier.themeScrim(h: androidx.compose.ui.unit.Dp = 12.dp, v: androidx.comp
 @Composable
 fun Modifier.topBarGroup(): Modifier {
     ThemeState.theme?.let { t ->
-        return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = 8.dp, vertical = 4.dp)
+        return this.clip(RoundedCornerShape(20.dp)).background(t.card.copy(alpha = if (solidTheme()) 1f else if (t.fx == "flowers") 0.62f else if (t.fx != null || t.grad != null) 0.72f else 0.5f)).padding(horizontal = 8.dp, vertical = 4.dp)
     }
     val dark = LocalIsDark.current
     return this.clip(RoundedCornerShape(20.dp))
@@ -286,22 +317,31 @@ fun DialogTitle(text: String, color: Color = Ink) {
 
 /** Judul bagian di dalam layar/kartu (15sp semi-tebal), dengan aksi opsional di kanan. */
 @Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = true, action: (@Composable () -> Unit)? = null) {
+fun SectionTitle(text: String, modifier: Modifier = Modifier, scrim: Boolean = true, color: Color = Ink, action: (@Composable () -> Unit)? = null) {
     val m = if (scrim) modifier.themeScrim(10.dp, 4.dp) else modifier
     if (action == null) {
-        SectionTitleText(text, m)
+        SectionTitleText(text, m, color)
     } else {
         Row(m.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            SectionTitleText(text, Modifier.weight(1f))
+            SectionTitleText(text, Modifier.weight(1f), color)
             action()
         }
     }
 }
 
+/**
+ * Warna teks yang berdiri langsung di atas latar bergambar (tanpa kartu di belakangnya): hampir hitam di mode terang,
+ * putih di mode gelap. Tema berlatar polos: tinta tema biasa.
+ */
+fun onSceneryInk(): Color {
+    val t = ThemeState.theme ?: return Ink
+    return if (t.fx == "flowers" || t.fx == "nature" || t.fx == "lgfull") (if (t.dark) Color.White else Color(0xFF0A0A0C)) else t.ink
+}
+
 /** Teks judul bagian: tebal satu warna di semua tema. */
 @Composable
-private fun SectionTitleText(text: String, modifier: Modifier) {
-    Text(text, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = (-0.3).sp, modifier = modifier)
+private fun SectionTitleText(text: String, modifier: Modifier, color: Color = Ink) {
+    FitLine(text, color = color, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, fontFamily = displayFont(), letterSpacing = if (ThemeState.theme?.fx == "dotmatrix") TextUnit.Unspecified else (-0.3).sp, modifier = modifier)
 }
 
 /** Label kelompok huruf besar kecil (dipakai di atas kartu pengaturan). */
@@ -398,7 +438,7 @@ fun AppTonalButton(
         modifier
             .height(height)
             .clip(AppButtonShape)
-            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier) // tema bermotif: alas agar terbaca
+            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = if (solidTheme()) 1f else 0.85f)) } ?: Modifier) // tema bermotif: alas agar terbaca
             .background(accent.copy(alpha = 0.12f))
             .border(1.dp, accent.copy(alpha = 0.30f), AppButtonShape)
             .pressScale(onClick = onClick)
@@ -420,12 +460,12 @@ fun AppTonalButton(
 
 /**
  * Permukaan chip. Tema bawaan (Embun Segar): terpilih = pil hitam berteks putih (terang) / pil gading berteks tinta (gelap), tidak terpilih = pil kaca.
- * Tema kustom: gaya lama (kaca bernuansa aksen + garis aksen) supaya warna tema tetap terasa.
+ * Tema kustom: terpilih = pil penuh warna tombol tema dengan teks kontras, tidak terpilih = kaca (Efek kaca mati: polos).
  */
 @Composable
 internal fun Modifier.chipSurface(selected: Boolean, accent: Color): Modifier =
-    if (ThemeState.theme == null && accent == Sky) {
-        if (selected) this.clip(AppChipShape).background(if (ThemeState.isDark) Fresh.Ivory else Fresh.LightInk)
+    if (accent == Sky) {
+        if (selected) this.clip(AppChipShape).background(BankBlue)
         else this.glassSurface(AppChipShape)
     } else this
         .glassSurface(AppChipShape, tint = if (selected) accent else null, tintAlpha = 0.24f)
@@ -433,7 +473,7 @@ internal fun Modifier.chipSurface(selected: Boolean, accent: Color): Modifier =
 
 /** Warna label chip, pasangan [chipSurface]. */
 internal fun chipLabel(selected: Boolean, accent: Color): Color =
-    if (ThemeState.theme == null && accent == Sky) (if (selected) (if (ThemeState.isDark) Fresh.LightInk else Color.White) else Dim)
+    if (accent == Sky) (if (selected) BankOnPrimary else Dim)
     else if (selected) accent else Dim
 
 /** Chip pilihan (filter/segmen kecil): terpilih = pil tombol utama (tema bawaan) atau aksen (tema kustom), tidak terpilih = kaca. */
@@ -454,7 +494,7 @@ fun AppChip(
     ) {
         Text(
             text, color = chipLabel(selected, accent), fontSize = AppType.label,
-            fontWeight = if (ThemeState.theme == null) (if (selected) FontWeight.Medium else FontWeight.Normal) else if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1
         )
     }
 }
@@ -486,7 +526,7 @@ fun AppTapChip(
         ) {
             Text(
                 text, color = chipLabel(selected, accent), fontSize = AppType.label,
-                fontWeight = if (ThemeState.theme == null) (if (selected) FontWeight.Medium else FontWeight.Normal) else if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1
+                fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal, maxLines = 1
             )
         }
     }

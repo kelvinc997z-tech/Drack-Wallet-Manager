@@ -103,7 +103,7 @@ fun rememberPreBlurredWallpaper(resId: Int, size: IntSize, radiusPx: Float): Sta
                 val w = (size.width / k).coerceAtLeast(1); val h = (size.height / k).coerceAtLeast(1)
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeResource(res, resId, bounds)
-                val sample = generateSequence(1) { it * 2 }.takeWhile { bounds.outWidth / (it * 2) >= w && bounds.outHeight / (it * 2) >= h }.last()
+                val sample = generateSequence(1) { it * 2 }.takeWhile { bounds.outWidth / (it * 2) >= w && bounds.outHeight / (it * 2) >= h }.lastOrNull() ?: 1
                 val img = BitmapFactory.decodeResource(res, resId, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return@runCatching null
                 // Potong tengah seperti ContentScale.Crop
                 val scale = maxOf(w.toFloat() / img.width, h.toFloat() / img.height)

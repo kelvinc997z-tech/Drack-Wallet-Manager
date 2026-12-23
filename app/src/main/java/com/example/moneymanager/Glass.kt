@@ -58,6 +58,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionOnScreen
 
 val BankBg: Color get() = Fresh.DarkBg                 // latar dasar malam: grafit sage (Embun gelap)
 val BankBlueDeep = Color(0xFF4C2FB0)    // lavender tua brand (selaras web): blob latar
@@ -113,6 +115,14 @@ val Ink: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.Dar
 val Hairline: Color get() = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else InkDay
 
 /** Konten (teks/ikon) di atas latar solid [Sky]: navy di malam, putih di siang (Sky siang lebih gelap). */
+/** Isian tombol besar (Geser untuk simpan, Buat Baru, Simpan): sama dengan tombol Catat di tema kustom. */
+val ButtonFill: Color get() = ThemeState.theme?.cta ?: Sky
+/** Teks dan ikon di atas [ButtonFill]. */
+val OnButton: Color get() = ThemeState.theme?.ctaInk ?: OnSky
+
+/** Teks kartu Total nilai aset: sama dengan teks tombol Catat bila warnanya sama, supaya hitam dan putih tidak campur. */
+val ThemeDef.heroInk: Color get() = if (hero == cta) ctaInk else if (hero.luminance() > 0.179f) Color.Black else Color.White
+
 val OnSky: Color get() = ThemeState.theme?.let { if (it.accent.luminance() > 0.195f) Color(0xFF14111F) else Color.White } ?: if (ThemeState.isDark) Fresh.LightInk else Color.White
 
 /**
@@ -130,11 +140,8 @@ const val ENABLE_BACKDROP_BLUR = false
 /** Permukaan dialog/sheet. */
 val DialogSurface: Color get() = ThemeState.theme?.card ?: if (ThemeState.isDark) Fresh.DarkSurface else Fresh.LightSurface
 
-/** Latar lembar bawah (ModalBottomSheet): tema bergaya kaca/bergambar memakai kartu hampir solid (93%) agar sedikit kesan kaca tersisa tetapi layar di belakang tidak menimpa teks formulir. */
-val SheetSurface: Color get() {
-    val t = ThemeState.theme ?: return DialogSurface
-    return if (t.fx in setOf("flowers", "glass", "liquid", "frost", "lgfull", "nature")) t.card.copy(alpha = 0.93f) else t.card
-}
+/** Latar lembar bawah. Lembar di tema bergambar memakai blur di balik lapisan tembus pandang, lihat [AppBottomSheet]. */
+val SheetSurface: Color get() = DialogSurface
 
 /** Uang untuk TAMPILAN: rupiah, atau mata uang pilihan di Pengaturan (dikonversi dengan kurs terakhir). */
 fun Long.rp(): String = Money.format(this, DisplayCurrency.code, DisplayCurrency.rate)
@@ -170,13 +177,9 @@ internal fun onLightSurface(): Boolean = ThemeState.theme?.let { it.card.luminan
 @Composable
 fun appIncomeColor(): Color = if (onLightSurface()) Color(0xFF047857) else Mint
 
+/** Pengeluaran memakai tinta biasa di semua tema (tanda minus sudah cukup), hanya pemasukan yang hijau. */
 @Composable
-fun appExpenseColor(): Color = when {
-    // Tema bawaan: pengeluaran memakai tinta biasa (tanda minus sudah cukup), hanya pemasukan yang hijau
-    ThemeState.theme == null -> appTextPrimary()
-    onLightSurface() -> Color(0xFFC62828)
-    else -> Coral
-}
+fun appExpenseColor(): Color = appTextPrimary()
 
 /**
  * High-performance background optimized for 60Hz silky smooth scrolling.
@@ -200,13 +203,19 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     // Liquid Glass Penuh: wallpaper diam diburamkan sekali, kartu kaca tidak menjalankan blur sendiri tiap frame
     var bgSize by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.unit.IntSize.Zero) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val preBlurred = if (ThemeState.theme?.fx == "lgfull" && !Perf.lite)
-        rememberPreBlurredWallpaper(R.drawable.lg_wallpaper, bgSize, with(density) { GlassFrost.blur().dp.toPx() }).value
-    else null
+    val fxNow = ThemeState.theme?.fx
+    val lgBlur = if (fxNow == "lgfull") rememberPreBlurredWallpaper(R.drawable.lg_wallpaper, bgSize, with(density) { GlassFrost.blur().dp.toPx() }) else null
+    val preBlurred = if (Perf.lite || !AppPrefs.glassFx) null else lgBlur?.value
+    // Bahan blur untuk alas judul dan lembar bawah di tema bergambar: lukisan Thumbelina diburamkan sekali, adegan Alam dari utas latar
+    val flowerBlur = if (fxNow == "flowers") rememberPreBlurredWallpaper(R.drawable.thumbelina_bg, bgSize, with(density) { 18.dp.toPx() }) else null
     // Liquid Glass Penuh mode gelap: wallpaper yang sama, diredupkan seperti wallpaper malam iOS
     val lgNightFilter = if (isDark && ThemeState.theme?.fx == "lgfull")
         androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF05070F).copy(alpha = 0.55f), androidx.compose.ui.graphics.BlendMode.SrcAtop) else null
-    Box(Modifier.fillMaxSize().onSizeChanged { bgSize = it }) {
+    val sceneryFilter = if (fxNow == "flowers" && isDark)
+        androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFF1A0F1C).copy(alpha = 0.6f), androidx.compose.ui.graphics.BlendMode.SrcAtop) else lgNightFilter
+    val scenerySource = if (fxNow == "nature") NatureScene.blurred else flowerBlur ?: lgBlur
+    val scenery = remember(scenerySource, sceneryFilter) { scenerySource?.let { SceneryBlur(it, sceneryFilter) } }
+    Box(Modifier.fillMaxSize().onSizeChanged { bgSize = it; scenery?.size = it }.onGloballyPositioned { scenery?.apply { origin = it.positionOnScreen(); size = it.size } }) {
     Box(
         Modifier
             .matchParentSize()
@@ -325,13 +334,15 @@ fun GlassBackground(content: @Composable BoxScope.() -> Unit) {
     }
     // Thumbelina: wallpaper foto bunga membuat tangkapan latar kaca tertinggal/terpotong saat digulir (pita tak sejajar); pakai isian tembus pandang biasa.
     androidx.compose.runtime.CompositionLocalProvider(
-        LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers" || Perf.lite) null else glassBackdrop),
-        LocalBackdropPreBlurred provides (preBlurred != null)
+        LocalGlassBackdrop provides (if (ThemeState.theme?.fx == "flowers" || Perf.lite || solidTheme()) null else glassBackdrop),
+        LocalBackdropPreBlurred provides (preBlurred != null),
+        LocalSceneryBlur provides (if (AppPrefs.glassFx) scenery else null),
+        LocalOnScenery provides true
     ) {
         // Titik Matriks: seluruh teks memakai Doto
         val dotText = dotTextFamily()
         val base = androidx.compose.material3.LocalTextStyle.current
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides (if (dotText != null) base.copy(fontFamily = dotText) else base)) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalTextStyle provides (if (dotText != null) base.copy(fontFamily = dotText, letterSpacing = DOT_TRACKING) else base)) {
             Box(Modifier.fillMaxSize().nestedScroll(scrollSpy)) { content() }
         }
     }
@@ -462,6 +473,13 @@ fun GlassCard(
         }
         return
     }
+    if (solidTheme()) {
+        // Efek kaca mati: kartu polos dan padat, tepi tipis, tanpa blur, bayangan, atau kilau
+        Column(base.clip(shape).background(ThemeState.theme!!.card).border(1.dp, appCardBorder(), shape).padding(contentPadding)) {
+            androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() }
+        }
+        return
+    }
     if (ThemeState.theme == null) {
         val lux = if (isDark) Fresh.DarkSurface else Fresh.LightSurface
         val fillLux = if (frostAlpha != null) lux.copy(alpha = frostAlpha.coerceAtLeast(0.9f)) else lux
@@ -495,18 +513,18 @@ fun GlassCard(
                         else if (!plainBg) { backdropBlur(3f.dp.toPx()); lens(16f.dp.toPx(), 32f.dp.toPx()) }
                     },
                     highlight = { if (full) Highlight.Default.copy(alpha = 0.95f) else if (flat) Highlight.Default.copy(alpha = if (isDark) 0.55f else 0.85f) else Highlight.Default },
-                    shadow = { if (full) Shadow(alpha = 0.22f) else if (flat) Shadow(alpha = if (isDark) 0.28f else 0.10f) else Shadow.Default },
-                    innerShadow = { if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
+                    shadow = { if (!isDark) Shadow(alpha = 0.07f) else if (full) Shadow(alpha = 0.22f) else if (flat) Shadow(alpha = 0.28f) else Shadow.Default },
+                    // Mode terang tanpa bayangan dalam: dulu tampak sebagai abu-abu kotor di tepi atas kartu
+                    innerShadow = { if (!isDark) null else if (full) InnerShadow(radius = 6f.dp, alpha = 0.45f) else InnerShadow.Default },
                     onDrawSurface = { drawRect(if (full) GlassFrost.fill(isDark) else cardBg.copy(alpha = minOf(cardBg.alpha, if (isDark) 0.82f else 0.78f))) }
                 )
-                .padding(contentPadding),
-            content = content
-        )
+                .padding(contentPadding)
+        ) { androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() } }
         return
     }
     Column(
         base
-            .then(if (isDark) Modifier else Modifier.shadow(8.dp, shape, ambientColor = Fresh.LightShadow.copy(alpha = if (flat) 0.18f else 0.25f), spotColor = Fresh.LightShadow.copy(alpha = if (flat) 0.22f else 0.35f)))
+            // Tanpa bayangan ketinggian: di kartu tembus pandang bayangan itu terlihat dari dalam sebagai tepi abu-abu
             .clip(shape)
             .background(fill)
             .background(sheen)
@@ -519,9 +537,8 @@ fun GlassCard(
                 )
             }
             .then(if (flatLight) Modifier else Modifier.border(1.dp, borderBrush, shape))
-            .padding(contentPadding),
-        content = content
-    )
+            .padding(contentPadding)
+    ) { androidx.compose.runtime.CompositionLocalProvider(LocalOnScenery provides false) { content() } }
 }
 
 @Composable
@@ -577,6 +594,13 @@ fun Modifier.glassSurface(
         val line = if (dark) Color.White.copy(alpha = 0.10f) else Fresh.LightOutline
         return this.clip(shape).background(f).border(1.dp, line, shape)
     }
+    if (solidTheme()) {
+        val card = ThemeState.theme!!.card
+        return this.clip(shape).background(tint?.copy(alpha = tintAlpha)?.compositeOver(card) ?: card).border(1.dp, appCardBorder(), shape)
+    }
+    if (tint == null && shape !== CircleShape && isPictureTheme() && LocalOnScenery.current && LocalSceneryBlur.current != null) {
+        return this.clip(shape).sceneryPlate(0.dp, rim = false).border(1.dp, Color.White.copy(alpha = if (dark) 0.14f else 0.75f), shape)
+    }
     val lg = LocalGlassBackdrop.current
     val preBlurred = LocalBackdropPreBlurred.current
     val plainBg = ThemeState.theme?.fx == null
@@ -589,8 +613,8 @@ fun Modifier.glassSurface(
             else if (!plainBg) { backdropBlur(2f.dp.toPx()); lens(6f.dp.toPx(), 12f.dp.toPx()) }
         },
         highlight = { if (full) Highlight.Default.copy(alpha = 0.9f) else Highlight.Default },
-        shadow = { if (full) Shadow(alpha = 0.18f) else Shadow.Default },
-        innerShadow = { if (full) InnerShadow(radius = 4f.dp, alpha = 0.4f) else InnerShadow.Default },
+        shadow = { if (!dark) Shadow(alpha = 0.06f) else if (full) Shadow(alpha = 0.18f) else Shadow.Default },
+        innerShadow = { if (!dark) null else if (full) InnerShadow(radius = 4f.dp, alpha = 0.4f) else InnerShadow.Default },
         onDrawSurface = {
             // tema kaca penuh: lapisan buram dulu supaya teks tetap terbaca di atas latar yang ramai
             if (full) drawRect(GlassFrost.fill(dark, small = true))

@@ -456,7 +456,9 @@ internal class WidgetTheme private constructor(
     private val heroText: Color? = null
 ) {
     private val heroLight = t.hero.luminance() > 0.179f
-    private val heroInk = (heroText ?: if (heroLight) Color.Black else Color.White).toArgb()
+    private val heroInk = (heroText ?: t.heroInk).toArgb()
+    /** Tombol di atas kartu saldo sewarna kartunya: warnanya dibalik supaya tetap tampak sebagai tombol. */
+    private val flipCta = t.hero == t.cta
     private val cardDark = t.card.luminance() <= 0.179f
     private val ink = t.ink.toArgb()
     private val dim = t.dim.toArgb()
@@ -475,6 +477,13 @@ internal class WidgetTheme private constructor(
     }
 
     private fun RemoteViews.bg(id: Int, part: String) {
+        if (part == "cta" && flipCta && id == R.id.widget_btn_expense) {
+            if (Build.VERSION.SDK_INT >= 31) {
+                setInt(id, "setBackgroundResource", R.drawable.widget_tile_blue)
+                setColorStateList(id, "setBackgroundTintList", ColorStateList.valueOf(heroInk))
+            } else setInt(id, "setBackgroundColor", heroInk)
+            return
+        }
         val themed = artworkId?.let { ctx.resources.getIdentifier("wt_${part}_$it", "drawable", ctx.packageName) } ?: 0
         if (themed != 0) {
             setInt(id, "setBackgroundResource", themed)
@@ -508,15 +517,15 @@ internal class WidgetTheme private constructor(
     private fun RemoteViews.tint(id: Int, color: Int) = setInt(id, "setColorFilter", color)
 
     fun apply(v: RemoteViews, kind: DrackWidget.Kind) = with(v) {
-        val pos = if (heroLight) 0xFF12805C.toInt() else 0xFF5BE6A8.toInt()
-        val neg = if (heroLight) 0xFFD92D20.toInt() else 0xFFFF9B9B.toInt()
+        val pos = if (heroLight) 0xFF0B5A40.toInt() else 0xFF5BE6A8.toInt()
+        val neg = if (heroLight) 0xFFA3161B.toInt() else 0xFFFF9B9B.toInt()
         val ctaInk = rgb(t.ctaInk)
         when (kind) {
             DrackWidget.Kind.BALANCE -> {
                 bg(R.id.widget_root, "hero"); bg(R.id.widget_month, "pill"); bg(R.id.widget_btn_income, "pill"); bg(R.id.widget_btn_expense, "cta")
                 text(R.id.widget_title, color = withAlpha(heroInk, 0xD9))
                 text(R.id.widget_month, R.id.widget_balance, R.id.widget_btn_income, color = heroInk)
-                text(R.id.widget_income, color = pos); text(R.id.widget_expense, color = neg); text(R.id.widget_btn_expense, color = ctaInk)
+                text(R.id.widget_income, color = pos); text(R.id.widget_expense, color = neg); text(R.id.widget_btn_expense, color = if (flipCta) rgb(t.hero) else ctaInk)
             }
             DrackWidget.Kind.QUICK -> {
                 bg(R.id.widget_q_root, "hero")

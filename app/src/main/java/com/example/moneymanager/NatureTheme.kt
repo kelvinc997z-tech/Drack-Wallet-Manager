@@ -30,6 +30,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
@@ -191,6 +193,23 @@ object NatureMotion {
             Thread({ android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND); r.run() }, "alam-adegan").apply { isDaemon = true }
         }.asCoroutineDispatcher()
     }
+}
+
+/** Salinan buram adegan Alam (kecil, lebar 72 piksel) untuk alas judul dan lembar; dibuat di utas latar, sekitar 2x per detik. */
+internal object NatureScene {
+    private val state = mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    val blurred: androidx.compose.runtime.State<androidx.compose.ui.graphics.ImageBitmap?> get() = state
+
+    fun blur(src: androidx.compose.ui.graphics.ImageBitmap): androidx.compose.ui.graphics.ImageBitmap? = runCatching {
+        val w = 72; val h = (72f * src.height / src.width).toInt().coerceAtLeast(1)
+        val small = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        android.graphics.Canvas(small).drawBitmap(src.asAndroidBitmap(), null, android.graphics.Rect(0, 0, w, h), android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG))
+        val px = IntArray(w * h); small.getPixels(px, 0, w, 0, 0, w, h)
+        small.setPixels(WallpaperBlur.blur(px, w, h, 2.2f), 0, w, 0, 0, w, h)
+        small.asImageBitmap()
+    }.getOrNull()
+
+    fun publish(b: androidx.compose.ui.graphics.ImageBitmap?) { if (b != null) state.value = b }
 }
 
 /** Lanskap alam hidup sebagai latar penuh layar. */
@@ -435,12 +454,16 @@ fun NatureBackdrop(modifier: Modifier = Modifier) {
         }
         // Gambar pertama langsung (supaya latar tidak kosong sekejap); berikutnya di utas latar.
         var first = true
+        var count = 1
         androidx.compose.runtime.snapshotFlow { Triple(tick.value, tiltX, tiltY) }
             .collect { (tk, tx, ty) ->
                 val pix = bufs[back]
-                if (first) render(pix, tk, tx, ty) else withContext(NatureMotion.renderDispatcher) { render(pix, tk, tx, ty) }
-                first = false
+                // Adegan bergerak pelan, jadi salinan buramnya cukup diperbarui tiap 8 gambar
+                val soft = if (first) { render(pix, tk, tx, ty); NatureScene.blur(pix) }
+                    else withContext(NatureMotion.renderDispatcher) { render(pix, tk, tx, ty); if (count % 8 == 0) NatureScene.blur(pix) else null }
+                first = false; count++
                 front.value = pix
+                NatureScene.publish(soft)
                 back = 1 - back
             }
     }

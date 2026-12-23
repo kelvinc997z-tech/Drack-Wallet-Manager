@@ -19,7 +19,6 @@ import com.example.data.model.GroceryItem
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
 import com.example.data.model.CoupleWallet
-import com.example.ui.screens.CoupleBottomBar
 import com.example.ui.screens.CoupleCollaborationScreen
 import com.example.ui.screens.CoupleDest
 import com.example.ui.screens.CoupleNavState
@@ -93,7 +92,7 @@ class CoupleBarShotsTest {
                                     onInvitePartnerClick = {}, wallets = wallets, nav = nav, externalNav = true
                                 )
                                 CardDealMenu(visible = menuOpen, currentTab = -1, onDismiss = {}, onSelect = {}, items = coupleMenuItems())
-                                CoupleBottomBar(menuOpen = menuOpen, onMenuClick = {}, onTabPicked = {}, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                                com.example.moneymanager.CoupleGlassNav(menuOpen = menuOpen, onMenuClick = {}, onTabPicked = {}, solid = true, backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop(), modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
                             }
                         }
                     }

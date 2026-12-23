@@ -227,7 +227,7 @@ fun FreshSectionHeader(
     actions: @Composable () -> Unit = {}
 ) {
     val ink = ThemeState.theme?.ink ?: if (ThemeState.isDark) Fresh.DarkInk else Fresh.LightInk
-    Row(modifier.fillMaxWidth().padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().then(if (isPictureTheme()) Modifier.padding(top = 6.dp).themeScrim(v = 0.dp) else Modifier.padding(start = 4.dp, top = 6.dp)), verticalAlignment = Alignment.CenterVertically) {
         if (expanded == null) Text(
             title, color = ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
             fontFamily = displayFont(), letterSpacing = (-0.5).sp, modifier = Modifier.weight(1f)
@@ -272,7 +272,7 @@ fun FreshHeroCard(
             )
             if (detail != null) {
                 Spacer(Modifier.height(2.dp))
-                Text(detail, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+                DetailLine(detail, color = dim, size = 13f, weight = FontWeight.Medium, maxLines = 2)
             }
         }
     }

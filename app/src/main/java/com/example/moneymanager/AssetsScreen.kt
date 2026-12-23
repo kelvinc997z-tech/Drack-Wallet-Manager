@@ -123,7 +123,7 @@ fun AssetsScreen(
 
     val customTheme = ThemeState.theme
     val heroFill = customTheme?.hero ?: Fresh.Hero
-    val heroInk = if (customTheme == null) Fresh.HeroText else if (heroFill.luminance() > 0.179f) Color.Black else Color.White
+    val heroInk = if (customTheme == null) Fresh.HeroText else customTheme.heroInk
     val heroDim = if (customTheme == null) Fresh.HeroTextDim else heroInk.copy(alpha = 0.9f)
 
     LazyColumn(

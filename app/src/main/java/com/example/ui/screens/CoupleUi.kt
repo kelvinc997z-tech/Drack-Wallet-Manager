@@ -473,58 +473,6 @@ fun coupleMenuItems(): List<com.example.moneymanager.DealMenuItem> = listOf(
     com.example.moneymanager.DealMenuItem(tr("Kesehatan"), tr("Kesehatan keuangan"), "📈", Color(0xFF34D399), 11),
 )
 
-/** Bilah bawah aplikasi saat di Ruang Pasangan: Beranda, Uang, Akun, Obrolan, dan Menu. */
-@Composable
-fun CoupleBottomBar(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, modifier: Modifier = Modifier) {
-    val nav = CoupleNav
-    val inMenuDest = nav.dest == CoupleDest.PLAN || (nav.dest == CoupleDest.MONEY && nav.moneySub == 1)
-    val sel = when {
-        menuOpen || inMenuDest -> 4
-        nav.dest == CoupleDest.MONEY -> 1
-        nav.dest == CoupleDest.ACCOUNT -> 2
-        nav.dest == CoupleDest.TALK -> 3
-        else -> 0
-    }
-    // Pil penanda meluncur dengan pegas ke tab yang dipilih; dibaca saat menggambar saja, jadi bilah tidak disusun ulang tiap frame
-    val pos = remember { androidx.compose.animation.core.Animatable(sel.toFloat()) }
-    val reduceMotion = com.example.moneymanager.rememberReduceMotion()
-    LaunchedEffect(sel) {
-        if (reduceMotion) pos.snapTo(sel.toFloat())
-        else pos.animateTo(sel.toFloat(), androidx.compose.animation.core.spring(dampingRatio = 0.75f, stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow))
-    }
-    val pill = com.example.moneymanager.NavInk.pill()
-    val pillInk = com.example.moneymanager.NavInk.pillInk()
-    val gap = 2.dp
-    Row(
-        modifier
-            .padding(horizontal = AppSpace.screen, vertical = 8.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(com.example.moneymanager.DialogSurface.copy(alpha = 0.94f))
-            .border(1.dp, Hairline.copy(alpha = 0.14f), RoundedCornerShape(50))
-            .padding(4.dp)
-            .drawBehind {
-                val g = gap.toPx()
-                val w = (size.width - g * 4) / 5
-                drawRoundRect(
-                    color = pill,
-                    topLeft = androidx.compose.ui.geometry.Offset((w + g) * pos.value, 0f),
-                    size = androidx.compose.ui.geometry.Size(w, size.height),
-                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2)
-                )
-            }
-            .testTag("couple_flat_nav")
-            .semantics { },
-        horizontalArrangement = Arrangement.spacedBy(gap)
-    ) {
-        NavPillItem(CoupleDest.HOME.icon, CoupleDest.HOME.label(), sel == 0, 0, "couple_bar_home", fill = false, onColor = pillInk) { nav.dest = CoupleDest.HOME; onTabPicked() }
-        NavPillItem(CoupleDest.MONEY.icon, CoupleDest.MONEY.label(), sel == 1, 0, "couple_bar_money", fill = false, onColor = pillInk) { nav.dest = CoupleDest.MONEY; nav.moneySub = 0; onTabPicked() }
-        NavPillItem(CoupleDest.ACCOUNT.icon, CoupleDest.ACCOUNT.label(), sel == 2, 0, "couple_bar_account", fill = false, onColor = pillInk) { nav.dest = CoupleDest.ACCOUNT; onTabPicked() }
-        NavPillItem(CoupleDest.TALK.icon, CoupleDest.TALK.label(), sel == 3, nav.unread, "couple_bar_talk", fill = false, onColor = pillInk) { nav.dest = CoupleDest.TALK; onTabPicked() }
-        NavPillItem(Icons.Rounded.Menu, tr("Menu"), sel == 4, 0, "couple_bar_menu", fill = false, onColor = pillInk) { onMenuClick() }
-    }
-}
-
 /** Baris sub-pilihan di bawah bilah utama (Uang dan Rencana). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

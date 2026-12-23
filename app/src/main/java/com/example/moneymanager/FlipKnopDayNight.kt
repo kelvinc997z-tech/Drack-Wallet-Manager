@@ -70,14 +70,15 @@ class ThemePreference(context: Context) {
 /**
  * Varian gelap yang dirancang per tema (tema ini aslinya hanya punya versi terang). Warna tetap dari keluarga
  * tema yang sama, aksen dibuat lebih terang supaya tetap kontras di latar gelap.
+ * Kartu saldo dan tombol utama sewarna dengan teks putih; aksen terang dipakai untuk teks dan ikon.
  * Urutan: bg, card, ink, dim, accent, hero, cta, ctaInk.
  */
 private val DARK_VARIANTS: Map<String, List<Long>> = mapOf(
-    "stroberi" to listOf(0xFF1C1016, 0xFF2A1820, 0xFFFBE9EF, 0xFFC79AAB, 0xFFF0709E, 0xFFB8336A, 0xFFF0709E, 0xFF2A0F1B),
-    "matcha" to listOf(0xFF121A10, 0xFF1C2718, 0xFFEAF2E2, 0xFFA3B396, 0xFF8CC063, 0xFF3F6A2A, 0xFF8CC063, 0xFF13200C),
-    "boba" to listOf(0xFF1A130E, 0xFF271D16, 0xFFF6ECE0, 0xFFBFA690, 0xFFD39A6A, 0xFF6B4228, 0xFFD39A6A, 0xFF24160C),
-    "kapas" to listOf(0xFF10132A, 0xFF1A1E3D, 0xFFECEEFF, 0xFFA4A9D6, 0xFF8E95F2, 0xFF4A50B8, 0xFF8E95F2, 0xFF10133A),
-    "rainbow" to listOf(0xFF140F1E, 0xFF201A2E, 0xFFF4EEFF, 0xFFB2A7C8, 0xFFA77BF3, 0xFF6F35D9, 0xFFA77BF3, 0xFF1A0F33),
+    "stroberi" to listOf(0xFF1C1016, 0xFF2A1820, 0xFFFBE9EF, 0xFFC79AAB, 0xFFF0709E, 0xFFB8336A, 0xFFB8336A, 0xFFFFFFFF),
+    "matcha" to listOf(0xFF121A10, 0xFF1C2718, 0xFFEAF2E2, 0xFFA3B396, 0xFF8CC063, 0xFF3F6A2A, 0xFF3F6A2A, 0xFFFFFFFF),
+    "boba" to listOf(0xFF1A130E, 0xFF271D16, 0xFFF6ECE0, 0xFFBFA690, 0xFFD39A6A, 0xFF7A4C2E, 0xFF7A4C2E, 0xFFFFFFFF),
+    "kapas" to listOf(0xFF10132A, 0xFF1A1E3D, 0xFFECEEFF, 0xFFA4A9D6, 0xFF8E95F2, 0xFF4A50B8, 0xFF4A50B8, 0xFFFFFFFF),
+    "rainbow" to listOf(0xFF140F1E, 0xFF201A2E, 0xFFF4EEFF, 0xFFB2A7C8, 0xFFA77BF3, 0xFF6F35D9, 0xFF6F35D9, 0xFFFFFFFF),
     // Liquid Glass gelap: arang netral dan aksen putih kaca, tanpa biru (permintaan Kelvin)
     "lgfull" to listOf(0xFF0E0E10, 0xFF1A1A1D, 0xFFF2F2F4, 0xFFA6A6AD, 0xFFE6E6EA, 0xFF2A2A2E, 0xFFF2F2F4, 0xFF111114),
 )
@@ -88,6 +89,8 @@ internal fun ThemeDef.withMode(dark: Boolean): ThemeDef {
         val k = c.map { Color(it) }
         return copy(dark = true, bg = k[0], card = k[1], ink = k[2], dim = k[3], accent = k[4], hero = k[5], cta = k[6], ctaInk = k[7])
     }
+    // Kustom dari pengguna: warna dihitung ulang supaya aksen dan tombol tetap terbaca di mode kebalikannya
+    if (id == CUSTOM_THEME_ID) return buildCustomTheme(accent, if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0E0E10), accent, 0.03f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f))
     val bg2 = if (dark) androidx.compose.ui.graphics.lerp(Color(0xFF0E0E10), accent, 0.03f) else androidx.compose.ui.graphics.lerp(Color.White, accent, 0.07f)
     val card2 = if (dark) androidx.compose.ui.graphics.lerp(bg2, Color.White, 0.08f) else Color.White
     val ink2 = if (dark) Color(0xFFF2F4F8) else Color(0xFF14181F)

@@ -56,6 +56,35 @@ class TabSwitchFrameTest {
         return frames
     }
 
+    /** Efek kaca mati: bilah polos harus meluncur seringan versi kaca. Hasilnya di build/nav-frames.txt. */
+    @Test fun solidBarSlide() = barSlide(glass = false)
+    @Test fun glassBarSlide() = barSlide(glass = true)
+
+    private fun barSlide(glass: Boolean) {
+        I18n.set(app, I18n.Lang.ID)
+        AppPrefs.init(app); AppPrefs.chooseGlassFx(glass)
+        ThemeState.init(app); ThemeState.setMode(app, "light")
+        AccountGate.required = false
+        seed()
+        val vm = MainViewModel(app)
+        rule.setContent { DrackWalletApp(vm) }
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(3000); rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        val order = listOf("nav_item_mutasi", "nav_item_aset", "nav_item_utang", "nav_item_beranda")
+        // Putaran pertama membuka tab untuk pertama kali, jadi tidak dihitung
+        val frames = (1..4).flatMap { round ->
+            order.flatMap { tag -> switchTo(tag).also { rule.mainClock.advanceTimeBy(600); rule.waitForIdle() } }.takeIf { round > 1 }.orEmpty()
+        }.sorted()
+        AppPrefs.chooseGlassFx(true)
+        val line = "kaca ${if (glass) "nyala" else "mati"}: ${frames.size} frame, tengah ${"%.1f".format(frames[frames.size / 2])} ms, p95 ${"%.1f".format(frames[(frames.size * 0.95).toInt()])} ms, terberat ${"%.1f".format(frames.last())} ms, >16 ms: ${frames.count { it > 16.0 }}\n"
+        File("build").mkdirs()
+        File("build/nav-frames.txt").appendText(line)
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertTrue(rule.onNodeWithTag("liquid_glass_nav").fetchSemanticsNode().layoutInfo.isPlaced)
+    }
+
     @Test fun liquidGlassTabSwitch() {
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)

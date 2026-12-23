@@ -392,7 +392,7 @@ fun WhatsNewPrompt() {
         confirmButton = {
             Button(
                 onClick = close, shape = AppButtonShape,
-                colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = OnSky)
+                colors = ButtonDefaults.buttonColors(containerColor = ButtonFill, contentColor = OnButton)
             ) { Text(tr("Mengerti"), fontWeight = FontWeight.Bold) }
         }
     )
