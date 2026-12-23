@@ -417,7 +417,9 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
             } else {
                 txId = UUID.randomUUID().toString()
                 val now = System.currentTimeMillis()
-                val wallet = seedWalletsIfEmpty(coupleId).firstOrNull()?.name ?: "Kantong Bersama"
+                val wallets = seedWalletsIfEmpty(coupleId)
+                // Jangan memasukkan belanja ke kantong yang sudah diarsipkan
+                val wallet = (wallets.firstOrNull { !it.archived } ?: wallets.firstOrNull())?.name ?: "Kantong Bersama"
                 putDoc(coupleId, "transactions", txId, mapOf(
                     "title" to doc.s("item").take(200), "amount" to price, "type" to "EXPENSE", "category" to category, "wallet" to wallet,
                     "paidByUid" to paidByUid, "paidByName" to paidByName, "splitType" to SerumaConstants.SPLIT_OPTIONS[0], "dateMillis" to now,
