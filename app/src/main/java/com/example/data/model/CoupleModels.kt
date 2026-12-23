@@ -189,6 +189,15 @@ fun walletNameProblem(name: String, others: List<CoupleWallet>, selfId: String? 
     }
 }
 
+/** Kantong tujuan pengeluaran otomatis (mis. dari daftar belanja): kantong aktif pertama, bukan yang diarsipkan. */
+fun defaultExpenseWallet(wallets: List<CoupleWallet>): CoupleWallet? = wallets.firstOrNull { !it.archived } ?: wallets.firstOrNull()
+
+/** Kantong [id] boleh dihapus selama masih ada kantong aktif lain (kantong arsip tidak dihitung). */
+fun canDeleteWallet(wallets: List<CoupleWallet>, id: String): Boolean {
+    val target = wallets.firstOrNull { it.id == id } ?: return true
+    return target.archived || wallets.count { !it.archived && it.id != id } >= 1
+}
+
 object SerumaConstants {
     val WALLETS = listOf(
         "Kantong Bersama (Kas Dapur/Rumah)",
