@@ -417,7 +417,8 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
             } else {
                 txId = UUID.randomUUID().toString()
                 val now = System.currentTimeMillis()
-                val wallet = seedWalletsIfEmpty(coupleId).firstOrNull()?.name ?: "Kantong Bersama"
+                // Jangan memasukkan belanja ke kantong yang sudah diarsipkan
+                val wallet = com.example.data.model.defaultExpenseWallet(seedWalletsIfEmpty(coupleId))?.name ?: "Kantong Bersama"
                 putDoc(coupleId, "transactions", txId, mapOf(
                     "title" to doc.s("item").take(200), "amount" to price, "type" to "EXPENSE", "category" to category, "wallet" to wallet,
                     "paidByUid" to paidByUid, "paidByName" to paidByName, "splitType" to SerumaConstants.SPLIT_OPTIONS[0], "dateMillis" to now,
@@ -492,7 +493,7 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     /** Hapus kantong. Transaksi lama tetap menyimpan nama kantongnya sebagai teks. Minimal satu kantong. */
     suspend fun deleteWallet(coupleId: String, id: String): Result<Unit> = runCatching {
         val current = seedWalletsIfEmpty(coupleId)
-        if (current.size <= 1) throw IllegalStateException(tr("Minimal harus ada satu kantong"))
+        if (!com.example.data.model.canDeleteWallet(current, id)) throw IllegalStateException(tr("Minimal harus ada satu kantong"))
         deleteDoc(coupleId, "wallets", id)
     }
 
