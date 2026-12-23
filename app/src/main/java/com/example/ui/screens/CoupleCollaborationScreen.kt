@@ -127,6 +127,7 @@ import com.example.moneymanager.Dim
 import com.example.moneymanager.EmptyState
 import com.example.moneymanager.FormLabel
 import com.example.moneymanager.GlassCard
+import com.example.moneymanager.themeScrim
 import com.example.moneymanager.GooseyCenter
 import com.example.moneymanager.I18n
 import com.example.moneymanager.ImeFirstBack
@@ -628,10 +629,10 @@ internal fun SharedTransactionsView(
             groups.forEach { (month, list) ->
                 item(key = "month_$month") {
                     val out = list.filter { it.type == "EXPENSE" }.sumOf { it.amount }
-                    if (LocalDensity.current.fontScale > 1.3f) Column(Modifier.fillMaxWidth().padding(top = 4.dp)) {
+                    if (LocalDensity.current.fontScale > 1.3f) Column(Modifier.fillMaxWidth().padding(top = 4.dp).themeScrim(12.dp, 4.dp)) {
                         Text(monthLabel(month), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold)
                         if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
-                    } else Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    } else Row(Modifier.fillMaxWidth().padding(top = 4.dp).themeScrim(12.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text(monthLabel(month), color = Ink, fontSize = AppType.label, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (out > 0) Text(tr("Keluar {0}", out.rupiah()), color = Dim, fontSize = AppType.caption, style = TabularNumber)
                     }

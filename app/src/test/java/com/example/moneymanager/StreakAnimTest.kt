@@ -52,7 +52,11 @@ class StreakAnimTest {
             val canvas = android.graphics.Canvas(bitmap).apply { translate(-left.toFloat(), -top.toFloat()) }
             val pixels = IntArray(width * height)
             val seen = HashSet<Int>()
-            repeat(12) {
+            // Bingkai pertama tampil lebih dulu (diam) selagi bingkai lain di-decode di luar jam tes, jadi beri waktu nyata sampai ia bergerak
+            val deadline = System.currentTimeMillis() + 5_000
+            var step = 0
+            while (step++ < 12 || (seen.size <= 3 && System.currentTimeMillis() < deadline)) {
+                if (step > 12) Thread.sleep(20)
                 rule.mainClock.advanceTimeBy(150)
                 rule.runOnIdle {
                     bitmap.eraseColor(android.graphics.Color.TRANSPARENT)

@@ -68,10 +68,10 @@ fun OffScenery(content: @Composable () -> Unit) = CompositionLocalProvider(Local
 
 /**
  * Alas blur membulat. [veil] menutupi gambar buram, [growV] melebarkan gambar alas ke atas dan bawah tanpa mengubah
- * ukuran tata letak. Posisi dibaca saat menggambar saja, jadi menggulir tidak menyusun ulang isi.
+ * ukuran tata letak. [cover] untuk isi yang masuk sambil bergerak: potongan gambarnya digeser supaya selalu menutup penuh. Posisi dibaca saat menggambar saja, jadi menggulir tidak menyusun ulang isi.
  */
 @Composable
-fun Modifier.sceneryPlate(radius: Dp, veil: Color = sceneryVeil(ThemeState.isDark), growV: Dp = 0.dp, topOnly: Boolean = false, rim: Boolean = true): Modifier {
+fun Modifier.sceneryPlate(radius: Dp, veil: Color = sceneryVeil(ThemeState.isDark), growV: Dp = 0.dp, topOnly: Boolean = false, rim: Boolean = true, cover: Boolean = false): Modifier {
     val t = ThemeState.theme ?: return this
     val scenery = LocalSceneryBlur.current
     val solid = if (solidTheme()) t.card else veil.compositeOver(t.card)
@@ -89,7 +89,12 @@ fun Modifier.sceneryPlate(radius: Dp, veil: Color = sceneryVeil(ThemeState.isDar
                 val img = scenery?.image
                 if (scenery == null || img == null || scenery.size.width <= 0) drawPath(path, solid)
                 else clipPath(path) {
-                    val o = scenery.origin - at
+                    val o = (scenery.origin - at).let {
+                        if (!cover) it else Offset(
+                            it.x.coerceIn((size.width - scenery.size.width).coerceAtMost(0f), 0f),
+                            it.y.coerceIn((size.height - scenery.size.height).coerceAtMost(0f), 0f)
+                        )
+                    }
                     drawImage(
                         img, dstOffset = IntOffset(o.x.roundToInt(), o.y.roundToInt()), dstSize = scenery.size,
                         colorFilter = scenery.filter, filterQuality = FilterQuality.Low

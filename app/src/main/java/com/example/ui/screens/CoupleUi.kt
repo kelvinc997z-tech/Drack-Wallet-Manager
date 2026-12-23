@@ -494,7 +494,7 @@ internal fun CoupleSubNav(options: List<String>, selected: Int, onSelect: (Int) 
                     label, color = if (on) onInk else Dim, fontSize = AppType.label,
                     fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1,
                     modifier = Modifier.clip(RoundedCornerShape(50))
-                        .then(if (on) Modifier else ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier)
+                        .then(if (on) Modifier else ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = if (com.example.moneymanager.solidTheme()) 1f else 0.85f)) } ?: Modifier)
                         .background(if (on) Ink else appSubtleFill())
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
@@ -527,8 +527,8 @@ private fun QuickAction(icon: ImageVector, label: String, tag: String, modifier:
             .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(50))
             // Tema bergambar: lapisan kartu agar tombol terbaca di atas wallpaper saat digulir
-            .background(ThemeState.theme?.let { it.card.copy(alpha = if (it.dark) 0.7f else 0.78f) } ?: appSubtleFill())
-            .then(if (ThemeState.theme != null) Modifier.border(1.dp, Color.White.copy(alpha = if (ThemeState.isDark) 0.18f else 0.7f), RoundedCornerShape(50)) else Modifier)
+            .background(ThemeState.theme?.let { it.card.copy(alpha = if (com.example.moneymanager.solidTheme()) 1f else if (it.dark) 0.7f else 0.78f) } ?: appSubtleFill())
+            .then(if (ThemeState.theme != null) Modifier.border(1.dp, if (com.example.moneymanager.solidTheme()) com.example.moneymanager.appCardBorder() else Color.White.copy(alpha = if (ThemeState.isDark) 0.18f else 0.7f), RoundedCornerShape(50)) else Modifier)
             .pressScale(onClick = onClick)
             .semantics { role = Role.Button }
             .padding(horizontal = 16.dp, vertical = 8.dp)

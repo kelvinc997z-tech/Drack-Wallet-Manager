@@ -96,6 +96,8 @@ private fun StageFrames(stage: DrakoStage, modifier: Modifier, hatch: Boolean, s
     val frames = if (hasHatch) rememberDrakoFrames("hatch", anim, sample = sample) else rememberDrakoFrames(anim, sample = sample)
     val loop = frames?.get(anim)
     if (frames == null || loop == null) { Box(modifier); return }
+    // Semua bingkai gagal di-decode (mis. memori habis): gambar vektornya, jangan dibiarkan kosong
+    if (loop.isEmpty()) { StageFallback(stage, modifier, sample, bust); return }
     val once = frames["hatch"]
     // Animasi menetas memakai kotak potong bayi, supaya bingkai terakhirnya pas di posisi bayi (tutup telur terbang keluar kotak)
     if (once != null && !rememberReduceMotion()) {
