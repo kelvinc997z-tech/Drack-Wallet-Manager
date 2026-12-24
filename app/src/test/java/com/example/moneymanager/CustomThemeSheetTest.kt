@@ -47,10 +47,17 @@ class CustomThemeSheetTest {
         runCatching { n.performScrollTo() }
         n.performSemanticsAction(SemanticsActions.OnClick); rule.waitForIdle(); rule.mainClock.advanceTimeBy(1500); rule.waitForIdle()
     }
-    private val sheet: Window get() = ShadowDialog.getLatestDialog()!!.window!!
+    /** Jendela lembar Tema kustom: dialog yang memuat isinya, bukan sekadar dialog terakhir (dialog lain, mis. catatan rilis, bisa tampil belakangan). */
+    private val sheet: Window get() {
+        val roots = rule.onAllNodes(hasTestTag("theme_group_Minimal"), useUnmergedTree = true).fetchSemanticsNodes().mapNotNull { (it.root as? ViewRootForTest)?.view?.rootView }
+        return ShadowDialog.getShownDialogs().asReversed().firstOrNull { d -> d.isShowing && roots.any { it === d.window?.decorView } }?.window ?: ShadowDialog.getLatestDialog()!!.window!!
+    }
     private fun inSheet(tag: String): SemanticsNodeInteraction {
         val all = rule.onAllNodes(hasTestTag(tag), useUnmergedTree = true)
-        val i = all.fetchSemanticsNodes().indexOfFirst { (it.root as? ViewRootForTest)?.view?.rootView === sheet.decorView }
+        fun find() = all.fetchSemanticsNodes().indexOfFirst { (it.root as? ViewRootForTest)?.view?.rootView === sheet.decorView }
+        // Lembar masih bisa sedang muncul/berganti di mesin yang lambat: beri beberapa frame sebelum menyatakan tidak ada
+        var i = find(); var tries = 0
+        while (i < 0 && tries++ < 20) { rule.mainClock.advanceTimeBy(100); rule.waitForIdle(); Thread.sleep(25); i = find() }
         assertTrue("$tag tidak ada di lembar", i >= 0)
         return all[i]
     }
