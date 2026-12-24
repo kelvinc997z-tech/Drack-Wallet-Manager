@@ -33,7 +33,8 @@ fun LiquidGlassNav(
     menuOpen: Boolean,
     onMenuClick: () -> Unit,
     backdrop: Backdrop,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    solid: Boolean = !AppPrefs.glassFx
 ) {
     data class Item(val label: String, val icon: ImageVector, val target: Int)
     val items = remember {
@@ -54,9 +55,13 @@ fun LiquidGlassNav(
         selected = selected,
         onPick = { i -> val t = items[i].target; if (t == NAV_MENU_TAB) onMenu.value() else onTab.value(t) },
         backdrop = backdrop,
+        solid = solid,
         modifier = modifier.testTag("liquid_glass_nav")
     )
 }
+
+/** Penanda tombol Menu di bilah bawah (bukan nomor layar). */
+const val NAV_MENU_TAB = -1
 
 /** Satu tab di bilah kaca: label (belum diterjemahkan), ikon, tag test, dan jumlah lencana (0 = tanpa titik). */
 data class GlassNavTab(val label: String, val icon: ImageVector, val tag: String, val badge: Int = 0)
@@ -64,6 +69,7 @@ data class GlassNavTab(val label: String, val icon: ImageVector, val tag: String
 /**
  * Kapsul kaca buram dengan lensa yang meluncur antar tab; dipakai bilah Pribadi dan bilah Berdua.
  * Mode ringan (HP lemah): tanpa blur, kaca dibuat pekat; lensa dan animasi geser tetap ada.
+ * [solid] (Efek kaca mati): bentuk, geser, dan swipe sama persis, tetapi kapsul dan pilnya polos tanpa tembus pandang.
  */
 @Composable
 fun GlassNavBar(
@@ -71,13 +77,18 @@ fun GlassNavBar(
     selected: Int,
     onPick: (Int) -> Unit,
     backdrop: Backdrop,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    solid: Boolean = !AppPrefs.glassFx
 ) {
     val isDark = LocalIsDark.current
-    val lux = ThemeState.theme == null
     // Warna tab aktif diambil dari warna lensa, supaya ikon di bawah lensa selalu terbaca di semua tema
     val colors = NavInk.glass(isDark)
-    val strongGlass = lux && AppPrefs.glassFx
+    val flat = if (solid) NavInk.solid(isDark) else null
+    val inactive = flat?.inactive ?: colors.inactive
+    val strongGlass = ThemeState.theme == null
+    // Pilihan Animasi "Cepat" atau animasi sistem mati: pil langsung pindah tanpa meluncur (seret tetap mengikuti jari)
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val still = AppPrefs.animChoice == "off" || remember { android.provider.Settings.Global.getFloat(ctx.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     val lite = Perf.lite
 
     // Lambda harus stabil: komponen kaca memantau selectedTabIndex lewat snapshotFlow; lambda baru tiap recompose memutus animasi lensa.
@@ -92,8 +103,11 @@ fun GlassNavBar(
         backdrop = backdrop,
         tabsCount = tabs.size,
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-        accentColor = colors.selected,
-        containerColor = colors.container,
+        accentColor = flat?.selected ?: colors.selected,
+        containerColor = flat?.container ?: colors.container,
+        solidPill = flat?.pill,
+        solidEdge = flat?.edge ?: Color.Transparent,
+        still = still,
         isLightTheme = !isDark,
         // Tema bawaan: lensa diberi warna skema aktif (Netral: abu-abu hangat, jadi tab aktif tampak sebagai pil lebih gelap).
         lensTint = colors.lensTint,
@@ -102,13 +116,13 @@ fun GlassNavBar(
         tabs.forEachIndexed { i, it ->
             LiquidBottomTab(onClick = { pick(i) }, modifier = Modifier.testTag(it.tag)) {
                 Box {
-                    Icon(it.icon, contentDescription = tr(it.label), tint = colors.inactive, modifier = Modifier.size(24.dp))
+                    Icon(it.icon, contentDescription = tr(it.label), tint = inactive, modifier = Modifier.size(24.dp))
                     if (it.badge > 0) Box(
                         Modifier.align(Alignment.TopEnd).offset(x = 5.dp, y = (-2).dp).size(9.dp).clip(CircleShape).background(Coral)
                             .semantics { contentDescription = tr("{0} pesan baru", it.badge) }.testTag("couple_nav_badge")
                     )
                 }
-                Text(tr(it.label), color = colors.inactive, fontSize = 11.sp, fontWeight = if (lux) androidx.compose.ui.text.font.FontWeight.SemiBold else null, maxLines = 1)
+                Text(tr(it.label), color = inactive, fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
@@ -116,7 +130,7 @@ fun GlassNavBar(
 
 /** Bilah bawah Ruang Pasangan versi kaca: Beranda, Uang, Akun, Obrolan, dan Menu, dengan lensa yang meluncur. */
 @Composable
-fun CoupleGlassNav(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, backdrop: Backdrop, modifier: Modifier = Modifier) {
+fun CoupleGlassNav(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -> Unit, backdrop: Backdrop, modifier: Modifier = Modifier, solid: Boolean = !AppPrefs.glassFx) {
     val nav = com.example.ui.screens.CoupleNav
     val inMenuDest = nav.dest == com.example.ui.screens.CoupleDest.PLAN ||
         (nav.dest == com.example.ui.screens.CoupleDest.MONEY && nav.moneySub == 1)
@@ -152,6 +166,7 @@ fun CoupleGlassNav(menuOpen: Boolean, onMenuClick: () -> Unit, onTabPicked: () -
             if (i == 4) onMenu.value() else onPicked.value()
         },
         backdrop = backdrop,
+        solid = solid,
         modifier = modifier.testTag("couple_glass_nav")
     )
 }

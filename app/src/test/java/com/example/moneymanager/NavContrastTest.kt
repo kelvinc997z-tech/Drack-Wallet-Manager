@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Tab aktif di semua bilah bawah (Pribadi tanpa kaca, Berdua tanpa kaca, bilah kaca) harus terbaca di atas penandanya,
+ * Tab aktif di bilah bawah (kaca, dan polos saat Efek kaca mati) harus terbaca di atas penandanya,
  * dan teks sekunder di kartu kaca tema kaca penuh harus terbaca di atas wallpaper paling buruk, untuk semua palet, tema, terang/gelap.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -22,13 +22,17 @@ class NavContrastTest {
         for (glassOn in listOf(true, false)) {
             AppPrefs.chooseGlassFx(glassOn)
             val d = ThemeState.isDark
-            val c1 = NavInk.contrast(NavInk.bulgeBubble(), NavInk.bulgeIcon())
-            val c2 = NavInk.contrast(NavInk.pill(), NavInk.pillInk())
+            val s = NavInk.solid(d)
+            val c1 = NavInk.contrast(s.container, s.inactive)
+            val c2 = NavInk.contrast(s.pill, s.selected)
             val g = NavInk.glass(d)
             val c3 = NavInk.contrast(g.lens, g.selected)
             val tag = "$label ${if (d) "gelap" else "terang"} kaca=$glassOn"
-            if (c1 < 3f) out += "$tag gelembung $c1"
-            if (c2 < 3f) out += "$tag pil $c2"
+            if (c1 < 4.5f) out += "$tag tab lain di bilah polos $c1"
+            if (c2 < 4.5f) out += "$tag pil polos $c2"
+            // Pil harus tampak beda dari bilahnya, dan bilah polos tidak boleh tembus pandang
+            if (NavInk.contrast(s.container, s.pill) < 1.15f) out += "$tag pil polos hampir tidak terlihat ${NavInk.contrast(s.container, s.pill)}"
+            if (s.container.alpha < 1f || s.pill.alpha < 1f) out += "$tag bilah polos tembus pandang"
             if (c3 < 3f) out += "$tag lensa $c3"
             val t = ThemeState.theme
             if (NavInk.contrast(Dim, NavInk.card()) < 4.5f) out += "$tag teks sekunder di kartu ${NavInk.contrast(Dim, NavInk.card())}"

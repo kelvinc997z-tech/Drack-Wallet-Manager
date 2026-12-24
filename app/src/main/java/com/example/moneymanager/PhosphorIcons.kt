@@ -712,7 +712,7 @@ fun phIconFor(key: String): ImageVector? = when (key) {
     "🧸" -> Ph.BabyCarriage
     "👨👩👧" -> Ph.UsersThree
     "🎈", "🎉" -> Ph.Confetti
-    "🛝" -> Ph.Smiley
+    "🛝", "😊", "🙂", "☺" -> Ph.Smiley
     "⏰" -> Ph.Alarm
     "🔔" -> Ph.BellRinging
     "👤" -> Ph.User

@@ -271,7 +271,7 @@ fun ExpenseTrendLineChart(
                 if (avgPerDay > 0) {
                     val ay = yOf(avgPerDay.toFloat())
                     drawLine(Amber.copy(alpha = 0.55f), Offset(0f, ay), Offset(w * reveal.value, ay), 1.2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-                    val t = textMeasurer.measure("rata-rata", TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Amber, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                    val t = textMeasurer.measure("rata-rata", TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = NavInk.legible(Amber), fontSize = 9.sp, fontWeight = FontWeight.Bold))
                     if (reveal.value > 0.95f) drawText(t, topLeft = Offset(4.dp.toPx(), ay - t.size.height - 2.dp.toPx()))
                 }
 
@@ -342,6 +342,6 @@ private fun TrendStat(label: String, value: String, accent: Color, modifier: Mod
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(label, color = Dim, fontSize = 10.sp, maxLines = 1)
         Spacer(Modifier.height(2.dp))
-        Text(value, color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(value, color = NavInk.legible(accent), fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

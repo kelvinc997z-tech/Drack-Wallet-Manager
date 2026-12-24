@@ -98,7 +98,9 @@ fun CoupleSpaceRootScreen(
     onToggleTheme: (Boolean) -> Unit = {},
     onOpenReminders: () -> Unit = {},
     onOpenProfile: () -> Unit = {},
-    spacePosition: androidx.compose.runtime.State<Float>? = null
+    spacePosition: androidx.compose.runtime.State<Float>? = null,
+    /** Jumlah pengingat aktif untuk lencana lonceng. */
+    reminders: Int = 0
 ) {
     val context = LocalContext.current
     val uiState by coupleVm.uiState.collectAsState()
@@ -145,11 +147,9 @@ fun CoupleSpaceRootScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // Tema bergambar: jangan menutup latar dengan warna solid, kartu kaca mengambil gambar yang sama dengan layar lain
-            .then(if (ThemeState.theme == null) Modifier.background(appBgColor()) else Modifier)
             .statusBarsPadding()
     ) {
-        CoupleTopBar(email = currentUser?.email, onBack = onBack, onToggleTheme = onToggleTheme, onOpenReminders = onOpenReminders, onOpenProfile = onOpenProfile, spacePosition = spacePosition)
+        CoupleTopBar(email = currentUser?.email, onBack = onBack, onToggleTheme = onToggleTheme, onOpenReminders = onOpenReminders, onOpenProfile = onOpenProfile, spacePosition = spacePosition, reminders = reminders)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -327,34 +327,14 @@ internal fun CoupleLoadError(message: String, onRetry: () -> Unit) {
 }
 
 
-/** Bilah atas Ruang Pasangan, sama dengan Beranda pribadi: switch ruang di kiri; terang/gelap, pengingat, profil di kanan. */
+/** Bilah atas Ruang Pasangan: [SpaceTopBar] yang sama dengan Beranda pribadi, di posisi yang sama di layar. */
 @Composable
 internal fun CoupleTopBar(
     email: String?, onBack: () -> Unit, onToggleTheme: (Boolean) -> Unit,
-    onOpenReminders: () -> Unit, onOpenProfile: () -> Unit, spacePosition: androidx.compose.runtime.State<Float>? = null
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.screen, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Box(Modifier.themeScrim(8.dp, 4.dp)) {
-            SpaceSwitch(couple = true, onPersonal = onBack, onCouple = {}, compact = true, transitionPosition = spacePosition)
-        }
-        Row(Modifier.themeScrim(8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FlipKnopDayNight(isDark = ThemeState.isDark, onToggle = onToggleTheme)
-            Box(
-                Modifier.minimumInteractiveComponentSize().size(36.dp).clip(CircleShape).background(appControlFill()).border(1.dp, appOutline(), CircleShape).clickable { onOpenReminders() },
-                contentAlignment = Alignment.Center
-            ) { AppIcon("🔔", tint = appTextPrimary(), size = 18.dp) }
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(appControlFill())
-                    .border(1.dp, if (email != null) Mint else appOutline(), CircleShape).clickable { onOpenProfile() },
-                contentAlignment = Alignment.Center
-            ) {
-                if (email != null) Text(email.take(1).uppercase(), color = appIncomeColor(), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                else AppIcon("👤", size = 15.dp)
-            }
-        }
-    }
-}
+    onOpenReminders: () -> Unit, onOpenProfile: () -> Unit, spacePosition: androidx.compose.runtime.State<Float>? = null, reminders: Int = 0
+) = SpaceTopBar(
+    couple = true, onPersonal = onBack, onCouple = {}, spacePosition = spacePosition,
+    isDark = ThemeState.isDark, onToggleTheme = onToggleTheme, reminders = reminders, onOpenReminders = onOpenReminders,
+    email = email, onOpenProfile = onOpenProfile,
+    modifier = Modifier.padding(start = AppSpace.screen, end = AppSpace.screen, top = 12.dp, bottom = 4.dp)
+)

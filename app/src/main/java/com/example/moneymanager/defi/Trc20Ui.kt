@@ -1,5 +1,6 @@
 package com.example.moneymanager.defi
 
+import com.example.moneymanager.NavInk
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -56,7 +57,7 @@ internal fun Trc20SendPage(c: DefiController, busy: Boolean, onTrx: () -> Unit, 
         OutlinedTextField(
             value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat TRON tujuan (T…)")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == c.trxAddress -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == c.trxAddress -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
                 Row {
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat")) }) { Text(tr("Pindai"), color = Sky) }

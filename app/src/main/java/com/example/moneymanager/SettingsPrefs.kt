@@ -78,8 +78,8 @@ fun PrefSegmented(options: List<Pair<String, String>>, selected: String, tag: St
 @Composable
 private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val (bg, hero, line) = when (mode) {
-        "light" -> Triple(Fresh.LightBg, Fresh.LightSurface, Fresh.LightInk)
-        "twotone" -> Triple(Fresh.LightBg, Color(0xFF111114), Fresh.LightOutline)
+        "light" -> Triple(FreshSchemes.active.lightBg, Fresh.LightSurface, Fresh.LightInk)
+        "twotone" -> Triple(Color(0xFFF7F7F8), Color(0xFF17161A), Color(0xFFB9B9BF))
         else -> Triple(Fresh.DarkBg, Fresh.DarkCard, Fresh.DarkInk)
     }
     Column(modifier.semantics { role = Role.RadioButton; this.selected = selected }.testTag("theme_$mode"), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -94,8 +94,21 @@ private fun ThemeCard(mode: String, label: String, selected: Boolean, modifier: 
             Box(Modifier.fillMaxWidth(0.55f).height(6.dp).clip(CircleShape).background(line))
         }
         Spacer(Modifier.height(6.dp))
-        Text(label, color = if (selected) Ink else Dim, fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal)
+        Text(label, color = if (selected) Ink else Ink.copy(alpha = 0.78f), fontSize = 12.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium)
     }
+}
+
+/** Tampilan tema dalam mode [dark]: pasangan siang/malamnya sendiri bila ada, selain itu turunan [withMode]. */
+internal fun themePreviewFor(t: ThemeDef, dark: Boolean): ThemeDef {
+    val pair = when (t.id) {
+        "thumbelina" -> if (dark) "thumbelinamalam" else null
+        NATURE_DAY_ID -> if (dark) NATURE_NIGHT_ID else null
+        MATRIX_THEME_ID -> if (dark) null else MATRIX_LIGHT_THEME_ID
+        else -> null
+    }
+    if (t.id == "thumbelina" || t.id == NATURE_DAY_ID || t.id == MATRIX_THEME_ID)
+        return pair?.let { id -> THEMES.firstOrNull { it.id == id } }?.copy(id = t.id, name = t.name) ?: t
+    return if (t.dark == dark) t else t.withMode(dark)
 }
 
 /** Pratinjau tema kustom: latar, kartu utama, baris kartu, maskot (tema karakter), label Pro bila terkunci. */
@@ -109,7 +122,7 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
                 .clickable(onClick = onClick)
         ) {
             Box(Modifier.padding(6.dp).fillMaxWidth().height(16.dp).clip(RoundedCornerShape(6.dp)).then(
-                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "flowers" -> Modifier.background(androidx.compose.ui.graphics.lerp(t.hero, t.ink, 0.18f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); "dotmatrix" -> Modifier.background(t.accent); else -> Modifier.background(t.hero) }))
+                when (t.fx) { "rainbow" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(RAINBOW)); "glass" -> Modifier.background(Color.White.copy(alpha = 0.6f)); "liquid" -> Modifier.background(Color.White.copy(alpha = 0.12f)); "frost" -> Modifier.background(t.hero.copy(alpha = 0.85f)); "gradient" -> Modifier.background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.grad!!)); "dotmatrix" -> Modifier.background(t.accent); else -> Modifier.background(t.hero) }))
             Row(Modifier.align(Alignment.BottomStart).padding(6.dp).fillMaxWidth(0.7f).height(16.dp).clip(RoundedCornerShape(6.dp)).background(t.card).padding(horizontal = 5.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(t.accent))
@@ -120,7 +133,8 @@ private fun CustomThemeCard(t: ThemeDef, selected: Boolean, locked: Boolean, mod
                 modifier = Modifier.align(Alignment.TopEnd).padding(4.dp).clip(CircleShape).background(Color(0xFFFFB547)).padding(horizontal = 5.dp, vertical = 1.dp))
         }
         Spacer(Modifier.height(4.dp))
-        Text(tr(t.name), color = if (selected) Ink else Dim, fontSize = 11.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal, maxLines = 2, lineHeight = 13.sp)
+        // Nama tema yang tidak dipilih tetap tebal sedang dan gelap, supaya terbaca juga dengan huruf titik (Titik Matriks)
+        Text(tr(t.name), color = if (selected) Ink else Ink.copy(alpha = 0.78f), fontSize = 11.sp, fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium, maxLines = 2, lineHeight = 13.sp)
     }
 }
 
@@ -173,10 +187,11 @@ object SettingsRoute {
     const val KACA = "tampilan/kaca"
     const val NAV = "tampilan/nav"
     const val ANIMASI = "tampilan/animasi"
+    const val REFRESH = "tampilan/refresh"
     const val BERANDA = "beranda"
     const val BAHASA = "bahasa"
     const val SUARA = "bahasa/suara"
-    val ALL = setOf(TAMPILAN, MODE, WARNA, KUSTOM, KACA, NAV, ANIMASI, BERANDA, BAHASA, SUARA)
+    val ALL = setOf(TAMPILAN, MODE, WARNA, KUSTOM, KACA, NAV, ANIMASI, REFRESH, BERANDA, BAHASA, SUARA)
     // Halaman Profil akun (digambar oleh EmailAuthScreen)
     const val CATAT = "catat"
     const val KEUANGAN = "keuangan"
@@ -190,7 +205,12 @@ object SettingsRoute {
 private fun modeLabel(): String = when (ThemeState.mode) { "custom" -> tr("Ikut tema {n}").replace("{n}", tr(ThemeState.theme?.name.orEmpty())); "light" -> tr("Terang"); "twotone" -> tr("Dua nada"); else -> tr("Gelap") }
 private fun paletteLabel(): String = tr(FreshSchemes.choices.firstOrNull { it.first == FreshSchemes.active.id }?.second ?: "Netral")
 private fun glassLabel(): String = (if (AppPrefs.glassFx) tr("Nyala") else tr("Mati")) + if (Perf.lite) " · " + tr("ringan") else ""
-private fun animLabel(): String = when (AppPrefs.animation) { "off" -> tr("Mati"); "fast" -> tr("Cepat"); else -> tr("Penuh") }
+private fun refreshLabel(): String = when (AppPrefs.refreshRate) { RefreshRate.ADAPTIVE -> tr("Adaptif"); RefreshRate.STANDARD -> tr("Standar 60 Hz"); else -> tr("Maksimum") }
+/** Keterangan di bawah grup pengaturan. Di tema kustom diberi alas seperti label bagian, supaya terbaca di atas wallpaper. */
+@Composable
+private fun Modifier.settingsNote(): Modifier = if (isPictureTheme()) this.themeScrim(12.dp, 4.dp) else this.padding(horizontal = 6.dp)
+private fun settingsNoteColor(): Color = if (ThemeState.theme != null) Ink.copy(alpha = 0.82f) else Dim
+private fun animLabel(): String = when (AppPrefs.animChoice) { "off" -> tr("Cepat"); "fast" -> tr("Penuh"); else -> tr("Otomatis") }
 
 /** Baris menu: ubin ikon, judul, nilai sekarang (abu-abu), panah. Mengetuknya membuka halaman pengaturannya. */
 @Composable
@@ -203,7 +223,8 @@ fun SettingsNavRow(icon: String, title: String, value: String?, tag: String, ena
     ) {
         SettingsIconTile(icon, accent, 42.dp, enabled)
         Spacer(Modifier.width(14.dp))
-        Text(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+        if (ThemeState.theme?.fx == "dotmatrix") FitLine(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        else Text(title, color = Ink.copy(alpha = if (enabled) 1f else 0.45f), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, lineHeight = 19.sp, modifier = Modifier.weight(1f))
         if (value != null) {
             Spacer(Modifier.width(10.dp))
             Text(value, color = Dim, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 124.dp))
@@ -264,7 +285,7 @@ internal fun SettingsGroup(title: String? = null, rows: List<@Composable () -> U
         if (title != null) SectionLabel(title, Modifier.padding(start = 6.dp, bottom = 6.dp))
         GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
             rows.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 60.dp, end = 4.dp))
+                if (i > 0) HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 4.dp + settingsIconSlot() + 14.dp, end = 4.dp))
                 r()
             }
         }
@@ -283,7 +304,7 @@ fun PreferencesSection(onPickLanguage: () -> Unit) {
 
 /** Tiga baris menu preferensi (Tampilan, Beranda, Bahasa & wilayah). */
 fun preferenceRows(open: (String) -> Unit): List<@Composable () -> Unit> = listOf(
-    { SettingsNavRow("🎨", tr("Tampilan"), modeLabel() + if (ThemeState.theme == null) " · " + paletteLabel() else "", "pref_tampilan", accent = Sky) { open(SettingsRoute.TAMPILAN) } },
+    { SettingsNavRow("🎨", tr("Tampilan"), modeLabel() + " · " + paletteLabel(), "pref_tampilan", accent = Sky) { open(SettingsRoute.TAMPILAN) } },
     { SettingsNavRow("🏠", tr("Beranda"), if (AppPrefs.showStreak) tr("Streak tampil") else tr("Streak disembunyikan"), "pref_beranda", accent = Mint) { open(SettingsRoute.BERANDA) } },
     { SettingsNavRow("🌐", tr("Bahasa & wilayah"), I18n.lang.label.removePrefix("Bahasa ") + " · " + AppPrefs.currency, "pref_bahasa", accent = Color(0xFFF472B6)) { open(SettingsRoute.BAHASA) } },
 )
@@ -331,6 +352,8 @@ fun SettingsHost(
                     if (route in SettingsRoute.ALL) SettingsPage(route, open = { setStack(stack + it) }, back = pop, onPickLanguage = onPickLanguage, onPickCurrency = { pickCurrency = true }, onPickCustomColor = { pickCustom = true })
                     else extraPage(route, { setStack(stack + it) }, pop)
                 }
+                ThemeFadeOverlay(covers = true)
+                WindowRefreshRate()
             }
         }
     }
@@ -391,12 +414,12 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
         SettingsRoute.TAMPILAN -> SettingsPageFrame(tr("Tampilan"), "settings_page_tampilan", back) {
             SettingsGroup(null, listOf(
                 { SettingsNavRow("🌙", tr("Mode tampilan"), modeLabel(), "pref_theme", accent = Sky) { open(SettingsRoute.MODE) } },
-                { SettingsNavRow("💧", tr("Warna"), if (custom == null) paletteLabel() else tr("Tema bawaan saja"), "pref_palette", accent = Mint) { open(SettingsRoute.WARNA) } },
-                { SettingsNavRow("🧩", tr("Tema kustom"), custom?.let { tr(it.name) } ?: tr("Tidak dipakai"), "pref_custom_theme", accent = Coral) { open(SettingsRoute.KUSTOM) } },
+                { SettingsNavRow("💧", tr("Warna"), paletteLabel(), "pref_palette", accent = Mint) { open(SettingsRoute.WARNA) } },
             ))
             SettingsGroup(null, listOf(
                 { SettingsNavRow("💎", tr("Efek kaca"), glassLabel(), "pref_glass", accent = Sky) { open(SettingsRoute.KACA) } },
                 { SettingsNavRow("✨", tr("Animasi"), animLabel(), "pref_anim", accent = Coral) { open(SettingsRoute.ANIMASI) } },
+                { SettingsNavRow("⚡", tr("Kecepatan layar"), refreshLabel(), "pref_refresh", accent = Mint) { open(SettingsRoute.REFRESH) } },
             ))
             SettingsGroup(tr("Gaya ikon"), listOf(
                 { OptionRow(tr("Garis"), tr("Ikon garis mengikuti warna tema"), AppPrefs.iconStyle == "line", "icon_style_line") { AppPrefs.chooseIconStyle("line") } },
@@ -417,18 +440,23 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                     color = Dim, fontSize = 12.sp, lineHeight = 16.sp
                 )
             }
-            Text(tr("Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Bisa juga diganti cepat lewat saklar matahari/bulan di Beranda."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
+            // Tema kustom: satu baris di bawah mode standar, pilihannya di pop up
+            var themeSheet by rememberSaveable { mutableStateOf(false) }
+            SettingsGroup(null, listOf(
+                { SettingsNavRow("🧩", tr("Tema kustom"), custom?.let { tr(it.name) } ?: tr("Tidak dipakai"), "pref_custom_theme", accent = Coral) { themeSheet = true } },
+            ))
+            if (themeSheet) CustomThemeSheet(onDismiss = { themeSheet = false }, onPickCustomColor = { themeSheet = false; onPickCustomColor() })
         }
         SettingsRoute.WARNA -> SettingsPageFrame(tr("Warna"), "settings_page_warna", back) {
             SettingsGroup(null, FreshSchemes.choices.map { (id, name) ->
                 @Composable {
                     val swatch = (if (id == FreshSchemes.YOU_ID) FreshSchemes.you else FreshSchemes.all.firstOrNull { it.id == id })
-                    OptionRow(tr(name), when (id) { FreshSchemes.YOU_ID -> tr("Mengikuti warna wallpaper kamu"); "mint" -> tr("Hijau mint dan kuning mentega"); else -> tr("Krem, putih, dan hitam") },
-                        custom == null && FreshSchemes.active.id == id, "palette_$id",
+                    OptionRow(tr(name), when (id) { FreshSchemes.YOU_ID -> tr("Warna wallpaper kamu, di semua tema"); "mint" -> tr("Hijau mint dan kuning mentega"); else -> tr("Mengikuti warna bawaan tema") },
+                        FreshSchemes.active.id == id, "palette_$id",
                         leading = { PaletteSwatch(swatch) }
                     ) {
-                        // Tema kustom aktif: warna hanya berlaku di tema bawaan, jadi kembali ke tema bawaan dengan mode yang sama
-                        if (ThemeState.theme != null) ThemeState.setMode(ctx, if (ThemeState.isDark) "dark" else "light")
+                        // Warna berlaku di tema apa pun yang aktif; tema tidak diganti
                         AppPrefs.choosePalette(id)
                         DrackWidget.updateAll(ctx)
                     }
@@ -437,31 +465,11 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
             // Keterangan hanya saat Material You tidak tersedia (baris Material You sudah menjelaskan dirinya)
             if (!FreshSchemes.youSupported) Text(
                 tr("Material You butuh Android 12 ke atas"),
-                color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp).testTag("palette_note")
+                color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote().testTag("palette_note")
             )
         }
         SettingsRoute.KUSTOM -> SettingsPageFrame(tr("Tema kustom"), "settings_page_kustom", back) {
-            // Satu tema gratis per grup, sisanya DRACK Pro
-            listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->
-                Column {
-                    SectionLabel(tr(g), Modifier.padding(start = 6.dp, bottom = 6.dp))
-                    GlassCard(Modifier.fillMaxWidth(), contentPadding = 12.dp) {
-                        // Varian terang/gelap tersedia lewat saklar di Beranda.
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id !in setOf("thumbelinamalam", NATURE_NIGHT_ID, MATRIX_LIGHT_THEME_ID) }.forEach { t ->
-                                val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam") || (t.id == NATURE_DAY_ID && custom?.id == NATURE_NIGHT_ID) || (t.id == MATRIX_THEME_ID && custom?.id == MATRIX_LIGHT_THEME_ID)
-                                CustomThemeCard(t, isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) { ThemeState.setCustom(ctx, t); if (t.id == NATURE_DAY_ID) (ctx.findActivityOrNull())?.let { a -> if (a.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 7711) } } }
-                            }
-                            // Tema kustom (pemilih warna sendiri) di sebelah Thumbelina
-                            if (g == "Karakter") {
-                                val cust = remember(CustomThemeState.accent, CustomThemeState.bg) { buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) }
-                                CustomThemeCard(cust, custom?.id == CUSTOM_THEME_ID, !Pro.isPro, Modifier.width(84.dp)) { if (Pro.allow("Tema kustom")) onPickCustomColor() }
-                            }
-                        }
-                    }
-                }
-            }
-            if (custom != null) Text(tr("Pilih Terang, Dua nada, atau Gelap di Mode tampilan untuk kembali ke tema bawaan."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            CustomThemePicker(onPickCustomColor)
         }
         SettingsRoute.KACA -> SettingsPageFrame(tr("Efek kaca"), "settings_page_kaca", back) {
             SettingsGroup(null, listOf(
@@ -472,7 +480,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Selalu ringan"), tr("Tanpa blur, paling hemat baterai"), AppPrefs.perfMode == "on", "perf_on") { AppPrefs.choosePerfMode("on") } },
                 { OptionRow(tr("Selalu efek penuh"), tr("Blur di semua HP, bisa terasa berat di HP lama"), AppPrefs.perfMode == "off", "perf_off") { AppPrefs.choosePerfMode("off") } },
             ))
-            Text(tr("Mode ringan mematikan blur di balik bilah navigasi dan kartu. Warna dan tata letak tetap sama."), color = Dim, fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Mode ringan mematikan blur di balik bilah navigasi dan kartu. Warna dan tata letak tetap sama."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.NAV -> SettingsPageFrame(tr("Bilah navigasi"), "settings_page_nav", back) {
             SettingsGroup(null, listOf(
@@ -480,13 +488,23 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow(tr("Bawaan"), tr("Solid, kontras paling jelas"), !AppPrefs.navGlass, "nav_style_default") { AppPrefs.chooseNavGlass(false) } },
             ))
         }
+        SettingsRoute.REFRESH -> SettingsPageFrame(tr("Kecepatan layar"), "settings_page_refresh", back) {
+            val maxHz = remember { (ctx as? android.app.Activity)?.let { RefreshRate.maxHz(it) } ?: 60 }
+            SettingsGroup(null, listOf(
+                { OptionRow(tr("Maksimum"), if (maxHz > 60) tr("Selalu {0} Hz, paling mulus", maxHz.toString()) else tr("Secepat yang layar HP kamu bisa"), AppPrefs.refreshRate == RefreshRate.MAX, "refresh_max") { AppPrefs.chooseRefreshRate(RefreshRate.MAX) } },
+                { OptionRow(tr("Adaptif"), tr("Ikut HP, naik turun sendiri sesuai kebutuhan"), AppPrefs.refreshRate == RefreshRate.ADAPTIVE, "refresh_adaptive") { AppPrefs.chooseRefreshRate(RefreshRate.ADAPTIVE) } },
+                { OptionRow(tr("Standar 60 Hz"), tr("Paling hemat baterai"), AppPrefs.refreshRate == RefreshRate.STANDARD, "refresh_60") { AppPrefs.chooseRefreshRate(RefreshRate.STANDARD) } },
+            ))
+            Text(tr("Maksimum bikin geser layar dan animasi lebih mulus di HP 90/120 Hz, tapi baterai sedikit lebih boros."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
+        }
         SettingsRoute.ANIMASI -> SettingsPageFrame(tr("Animasi"), "settings_page_animasi", back) {
             SettingsGroup(null, listOf(
-                { OptionRow(tr("Penuh"), tr("Animasi penuh"), AppPrefs.animation == "full", "anim_full") { AppPrefs.chooseAnimation("full") } },
-                { OptionRow(tr("Cepat"), tr("Animasi singkat"), AppPrefs.animation == "fast", "anim_fast") { AppPrefs.chooseAnimation("fast") } },
-                { OptionRow(tr("Mati"), tr("Tanpa animasi"), AppPrefs.animation == "off", "anim_off") { AppPrefs.chooseAnimation("off") } },
+                // Otomatis memilih Penuh atau Cepat sendiri; Penuh = animasi singkat, Cepat = tanpa animasi
+                { OptionRow(tr("Otomatis"), if (AppPrefs.animChoice == "auto") (if (AppPrefs.animation == "off") tr("Sekarang Cepat: HP ringan atau hemat baterai") else tr("Sekarang Penuh, ikut kemampuan HP")) else tr("Ikut kemampuan HP dan hemat baterai"), AppPrefs.animChoice == "auto", "anim_auto") { AppPrefs.chooseAnimation("auto") } },
+                { OptionRow(tr("Penuh"), tr("Animasi halus dan singkat"), AppPrefs.animChoice == "fast", "anim_fast") { AppPrefs.chooseAnimation("fast") } },
+                { OptionRow(tr("Cepat"), tr("Tanpa animasi, langsung pindah"), AppPrefs.animChoice == "off", "anim_off") { AppPrefs.chooseAnimation("off") } },
             ))
-            if (rememberReduceMotion() && AppPrefs.animation != "off") Text(tr("Pengaturan sistem kamu sedang mengurangi gerakan, jadi animasi ikut dikurangi."), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            if (rememberReduceMotion() && AppPrefs.animation != "off") Text(tr("Pengaturan sistem kamu sedang mengurangi gerakan, jadi animasi ikut dikurangi."), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
         SettingsRoute.BERANDA -> SettingsPageFrame(tr("Beranda"), "settings_page_beranda", back) {
             SettingsGroup(null, listOf(
@@ -511,7 +529,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 if (cur == "IDR") tr("Rupiah · data disimpan dalam rupiah")
                 else if (AppPrefs.fxAt > 0 && AppPrefs.fxRates[cur] != null) tr("Kurs terakhir diperbarui {0}", timeOf(AppPrefs.fxAt))
                 else tr("Kurs belum tersedia · tampil dalam rupiah"),
-                color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp)
+                color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote()
             )
         }
         SettingsRoute.SUARA -> SettingsPageFrame(tr("Bahasa suara"), "settings_page_suara", back) {
@@ -519,7 +537,7 @@ fun SettingsPage(route: String, open: (String) -> Unit, back: () -> Unit, onPick
                 { OptionRow("Indonesia", null, AppPrefs.voiceLang == "id", "voice_id") { AppPrefs.chooseVoiceLang("id") } },
                 { OptionRow("English", null, AppPrefs.voiceLang == "en", "voice_en") { AppPrefs.chooseVoiceLang("en") } },
             ))
-            Text(tr("Untuk mencatat transaksi dengan suara"), color = Dim, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 6.dp))
+            Text(tr("Untuk mencatat transaksi dengan suara"), color = settingsNoteColor(), fontSize = 12.sp, lineHeight = 16.sp, modifier = Modifier.settingsNote())
         }
     }
 }
@@ -541,4 +559,63 @@ private tailrec fun android.content.Context.findActivityOrNull(): android.app.Ac
     is android.app.Activity -> this
     is android.content.ContextWrapper -> baseContext.findActivityOrNull()
     else -> null
+}
+
+
+/** Pop up Tema kustom dari halaman Mode tampilan. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CustomThemeSheet(onDismiss: () -> Unit, onPickCustomColor: () -> Unit) {
+    AppBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = SheetSurface,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("custom_theme_sheet"),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(tr("Tema kustom"), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.padding(start = 4.dp))
+            CustomThemePicker(onPickCustomColor)
+        }
+    }
+}
+
+/** Daftar tema kustom per grup, dengan saklar terang/gelap untuk tema yang dipilih. */
+@Composable
+internal fun CustomThemePicker(onPickCustomColor: () -> Unit) {
+    val ctx = LocalContext.current
+    val custom = ThemeState.theme
+    LaunchedEffect(Unit) { PreBlurred.warm(ctx.resources) }
+    // Terang/gelap langsung di sini, saklar yang sama dengan Beranda. Pratinjau tema ikut mode.
+    Box(Modifier.testTag("theme_group_mode")) { SettingsGroup(null, listOf({
+        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 4.dp, vertical = 8.dp).testTag("kustom_mode_row"), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(tr("Terang atau gelap"), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(if (ThemeState.isDark) tr("Sekarang gelap") else tr("Sekarang terang"), color = Dim, fontSize = 12.sp, lineHeight = 16.sp)
+            }
+            Spacer(Modifier.width(12.dp))
+            FlipKnopDayNight(isDark = ThemeState.isDark)
+        }
+    })) }
+    // Satu tema gratis per grup, sisanya DRACK Pro
+    listOf("Lucu", "Karakter", "Alam", "Kaca", "Minimal").forEach { g ->
+        Column {
+            SectionLabel(tr(g), Modifier.padding(start = 6.dp, bottom = 6.dp))
+            GlassCard(Modifier.fillMaxWidth().testTag("theme_group_$g"), contentPadding = 12.dp) {
+                // Varian terang/gelap tersedia lewat saklar di Beranda.
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    THEMES.filter { it.group == g && it.id in KEPT_THEME_IDS && it.id !in setOf("thumbelinamalam", NATURE_NIGHT_ID, MATRIX_LIGHT_THEME_ID) }.forEach { t ->
+                        val isSel = custom?.id == t.id || (t.id == "thumbelina" && custom?.id == "thumbelinamalam") || (t.id == NATURE_DAY_ID && custom?.id == NATURE_NIGHT_ID) || (t.id == MATRIX_THEME_ID && custom?.id == MATRIX_LIGHT_THEME_ID)
+                        CustomThemeCard(themePreviewFor(t, ThemeState.isDark), isSel, !t.free && !Pro.isPro, Modifier.width(84.dp)) { if (t.free || Pro.allow("Tema kustom")) { ThemeState.setCustom(ctx, t); if (t.id == NATURE_DAY_ID) (ctx.findActivityOrNull())?.let { a -> if (a.checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) != android.content.pm.PackageManager.PERMISSION_GRANTED) a.requestPermissions(arrayOf(android.Manifest.permission.ACCESS_COARSE_LOCATION), 7711) } } }
+                    }
+                    // Tema kustom (pemilih warna sendiri) di sebelah Thumbelina
+                    if (g == "Karakter") {
+                        val cust = remember(CustomThemeState.accent, CustomThemeState.bg) { buildCustomTheme(CustomThemeState.accent, CustomThemeState.bg) }
+                        CustomThemeCard(themePreviewFor(cust, ThemeState.isDark), custom?.id == CUSTOM_THEME_ID, !Pro.isPro, Modifier.width(84.dp)) { if (Pro.allow("Tema kustom")) onPickCustomColor() }
+                    }
+                }
+            }
+        }
+    }
 }

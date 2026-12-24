@@ -66,12 +66,11 @@ fun DrakoMascot(mood: DrakoMood, modifier: Modifier = Modifier, animate: Boolean
         if (list == null) androidx.compose.foundation.layout.Box(modifier) else DrakoLoop(list, modifier, crop = if (bust < 1f) (DrakoFrames.crop(ctx, "${anim}_bust") ?: bustCrop(DrakoFrames.crop(ctx, anim), bust)) else DrakoFrames.crop(ctx, anim), sample = sample, still = !animate)
         return
     }
-    val t = if (animate) {
+    val t: androidx.compose.runtime.State<Float> = if (animate) {
         val inf = rememberInfiniteTransition(label = "drako")
-        val v by inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (mood == DrakoMood.SLEEPY) 3600 else 2400, easing = LinearEasing), RepeatMode.Restart), label = "t")
-        v
-    } else 0.2f
-    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrako(mood, t) }
+        inf.animateFloat(0f, 1f, infiniteRepeatable(tween(if (mood == DrakoMood.SLEEPY) 3600 else 2400, easing = LinearEasing), RepeatMode.Restart), label = "t")
+    } else androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0.2f) }
+    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrako(mood, t.value) }
 }
 
 private fun smooth01(x: Float): Float { val k = x.coerceIn(0f, 1f); return k * k * (3 - 2 * k) }
@@ -384,19 +383,19 @@ internal fun drakoPose(sec: Float): DrakoPose {
 @Composable
 fun DrakoStroll(modifier: Modifier = Modifier, drakoSize: androidx.compose.ui.unit.Dp = 88.dp, fixedSec: Float? = null) {
     val calm = rememberReduceMotion()
-    val ms = if (fixedSec != null || calm) (fixedSec ?: 2f) * 1000f else {
+    // Waktu dibaca di fase gambar: Drako berjalan tanpa recomposition per frame
+    val msState: androidx.compose.runtime.State<Float> = if (fixedSec != null || calm) androidx.compose.runtime.remember(fixedSec) { androidx.compose.runtime.mutableFloatStateOf((fixedSec ?: 2f) * 1000f) } else {
         val inf = rememberInfiniteTransition(label = "stroll")
-        val v by inf.animateFloat(0f, DRAKO_CYCLE_MS.toFloat(), infiniteRepeatable(tween(DRAKO_CYCLE_MS, easing = LinearEasing), RepeatMode.Restart), label = "ms")
-        v
+        inf.animateFloat(0f, DRAKO_CYCLE_MS.toFloat(), infiniteRepeatable(tween(DRAKO_CYCLE_MS, easing = LinearEasing), RepeatMode.Restart), label = "ms")
     }
-    val sec = ms / 1000f
-    val pose = drakoPose(sec)
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val has3d = androidx.compose.runtime.remember { STROLL_ANIMS.all { DrakoFrames.has(ctx, it) } }
     if (has3d) {
         val frames = rememberDrakoFrames(*STROLL_ANIMS)
         if (frames == null) { androidx.compose.foundation.layout.Box(modifier); return }
         Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) {
+            val sec = msState.value / 1000f
+            val pose = drakoPose(sec)
             val d = minOf(drakoSize.toPx(), size.height)
             val left = (size.width - d) * pose.x
             val (anim, f) = strollFrame(sec)
@@ -406,6 +405,8 @@ fun DrakoStroll(modifier: Modifier = Modifier, drakoSize: androidx.compose.ui.un
         return
     }
     Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) {
+        val ms = msState.value
+        val pose = drakoPose(ms / 1000f)
         val d = minOf(drakoSize.toPx(), size.height)
         val left = (size.width - d) * pose.x
         val top = size.height - d

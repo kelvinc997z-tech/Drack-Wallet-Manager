@@ -290,7 +290,7 @@ fun ManualAddTxScreen(
                     val label = tr("+{0}rb", k)
                     val desc = tr("Tambah {0} ribu rupiah", k)
                     Box(
-                        Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(appSubtleFill())
+                        Modifier.weight(1f).heightIn(min = 48.dp).controlBase(RoundedCornerShape(16.dp), appSubtleFill())
                             .clickable(enabled = calculatorExpression == null, role = androidx.compose.ui.semantics.Role.Button, onClickLabel = desc) {
                                 amountString = ((amountLong + v).coerceAtMost(TRANSACTION_KEYPAD_MAX)).toString()
                             }
@@ -312,7 +312,7 @@ fun ManualAddTxScreen(
                     if (over) tr("Melewati batas bulanan {0} sebesar {1}", limit.rp(), (projected - limit).rp())
                     else tr("Sisa batas bulanan: {0}", (limit - projected).rp()),
                     color = tint, fontSize = 12.sp, fontWeight = if (over || near) FontWeight.SemiBold else FontWeight.Normal,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("spend_limit_warning_card")
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().wrapContentWidth().themeScrim(10.dp, 3.dp).testTag("spend_limit_warning_card")
                 )
             }
 
@@ -337,7 +337,7 @@ fun ManualAddTxScreen(
             val currentCategorySubs = remember(selectedCategoryId, allSubs) { allSubs.filter { it.parentCategoryId == selectedCategoryId } }
             AnimatedVisibility(visible = txTypeIndex != 2 && currentCategorySubs.isNotEmpty(), enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 4.dp))
+                    Text(tr("Subkategori"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, modifier = Modifier.themeScrim(10.dp, 2.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         currentCategorySubs.forEach { sub ->
                             val picked = note.contains("[${sub.name}]")
@@ -380,7 +380,7 @@ fun ManualAddTxScreen(
             }
 
             // Catatan
-            Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(16.dp)).background(quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().height(52.dp).controlBase(RoundedCornerShape(16.dp), quickFill()).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(Icons.Default.Edit, contentDescription = null, tint = Dim, modifier = Modifier.size(18.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = note, onValueChange = { note = it.take(100) }, singleLine = true,
@@ -399,7 +399,7 @@ fun ManualAddTxScreen(
                 }
                 Spacer(Modifier.weight(1f))
                 Box(
-                    Modifier.clip(RoundedCornerShape(50)).background(if (isValid) quickFill() else Color.Transparent)
+                    Modifier.controlBase(RoundedCornerShape(50), if (isValid) quickFill() else Color.Transparent)
                         .clickable(enabled = isValid) { save(again = true) }.padding(horizontal = 16.dp, vertical = 10.dp).testTag("btn_save_again"),
                     contentAlignment = Alignment.Center
                 ) { Text(tr("Simpan & lagi"), color = if (isValid) Ink else Dim.copy(alpha = 0.5f), fontSize = 13.sp, fontWeight = FontWeight.Bold) }
@@ -493,7 +493,7 @@ fun ManualAddTxScreen(
     }
 
     // Semua kategori: cari, buat baru, pilih
-    if (showCategorySheet) ModalBottomSheet(onDismissRequest = { showCategorySheet = false; categoryQuery = "" }, containerColor = SheetSurface) {
+    if (showCategorySheet) AppBottomSheet(onDismissRequest = { showCategorySheet = false; categoryQuery = "" }, containerColor = SheetSurface) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
             OutlinedTextField(
                 colors = appFieldColors(), value = categoryQuery, onValueChange = { categoryQuery = it.take(60) }, singleLine = true,
@@ -725,7 +725,7 @@ internal fun AccountDropdown(
         if (label != null) { BankLabel(label); Spacer(Modifier.height(6.dp)) }
         Box {
             if (pill) Row(
-                Modifier.fillMaxWidth().height(48.dp).clip(RoundedCornerShape(24.dp)).background(quickFill())
+                Modifier.fillMaxWidth().height(48.dp).controlBase(RoundedCornerShape(24.dp), quickFill())
                     .clickable(role = androidx.compose.ui.semantics.Role.DropdownList, onClickLabel = label ?: tr("Rekening")) { open = true }
                     .padding(horizontal = 16.dp).testTag(tag),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)

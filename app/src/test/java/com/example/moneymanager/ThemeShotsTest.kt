@@ -1,5 +1,6 @@
 package com.example.moneymanager
 
+import androidx.compose.ui.test.performScrollToNode
 import android.app.Application
 import android.graphics.Bitmap
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -66,11 +67,11 @@ class ThemeShotsTest {
         assertTrue(File(dir, "$file.jpg").length() > 0)
     }
 
-    private fun app(dark: Boolean, prefix: String) {
+    private fun app(dark: Boolean, prefix: String, mode: String = if (dark) "dark" else "light") {
         // Foto dalam Bahasa Indonesia, bahasa utama aplikasi
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
-        ThemeState.setMode(app, if (dark) "dark" else "light")
+        ThemeState.setMode(app, mode)
         AccountGate.required = false
         seed()
         try {
@@ -148,6 +149,8 @@ class ThemeShotsTest {
         AppPrefs.init(app)
         I18n.set(app, I18n.Lang.ID)
         ThemeState.init(app)
+        // Tema kustom dari tes sebelumnya tidak boleh terbawa (setMode("dark") memetakan Thumbelina ke saudaranya)
+        ThemeState.customId = ""; ThemeState.modeOverride = null
         ThemeState.setMode(app, "dark")
         AccountGate.required = false
         seed()
@@ -160,6 +163,12 @@ class ThemeShotsTest {
             rule.waitForIdle()
             val out = System.getProperty("undernav.prefix") ?: "bawah-nav"
             // Beranda: gulir sampai baris transaksi terakhir tepat di bawah bilah navigasi
+            // Data dari basis data datang tidak serentak: tunggu baris transaksi pertama muncul
+            rule.waitUntil(10_000) { rule.onAllNodes(androidx.compose.ui.test.hasTestTag("btn_see_all_tx")).fetchSemanticsNodes().isNotEmpty() && vm.state.value.recent.isNotEmpty() }
+            rule.waitForIdle()
+            // Daftar malas: gulir dulu ke tombol "Lihat semua" supaya baris transaksi tersusun, apa pun keadaan tes sebelumnya
+            rule.onNode(androidx.compose.ui.test.hasScrollToNodeAction() and androidx.compose.ui.test.hasAnyDescendant(androidx.compose.ui.test.hasTestTag("home_month_summary")))
+                .performScrollToNode(androidx.compose.ui.test.hasTestTag("btn_see_all_tx")); rule.waitForIdle()
             rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher("baris transaksi") { n ->
                 (if (n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.TestTag)) n.config[androidx.compose.ui.semantics.SemanticsProperties.TestTag] else null)?.startsWith("tx_row_") == true
             }).let { rows -> rows[rows.fetchSemanticsNodes().size - 1].performScrollTo() }
@@ -206,4 +215,98 @@ class ThemeShotsTest {
 
     @Test fun light() = app(false, "terang")
     @Test fun dark() = app(true, "gelap")
+    @Test fun duaNada() = app(false, "dua-nada", "twotone")
+
+    /** Warna pilihan di tema kustom: Netral (warna bawaan tema), Hijau Mentega, Material You (wallpaper contoh mawar). */
+    private fun themeColor(id: String, palette: String, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            FreshSchemes.setDynamicForTest(ThemeColorTest.roseYou)
+            AppPrefs.choosePalette(palette)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { AppPrefs.choosePalette("netral"); FreshSchemes.forgetDynamicForTest(); ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun warnaStroberiNetral() = themeColor("stroberi", "netral", "warna-stroberi-1-netral")
+    @Test fun warnaStroberiMint() = themeColor("stroberi", "mint", "warna-stroberi-2-mint")
+    @Test fun warnaStroberiYou() = themeColor("stroberi", FreshSchemes.YOU_ID, "warna-stroberi-3-you")
+    @Test fun warnaKacaNetral() = themeColor("lgfull", "netral", "warna-kaca-1-netral")
+    @Test fun warnaKacaMint() = themeColor("lgfull", "mint", "warna-kaca-2-mint")
+    @Test fun warnaKacaYou() = themeColor("lgfull", FreshSchemes.YOU_ID, "warna-kaca-3-you")
+    @Test fun warnaTitikNetral() = themeColor("titik", "netral", "warna-titik-1-netral")
+    @Test fun warnaTitikMint() = themeColor("titik", "mint", "warna-titik-2-mint")
+    @Test fun warnaTitikYou() = themeColor("titik", FreshSchemes.YOU_ID, "warna-titik-3-you")
+
+    /** Pil atas Beranda: tema bawaan gelap dengan efek kaca mati (seperti di HP Kelvin) dan nyala. */
+    private fun pills(glass: Boolean, file: String) {
+        AppPrefs.init(app)
+        AppPrefs.chooseGlassFx(glass); AppPrefs.choosePalette("mint")
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setMode(app, "dark")
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { AppPrefs.chooseGlassFx(true); AppPrefs.choosePalette("netral"); ThemeState.setMode(app, "dark") }
+    }
+
+    /** Kartu Total nilai aset di tema kustom: Beranda dan Aset (ukuran ringkas, sama dengan tema bawaan). */
+    private fun heroCards(id: String, dark: Boolean, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            if (dark) ThemeState.toggle(app, true)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            show { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture("$file-1-beranda")
+            tab("nav_item_aset"); capture("$file-2-aset")
+        } finally { ThemeState.customId = ""; ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun kartuKacaTerang() = heroCards("lgfull", false, "kartu-kaca-terang")
+    @Test fun kartuKacaGelap() = heroCards("lgfull", true, "kartu-kaca-gelap")
+    @Test fun kartuStroberi() = heroCards("stroberi", false, "kartu-stroberi")
+    @Test fun kartuThumbelinaSiang() = heroCards("thumbelina", false, "kartu-thumbelina-siang")
+    @Test fun kartuThumbelinaMalam() = heroCards("thumbelina", true, "kartu-thumbelina-malam")
+
+    @Test fun pilKacaMati() = pills(false, "pil-kaca-mati")
+    @Test fun pilKacaNyala() = pills(true, "pil-kaca-nyala")
+
+    /** Tema kustom dalam mode gelap (Beranda). */
+    private fun customDark(id: String, file: String) {
+        AppPrefs.init(app)
+        try {
+            I18n.set(app, I18n.Lang.ID)
+            ThemeState.init(app)
+            ThemeState.setCustom(app, THEMES.first { it.id == id })
+            ThemeState.toggle(app, true)
+            AccountGate.required = false
+            seed()
+            val vm = MainViewModel(app)
+            rule.setContent { DrackWalletApp(vm) }
+            rule.waitForIdle()
+            capture(file)
+        } finally { ThemeState.setMode(app, "dark") }
+    }
+
+    @Test fun gelapKaca() = customDark("lgfull", "gelap-kaca")
+    @Test fun gelapKapas() = customDark("kapas", "gelap-kapas")
+    @Test fun gelapStroberi() = customDark("stroberi", "gelap-stroberi")
 }

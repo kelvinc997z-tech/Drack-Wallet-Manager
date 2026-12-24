@@ -34,6 +34,18 @@ object DrakoFrames {
     const val FPS = 24
     private val cache = HashMap<String, List<ImageBitmap>>()
 
+    /** Bingkai pertama tiap animasi, tetap disimpan (satu gambar kecil) supaya Drako langsung tampak saat layarnya dibuka lagi. */
+    private val stills = java.util.concurrent.ConcurrentHashMap<String, ImageBitmap>()
+
+    fun still(anim: String, sample: Int = 1): ImageBitmap? = stills["$anim@$sample"]
+
+    /** Decode bingkai pertama saja: jauh lebih cepat daripada menunggu semua bingkai. */
+    fun loadStill(c: Context, anim: String, sample: Int = 1): ImageBitmap? = still(anim, sample) ?: runCatching {
+        val name = c.assets.list("drako/$anim")?.minOrNull() ?: return null
+        val opt = BitmapFactory.Options().apply { inSampleSize = sample.coerceAtLeast(1) }
+        c.assets.open("drako/$anim/$name").use { BitmapFactory.decodeStream(it, null, opt)?.asImageBitmap() }
+    }.getOrNull()?.also { stills["$anim@$sample"] = it }
+
     private var crops: Map<String, IntArray>? = null
 
     /** Kotak potong per animasi (assets/drako/crop.json): area yang benar-benar terisi Drako di semua bingkainya. */
@@ -64,12 +76,16 @@ object DrakoFrames {
     fun release(anims: Collection<String>, sample: Int = 1) { anims.forEach { cache.remove("$it@$sample") } }
 }
 
-/** Muat beberapa animasi sekaligus di latar belakang; null selama masih dimuat atau bila aset tidak ada. */
+/**
+ * Muat beberapa animasi sekaligus di latar belakang; null selama masih dimuat atau bila aset tidak ada.
+ * Untuk satu animasi, bingkai pertamanya sudah diberikan lebih dulu (diam) selagi bingkai lain di-decode.
+ */
 @Composable
 fun rememberDrakoFrames(vararg anims: String, sample: Int = 1): Map<String, List<ImageBitmap>>? {
     val c = LocalContext.current
     val key = anims.joinToString(",") + "@$sample"
-    val st by produceState<Map<String, List<ImageBitmap>>?>(null, key) {
+    val st by produceState<Map<String, List<ImageBitmap>>?>(anims.singleOrNull()?.let { a -> DrakoFrames.still(a, sample)?.let { mapOf(a to listOf(it)) } }, key) {
+        anims.singleOrNull()?.let { a -> withContext(Dispatchers.IO) { DrakoFrames.loadStill(c, a, sample) }?.let { value = mapOf(a to listOf(it)) } }
         value = withContext(Dispatchers.IO) {
             if (anims.any { !DrakoFrames.has(c, it) }) null else anims.associateWith { DrakoFrames.load(c, it, sample) }
         }
@@ -101,12 +117,14 @@ internal fun DrawScope.drawDrakoFrame(img: ImageBitmap, flip: Boolean = false, a
 fun DrakoLoop(frames: List<ImageBitmap>, modifier: Modifier = Modifier, flip: Boolean = false, crop: IntArray? = null, sample: Int = 1, still: Boolean = false) {
     if (frames.isEmpty()) return
     val calm = rememberReduceMotion() || still
-    val idx = if (calm) 0 else {
+    // Bingkai dibaca di fase gambar (bukan komposisi): tidak ada recomposition per frame, dan gambar hanya
+    // dibuat ulang saat nomor bingkai berganti (24 per detik), bukan di setiap refresh layar.
+    val idx: androidx.compose.runtime.State<Int> = if (calm) androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) } else {
         val inf = rememberInfiniteTransition(label = "drakoLoop")
-        val v by inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
-        v.toInt().coerceIn(0, frames.size - 1)
+        val v = inf.animateFloat(0f, frames.size.toFloat(), infiniteRepeatable(tween(frames.size * 1000 / DrakoFrames.FPS, easing = LinearEasing), RepeatMode.Restart), label = "f")
+        androidx.compose.runtime.remember(frames.size) { androidx.compose.runtime.derivedStateOf { v.value.toInt() } }
     }
-    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx], flip, crop = crop, sample = sample) }
+    Canvas(modifier.semantics { contentDescription = tr("Drako, maskot naga DRACK") }) { drawDrakoFrame(frames[idx.value.coerceIn(0, frames.size - 1)], flip, crop = crop, sample = sample) }
 }
 
 internal fun moodAnim(m: DrakoMood) = when (m) {

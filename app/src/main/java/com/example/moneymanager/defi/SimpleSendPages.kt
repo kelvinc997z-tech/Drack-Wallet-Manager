@@ -1,5 +1,6 @@
 package com.example.moneymanager.defi
 
+import com.example.moneymanager.NavInk
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
@@ -58,7 +59,7 @@ internal fun SimpleSendPage(
         OutlinedTextField(
             value = to, onValueChange = { to = it.trim() }, label = { Text(addressHint) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
-            supportingText = { when { err != null -> Text(err, color = Coral); valid && to == own -> Text(tr("Ini alamat Anda sendiri."), color = Amber); valid -> Text(tr("Format alamat valid ✓"), color = Mint) } },
+            supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == own -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
                 Row {
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat")) }) { Text(tr("Pindai"), color = Sky) }
