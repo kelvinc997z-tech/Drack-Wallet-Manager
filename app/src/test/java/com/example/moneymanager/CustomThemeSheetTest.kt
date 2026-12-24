@@ -132,9 +132,11 @@ class CustomThemeSheetTest {
         open()
         val bad = ArrayList<String>()
         fun step(name: String, change: () -> Unit) {
+            // Alam hidup: langitnya bergeser pelan menurut jam, jadi tiap kartu ikut bergeser beberapa tingkat di antara dua gambar (bukan warna grup yang telat berganti)
+            val tolerance = if (name.startsWith(NATURE_DAY_ID)) 8 else 3
             change(); rule.waitForIdle(); rule.mainClock.advanceTimeByFrame(); rule.waitForIdle()
             val first = shot(); val early = groups.map { marks(first, it) }; settle(); val last = shot()
-            groups.forEachIndexed { i, g -> val w = early[i].zip(marks(last, g)).maxOf { (x, y) -> far(x, y) }; println("AUDIT frame $name $g: beda $w"); if (w > 3) bad += "$name $g beda $w" }
+            groups.forEachIndexed { i, g -> val w = early[i].zip(marks(last, g)).maxOf { (x, y) -> far(x, y) }; println("AUDIT frame $name $g: beda $w"); if (w > tolerance) bad += "$name $g beda $w" }
             crop(first, last, name)
         }
         for (id in themes) {
