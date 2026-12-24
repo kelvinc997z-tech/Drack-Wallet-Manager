@@ -137,22 +137,21 @@ fun ProfileHeaderCard(
 }
 
 /**
- * Ubin ikon baris pengaturan. Gaya "Garis" (bawaan): ikon garis satu warna di kotak bersudut bulat yang netral.
- * Gaya "Berwarna": ikon berwarna aksen di lingkaran berwarna (tampilan lama). Pilihan di Tampilan > Gaya ikon.
+ * Ikon baris pengaturan, tanpa kotak di belakangnya. Ikon berdiri sendiri di slot selebar tetap, jadi teks
+ * semua baris tetap sejajar. Gaya "Garis" (bawaan): ikon ikut warna tema. Gaya "Berwarna": ikonnya sendiri
+ * diberi warna aksen baris (dijaga tetap terbaca di atas kartu). Pilihan di Tampilan > Gaya ikon.
+ * [size] adalah ukuran ubin lama; slot dan ikon diturunkan dari situ supaya pemanggil lama tetap rapi.
  */
 @Composable
 fun SettingsIconTile(icon: String, accent: Color, size: androidx.compose.ui.unit.Dp = 42.dp, enabled: Boolean = true) {
-    if (AppPrefs.iconStyle == "color") {
-        Box(Modifier.size(size).clip(CircleShape).background(accent.copy(alpha = 0.2f)).alpha(if (enabled) 1f else 0.45f), contentAlignment = Alignment.Center) {
-            AppIcon(icon, tint = NavInk.readable(accent, accent.copy(alpha = 0.2f).compositeOver(NavInk.card()), 3f), size = size * 0.47f)
-        }
-    } else {
-        val ink = settingsIconInk()
-        Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.31f)).background(ink.copy(alpha = if (ThemeState.isDark) 0.2f else 0.12f)), contentAlignment = Alignment.Center) {
-            AppIcon(icon, tint = ink.copy(alpha = if (enabled) 1f else 0.4f), size = size * 0.47f)
-        }
+    val tint = if (AppPrefs.iconStyle == "color") NavInk.readable(accent, NavInk.card(), 3f) else settingsIconInk()
+    Box(Modifier.size(settingsIconSlot(size)).testTag("settings_icon"), contentAlignment = Alignment.Center) {
+        AppIcon(icon, tint = tint.copy(alpha = if (enabled) 1f else 0.4f), size = size * 0.55f)
     }
 }
+
+/** Lebar slot ikon pengaturan untuk ukuran ubin lama [size] (42dp -> 26dp). */
+fun settingsIconSlot(size: androidx.compose.ui.unit.Dp = 42.dp) = size * 0.62f
 
 /**
  * Warna ikon garis: ikut warna tema. Netral = tinta netral, Mint Mentega = hijau aksennya, Material You = warna primer
@@ -188,7 +187,7 @@ fun SettingsSection(title: String, modifier: Modifier = Modifier, content: @Comp
 /** Pemisah tipis di antara baris pengaturan. */
 @Composable
 fun SettingsDivider() {
-    HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = 56.dp, top = 2.dp, bottom = 2.dp))
+    HorizontalDivider(color = Hairline.copy(alpha = 0.08f), modifier = Modifier.padding(start = settingsIconSlot() + 14.dp, top = 2.dp, bottom = 2.dp))
 }
 
 /**

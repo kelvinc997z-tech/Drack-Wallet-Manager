@@ -36,18 +36,27 @@ object NavInk {
         return c
     }
 
+    /** [c] sebagai teks di atas isian [tint] warna itu sendiri pada kartu tema: digeser seperlunya sampai kontrasnya cukup. */
+    fun legible(c: Color, tint: Float = 0f): Color = readable(c, c.copy(alpha = tint).compositeOver(card()))
+
     /** Warna kartu (buram) yang dipakai tema aktif; dasar perhitungan teks sekunder. */
     fun card(): Color = ThemeState.theme?.card ?: if (ThemeState.isDark) Fresh.DarkCard else Color.White
 
-    /** Bilah Pribadi tanpa kaca: warna gelembung tab aktif. */
-    fun bulgeBubble(): Color = if (ThemeState.theme.isAqua) Color(0xFF2E9BEA) else BankBlue
-    /** Bilah Pribadi tanpa kaca: ikon di dalam gelembung. */
-    fun bulgeIcon(): Color = on(bulgeBubble())
+    /** Warna bilah saat Efek kaca mati: kapsul padat, pil tab aktif, tinta tab aktif, tinta tab lain, garis tepi. */
+    data class Solid(val container: Color, val pill: Color, val selected: Color, val inactive: Color, val edge: Color)
 
-    /** Bilah Berdua tanpa kaca: pil penanda yang meluncur. */
-    fun pill(): Color = Ink
-    /** Bilah Berdua tanpa kaca: ikon dan label di atas pil. */
-    fun pillInk(): Color = on(pill())
+    fun solid(isDark: Boolean): Solid {
+        val t = ThemeState.theme
+        val container = t?.card ?: if (isDark) Fresh.DarkCard else Fresh.LightSurface
+        val ink = t?.ink ?: if (isDark) Fresh.DarkInk else Fresh.LightInk
+        // Pil abu-abu yang sama dengan lensa Liquid Glass: abu hangat di terang, abu terang tipis di gelap
+        val lensPill = if (isDark) ink.copy(alpha = 0.16f).compositeOver(container)
+            else Fresh.navLens(false).let { Color(container.red * it.red, container.green * it.green, container.blue * it.blue) }
+        // Kapsul yang sudah gelap/berwarna pekat (mis. tema Alam terang) nyaris tak berubah bila dikali warna lensa: pakai tinta sebagai penanda
+        val pill = if (contrast(container, lensPill) >= 1.15f) lensPill else ink.copy(alpha = 0.16f).compositeOver(container)
+        val dim = readable(if (t == null) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else t.dim, container)
+        return Solid(container, pill, if (contrast(ink, pill) >= 4.5f) ink else on(pill), dim, ink.copy(alpha = if (isDark) 0.12f else 0.10f))
+    }
 
     /** Warna bilah kaca: isi kapsul, warna lensa, tinta tab aktif (di bawah lensa), tinta tab lain. */
     data class Glass(val container: Color, val lensTint: Color, val lens: Color, val selected: Color, val inactive: Color)
@@ -57,9 +66,12 @@ object NavInk {
         val strongGlass = lux && AppPrefs.glassFx
         val navAlpha = if (Perf.lite || (strongGlass && android.os.Build.VERSION.SDK_INT < 31)) 0.94f else if (strongGlass) 0.80f else 0.72f
         val container = if (lux) (if (isDark) Fresh.DarkCard.copy(alpha = navAlpha) else Color.White.copy(alpha = navAlpha))
-            else if (isDark) Color(0xFF1B2230).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
-        val lensTint = if (lux) Fresh.navLens(isDark) else Color.Transparent
-        val base = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) Color(0xFFE8C468) else Color(0xFFB8892B)
+            else if (isDark) Color(0xFF1C1C1F).copy(alpha = 0.60f) else Color.White.copy(alpha = 0.62f)
+        // Mode terang: pil abu-abu yang sama dengan Netral di semua tema, supaya tab aktif terlihat jelas
+        val lensTint = if (lux || !isDark) Fresh.navLens(isDark) else Color.Transparent
+        // Tema kustom gelap: tab aktif putih netral, atau aksen pilihan Warna (Hijau Mentega / Material You); tidak emas, tidak biru
+        val darkSel = if (FreshSchemes.active.id == FreshSchemes.Netral.id) Color.White else (ThemeState.theme?.accent ?: Color.White)
+        val base = if (lux) (if (isDark) Fresh.DarkInk else Fresh.LightInk) else if (isDark) darkSel else Color(0xFF151515)
         val inactive = if (lux) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else if (isDark) Color(0xFFD8DEE9) else Color(0xFF1E293B)
         // Perkiraan warna lensa: isi kapsul di atas latar, dikali warna lensa, lalu kilau putih tipis
         val bg = if (isDark) Color(0xFF101010) else Color(0xFFF4F2EE)

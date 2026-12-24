@@ -435,7 +435,7 @@ fun SignUpFlowScreen(
                     AnimatedVisibility(visible = formError != null) {
                         Text(
                             formError.orEmpty(),
-                            color = Coral,
+                            color = NavInk.legible(Coral),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
@@ -503,7 +503,7 @@ fun SignUpFlowScreen(
                                         }
                                     },
                                     shape = RoundedCornerShape(12.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = Color.White),
+                                    colors = ButtonDefaults.buttonColors(containerColor = BankBlue, contentColor = BankOnPrimary),
                                     modifier = Modifier.testTag("btn_check_link")
                                 ) { Text(tr("Saya sudah klik"), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
                                 TextButton(onClick = { switchToLink(null) }, enabled = !linkBusy) {
@@ -515,7 +515,7 @@ fun SignUpFlowScreen(
                     if (demoMode) {
                         Text(
                             tr("Mode demo: layanan email belum terhubung di perangkat ini, kode ditampilkan di notifikasi."),
-                            color = Amber, fontSize = 11.sp, fontWeight = FontWeight.SemiBold
+                            color = NavInk.legible(Amber), fontSize = 11.sp, fontWeight = FontWeight.SemiBold
                         )
                     }
 
@@ -735,7 +735,7 @@ fun FloatingLabelInput(
         AnimatedVisibility(visible = errorText != null) {
             Text(
                 errorText.orEmpty(),
-                color = Coral,
+                color = NavInk.legible(Coral),
                 fontSize = 11.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )

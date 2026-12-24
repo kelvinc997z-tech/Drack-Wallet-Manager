@@ -110,7 +110,7 @@ fun CloudBackupSection(
             confirmFor = null
             confirmPassword = ""
             CloudBackup.restore(context, target)
-                .onSuccess { ok(tr("Restore Berhasil! ☁️"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
+                .onSuccess { ok(tr("Restore Berhasil!"), tr("Dipulihkan: {0} transaksi, {1} rekening, {2} kantong.", it.txCount, it.accountCount, it.pocketCount), "🎉") }
                 .onFailure { fail(tr("Gagal Memulihkan"), it) }
         }
     }
@@ -225,7 +225,7 @@ fun CloudBackupSection(
                             runOp("backup") {
                                 val b = CloudBackup.backupNow(context)
                                 lastAt = CloudBackup.lastBackupAt(context)
-                                ok(tr("Backup Berhasil! ☁️"), tr("{0} transaksi tersimpan di Cadangan Cloud. {1} cadangan terbaru disimpan.", b.txCount, CloudBackup.KEEP), "💾")
+                                ok(tr("Backup Berhasil!"), tr("{0} transaksi tersimpan di Cadangan Cloud. {1} cadangan terbaru disimpan.", b.txCount, CloudBackup.KEEP), "💾")
                             }
                         },
                         enabled = busy == null,

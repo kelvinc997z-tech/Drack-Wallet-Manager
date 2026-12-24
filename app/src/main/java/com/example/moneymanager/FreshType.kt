@@ -78,3 +78,16 @@ val FreshTypography: Typography = Typography().let { t ->
         labelSmall = t.labelSmall.fresh(TextFamily),
     )
 }
+
+/** Skala huruf tema Titik Matriks: semua gaya Material (tombol, chip, dialog, lembar) memakai Doto, jaraknya dirapatkan supaya selebar huruf biasa. */
+val DotTypography: Typography = FreshTypography.let { t ->
+    fun TextStyle.dot() = copy(fontFamily = DotoFamily, letterSpacing = DOT_TRACKING)
+    t.copy(
+        t.displayLarge.dot(), t.displayMedium.dot(), t.displaySmall.dot(), t.headlineLarge.dot(), t.headlineMedium.dot(), t.headlineSmall.dot(),
+        t.titleLarge.dot(), t.titleMedium.dot(), t.titleSmall.dot(), t.bodyLarge.dot(), t.bodyMedium.dot(), t.bodySmall.dot(),
+        t.labelLarge.dot(), t.labelMedium.dot(), t.labelSmall.dot(),
+    )
+}
+
+/** Skala huruf untuk tema aktif. */
+fun appTypography(): Typography = if (dotFont() != null) DotTypography else FreshTypography

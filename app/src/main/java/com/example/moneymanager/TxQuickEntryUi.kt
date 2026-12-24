@@ -42,7 +42,7 @@ fun inverseOnInk(): Color = if (Ink.luminance() > 0.5f) Fresh.LightInk else Fres
 /** Warna isian tonal tipis untuk kontrol di atas latar layar. */
 @androidx.compose.runtime.Composable
 internal fun quickFill(): Color =
-    ThemeState.theme?.let { it.card.copy(alpha = 0.7f) } ?: Hairline.copy(alpha = 0.09f)
+    ThemeState.theme?.let { it.card.copy(alpha = if (solidTheme()) 1f else 0.7f) } ?: Hairline.copy(alpha = 0.09f)
 
 /** Tombol bulat 40dp di header (suara, kamera, tutup). [accent] memberi isian warna aksen. */
 @Composable
@@ -51,13 +51,13 @@ fun QuickRoundButton(
     accent: Boolean = false, loading: Boolean = false, enabled: Boolean = true, emoji: String = "", onClick: () -> Unit
 ) {
     Box(
-        modifier.size(40.dp).clip(CircleShape).background(if (accent) Sky else quickFill())
+        modifier.size(40.dp).then(if (accent) Modifier.clip(CircleShape).background(ButtonFill) else Modifier.controlBase(CircleShape, quickFill()))
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = desc, onClick = onClick).testTag(tag),
         contentAlignment = Alignment.Center
     ) {
         if (loading) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Ink)
-        else if (icon != null) Icon(icon, contentDescription = desc, tint = if (accent) OnSky else Ink, modifier = Modifier.size(20.dp))
-        else AppIcon(emoji, size = 20.dp)
+        else if (icon != null) Icon(icon, contentDescription = desc, tint = if (accent) OnButton else Ink, modifier = Modifier.size(20.dp))
+        else AppIcon(emoji, tint = if (accent) OnButton else Color.Unspecified, size = 20.dp)
     }
 }
 
@@ -72,7 +72,7 @@ fun QuickTabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit, tagP
     )
     val ink = Ink
     Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(quickFill())
+        modifier.fillMaxWidth().controlBase(RoundedCornerShape(50), quickFill())
             .padding(4.dp)
             .drawBehind {
                 val gap = 4.dp.toPx()
@@ -103,15 +103,14 @@ fun QuickChip(
     onLongClick: (() -> Unit)? = null, onClick: () -> Unit
 ) {
     Row(
-        modifier.height(40.dp).clip(RoundedCornerShape(50))
-            .background(if (selected) Sky else quickFill())
+        modifier.height(40.dp).then(if (selected) Modifier.clip(RoundedCornerShape(50)).background(ButtonFill) else Modifier.controlBase(RoundedCornerShape(50), quickFill()))
             .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        if (icon.isNotBlank()) AppIcon(icon, tint = if (selected) OnSky else iconTint, size = 16.dp)
-        Text(text, color = if (selected) OnSky else Ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        if (icon.isNotBlank()) AppIcon(icon, tint = if (selected) OnButton else iconTint, size = 16.dp)
+        Text(text, color = if (selected) OnButton else Ink, fontSize = 14.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -119,7 +118,7 @@ fun QuickChip(
 @Composable
 fun QuickPill(modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
-        modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(quickFill()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
+        modifier.height(48.dp).controlBase(RoundedCornerShape(24.dp), quickFill()).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), content = content
     )
 }

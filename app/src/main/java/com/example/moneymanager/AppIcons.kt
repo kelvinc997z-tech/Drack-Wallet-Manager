@@ -168,6 +168,8 @@ fun appIconFor(emoji: String): ImageVector? {
         "❤" -> Icons.Rounded.Favorite
         "✨" -> Icons.Rounded.AutoAwesome
         "⚠" -> Icons.Rounded.WarningAmber
+        "🔍", "🔎" -> Icons.Rounded.Search
+        "🥚" -> Icons.Rounded.Egg
         "✅" -> Icons.Rounded.CheckCircle
         "✓", "✔" -> Icons.Rounded.Check
         "✉", "📧" -> Icons.Rounded.Email

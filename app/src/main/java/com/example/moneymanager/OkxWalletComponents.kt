@@ -116,7 +116,7 @@ fun OkxSegmentedTabs(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(50))
-            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = 0.85f)) } ?: Modifier) // alas agar tab tak aktif terbaca di tema bermotif
+            .then(ThemeState.theme?.let { Modifier.background(it.card.copy(alpha = if (solidTheme()) 1f else 0.85f)) } ?: Modifier) // alas agar tab tak aktif terbaca di tema bermotif
             .glassSurface(RoundedCornerShape(50))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)

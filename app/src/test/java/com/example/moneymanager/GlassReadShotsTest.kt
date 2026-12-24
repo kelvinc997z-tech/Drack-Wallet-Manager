@@ -23,7 +23,6 @@ import com.example.data.model.CoupleWallet
 import com.example.data.model.FamilyGoal
 import com.example.data.model.SerumaConstants
 import com.example.data.model.SharedTransaction
-import com.example.ui.screens.CoupleBottomBar
 import com.example.ui.screens.CoupleCollaborationScreen
 import com.example.ui.screens.CoupleDest
 import com.example.ui.screens.CouplePairingScreen
@@ -116,8 +115,7 @@ class GlassReadShotsTest {
                             }
                         }
                         val m = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        if (glass) CoupleGlassNav(menuOpen = false, onMenuClick = {}, onTabPicked = {}, backdrop = bd, modifier = m)
-                        else CoupleBottomBar(menuOpen = false, onMenuClick = {}, onTabPicked = {}, modifier = m)
+                        CoupleGlassNav(menuOpen = false, onMenuClick = {}, onTabPicked = {}, backdrop = bd, modifier = m)
                     }
                 }
             }
@@ -145,13 +143,13 @@ class GlassReadShotsTest {
         } finally { ThemeState.setMode(app, "dark") }
     }
 
-    /** Bilah Pribadi tanpa kaca, mode gelap: ikon tab aktif harus terlihat di atas gelembung krem. */
+    /** Bilah Pribadi tanpa kaca, mode gelap: ikon tab aktif harus terlihat di atas pilnya. */
     @Test fun personalFlatNavDark() {
         prep(true, false)
         try {
             shell(true) {
                 GlassBackground {
-                    LiquidBulgeBottomBar(currentTab = 0, onTabSelected = {}, onFabClick = {}, modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                    LiquidGlassNav(currentTab = 0, onTabSelected = {}, menuOpen = false, onMenuClick = {}, backdrop = rememberLayerBackdrop(), modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
                 }
             }
             capture("nav-pribadi-datar-gelap")
