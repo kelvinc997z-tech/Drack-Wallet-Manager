@@ -50,8 +50,10 @@ object NavInk {
         val container = t?.card ?: if (isDark) Fresh.DarkCard else Fresh.LightSurface
         val ink = t?.ink ?: if (isDark) Fresh.DarkInk else Fresh.LightInk
         // Pil abu-abu yang sama dengan lensa Liquid Glass: abu hangat di terang, abu terang tipis di gelap
-        val pill = if (isDark) ink.copy(alpha = 0.16f).compositeOver(container)
+        val lensPill = if (isDark) ink.copy(alpha = 0.16f).compositeOver(container)
             else Fresh.navLens(false).let { Color(container.red * it.red, container.green * it.green, container.blue * it.blue) }
+        // Kapsul yang sudah gelap/berwarna pekat (mis. tema Alam terang) nyaris tak berubah bila dikali warna lensa: pakai tinta sebagai penanda
+        val pill = if (contrast(container, lensPill) >= 1.15f) lensPill else ink.copy(alpha = 0.16f).compositeOver(container)
         val dim = readable(if (t == null) (if (isDark) Fresh.DarkDim else Fresh.LightDim) else t.dim, container)
         return Solid(container, pill, if (contrast(ink, pill) >= 4.5f) ink else on(pill), dim, ink.copy(alpha = if (isDark) 0.12f else 0.10f))
     }

@@ -362,6 +362,14 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
     83 to ("1.1.80" to listOf(
         "Operator kalkulator sekarang langsung tersedia di keyboard Pemasukan dan Pengeluaran.",
     )),
+    84 to ("1.1.81" to listOf(
+        "Tema kustom dirombak: warna pastel, latar blur untuk tema bergambar, dan huruf Titik Matriks lebih tebal.",
+        "Saklar terang/gelap baru, tiap tema punya versi gelap, dan ganti tema tidak lagi mengembalikan guliran ke atas.",
+        "Harga live: daftar pantau, grafik mini, dan detail harga tiap aset.",
+        "Aplikasi lebih mulus: pindah tab, pindah Pribadi ke Berdua, dan animasi di Android 15 ke atas. Ada pilihan Kecepatan layar di Pengaturan.",
+        "Berdua: kartu dan tombol tidak tembus pandang saat Efek kaca mati, dan telur Drako langsung tampil.",
+        "Perbaikan: kartu kredit dan cicilan ikut terhapus saat ganti akun dan ikut masuk cadangan; kantong Ruang Pasangan lebih aman.",
+    )),
 )
 
 private const val PREFS = "drack_update"
