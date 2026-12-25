@@ -541,7 +541,7 @@ fun ManualAddTxScreen(
     // Material 3 Date Picker Dialog
     if (showDatePickerDialog) {
         val datePickerState = rememberDatePickerState(
-            initialSelectedDateMillis = if (isEdit) currentLocalDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli() else selectedDateMillis
+            initialSelectedDateMillis = currentLocalDate.atStartOfDay(java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         )
         DatePickerDialog(
             onDismissRequest = { showDatePickerDialog = false },
@@ -549,8 +549,8 @@ fun ManualAddTxScreen(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let {
-                            // Mode ubah: ganti tanggalnya saja, jam & menit transaksi tetap
-                            selectedDateMillis = if (isEdit) replaceDate(selectedDateMillis, Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate()) else it
+                            // DatePicker memakai UTC tengah malam: ganti tanggalnya saja, jam & menit tetap
+                            selectedDateMillis = replaceDate(selectedDateMillis, Instant.ofEpochMilli(it).atZone(java.time.ZoneOffset.UTC).toLocalDate())
                         }
                         showDatePickerDialog = false
                     }
