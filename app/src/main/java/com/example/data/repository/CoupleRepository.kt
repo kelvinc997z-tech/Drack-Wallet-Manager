@@ -320,6 +320,14 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
 
     suspend fun addTransactionReaction(coupleId: String, txId: String, emoji: String): Result<Unit> = runCatching {
         val uid = requireUserId()
+        // Atomik di server (migrasi 0022): dua pasangan bereaksi bersamaan tidak saling menimpa.
+        // Bila fungsi belum ada di Supabase, jatuh ke baca-lalu-tulis lama.
+        try {
+            sb.postgrest.rpc("couple_tx_react", buildJsonObject { put("p_couple", coupleId); put("p_tx", txId); put("p_emoji", emoji) })
+            return@runCatching
+        } catch (e: Exception) {
+            if (!rpcMissing(e)) throw e
+        }
         val d = getDoc(coupleId, "transactions", txId) ?: throw IllegalStateException("Transaksi tidak ditemukan")
         @Suppress("UNCHECKED_CAST")
         val reactions = ((d["reactions"] as? Map<String, Any?>) ?: emptyMap()) + (uid to emoji)
@@ -357,6 +365,13 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
     suspend fun deleteGoal(coupleId: String, goalId: String): Result<Unit> = runCatching { deleteDoc(coupleId, "goals", goalId) }
 
     suspend fun addGoalDeposit(coupleId: String, goalId: String, depositAmount: Double): Result<Unit> = runCatching {
+        // Atomik di server (migrasi 0022): setoran bersamaan dari dua pasangan sama-sama tercatat.
+        try {
+            sb.postgrest.rpc("couple_goal_deposit", buildJsonObject { put("p_couple", coupleId); put("p_goal", goalId); put("p_amount", depositAmount) })
+            return@runCatching
+        } catch (e: Exception) {
+            if (!rpcMissing(e)) throw e
+        }
         val d = getDoc(coupleId, "goals", goalId) ?: throw IllegalStateException("Target tidak ditemukan")
         putDoc(coupleId, "goals", goalId, d + ("currentAmount" to d.dbl("currentAmount") + depositAmount))
     }
@@ -657,6 +672,12 @@ class CoupleRepository(@Suppress("unused") private val context: Context) {
          * `drackwallet://couple/join?code=...`, kode `DW-XXXXXXXX` (huruf kecil/spasi boleh), atau 8 karakternya saja.
          * Null bila tidak ada kode yang sah.
          */
+        /** Fungsi RPC belum dipasang di Supabase (PostgREST: PGRST202 / 404). */
+        fun rpcMissing(e: Throwable): Boolean {
+            val m = e.message.orEmpty()
+            return m.contains("PGRST202") || m.contains("Could not find the function") || m.contains("404")
+        }
+
         fun parseInviteCode(input: String): String? {
             val raw = input.trim()
             if (raw.isEmpty()) return null
