@@ -370,6 +370,10 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Berdua: kartu dan tombol tidak tembus pandang saat Efek kaca mati, dan telur Drako langsung tampil.",
         "Perbaikan: kartu kredit dan cicilan ikut terhapus saat ganti akun dan ikut masuk cadangan; kantong Ruang Pasangan lebih aman.",
     )),
+    85 to ("1.1.82" to listOf(
+        "Perbaikan: tanggal di layar Catat tidak lagi bergeser sehari atau jatuh ke masa depan saat dicatat dini hari.",
+        "Berdua: setoran target dan reaksi emoji dari dua akun sekaligus tidak saling menimpa lagi.",
+    )),
 )
 
 private const val PREFS = "drack_update"
