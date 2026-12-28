@@ -8,6 +8,7 @@ import com.example.moneymanager.I18n
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -228,6 +229,7 @@ internal fun DefiHome(
     }
 
     if (onDrackPay != null) DefiButton(tr("Bayar tagihan DrackPay"), onClick = onDrackPay, enabled = !busy, primary = false)
+    DrackSwapEstimate(busy)
 
     // ---------- tab
     Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
@@ -512,4 +514,55 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
         Text(tr("Ditandatangani di HP (Ed25519) lalu diverifikasi ulang sebelum dikirim."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
     DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
+}
+
+@Composable
+private fun DrackSwapEstimate(busy: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    DefiButton(if (open) tr("Tutup estimasi") else tr("Swap USDT → KAS"),
+        onClick = { open = !open }, enabled = !busy, primary = false)
+    if (!open) return
+    val client = remember { DrackPayClient() }
+    val scope = rememberCoroutineScope()
+    var amount by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var expiry by remember { mutableStateOf(0L) }
+    LaunchedEffect(expiry) {
+        if (expiry > 0) {
+            kotlinx.coroutines.delay((expiry - System.currentTimeMillis()).coerceAtLeast(0L))
+            result = ""
+        }
+    }
+    OutlinedTextField(
+        value = amount, onValueChange = {
+            val next = it.replace(',', '.')
+            if (next.matches(Regex("[0-9]{0,8}([.][0-9]{0,8})?"))) {
+                amount = next
+                result = ""
+            }
+        }, enabled = !loading, singleLine = true, label = { Text("USDT · BNB Smart Chain") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text(tr("Estimasi StealthEX melalui DRACK Pay. Order dibatasi."), color = Ink, fontSize = 12.sp)
+    if (result.isNotEmpty()) Text(result, color = Ink, fontWeight = FontWeight.SemiBold)
+    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), onClick = {
+        loading = true
+        expiry = 0L
+        result = ""
+        scope.launch {
+            try {
+                val input = amount.toBigDecimal().stripTrailingZeros().toPlainString()
+                val (received, deadline) = client.estimateKas(input)
+                expiry = deadline
+                result = "≈ $received KAS"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                result = tr("Estimasi tidak tersedia. Periksa jumlah USDT atau coba lagi.")
+            } finally {
+                loading = false
+            }
+        }
+    }, enabled = !busy && !loading && amount.toBigDecimalOrNull()?.signum() == 1)
 }

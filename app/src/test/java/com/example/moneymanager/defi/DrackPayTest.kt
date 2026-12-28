@@ -9,6 +9,16 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun estimateRequiresMatchingRouteAmountAndExpiry() {
+        val data = JSONObject().put("amount", "100").put("receive", "123.456")
+            .put("from", "USDT").put("network", "bsc").put("to", "KAS")
+            .put("destination", "kaspa-mainnet").put("expiresAt", System.currentTimeMillis() + 60000)
+        assertEquals("123.456", DrackPayClient.parseEstimate("100.00", data).first)
+        assertTrue(runCatching { DrackPayClient.parseEstimate("10", data) }.isFailure)
+        assertTrue(runCatching { DrackPayClient.parseEstimate("100", data.put("network", "eth")) }.isFailure)
+        assertTrue(runCatching { DrackPayClient.parseEstimate("100", data.put("network", "bsc").put("expiresAt", 0)) }.isFailure)
+    }
+
     private val id = "0x" + "a".repeat(64)
 
     private fun invoice(status: String, received: String = "0", token: String = "KAS") = JSONObject()

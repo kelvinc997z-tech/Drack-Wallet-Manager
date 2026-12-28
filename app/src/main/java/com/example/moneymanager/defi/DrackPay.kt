@@ -33,6 +33,16 @@ internal data class DrackPayInvoice(
 }
 
 internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
+    suspend fun estimateKas(amount: String): Pair<String, Long> = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("amount", amount).toString()
+        val request = Request.Builder().url("$origin/api/swap/estimate")
+            .post(body.toRequestBody("application/json".toMediaType())).build()
+        http.newCall(request).execute().use { response ->
+            check(response.isSuccessful)
+            parseEstimate(amount, JSONObject(checkNotNull(response.body).string()))
+        }
+    }
+
     private val http = client.newBuilder()
         .followRedirects(false)
         .followSslRedirects(false)
@@ -63,6 +73,16 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
 
     companion object {
         private const val origin = "https://pay.drackpay.online"
+        fun parseEstimate(amount: String, data: JSONObject): Pair<String, Long> {
+            require(data.getString("network") == "bsc" && data.getString("from") == "USDT" &&
+                data.getString("to") == "KAS" && data.getString("destination") == "kaspa-mainnet")
+            require(data.getString("amount").toBigDecimal().compareTo(amount.toBigDecimal()) == 0)
+            require(data.getLong("expiresAt") > System.currentTimeMillis())
+            val receive = data.getString("receive")
+            require(receive.matches(Regex("[0-9]{1,8}([.][0-9]{1,8})?")) && receive.toBigDecimal().signum() > 0)
+            return receive to data.getLong("expiresAt")
+        }
+
         private val invoiceId = Regex("0x[a-f0-9]{64}")
 
         fun checkoutId(input: String): String? {
