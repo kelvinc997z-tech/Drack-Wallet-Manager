@@ -57,7 +57,7 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                     else tr("DrackPay belum dapat memeriksa pembayaran. Coba lagi nanti.")
                 throw IOException(message)
             }
-            parseInvoice(id, JSONObject(response.body.string()))
+            parseInvoice(id, JSONObject(checkNotNull(response.body).string()))
         }
     }
 
