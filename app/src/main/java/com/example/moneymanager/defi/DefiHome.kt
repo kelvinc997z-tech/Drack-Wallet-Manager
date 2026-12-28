@@ -146,7 +146,7 @@ internal fun DefiHome(
     onDelete: () -> Unit,
     onActivateKaspa: () -> Unit,
     kaspaStatus: String? = null,
-    onDrackPay: (() -> Unit)? = null,
+    onDrackPayStatus: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val ch = c.chain
@@ -227,7 +227,7 @@ internal fun DefiHome(
         RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !c.loading) { c.refresh() }
     }
 
-    if (onDrackPay != null) DefiButton(tr("Bayar tagihan DrackPay"), onClick = onDrackPay, enabled = !busy, primary = false)
+    if (onDrackPayStatus != null) DefiButton(tr("Status pembayaran DrackPay"), onClick = onDrackPayStatus, enabled = !busy, primary = false)
 
     // ---------- tab
     Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
