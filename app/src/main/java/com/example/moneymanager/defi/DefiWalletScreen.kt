@@ -407,6 +407,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         onSend = { go(Page.Send) },
                         onScanQris = { scanQris() },
                         onDrackPay = { if (!busy) go(Page.DrackPayEntry) },
+                        swapAuth = { title, subtitle -> auth(title, subtitle) },
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
                         onDelete = { confirmDelete = true },
