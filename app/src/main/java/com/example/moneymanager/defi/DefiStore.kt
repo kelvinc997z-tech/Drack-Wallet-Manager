@@ -13,7 +13,10 @@ const val KASPA_CHAIN_ID = -111111L
 /** Data publik DeFi Wallet milik satu akun DRACK ([uid]). */
 class DefiStore(context: Context, uid: String) {
     private val prefs = ScopedPrefs(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE), DefiAccounts.prefix(uid))
-    companion object { const val PREFS = "drack_defi_prefs" }
+    companion object {
+        const val PREFS = "drack_defi_prefs"
+        private val paymentLock = Any()
+    }
 
     var networkId: String
         get() = prefs.getString("network", EvmNetworks.all.first().id) ?: EvmNetworks.all.first().id
@@ -110,5 +113,16 @@ class DefiStore(context: Context, uid: String) {
 
     fun add(tx: SentTx) = write(listOf(tx) + history().filter { it.hash != tx.hash })
     fun setStatus(hash: String, status: String) = write(history().map { if (it.hash == hash) it.copy(status = status) else it })
+    internal fun drackPayTx(invoiceId: String): String? = prefs.getString("drackpay_tx_$invoiceId", null)
+    internal fun lastDrackPayInvoice(): String? = prefs.getString("drackpay_last_invoice", null)
+
+    // Commit before broadcasting so a restart or an ambiguous node response cannot trigger a second payment.
+    internal fun recordDrackPayAttempt(invoiceId: String, txId: String): Boolean = synchronized(paymentLock) {
+        drackPayTx(invoiceId) == null && prefs.edit()
+            .putString("drackpay_tx_$invoiceId", txId)
+            .putString("drackpay_last_invoice", invoiceId)
+            .commit()
+    }
+
     fun clear() = prefs.edit().clear().apply()
 }
