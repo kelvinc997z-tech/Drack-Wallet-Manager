@@ -9,7 +9,6 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
-import java.net.URI
 import java.util.concurrent.TimeUnit
 
 internal data class DrackPayInvoice(
@@ -25,11 +24,7 @@ internal data class DrackPayInvoice(
 ) {
     enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID }
 
-    val canPay get() = status == Status.PENDING && received == 0L
-
-    fun matchesPayment(other: DrackPayInvoice): Boolean =
-        id == other.id && recipient == other.recipient && units == other.units &&
-            orderRef == other.orderRef && shop == other.shop
+    val awaitingPayment get() = status == Status.PENDING && received == 0L
 }
 
 internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
@@ -64,17 +59,6 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
     companion object {
         private const val origin = "https://pay.drackpay.online"
         private val invoiceId = Regex("0x[a-f0-9]{64}")
-
-        fun checkoutId(input: String): String? {
-            val url = runCatching { URI(input.trim()) }.getOrNull() ?: return null
-            if (!url.scheme.equals("https", true) || !url.host.equals("pay.drackpay.online", true) ||
-                url.rawUserInfo != null || url.port != -1 || url.rawPath !in listOf("/", "/checkout") ||
-                url.rawQuery != null
-            ) return null
-            return url.rawFragment?.takeIf(invoiceId::matches)
-        }
-
-        fun checkoutUrl(id: String): String = "$origin/checkout#$id"
 
         fun parseInvoice(id: String, json: JSONObject): DrackPayInvoice {
             check(id.matches(invoiceId) && json.optString("id") == id) { tr("Tagihan DrackPay tidak valid.") }

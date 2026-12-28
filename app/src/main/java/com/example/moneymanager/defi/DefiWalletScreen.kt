@@ -118,10 +118,9 @@ internal sealed interface Page {
     data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
     data class XrpReview(val to: String, val drops: Long, val fee: Long, val tag: Long?, val max: Boolean) : Page
     data class SimpleReview(val to: String, val amount: Long, val fee: Long, val max: Boolean, val plan: BtcWallet.Plan? = null, val feeNote: String? = null) : Page
-    object DrackPayEntry : Page
     data class DrackPayDetail(val id: String) : Page
     data class QrisView(val info: Qris.Info) : Page
-    data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int, val invoice: DrackPayInvoice? = null) : Page
+    data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int) : Page
     object Reveal : Page
 }
 
@@ -194,7 +193,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 drackPayStale = false
                 val attempt = c.store.drackPayTx(id)
                 if (current.status == DrackPayInvoice.Status.PAID) break
-                if (attempt != null && current.canPay) {
+                if (attempt != null && current.awaitingPayment) {
                     try {
                         drackInvoice = drackPay.verify(current, attempt)
                     } catch (e: java.io.IOException) {
@@ -254,8 +253,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             is Page.ChooseAccount -> Page.Import
             is Page.VerifyCreate -> Page.Create(p.phrase)
             is Page.Review -> Page.Send
-            is Page.KaspaReview -> p.invoice?.let { Page.DrackPayDetail(it.id) } ?: Page.Send
-            is Page.DrackPayDetail -> Page.DrackPayEntry
+            is Page.KaspaReview -> Page.Send
             is Page.SolReview -> Page.Send
             is Page.SimpleReview -> Page.Send
             Page.Trc20Send -> Page.Send
@@ -300,35 +298,10 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
         }
     }
 
-    fun loadDrackPay(link: String) = runBusy {
-        val id = DrackPayClient.checkoutId(link)
-        check(id != null) { tr("Masukkan tautan checkout resmi dari pay.drackpay.online.") }
+    fun loadDrackPayStatus(id: String) = runBusy {
         drackInvoice = drackPay.invoice(id)
         drackPayStale = false
         go(Page.DrackPayDetail(id))
-    }
-
-    suspend fun prepareKaspa(to: String, amount: Long?, invoice: DrackPayInvoice? = null) {
-        val k = checkNotNull(c.kaspa) { tr("Aktifkan Kaspa di DeFi Wallet terlebih dahulu.") }
-        val eng = engine()
-        val address = eng.call("validateAddress", org.json.JSONObject().put("address", to.trim()).put("network", "mainnet"))
-        check(address.optBoolean("valid")) { tr("Alamat Kaspa tidak valid (harus diawali kaspa: dan checksum benar).") }
-        val dest = address.getString("address")
-        check(invoice == null || dest !in k.all) { tr("Tagihan ini memakai alamat dompet Anda sendiri.") }
-        val funded = c.refreshKaspaBalances().filterValues { it > 0 }.keys.toList()
-        check(funded.isNotEmpty()) { tr("Saldo KAS kosong.") }
-        val utxos = KaspaApi.utxos(funded)
-        val feeRate = KaspaApi.feeRate()
-        val args = org.json.JSONObject().put("utxos", utxos).put("to", dest)
-            .put("amount", amount?.toString() ?: org.json.JSONObject.NULL)
-            .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet")
-        val est = eng.call("estimate", args)
-        val finalAmount = est.optLong("finalAmount", amount ?: 0)
-        val txCount = est.optInt("transactions", 1)
-        check(invoice == null || (txCount == 1 && finalAmount == invoice.units)) {
-            tr("Tagihan DrackPay harus dibayar dalam satu transfer dengan nominal tepat.")
-        }
-        go(Page.KaspaReview(dest, amount, utxos.toString(), feeRate, est.optLong("fees"), finalAmount, txCount, invoice))
     }
 
     /** Menurunkan alamat Kaspa (penerima & kembalian) dari seed phrase lewat SDK resmi. Panggil setelah auth(). */
@@ -371,8 +344,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Receive -> tr("Terima")
                 Page.Trc20Send, is Page.Trc20Rev -> tr("Kirim {0}", "USDT")
                 Page.Send, is Page.Review, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
-                is Page.KaspaReview -> if ((page as Page.KaspaReview).invoice == null) tr("Kirim KAS") else "DrackPay · KAS"
-                Page.DrackPayEntry, is Page.DrackPayDetail -> "DrackPay · KAS"
+                is Page.KaspaReview -> tr("Kirim KAS")
+                is Page.DrackPayDetail -> tr("Status pembayaran DrackPay")
                 is Page.QrisView -> "QRIS"
                 is Page.Sent -> tr("Terkirim")
                 Page.Reveal -> tr("Seed Phrase")
@@ -406,7 +379,9 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         onReceive = { go(Page.Receive) },
                         onSend = { go(Page.Send) },
                         onScanQris = { scanQris() },
-                        onDrackPay = { if (!busy) go(Page.DrackPayEntry) },
+                        onDrackPayStatus = c.store.lastDrackPayInvoice()?.let { id ->
+                            { loadDrackPayStatus(id) }
+                        },
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
                         onDelete = { confirmDelete = true },
@@ -577,10 +552,23 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     } else if (c.kaspaMode) KaspaSendPage(c, busy) { to, amountText, max ->
                         runBusy {
-                            val amount = if (max) null else EvmWallet.parseAmount(amountText, KaspaApi.DECIMALS)?.let {
+                            val k = c.kaspa ?: return@runBusy
+                            val eng = engine()
+                            val v = eng.call("validateAddress", org.json.JSONObject().put("address", to.trim()).put("network", "mainnet"))
+                            if (!v.optBoolean("valid")) { error = tr("Alamat Kaspa tidak valid (harus diawali kaspa: dan checksum benar)."); return@runBusy }
+                            val dest = v.getString("address")
+                            val amount: Long? = if (max) null else EvmWallet.parseAmount(amountText, KaspaApi.DECIMALS)?.let {
                                 if (it.bitLength() > 62) null else it.toLong()
                             } ?: run { error = tr("Nominal tidak valid (maks. 8 angka desimal)."); return@runBusy }
-                            prepareKaspa(to, amount)
+                            val bals = c.refreshKaspaBalances()
+                            val funded = bals.filterValues { it > 0 }.keys.toList()
+                            if (funded.isEmpty()) { error = tr("Saldo KAS kosong."); return@runBusy }
+                            val utxos = KaspaApi.utxos(funded)
+                            val feeRate = KaspaApi.feeRate()
+                            val args = org.json.JSONObject().put("utxos", utxos).put("to", dest).put("amount", amount?.toString() ?: org.json.JSONObject.NULL)
+                                .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet")
+                            val est = eng.call("estimate", args)
+                            go(Page.KaspaReview(dest, amount, utxos.toString(), feeRate, est.optLong("fees"), est.optLong("finalAmount", amount ?: 0), est.optInt("transactions", 1)))
                         }
                     } else SendPage(c, busy) { to, amountText, max ->
                         runBusy {
@@ -631,75 +619,37 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     }
 
-                    is Page.KaspaReview -> {
-                        p.invoice?.let { DrackPaySummary(it) }
-                        KaspaReviewPage(c, p, busy) {
-                            runBusy {
-                                val invoice = p.invoice
-                                if (invoice != null) {
-                                    val latest = drackPay.invoice(invoice.id)
-                                    if (!latest.matchesPayment(invoice) || !latest.canPay || c.store.drackPayTx(invoice.id) != null) {
-                                        drackInvoice = latest
-                                        go(Page.DrackPayDetail(invoice.id))
-                                        error = tr("Tagihan berubah atau sudah memiliki pembayaran. Periksa status terbaru.")
-                                        return@runBusy
-                                    }
-                                }
-                                val k = c.kaspa ?: return@runBusy
-                                val eng = engine()
-                                val utxos = org.json.JSONArray(p.utxos)
-                                val paths = org.json.JSONObject()
-                                for (i in 0 until utxos.length()) {
-                                    val a = utxos.getJSONObject(i).getString("address")
-                                    val path = k.pathOf(a) ?: run { error = tr("UTXO dari alamat yang tidak dikenal. Dibatalkan."); return@runBusy }
-                                    paths.put(a, org.json.JSONArray(listOf(path.first, path.second)))
-                                }
-                                val amountText = p.amount?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: tr("semua saldo")
-                                if (!auth(tr("Konfirmasi kirim KAS"), tr("{0} KAS ke {1}", amountText, short(p.to, 12, 6)))) return@runBusy
-                                val signed = c.vault.withPhraseSuspend { phrase ->
-                                    eng.call("sign", org.json.JSONObject().put("phrase", phrase).put("paths", paths).put("utxos", utxos).put("to", p.to)
-                                        .put("amount", p.amount?.toString() ?: org.json.JSONObject.NULL).put("changeAddress", k.primary)
-                                        .put("feeRate", p.feeRate).put("network", "mainnet"))
-                                }
-                                val txs = signed.getJSONArray("transactions")
-                                if (invoice != null) {
-                                    check(txs.length() == 1 && signed.optLong("finalAmount", -1) == invoice.units) {
-                                        tr("Transaksi tidak sesuai dengan nominal tagihan DrackPay.")
-                                    }
-                                    val tx = txs.getJSONObject(0)
-                                    val expectedId = tx.getString("id")
-                                    check(expectedId.matches(Regex("[a-f0-9]{64}")) && c.store.recordDrackPayAttempt(invoice.id, expectedId)) {
-                                        tr("Pembayaran sudah tercatat atau tidak dapat disimpan. Periksa status tagihan.")
-                                    }
-                                    drackInvoice = invoice
-                                    go(Page.DrackPayDetail(invoice.id))
-                                    try {
-                                        val sentId = KaspaApi.submit(tx.getString("rest"))
-                                        check(sentId.equals(expectedId, true)) { tr("ID transaksi dari node tidak cocok.") }
-                                        c.store.add(DefiStore.SentTx(sentId, KASPA_CHAIN_ID, p.to, BigInteger.valueOf(invoice.units), System.currentTimeMillis(), "pending"))
-                                        c.history = c.store.history()
-                                    } catch (e: CancellationException) {
-                                        throw e
-                                    } catch (e: Exception) {
-                                        error = tr("Pengiriman belum dapat dipastikan. Periksa ID transaksi dan status sebelum mengambil tindakan.")
-                                    }
-                                    // Keep the saved TX ID and verify it even if the broadcast response was lost.
-                                    drackPayRefresh++
-                                    return@runBusy
-                                }
-                                var lastId = ""
-                                for (i in 0 until txs.length()) {
-                                    val t = txs.getJSONObject(i)
-                                    val id = KaspaApi.submit(t.getString("rest"))
-                                    check(id.equals(t.getString("id"), ignoreCase = true)) { tr("ID transaksi dari node tidak cocok. Periksa riwayat di explorer.") }
-                                    lastId = id
-                                }
-                                val sent = signed.optLong("finalAmount", p.finalAmount)
-                                c.store.add(DefiStore.SentTx(lastId, KASPA_CHAIN_ID, p.to, BigInteger.valueOf(sent), System.currentTimeMillis(), "pending"))
-                                c.history = c.store.history()
-                                go(Page.Sent(lastId, "Kaspa", KaspaApi.txUrl(lastId)))
-                                c.refresh()
+                    is Page.KaspaReview -> KaspaReviewPage(c, p, busy) {
+                        runBusy {
+                            val k = c.kaspa ?: return@runBusy
+                            val eng = engine()
+                            val utxos = org.json.JSONArray(p.utxos)
+                            val paths = org.json.JSONObject()
+                            for (i in 0 until utxos.length()) {
+                                val a = utxos.getJSONObject(i).getString("address")
+                                val path = k.pathOf(a) ?: run { error = tr("UTXO dari alamat yang tidak dikenal. Dibatalkan."); return@runBusy }
+                                paths.put(a, org.json.JSONArray(listOf(path.first, path.second)))
                             }
+                            val amountText = p.amount?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: tr("semua saldo")
+                            if (!auth(tr("Konfirmasi kirim KAS"), tr("{0} KAS ke {1}", amountText, short(p.to, 12, 6)))) return@runBusy
+                            val signed = c.vault.withPhraseSuspend { phrase ->
+                                eng.call("sign", org.json.JSONObject().put("phrase", phrase).put("paths", paths).put("utxos", utxos).put("to", p.to)
+                                    .put("amount", p.amount?.toString() ?: org.json.JSONObject.NULL).put("changeAddress", k.primary)
+                                    .put("feeRate", p.feeRate).put("network", "mainnet"))
+                            }
+                            val txs = signed.getJSONArray("transactions")
+                            var lastId = ""
+                            for (i in 0 until txs.length()) {
+                                val t = txs.getJSONObject(i)
+                                val id = KaspaApi.submit(t.getString("rest"))
+                                check(id.equals(t.getString("id"), ignoreCase = true)) { tr("ID transaksi dari node tidak cocok. Periksa riwayat di explorer.") }
+                                lastId = id
+                            }
+                            val sent = signed.optLong("finalAmount", p.finalAmount)
+                            c.store.add(DefiStore.SentTx(lastId, KASPA_CHAIN_ID, p.to, BigInteger.valueOf(sent), System.currentTimeMillis(), "pending"))
+                            c.history = c.store.history()
+                            go(Page.Sent(lastId, "Kaspa", KaspaApi.txUrl(lastId)))
+                            c.refresh()
                         }
                     }
 
@@ -803,25 +753,16 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     }
 
-                    Page.DrackPayEntry -> DrackPayEntry(busy, c.store.lastDrackPayInvoice(), ::loadDrackPay)
-
                     is Page.DrackPayDetail -> drackInvoice?.takeIf { it.id == p.id }?.let { invoice ->
                         val txId = c.store.drackPayTx(invoice.id)
                         DrackPaySummary(invoice, txId)
                         if (drackPayStale) Text(tr("Status terbaru belum tersedia. Rincian terakhir masih ditampilkan."), color = Dim)
-                        if (invoice.canPay && txId == null) {
-                            if (c.kaspa == null) {
-                                DefiButton(tr("Aktifkan Kaspa"), onClick = { c.selectKaspa(); go(Page.Home) }, enabled = !busy)
-                            } else {
-                                DefiButton(tr("Tinjau pembayaran KAS"), onClick = {
-                                    runBusy { prepareKaspa(invoice.recipient, invoice.units, invoice) }
-                                }, enabled = !busy && !drackPayStale, loading = busy)
-                            }
-                        }
                         DefiButton(tr("Perbarui status"), onClick = { drackPayRefresh++ }, enabled = !busy, primary = false)
-                        DefiButton(tr("Buka checkout DrackPay"), onClick = {
-                            openUrl(context, DrackPayClient.checkoutUrl(invoice.id))
-                        }, enabled = !busy, primary = false)
+                        if (txId != null) {
+                            DefiButton(tr("Lihat transaksi Kaspa"), onClick = {
+                                openUrl(context, KaspaApi.txUrl(txId))
+                            }, enabled = !busy, primary = false)
+                        }
                     }
 
                     is Page.QrisView -> QrisPage(c, p.info, onScanAgain = { scanQris() })
