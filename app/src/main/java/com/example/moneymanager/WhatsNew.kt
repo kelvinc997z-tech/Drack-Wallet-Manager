@@ -388,6 +388,7 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Untuk membayar pesanan DRACK Pay, pindai QR dengan KAS atau USDT. Dompet membedakan pesanan yang nominal dan alamatnya sama.",
     )),
     92 to ("1.1.89" to listOf(
+        "DeFi → Beli → Kaspa. Tinjau nominal dan alamat, lalu konfirmasi untuk melihat QRIS uji. Status diperbarui otomatis saat layar terbuka. Demo tanpa kode tidak mengubah saldo.",
         "Dompet DeFi mengikuti tema Beranda. Ketuk nama jaringan di kartu saldo untuk berganti jaringan.",
         "Kirim, Terima, Beli, dan Pindai tersedia di bawah saldo. Ketuk ikon mata untuk menyembunyikan saldo dan nominal di tab Aktivitas.",
     )),

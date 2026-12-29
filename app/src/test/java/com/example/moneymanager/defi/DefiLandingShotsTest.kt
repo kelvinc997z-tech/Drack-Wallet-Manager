@@ -15,6 +15,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import com.example.moneymanager.GlassBackground
 import com.example.moneymanager.LocalIsDark
@@ -67,6 +69,33 @@ class DefiLandingShotsTest {
             File("build/shots/$name.png").copyTo(File("build/accounts-shots/$name.png"), overwrite = true)
         }
     }
+    @Test fun buyKasDemoWithoutSandbox() {
+        val address = "kaspa:" + "q".repeat(61)
+        val store = DefiStore(rule.activity, "demo-kas")
+        val selected = androidx.compose.runtime.mutableStateOf(false)
+        shot("ld-defi-buy") {
+            if (!selected.value) KasBuyOptions(false, { selected.value = true }, { error("unexpected swap") })
+            else KasQrisPanel(store, address, false, { true }, { error("unexpected checkout") }, { null })
+        }
+        fun click(tag: String) { rule.onNodeWithTag(tag).performScrollTo().performClick() }
+        click("buy_kas")
+        click("kas_demo")
+        rule.onNodeWithTag("kas_review").assertIsNotEnabled()
+        rule.onNodeWithTag("kas_amount").performTextInput("25000")
+        click("kas_review")
+        rule.onNodeWithText("12,5 KAS").assertExists()
+        rule.onNodeWithText(address).assertExists()
+        click("kas_confirm")
+        rule.onNodeWithTag("kas_demo_pay").assertIsEnabled()
+        val bmp = Bitmap.createBitmap(1170, 2532, Bitmap.Config.ARGB_8888)
+        captureWindow(rule.activity.window, bmp)
+        File("build/accounts-shots").mkdirs()
+        File("build/accounts-shots/ld-defi-kas-demo.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        click("kas_demo_pay")
+        rule.onNodeWithTag("kas_demo_done").assertExists()
+        org.junit.Assert.assertNull(store.lastQrisOrder(address))
+    }
+
     @Test fun home() = shot("ld-defi-home") { c -> DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {}) }
     @Test fun actionsAndPrivacy() {
         val calls = mutableListOf<String>()
