@@ -22,6 +22,7 @@ internal data class DrackPayInvoice(
     val status: Status,
     val confirmations: Int?,
     val required: Int,
+    val paymentTag: String? = null,
 ) {
     enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID }
 
@@ -29,7 +30,7 @@ internal data class DrackPayInvoice(
 
     fun matchesPayment(other: DrackPayInvoice): Boolean =
         id == other.id && recipient == other.recipient && units == other.units &&
-            orderRef == other.orderRef && shop == other.shop
+            paymentTag == other.paymentTag && orderRef == other.orderRef && shop == other.shop
 }
 
 internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
@@ -58,7 +59,19 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         return request(invoice.id, JSONObject().put("hash", txId).put("orderRef", invoice.orderRef ?: JSONObject.NULL))
     }
 
-    private suspend fun request(id: String, verification: JSONObject?): DrackPayInvoice = withContext(Dispatchers.IO) {
+    private suspend fun request(id: String, verification: JSONObject?): DrackPayInvoice {
+        val data = raw(id, verification)
+        if (verification == null && data.optString("id") == id && data.optString("token") == "USDT" &&
+            data.optString("chain") == "0x38") throw BscInvoice()
+        return parseInvoice(id, data)
+    }
+
+    suspend fun usdt(id: String, hash: String? = null, ref: String? = null): DrackUsdt {
+        val data = raw(id, hash?.let { JSONObject().put("hash", it).put("orderRef", ref ?: JSONObject.NULL) })
+        return DrackUsdt.parse(id, data)
+    }
+
+    private suspend fun raw(id: String, verification: JSONObject?): JSONObject = withContext(Dispatchers.IO) {
         require(id.matches(invoiceId))
         val url = "$origin/api/invoices/$id" + if (verification == null) "" else "/verify"
         val builder = Request.Builder().url(url).header("Accept", "application/json")
@@ -69,10 +82,7 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                     else tr("DrackPay belum dapat memeriksa pembayaran. Coba lagi nanti.")
                 throw IOException(message)
             }
-            val data = JSONObject(checkNotNull(response.body).string())
-            if (verification == null && data.optString("id") == id && data.optString("token") == "USDT" &&
-                data.optString("chain") == "0x38") throw BscInvoice()
-            parseInvoice(id, data)
+            JSONObject(checkNotNull(response.body).string())
         }
     }
 
@@ -93,13 +103,16 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         fun checkoutId(input: String): String? {
             val url = runCatching { URI(input.trim()) }.getOrNull() ?: return null
             if (!url.scheme.equals("https", true) || !url.host.equals("pay.drackpay.online", true) ||
-                url.rawUserInfo != null || url.port != -1 || url.rawPath !in listOf("/", "/checkout") ||
+                url.rawUserInfo != null || url.port != -1 || url.rawPath !in listOf("/", "/checkout", "/checkout/v2") ||
                 url.rawQuery != null
             ) return null
             return url.rawFragment?.takeIf(invoiceId::matches)
         }
 
         fun checkoutUrl(id: String): String = "$origin/checkout#$id"
+
+        fun parseTag(json: JSONObject): String? = if (!json.has("paymentTag")) null else
+            json.getString("paymentTag").also { require(it.matches(Regex("44504701[a-f0-9]{32}"))) }
 
         fun parseInvoice(id: String, json: JSONObject): DrackPayInvoice {
             check(id.matches(invoiceId) && json.optString("id") == id) { tr("Tagihan DrackPay tidak valid.") }
@@ -126,7 +139,7 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
             check(order == null || order.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,47}"))) {
                 tr("Nomor pesanan DrackPay tidak valid.")
             }
-            return DrackPayInvoice(id, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required)
+            return DrackPayInvoice(id, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, parseTag(json))
         }
     }
 }

@@ -338,7 +338,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
         val feeRate = KaspaApi.feeRate()
         val args = org.json.JSONObject().put("utxos", utxos).put("to", dest)
             .put("amount", amount?.toString() ?: org.json.JSONObject.NULL)
-            .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet")
+            .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag)
         val est = eng.call("estimate", args)
         val finalAmount = est.optLong("finalAmount", amount ?: 0)
         val txCount = est.optInt("transactions", 1)
@@ -678,7 +678,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                                 val signed = c.vault.withPhraseSuspend { phrase ->
                                     eng.call("sign", org.json.JSONObject().put("phrase", phrase).put("paths", paths).put("utxos", utxos).put("to", p.to)
                                         .put("amount", p.amount?.toString() ?: org.json.JSONObject.NULL).put("changeAddress", k.primary)
-                                        .put("feeRate", p.feeRate).put("network", "mainnet"))
+                                        .put("feeRate", p.feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag))
                                 }
                                 val txs = signed.getJSONArray("transactions")
                                 if (invoice != null) {
@@ -686,6 +686,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                                         tr("Transaksi tidak sesuai dengan nominal tagihan DrackPay.")
                                     }
                                     val tx = txs.getJSONObject(0)
+                                    check(org.json.JSONObject(tx.getString("rest")).getJSONObject("transaction")
+                                        .optString("payload") == invoice.paymentTag.orEmpty())
                                     val expectedId = tx.getString("id")
                                     check(expectedId.matches(Regex("[a-f0-9]{64}")) && c.store.recordDrackPayAttempt(invoice.id, expectedId)) {
                                         tr("Pembayaran sudah tercatat atau tidak dapat disimpan. Periksa status tagihan.")
@@ -825,11 +827,40 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                     Page.BuyKas -> key(c.address,c.kaspa?.primary) {
                         DrackSwapEstimate(c,busy,{ title, subtitle -> auth(title,subtitle) },{ url -> openUrl(context,url) })
                     }
-                    is Page.BscCheckout -> {
-                        Text(tr("Lihat rincian tagihan USDT di checkout DRACK Pay."),color = Dim)
-                        DefiButton(tr("Buka checkout DrackPay"),onClick = {
-                            openUrl(context,DrackPayClient.checkoutUrl(p.id))
-                        },enabled = !busy)
+                    is Page.BscCheckout -> key(p.id) {
+                        var bill by remember { mutableStateOf<DrackUsdt?>(null) }
+                        var stale by remember { mutableStateOf(false) }
+                        val tx = c.store.drackPayTx(p.id)
+                        LaunchedEffect(busy, tx, drackPayRefresh) {
+                            if (busy) return@LaunchedEffect
+                            while (true) {
+                                try {
+                                    val current = drackPay.usdt(p.id)
+                                    bill = current
+                                    stale = false
+                                    if (current.paid) break
+                                    if (tx != null) bill = drackPay.usdt(p.id,tx,current.ref)
+                                    if (bill?.paid == true) break
+                                } catch (e: CancellationException) { throw e }
+                                catch (_: Exception) { stale = true }
+                                delay(15000)
+                            }
+                        }
+                        bill?.let { order ->
+                            Text(order.shop + " · " + (order.ref ?: order.id), color = Dim)
+                            Text(order.amount + " USDT · BNB Smart Chain", color = Dim)
+                            Text(order.recipient, color = Dim)
+                            when {
+                                order.paid -> Text(tr("Lunas"), color = Dim)
+                                tx != null -> Text(tr("Menunggu konfirmasi") + " · " + tx, color = Dim)
+                                else -> DefiButton(tr("Bayar USDT"), onClick = {
+                                    runBusy { order.pay(c,drackPay) { title, subtitle -> auth(title,subtitle) } }
+                                }, enabled = !busy && !stale, loading = busy)
+                            }
+                        }
+                        if (stale) Text(tr("Status terbaru belum tersedia."),color = Dim)
+                        else if (bill == null) Text(tr("Memuat tagihan…"),color = Dim)
+                        DefiButton(tr("Perbarui status"), onClick = { drackPayRefresh++ }, enabled = !busy, primary = false)
                     }
 
                     is Page.DrackPayDetail -> drackInvoice?.takeIf { it.id == p.id }?.let { invoice ->
