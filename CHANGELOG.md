@@ -8,6 +8,7 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ## 1.1.89
 
+- DeFi → Beli → Kaspa. Tinjau nominal dan alamat, lalu konfirmasi untuk melihat QRIS uji. Status diperbarui otomatis saat layar terbuka. Demo tanpa kode tidak mengubah saldo.
 - Dompet DeFi mengikuti tema, kartu saldo dan tombol Beranda. Ketuk nama jaringan di kartu untuk memilih jaringan.
 - Kirim, Terima, Beli dan Pindai punya tombol sendiri. Menyembunyikan saldo juga menyamarkan nominal pada daftar aktivitas.
 

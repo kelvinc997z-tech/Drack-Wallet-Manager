@@ -28,6 +28,17 @@ class DrackPayTest {
         assertTrue(runCatching { checkout() }.isFailure)
     }
 
+    @Test fun qrisPollingStopsForFinalStates() {
+        val order = KasQrisClient.Order("test", 25000L, 1250000000L, "pending", "unsettled")
+        assertTrue(order.awaitingUpdate)
+        assertTrue(order.copy(status = "paid", step = "review").awaitingUpdate)
+        assertTrue(order.copy(status = "paid", step = "reviewed").awaitingUpdate)
+        assertFalse(order.copy(status = "paid", step = "simulated").awaitingUpdate)
+        for (state in listOf("expired", "failed", "cancelled", "refunded", "partially_refunded")) {
+            assertFalse(order.copy(status = state).awaitingUpdate)
+        }
+    }
+
     @Test fun qrisRetryKeepsIdUntilNewOrderOrWalletChange() {
         val store = DefiStore(ApplicationProvider.getApplicationContext(),"qris-test")
         val first = store.qrisRequest("wallet-a",25000,2000)

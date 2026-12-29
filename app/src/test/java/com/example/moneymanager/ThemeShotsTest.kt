@@ -193,6 +193,10 @@ class ThemeShotsTest {
             rule.waitForIdle()
             tab("nav_item_aset")
             rule.onNodeWithTag("section_toggle_rekening").performScrollTo()
+            // Room can deliver the seeded accounts after the section header is already visible.
+            rule.waitUntil(10_000) {
+                rule.onAllNodes(androidx.compose.ui.test.hasTestTag("account_stack")).fetchSemanticsNodes().isNotEmpty()
+            }
             rule.onNodeWithTag("account_stack").assertExists()
             capture("aset-rekening-terbuka-gelap")
             rule.onNodeWithTag("section_toggle_rekening").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)

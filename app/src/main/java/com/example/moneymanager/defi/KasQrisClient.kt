@@ -1,5 +1,7 @@
 package com.example.moneymanager.defi
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -16,7 +18,25 @@ internal object KasQrisClient {
         .callTimeout(24, TimeUnit.SECONDS).build()
 
     internal data class Order(val id: String, val amount: Long, val units: Long, val status: String, val step: String) {
+        val awaitingUpdate get() = status == "pending" || (status == "paid" && step != "simulated")
         val checkoutUrl get() = "$origin/qris#$id"
+    }
+
+    // The QR image comes only from the verified order on DRACK Pay, never a URL supplied by a client.
+    suspend fun image(order: Order): Bitmap = withContext(Dispatchers.IO) {
+        require(order.status == "pending" && UUID.fromString(order.id).toString() == order.id)
+        val request = Request.Builder().url("$origin/api/qris/${order.id}/image").build()
+        http.newCall(request).execute().use { response ->
+            val body = checkNotNull(response.body)
+            check(response.isSuccessful && body.contentType()?.let { it.type == "image" && it.subtype == "png" } == true)
+            val source = body.source()
+            check(!source.request(1_048_577L))
+            val bytes = source.readByteArray()
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            check(bounds.outMimeType == "image/png" && bounds.outWidth in 1..2048 && bounds.outHeight in 1..2048)
+            checkNotNull(BitmapFactory.decodeByteArray(bytes, 0, bytes.size))
+        }
     }
 
     private suspend fun call(path: String = "/api/qris/kas", body: JSONObject? = null, code: String? = null): JSONObject = withContext(Dispatchers.IO) {
