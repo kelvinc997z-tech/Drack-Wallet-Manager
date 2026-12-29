@@ -36,6 +36,10 @@ export function createHandlers(k) {
 
   function settings(a) {
     const base = { entries: toEntries(a.utxos), networkId: netId(a.network) };
+    if (a.payload != null) {
+      if (!/^44504701[a-f0-9]{32}$/.test(a.payload)) throw Error('Invalid invoice tag');
+      base.payload = a.payload;
+    }
     if (a.feeRate) base.feeRate = Number(a.feeRate);
     // amount null = kirim semua (sapu): tanpa output, seluruh sisa setelah fee ke alamat tujuan
     return a.amount == null

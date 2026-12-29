@@ -9,6 +9,18 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun paymentReferenceIsSignedWithExactUsdtAmount() {
+        val id = "0x" + "1".repeat(64)
+        val tag = "44504701" + "ab".repeat(16)
+        assertEquals(id,DrackPayClient.checkoutId("https://pay.drackpay.online/checkout/v2#$id"))
+        val data = JSONObject().put("id",id).put("token","USDT").put("chain","0x38").put("contract",BSC_USDT)
+            .put("recipient","0x" + "a".repeat(40)).put("units","1000000000000000000").put("status","pending").put("paymentTag",tag)
+        val bill = DrackUsdt.parse(id,data)
+        assertEquals("1",bill.amount)
+        assertEquals("0xa9059cbb" + "0".repeat(24) + "a".repeat(40) + "de0b6b3a7640000".padStart(64,'0') + tag,bill.transferData())
+        assertTrue(runCatching { DrackUsdt.parse(id,data.put("paymentTag","")) }.isFailure)
+    }
+
     @Test fun scannerPrefillsOnlySupportedDestinationsOnSelectedChain() {
         val evm = "0x" + "a".repeat(40)
         val bsc = Chains.byId("bsc")
