@@ -50,7 +50,7 @@ internal data class DrackUsdt(
         val rpc = EvmRpc(EvmNetworks.byId("bsc"))
         val gas = rpc.swapGas(refund,data)
         val fee = EvmWallet.format(gas.maxCost,18,12)
-        if (!auth("Bayar ${order.amount} USDT", "BNB Smart Chain · Maks. $fee BNB")) return null
+        if (!auth("Bayar ${order.amount} USDT", "BNB Smart Chain · Maks. $fee BNB")) return
         val fresh = api.usdt(order.id)
         check(fresh == order && !fresh.paid)
         check(c.address == refund)
