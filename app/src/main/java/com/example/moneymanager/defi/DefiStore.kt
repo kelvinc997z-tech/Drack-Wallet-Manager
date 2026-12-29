@@ -130,5 +130,17 @@ class DefiStore(context: Context, uid: String) {
             .commit()
     }
 
+    internal fun qrisRequest(address: String, amount: Long, rate: Long): String = synchronized(paymentLock) {
+        val key = "kas_qris_$address"
+        val prefix = "$amount/$rate/"
+        val previous = prefs.getString(key, null)
+        if (previous != null && previous.startsWith(prefix)) return@synchronized previous.removePrefix(prefix)
+        val id = java.util.UUID.randomUUID().toString()
+        check(prefs.edit().putString(key,prefix+id).commit())
+        id
+    }
+
+    internal fun resetQrisRequest(address: String) = prefs.edit().remove("kas_qris_$address").apply()
+
     fun clear() = prefs.edit().clear().apply()
 }

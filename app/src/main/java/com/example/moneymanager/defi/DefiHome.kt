@@ -661,3 +661,82 @@ private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
     if (loading) Text("Memproses…",color = Ink)
     if (message.isNotEmpty()) Text(message,color = Ink)
 }
+
+@Composable
+internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, link: (String)->Unit) {
+    val scope = rememberCoroutineScope()
+    var input by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    var rate by remember { mutableStateOf<Long?>(null) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var loading by remember { mutableStateOf(true) }
+    var sending by remember { mutableStateOf(false) }
+    var url by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(refresh) {
+        loading = true
+        rate = try { KasQrisClient.rate() }
+        catch (e: kotlinx.coroutines.CancellationException) { throw e }
+        catch (_: Exception) { null }
+        loading = false
+    }
+    val price = rate
+    val amount = input.toLongOrNull() ?: 0L
+    val units = price?.let { runCatching { KasQrisClient.units(amount,it) }.getOrNull() }
+    Text(tr("QRIS uji · Tidak ada rupiah atau KAS yang berpindah."),color = Ink)
+    OutlinedTextField(value = input, onValueChange = {
+        if (it.matches(Regex("[0-9]{0,8}"))) { input = it; failed = false }
+    }, enabled = !sending && url == null, singleLine = true, label = { Text(tr("Nominal rupiah")) },
+        prefix = { Text("Rp ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth())
+    Text(tr("Rp1.500 – Rp10.000.000"),color = Ink,fontSize = 12.sp)
+    if (price != null && url == null) {
+        OutlinedTextField(value = code, onValueChange = {
+            code = it.trim().lowercase().take(64)
+            failed = false
+        }, enabled = !sending, singleLine = true, label = { Text(tr("Kode akses QRIS uji")) },
+            supportingText = { Text(tr("Gunakan kode pengujian dari pemilik DrackPay.")) },
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth())
+    }
+    Text(tr("Alamat Kaspa penerima"),color = Ink,fontWeight = FontWeight.SemiBold)
+    Text(address,color = Ink,fontSize = 13.sp)
+    if (loading) Text(tr("Memuat kurs uji…"),color = Ink)
+    else if (price == null) {
+        Text(tr("QRIS uji belum tersedia."),color = Ink)
+        DefiButton(tr("Coba lagi"),onClick = { refresh++ },primary = false)
+    } else {
+        Text(tr("Kurs uji") + " · Rp" + java.text.NumberFormat.getIntegerInstance(java.util.Locale("id","ID")).format(price) + " / KAS",color = Ink)
+        if (units != null) Text(units.toBigDecimal().movePointLeft(8).stripTrailingZeros().toPlainString() + " KAS",
+            color = Ink,fontSize = 24.sp,fontWeight = FontWeight.Bold)
+        else if (amount >= 1500) Text(tr("Nominal melebihi batas pembelian."),color = Ink)
+        if (failed) {
+            Text(tr("QRIS belum dapat dibuat. Periksa kode akses atau perbarui kurs."),color = Ink)
+            DefiButton(tr("Perbarui kurs"), onClick = { failed = false; refresh++ },primary = false)
+        }
+        DefiButton(tr("Buka QRIS uji"),enabled = !busy && units != null && !sending && (url != null || code.matches(Regex("[a-f0-9]{64}"))),loading = sending,onClick = {
+            if (!sending && c.kaspa?.primary == address && c.kaspaVerified) {
+                sending = true
+                failed = false
+                scope.launch {
+                    try {
+                        val checkout = url ?: KasQrisClient.create(address, amount, price, c.store.qrisRequest(address, amount, price), code)
+                        if (c.kaspa?.primary == address && c.kaspaVerified) {
+                            url = checkout
+                            link(checkout)
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { failed = true }
+                    finally { sending = false }
+                }
+            }
+        })
+        if (url != null) DefiButton(tr("Pesanan baru"),primary = false,enabled = !sending,onClick = {
+            c.store.resetQrisRequest(address)
+            input = ""
+            url = null
+            refresh++
+        })
+    }
+}

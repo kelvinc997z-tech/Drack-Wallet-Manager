@@ -119,6 +119,7 @@ internal sealed interface Page {
     data class XrpReview(val to: String, val drops: Long, val fee: Long, val tag: Long?, val max: Boolean) : Page
     data class SimpleReview(val to: String, val amount: Long, val fee: Long, val max: Boolean, val plan: BtcWallet.Plan? = null, val feeNote: String? = null) : Page
     object BuyKas : Page
+    object BuyKasQris : Page
     data class BscCheckout(val id: String) : Page
     data class DrackPayDetail(val id: String) : Page
     data class QrisView(val info: Qris.Info) : Page
@@ -244,6 +245,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
         error = null
         page = when (val p = page) {
             Page.Home -> { onBack(); return }
+            Page.BuyKasQris -> Page.BuyKas
             is Page.ChooseAccount -> Page.Import
             is Page.VerifyCreate -> Page.Create(p.phrase)
             is Page.Review -> Page.Send
@@ -390,6 +392,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Send, is Page.Review, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
                 is Page.KaspaReview -> if ((page as Page.KaspaReview).invoice == null) tr("Kirim KAS") else "DrackPay · KAS"
                 Page.BuyKas -> tr("Beli KAS")
+                Page.BuyKasQris -> tr("Beli KAS via QRIS")
                 is Page.BscCheckout -> "DRACK Pay · USDT"
                 is Page.DrackPayDetail -> "DRACK Pay · KAS"
                 is Page.QrisView -> "QRIS"
@@ -825,7 +828,19 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                     }
 
                     Page.BuyKas -> key(c.address,c.kaspa?.primary) {
+                        DefiButton(tr("QRIS · Rupiah (uji)"), onClick = { go(Page.BuyKasQris) }, enabled = !busy)
                         DrackSwapEstimate(c,busy,{ title, subtitle -> auth(title,subtitle) },{ url -> openUrl(context,url) })
+                    }
+                    Page.BuyKasQris -> key(c.address,c.kaspa?.primary) {
+                        val address = c.kaspa?.primary
+                        if (address == null) {
+                            DefiButton(tr("Aktifkan Kaspa"),onClick = { c.selectKaspa(); go(Page.Home) },enabled = !busy)
+                        } else if (!c.kaspaVerified) {
+                            Text(tr("Verifikasi alamat Kaspa untuk menerima KAS."),color = Dim)
+                            DefiButton(tr("Verifikasi alamat Kaspa"),onClick = { verifyKaspa() },enabled = !busy)
+                        } else {
+                            KasQrisPanel(c, address, busy) { url -> openUrl(context,url) }
+                        }
                     }
                     is Page.BscCheckout -> key(p.id) {
                         var bill by remember { mutableStateOf<DrackUsdt?>(null) }

@@ -9,6 +9,34 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun qrisValidatesWalletRateAndSandboxBeforeOpening() {
+        val address = "kaspa:" + "q".repeat(61)
+        val id = java.util.UUID.randomUUID().toString()
+        val purchase = JSONObject().put("address",address).put("units","1250000000")
+        val data = JSONObject().put("id",id).put("amount",25000).put("sandbox",true).put("purchase",purchase)
+        fun checkout() = KasQrisClient.checkout(data,address,25000,2000)
+        assertEquals("https://pay.drackpay.online/qris#$id",checkout())
+        assertEquals(33333333L,KasQrisClient.units(1500,4500))
+        assertTrue(runCatching { KasQrisClient.units(1499,2000) }.isFailure)
+        assertTrue(runCatching { KasQrisClient.units(10000001,2000) }.isFailure)
+        purchase.put("address","other")
+        assertTrue(runCatching { checkout() }.isFailure)
+        purchase.put("address",address).put("units","1")
+        assertTrue(runCatching { checkout() }.isFailure)
+        purchase.put("units","1250000000")
+        data.put("sandbox",false)
+        assertTrue(runCatching { checkout() }.isFailure)
+    }
+
+    @Test fun qrisRetryKeepsIdUntilNewOrderOrWalletChange() {
+        val store = DefiStore(ApplicationProvider.getApplicationContext(),"qris-test")
+        val first = store.qrisRequest("wallet-a",25000,2000)
+        assertEquals(first,store.qrisRequest("wallet-a",25000,2000))
+        assertNotEquals(first,store.qrisRequest("wallet-b",25000,2000))
+        store.resetQrisRequest("wallet-a")
+        assertNotEquals(first,store.qrisRequest("wallet-a",25000,2000))
+    }
+
     @Test fun paymentReferenceIsSignedWithExactUsdtAmount() {
         val id = "0x" + "1".repeat(64)
         val tag = "44504701" + "ab".repeat(16)
