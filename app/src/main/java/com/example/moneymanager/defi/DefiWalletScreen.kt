@@ -111,6 +111,9 @@ internal sealed interface Page {
     data class VerifyCreate(val phrase: String, val asks: List<Int>) : Page
     object Receive : Page
     object Send : Page
+    object IdrxDetails : Page
+    object IdrxSend : Page
+    data class IdrxReview(val token: Idrx, val from: String, val to: String, val units: BigInteger, val gas: EvmWallet.GasQuote) : Page
     object Trc20Send : Page
     data class Trc20Rev(val r: Trc20Review) : Page
     data class Review(val to: String, val value: BigInteger, val quote: EvmWallet.GasQuote) : Page
@@ -248,6 +251,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             Page.BuyKasQris -> Page.BuyKas
             is Page.ChooseAccount -> Page.Import
             is Page.VerifyCreate -> Page.Create(p.phrase)
+            is Page.IdrxReview -> Page.IdrxSend
             is Page.Review -> Page.Send
             is Page.KaspaReview -> p.invoice?.let { Page.DrackPayDetail(it.id) } ?: Page.Send
             is Page.DrackPayDetail -> Page.Home
@@ -387,6 +391,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Home -> tr("DeFi Wallet")
                 Page.Import, is Page.ChooseAccount -> tr("Impor Seed Phrase")
                 is Page.Create, is Page.VerifyCreate -> tr("Dompet Baru")
+                Page.IdrxDetails -> "IDRX"
+                Page.IdrxSend, is Page.IdrxReview -> tr("Kirim {0}", "IDRX")
                 Page.Receive -> tr("Terima")
                 Page.Trc20Send, is Page.Trc20Rev -> tr("Kirim {0}", "USDT")
                 Page.Send, is Page.Review, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
@@ -426,6 +432,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         busy = busy,
                         onBack = onBack,
                         onReceive = { go(Page.Receive) },
+                        onIdrx = { scanned = null; go(Page.IdrxDetails) },
                         onSend = { scanned = null; go(Page.Send) },
                         onScan = { scanPayment() },
                         onBuy = { if (!busy) go(Page.BuyKas) },
@@ -525,10 +532,76 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             ReceivePage(c.kaspa!!.primary, context,
                                 tr("Alamat ini hanya untuk KAS di jaringan Kaspa (kaspa:…). Jangan kirim token EVM/ERC-20 ke alamat ini."))
                         }
+                        else if (Idrx.on(c.chain.evm?.chainId) != null) ReceivePage(c.address.orEmpty(),context,
+                            tr("Terima IDRX atau {0} melalui {1}. Pastikan pengirim memilih jaringan yang sama.", c.network.symbol,c.network.name))
                         else ReceivePage(c.address.orEmpty(), context,
                             tr("Alamat ini sama untuk semua jaringan EVM. Pastikan pengirim memakai jaringan {0} ({1}). Aset dari jaringan non-EVM (mis. Bitcoin, Solana, Tron, Kaspa) akan hilang.", c.network.name, c.network.symbol))
                     }
 
+                    Page.IdrxDetails -> Idrx.on(c.chain.evm?.chainId)?.let { token ->
+                        val net = c.network
+                        Text("IDRX · " + net.name,color = Ink,fontWeight = FontWeight.Bold)
+                        val amount = c.idrxBalances[net.id]
+                        Text(if (c.hideBalance) "•••" else amount?.let { EvmWallet.format(it,token.decimals) + " IDRX" }
+                            ?: tr("Saldo belum tersedia"),color = Ink,fontSize = 24.sp)
+                        DefiButton(tr("Terima IDRX"),onClick = { go(Page.Receive) },enabled = !busy)
+                        DefiButton(tr("Kirim IDRX"),onClick = { go(Page.IdrxSend) },enabled = !busy,primary = false)
+                        DefiButton(tr("Lihat kontrak IDRX"),onClick = { openUrl(context,net.explorer+"/token/"+token.contract) },primary = false)
+                    }
+                    Page.IdrxSend -> Idrx.on(c.chain.evm?.chainId)?.let { token ->
+                        SendPage(c,busy,initial = scanned,token = token) { to, input, max ->
+                            runBusy {
+                                val from = checkNotNull(c.address)
+                                val dest = (EvmWallet.checkAddress(to) as? EvmWallet.AddressCheck.Valid)?.checksummed ?: return@runBusy
+                                val rpc = c.rpc
+                                val units = if (max) rpc.idrxBalance(from) else token.parse(input)
+                                if (units == null || units.signum() <= 0) {
+                                    error = if (max) tr("Saldo IDRX kosong.") else tr("Periksa nominal IDRX.")
+                                    return@runBusy
+                                }
+                                val gas = rpc.idrxGas(from,dest,units)
+                                go(Page.IdrxReview(token,from,dest,units,gas))
+                            }
+                        }
+                    }
+                    is Page.IdrxReview -> {
+                        val net = requireNotNull(EvmNetworks.byChainId(p.token.chainId))
+                        val display = EvmWallet.format(p.units,p.token.decimals) + " IDRX"
+                        GlassCard(Modifier.fillMaxWidth()) {
+                            KV(tr("Jaringan"),net.name)
+                            KV(tr("Nominal"),display,bold = true)
+                            Text(tr("Penerima"),color = Dim)
+                            Text(p.to,color = Ink,fontFamily = FontFamily.Monospace)
+                            KV(tr("Biaya jaringan (maks.)"),EvmWallet.format(p.gas.maxCost,18,18)+" "+net.symbol)
+                            if (net.l1FeeBufferWei.signum() > 0) KV(tr("Cadangan biaya L1"),EvmWallet.format(net.l1FeeBufferWei)+" ETH")
+                        }
+                        if (p.to.equals(p.from,true)) WarnBox(tr("Anda mengirim ke alamat sendiri."))
+                        DefiButton(tr("Konfirmasi dengan sidik jari / PIN"),enabled = !busy,loading = busy,onClick = {
+                            runBusy {
+                                if (!auth(tr("Kirim IDRX"),display+" · "+net.name+" → "+short(p.to))) return@runBusy
+                                check(c.chain.evm == net && c.address == p.from)
+                                val rpc = EvmRpc(net)
+                                val current = rpc.idrxGas(p.from,p.to,p.units)
+                                check(current.gasLimit <= p.gas.gasLimit && current.maxFeePerGas <= p.gas.maxFeePerGas) {
+                                    tr("Biaya berubah. Kembali dan periksa ulang transaksi.")
+                                }
+                                val nonce = rpc.pendingNonce(p.from)
+                                val raw = withContext(Dispatchers.Default) {
+                                    c.vault.withPhrase { phrase ->
+                                        p.token.sign(EvmWallet.keyAt(phrase,c.vault.accountIndex),p.from,nonce,p.to,p.units,p.gas)
+                                    }
+                                }
+                                check(c.chain.evm == net && c.address == p.from)
+                                val hash = EvmWallet.txHash(raw)
+                                c.store.add(DefiStore.SentTx(hash,net.chainId,p.to,p.units,System.currentTimeMillis(),"pending",idrx = true))
+                                c.history = c.store.history()
+                                go(Page.Home)
+                                rpc.sendRaw(raw)
+                                go(Page.Sent(hash,net.name+" · IDRX",net.txUrl(hash)))
+                                c.refresh()
+                            }
+                        })
+                    }
                     Page.Send -> if (c.chain.kind == ChainKind.BITCOIN) SimpleSendPage(c, busy, c.btcAddress, tr("Alamat Bitcoin tujuan (bc1q…)"), 8, BtcWallet::checkAddress, BtcWallet::parseAmount,
                         tr("Mulai dengan nominal kecil. Hanya alamat bc1q (SegWit) yang didukung. Biaya mengikuti kepadatan jaringan saat ini."), initial = scanned) { to, amountText, max ->
                         runBusy {
@@ -604,7 +677,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             } ?: run { error = tr("Nominal tidak valid (maks. 8 angka desimal)."); return@runBusy }
                             prepareKaspa(to, amount)
                         }
-                    } else SendPage(c, busy, initial = scanned) { to, amountText, max ->
+                    } else SendPage(c, busy, initial = scanned, onIdrx = { go(Page.IdrxSend) }) { to, amountText, max ->
                         runBusy {
                             val from = c.address ?: return@runBusy
                             val dest = when (val chk = EvmWallet.checkAddress(to)) {
@@ -1158,15 +1231,19 @@ internal fun ReceivePage(address: String, context: Context, warning: String) {
 }
 
 @Composable
-internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, token: Idrx? = null, onIdrx: (() -> Unit)? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     val net = c.network
+    if (onIdrx != null && Idrx.on(net.chainId) != null) DefiButton(tr("Kirim IDRX"),onClick = onIdrx,primary = false,enabled = !busy)
+    val symbol = if (token == null) net.symbol else "IDRX"
     var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
     val addrCheck = if (to.isBlank()) null else EvmWallet.checkAddress(to)
     GlassCard(Modifier.fillMaxWidth()) {
         Text(tr("Jaringan: {0}", net.name), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Text(tr("Saldo: {0} {1}", c.balance?.let { EvmWallet.format(it) } ?: "-", net.symbol), color = Dim, fontSize = 12.sp)
+        val available = if (token == null) c.balance else c.idrxBalances[net.id]
+        Text(tr("Saldo: {0} {1}", if (c.hideBalance) "•••" else available?.let { EvmWallet.format(it,token?.decimals ?: 18) } ?: "-", symbol), color = Dim, fontSize = 12.sp)
+        if (token != null) Text(tr("Biaya jaringan dibayar dengan {0}.",net.symbol),color = Dim,fontSize = 12.sp)
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
             value = to,
@@ -1200,10 +1277,11 @@ internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null,
         OutlinedTextField(
             value = amount,
             onValueChange = { v -> amount = v.filter { it.isDigit() || it == '.' || it == ',' }.take(40) },
-            label = { Text(tr("Nominal ({0})", net.symbol)) },
+            label = { Text(tr("Nominal ({0})", symbol)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            supportingText = { EvmWallet.parseAmount(amount)?.let { w -> c.idrValue(w)?.let { Text(it, color = Dim) } } },
+            supportingText = { if (token != null) Text(if (token.decimals == 0) tr("Masukkan angka bulat tanpa pemisah ribuan.") else tr("Maksimal dua angka desimal."),color = Dim)
+                else EvmWallet.parseAmount(amount)?.let { w -> c.idrValue(w)?.let { Text(it, color = Dim) } } },
             trailingIcon = { TextButton(onClick = { onNext(to, "", true) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && !busy) { Text(tr("Maks"), color = Sky) } },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             colors = fieldColors(),
@@ -1212,7 +1290,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null,
         )
     }
     if (net.isTestnet) WarnBox(tr("Sepolia adalah jaringan uji coba: koinnya tidak bernilai. Cocok untuk mencoba alur kirim dengan aman."))
-    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && amount.isNotBlank() && !busy, loading = busy)
+    DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && amount.isNotBlank() && (token == null || token.parse(amount) != null) && !busy, loading = busy)
 }
 
 @Composable

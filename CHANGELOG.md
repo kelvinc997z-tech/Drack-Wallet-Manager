@@ -6,6 +6,11 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## 1.1.87
+
+- Saldo, terima, kirim, dan riwayat pengiriman IDRX di DeFi untuk BNB Chain, Polygon, dan Base. Kontrak mengikuti [daftar penerbit](https://docs.idrx.co/introduction/supported-chain-and-contract-address).
+- BNB Chain dan Polygon menerima jumlah bulat. Base menerima hingga dua angka desimal. Biaya dibayar dalam BNB, POL, atau ETH sesuai jaringan.
+
 ## 1.1.86
 
 - DeFi → Beli → QRIS. Isi rupiah dan kode akses penguji, cek alamat Kaspa dari akun aktif dan jumlah KAS, lalu buka QRIS uji DRACK Pay. Simulasi tanpa dana nyata.
