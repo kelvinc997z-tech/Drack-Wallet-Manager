@@ -118,7 +118,8 @@ internal sealed interface Page {
     data class SolReview(val to: String, val lamports: Long, val fee: Long, val max: Boolean) : Page
     data class XrpReview(val to: String, val drops: Long, val fee: Long, val tag: Long?, val max: Boolean) : Page
     data class SimpleReview(val to: String, val amount: Long, val fee: Long, val max: Boolean, val plan: BtcWallet.Plan? = null, val feeNote: String? = null) : Page
-    object DrackPayEntry : Page
+    object BuyKas : Page
+    data class BscCheckout(val id: String) : Page
     data class DrackPayDetail(val id: String) : Page
     data class QrisView(val info: Qris.Info) : Page
     data class KaspaReview(val to: String, val amount: Long?, val utxos: String, val feeRate: Double, val fees: Long, val finalAmount: Long, val txCount: Int, val invoice: DrackPayInvoice? = null) : Page
@@ -239,14 +240,6 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     LaunchedEffect(c.hasWallet, unlocked) { if (c.hasWallet && unlocked) c.refresh() }
 
     fun go(p: Page) { error = null; page = p }
-    // Pemindai QRIS: hanya membaca kode (merchant, nominal, checksum); pembayaran belum tersedia
-    val qrisScanner = rememberQrScanner { raw ->
-        if (raw != null) when (val r = Qris.parse(raw)) {
-            is Qris.Result.Ok -> go(Page.QrisView(r.info))
-            is Qris.Result.Error -> error = r.message
-        }
-    }
-    fun scanQris() = qrisScanner(tr("Arahkan kamera ke kode QRIS"))
     fun back() {
         error = null
         page = when (val p = page) {
@@ -255,7 +248,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
             is Page.VerifyCreate -> Page.Create(p.phrase)
             is Page.Review -> Page.Send
             is Page.KaspaReview -> p.invoice?.let { Page.DrackPayDetail(it.id) } ?: Page.Send
-            is Page.DrackPayDetail -> Page.DrackPayEntry
+            is Page.DrackPayDetail -> Page.Home
             is Page.SolReview -> Page.Send
             is Page.SimpleReview -> Page.Send
             Page.Trc20Send -> Page.Send
@@ -303,10 +296,26 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
     fun loadDrackPay(link: String) = runBusy {
         val id = DrackPayClient.checkoutId(link)
         check(id != null) { tr("Masukkan tautan checkout resmi dari pay.drackpay.online.") }
-        drackInvoice = drackPay.invoice(id)
+        drackInvoice = try {
+            drackPay.invoice(id)
+        } catch (_: DrackPayClient.BscInvoice) {
+            go(Page.BscCheckout(id))
+            return@runBusy
+        }
         drackPayStale = false
         go(Page.DrackPayDetail(id))
     }
+
+    val scanner = rememberQrScanner { raw ->
+        if (!busy && unlocked && raw != null) {
+            if (DrackPayClient.checkoutId(raw) != null) loadDrackPay(raw)
+            else when (val r = Qris.parse(raw)) {
+                is Qris.Result.Ok -> go(Page.QrisView(r.info))
+                is Qris.Result.Error -> error = r.message
+            }
+        }
+    }
+    fun scanQris() = scanner(tr("Pindai QR DRACK Pay atau QRIS"))
 
     suspend fun prepareKaspa(to: String, amount: Long?, invoice: DrackPayInvoice? = null) {
         val k = checkNotNull(c.kaspa) { tr("Aktifkan Kaspa di DeFi Wallet terlebih dahulu.") }
@@ -372,7 +381,9 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 Page.Trc20Send, is Page.Trc20Rev -> tr("Kirim {0}", "USDT")
                 Page.Send, is Page.Review, is Page.SolReview, is Page.XrpReview, is Page.SimpleReview -> tr("Kirim {0}", c.chain.symbol)
                 is Page.KaspaReview -> if ((page as Page.KaspaReview).invoice == null) tr("Kirim KAS") else "DrackPay · KAS"
-                Page.DrackPayEntry, is Page.DrackPayDetail -> "DrackPay · KAS"
+                Page.BuyKas -> tr("Beli KAS")
+                is Page.BscCheckout -> "DRACK Pay · USDT"
+                is Page.DrackPayDetail -> "DRACK Pay · KAS"
                 is Page.QrisView -> "QRIS"
                 is Page.Sent -> tr("Terkirim")
                 Page.Reveal -> tr("Seed Phrase")
@@ -406,8 +417,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         onReceive = { go(Page.Receive) },
                         onSend = { go(Page.Send) },
                         onScanQris = { scanQris() },
-                        onDrackPay = { if (!busy) go(Page.DrackPayEntry) },
-                        swapAuth = { title, subtitle -> auth(title, subtitle) },
+                        onBuy = { if (!busy) go(Page.BuyKas) },
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
                         onDelete = { confirmDelete = true },
@@ -804,7 +814,15 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     }
 
-                    Page.DrackPayEntry -> DrackPayEntry(busy, c.store.lastDrackPayInvoice(), ::loadDrackPay)
+                    Page.BuyKas -> key(c.address,c.kaspa?.primary) {
+                        DrackSwapEstimate(c,busy,{ title, subtitle -> auth(title,subtitle) },{ url -> openUrl(context,url) })
+                    }
+                    is Page.BscCheckout -> {
+                        Text(tr("Lihat rincian tagihan USDT di checkout DRACK Pay."),color = Dim)
+                        DefiButton(tr("Buka checkout DrackPay"),onClick = {
+                            openUrl(context,DrackPayClient.checkoutUrl(p.id))
+                        },enabled = !busy)
+                    }
 
                     is Page.DrackPayDetail -> drackInvoice?.takeIf { it.id == p.id }?.let { invoice ->
                         val txId = c.store.drackPayTx(invoice.id)

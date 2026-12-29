@@ -223,14 +223,12 @@ internal fun DefiHome(
     // ---------- tombol aksi bulat
     val ready = addr != null
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        RoundAction(tr("Terima"), "↙", ready, onReceive)
-        RoundAction(tr("Kirim"), "↗", ready, onSend)
-        RoundAction(tr("Pindai QRIS"), "📷", true, onScanQris)
-        RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !c.loading) { c.refresh() }
+        RoundAction(tr("Terima"), "↙", ready && !busy, onReceive)
+        RoundAction(tr("Kirim"), "↗", ready && !busy, onSend)
+        RoundAction(tr("Beli"), "🛒", !busy, onBuy)
+        RoundAction(tr("Pindai"), "📷", !busy, onScanQris)
+        RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !busy && !c.loading) { c.refresh() }
     }
-
-    if (onDrackPay != null) DefiButton(tr("Bayar tagihan DrackPay"), onClick = onDrackPay, enabled = !busy, primary = false)
-    key(c.address,c.kaspa?.primary) { DrackSwapEstimate(c,busy,swapAuth,onOpen) }
 
     // ---------- tab
     Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
@@ -284,16 +282,15 @@ internal fun DefiHome(
 }
 
 @Composable
-private fun RoundAction(label: String, icon: String, enabled: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(72.dp)) {
+private fun RowScope.RoundAction(label: String, icon: String, enabled: Boolean, onClick: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f).pressScale(targetScale = 0.9f, enabled = enabled, onClick = onClick)) {
         Box(
             Modifier.size(54.dp).clip(CircleShape)
-                .glassSurface(CircleShape, tint = if (enabled) null else Hairline, tintAlpha = 0.06f)
-                .pressScale(targetScale = 0.9f, enabled = enabled, onClick = onClick),
+                .glassSurface(CircleShape, tint = if (enabled) null else Hairline, tintAlpha = 0.06f),
             contentAlignment = Alignment.Center
         ) { AppIcon(icon, tint = if (enabled) Ink else Dim, size = 22.dp) }
         Spacer(Modifier.height(6.dp))
-        Text(label, color = if (enabled) Ink else Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(label, color = if (enabled) Ink else Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -518,11 +515,8 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
 }
 
 @Composable
-private fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: (suspend (String,String)->Boolean)?, link: (String)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    DefiButton(if (open) tr("Tutup estimasi") else tr("Swap USDT → KAS"),
-        onClick = { open = !open }, enabled = !busy, primary = false)
-    if (!open) return
+internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (String,String)->Boolean, link: (String)->Unit) {
+    Text("USDT · BNB Smart Chain → KAS · Kaspa", color = Ink, fontWeight = FontWeight.SemiBold)
     val client = remember { DrackPayClient() }
     val scope = rememberCoroutineScope()
     var amount by remember { mutableStateOf("") }
@@ -566,7 +560,7 @@ private fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: (suspend (
             }
         }
     }, enabled = !busy && !loading && amount.toBigDecimalOrNull()?.signum() == 1)
-    if (auth != null) PilotPanel(c,amount,busy || loading,auth,link)
+    PilotPanel(c,amount,busy || loading,auth,link)
 }
 
 @Composable
@@ -603,7 +597,7 @@ private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
             finally { loading = false }
         }
     }
-    OutlinedTextField(value = code,onValueChange = { code = it.trim().take(64); order = null; message = "" },
+    OutlinedTextField(value = code,onValueChange = { code = it.trim().lowercase(); order = null; message = "" },
         label = { Text("Kode pilot") },singleLine = true,enabled = enabled,
         visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
