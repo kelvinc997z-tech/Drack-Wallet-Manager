@@ -141,6 +141,8 @@ class DefiStore(context: Context, uid: String) {
     }
 
     internal fun resetQrisRequest(address: String) = prefs.edit().remove("kas_qris_$address").apply()
+    internal fun lastQrisOrder(address: String) = prefs.getString("kas_qris_order_$address", null)
+    internal fun rememberQrisOrder(address: String, id: String) = prefs.edit().putString("kas_qris_order_$address", id).apply()
 
     fun clear() = prefs.edit().clear().apply()
 }

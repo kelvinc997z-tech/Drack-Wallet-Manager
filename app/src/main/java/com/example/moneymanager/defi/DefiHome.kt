@@ -679,6 +679,10 @@ internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, lin
     var sending by remember { mutableStateOf(false) }
     var url by remember { mutableStateOf<String?>(null) }
     var failed by remember { mutableStateOf(false) }
+    var lastId by remember(address) { mutableStateOf(c.store.lastQrisOrder(address)) }
+    var order by remember(address) { mutableStateOf<KasQrisClient.Order?>(null) }
+    var checking by remember(address) { mutableStateOf(false) }
+    var statusError by remember(address) { mutableStateOf(false) }
     LaunchedEffect(refresh) {
         loading = true
         rate = try { KasQrisClient.rate() }
@@ -727,7 +731,12 @@ internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, lin
                 failed = false
                 scope.launch {
                     try {
-                        val checkout = url ?: KasQrisClient.create(address, amount, price, c.store.qrisRequest(address, amount, price), code)
+                        val checkout = url ?: KasQrisClient.create(address, amount, price, c.store.qrisRequest(address, amount, price), code).let {
+                            c.store.rememberQrisOrder(address, it.id)
+                            lastId = it.id
+                            order = it
+                            it.checkoutUrl
+                        }
                         if (c.kaspa?.primary == address && c.kaspaVerified) {
                             url = checkout
                             link(checkout)
@@ -744,5 +753,39 @@ internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, lin
             url = null
             refresh++
         })
+    }
+    lastId?.let { id ->
+        Text(tr("Pesanan QRIS uji terakhir"), color = Ink, fontWeight = FontWeight.SemiBold)
+        order?.let { latest ->
+            val status = when (latest.status) {
+                "pending" -> tr("Menunggu pembayaran uji")
+                "paid" -> when (latest.step) {
+                    "simulated" -> tr("Simulasi pengiriman KAS selesai")
+                    "reviewed" -> tr("Pembayaran uji diverifikasi")
+                    else -> tr("Pembayaran uji lunas, menunggu verifikasi")
+                }
+                "expired" -> tr("Kedaluwarsa")
+                "failed", "cancelled" -> tr("Pembayaran uji dibatalkan atau gagal")
+                "refunded", "partially_refunded" -> tr("Pengembalian dana uji tercatat")
+                else -> tr("Status masih diproses")
+            }
+            Text(status, color = Ink)
+        }
+        if (statusError) Text(tr("Status pesanan belum bisa dimuat. Coba lagi."), color = Ink)
+        DefiButton(tr("Perbarui status"), primary = false, loading = checking, enabled = !busy && !sending && !checking, onClick = {
+            checking = true
+            statusError = false
+            scope.launch {
+                try { order = KasQrisClient.status(id, address) }
+                catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                catch (_: Exception) { statusError = true }
+                finally { checking = false }
+            }
+        })
+        val previous = order
+        if (url == null && previous?.status == "pending") {
+            DefiButton(tr("Buka QRIS uji"), primary = false, enabled = !busy && !sending && !checking,
+                onClick = { link(previous.checkoutUrl) })
+        }
     }
 }

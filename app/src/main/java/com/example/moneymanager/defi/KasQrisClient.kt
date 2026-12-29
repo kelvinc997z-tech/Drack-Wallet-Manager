@@ -15,8 +15,12 @@ internal object KasQrisClient {
     private val http = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .callTimeout(24, TimeUnit.SECONDS).build()
 
-    private suspend fun call(body: JSONObject? = null, code: String? = null): JSONObject = withContext(Dispatchers.IO) {
-        val builder = Request.Builder().url("$origin/api/qris/kas")
+    internal data class Order(val id: String, val amount: Long, val units: Long, val status: String, val step: String) {
+        val checkoutUrl get() = "$origin/qris#$id"
+    }
+
+    private suspend fun call(path: String = "/api/qris/kas", body: JSONObject? = null, code: String? = null): JSONObject = withContext(Dispatchers.IO) {
+        val builder = Request.Builder().url(origin + path)
         if (body != null) {
             require(code != null && code.matches(Regex("[a-f0-9]{64}")))
             builder.header("Authorization", "Bearer $code")
@@ -39,19 +43,30 @@ internal object KasQrisClient {
         return (amount * 100_000_000L / rate).also { require(it in 1L..999_999_999_999L) }
     }
 
-    fun checkout(data: JSONObject, address: String, amount: Long, rate: Long): String {
+    private fun order(data: JSONObject, address: String): Order {
         val purchase = data.getJSONObject("purchase")
         val id = data.getString("id")
         require(UUID.fromString(id).toString() == id && data.getBoolean("sandbox"))
-        require(data.getLong("amount") == amount && purchase.getString("address") == address &&
-            purchase.getString("units") == units(amount,rate).toString())
-        return "$origin/qris#$id"
+        val amount = data.getLong("amount")
+        val units = purchase.getString("units").toLong()
+        require(amount in 1500L..10_000_000L && purchase.getString("address") == address && units in 1L..999_999_999_999L)
+        return Order(id, amount, units, data.getString("status"), purchase.getString("step"))
     }
 
-    suspend fun create(address: String, amount: Long, rate: Long, id: String, code: String): String {
+    fun checkout(data: JSONObject, address: String, amount: Long, rate: Long): String =
+        order(data, address).also { require(it.amount == amount && it.units == units(amount, rate)) }.checkoutUrl
+
+    suspend fun status(id: String, address: String): Order {
+        require(UUID.fromString(id).toString() == id)
+        val result = order(call(path = "/api/qris/$id"), address)
+        require(result.id == id)
+        return result
+    }
+
+    suspend fun create(address: String, amount: Long, rate: Long, id: String, code: String): Order {
         require(address.matches(Regex("kaspa:[a-z0-9]{61}")))
-        units(amount,rate)
+        val expectedUnits = units(amount, rate)
         val request = JSONObject().put("address",address).put("amount",amount).put("rate",rate).put("id",id)
-        return checkout(call(request, code),address,amount,rate)
+        return order(call(body = request, code = code), address).also { require(it.amount == amount && it.units == expectedUnits) }
     }
 }
