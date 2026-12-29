@@ -60,6 +60,18 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
     suspend fun balance(address: String): BigInteger = quantity(call("eth_getBalance", JSONArray().put(address).put("latest")))
 
     suspend fun pendingNonce(address: String): BigInteger = quantity(call("eth_getTransactionCount", JSONArray().put(address).put("pending")))
+    internal suspend fun swapGas(from: String, data: String): EvmWallet.GasQuote {
+        require(network.chainId == 56L && chainId() == 56L)
+        val payload = JSONObject().put("from",from).put("to",BSC_USDT).put("data",data).put("value","0x0")
+        check(quantity(call("eth_call",JSONArray().put(payload).put("pending"))) == BigInteger.ONE)
+        val estimate = quantity(call("eth_estimateGas",JSONArray().put(payload)))
+        val price = quantity(call("eth_gasPrice"))
+        require(estimate in BigInteger.valueOf(21000)..BigInteger.valueOf(150000))
+        require(price.signum() > 0 && price <= BigInteger.valueOf(10000000000L))
+        val gas = EvmWallet.GasQuote(estimate * BigInteger.valueOf(12) / BigInteger.TEN,false,price,price)
+        check(balance(from) >= gas.maxCost)
+        return gas
+    }
 
     suspend fun estimateGas(from: String, to: String, value: BigInteger): BigInteger =
         quantity(call("eth_estimateGas", JSONArray().put(JSONObject().put("from", from).put("to", to).put("value", hex(value)))))

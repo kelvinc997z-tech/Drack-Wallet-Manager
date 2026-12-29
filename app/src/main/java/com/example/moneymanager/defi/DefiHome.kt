@@ -8,6 +8,7 @@ import com.example.moneymanager.I18n
 import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -147,6 +148,7 @@ internal fun DefiHome(
     onActivateKaspa: () -> Unit,
     kaspaStatus: String? = null,
     onDrackPay: (() -> Unit)? = null,
+    swapAuth: (suspend (String, String) -> Boolean)? = null,
 ) {
     val context = LocalContext.current
     val ch = c.chain
@@ -228,6 +230,7 @@ internal fun DefiHome(
     }
 
     if (onDrackPay != null) DefiButton(tr("Bayar tagihan DrackPay"), onClick = onDrackPay, enabled = !busy, primary = false)
+    key(c.address,c.kaspa?.primary) { DrackSwapEstimate(c,busy,swapAuth,onOpen) }
 
     // ---------- tab
     Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
@@ -512,4 +515,156 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
         Text(tr("Ditandatangani di HP (Ed25519) lalu diverifikasi ulang sebelum dikirim."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     }
     DefiButton(tr("Konfirmasi dengan sidik jari / PIN"), onClick = onConfirm, enabled = !busy, loading = busy)
+}
+
+@Composable
+private fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: (suspend (String,String)->Boolean)?, link: (String)->Unit) {
+    var open by remember { mutableStateOf(false) }
+    DefiButton(if (open) tr("Tutup estimasi") else tr("Swap USDT → KAS"),
+        onClick = { open = !open }, enabled = !busy, primary = false)
+    if (!open) return
+    val client = remember { DrackPayClient() }
+    val scope = rememberCoroutineScope()
+    var amount by remember { mutableStateOf("") }
+    var result by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var expiry by remember { mutableStateOf(0L) }
+    LaunchedEffect(expiry) {
+        if (expiry > 0) {
+            kotlinx.coroutines.delay((expiry - System.currentTimeMillis()).coerceAtLeast(0L))
+            result = ""
+        }
+    }
+    OutlinedTextField(
+        value = amount, onValueChange = {
+            val next = it.replace(',', '.')
+            if (next.matches(Regex("[0-9]{0,8}([.][0-9]{0,8})?"))) {
+                amount = next
+                result = ""
+            }
+        }, enabled = !loading, singleLine = true, label = { Text("USDT · BNB Smart Chain") },
+        modifier = Modifier.fillMaxWidth()
+    )
+    Text(tr("Estimasi StealthEX melalui DRACK Pay. Order dibatasi."), color = Ink, fontSize = 12.sp)
+    if (result.isNotEmpty()) Text(result, color = Ink, fontWeight = FontWeight.SemiBold)
+    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), onClick = {
+        loading = true
+        expiry = 0L
+        result = ""
+        scope.launch {
+            try {
+                val input = amount.toBigDecimal().stripTrailingZeros().toPlainString()
+                val (received, deadline) = client.estimateKas(input)
+                expiry = deadline
+                result = "≈ $received KAS"
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                result = tr("Estimasi tidak tersedia. Periksa jumlah USDT atau coba lagi.")
+            } finally {
+                loading = false
+            }
+        }
+    }, enabled = !busy && !loading && amount.toBigDecimalOrNull()?.signum() == 1)
+    if (auth != null) PilotPanel(c,amount,busy || loading,auth,link)
+}
+
+@Composable
+private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
+                       auth: suspend (String,String)->Boolean, link: (String)->Unit) {
+    var open by remember { mutableStateOf(false) }
+    if (!open) {
+        DefiButton("Pilot StealthEX",onClick = { open = true },enabled = !busy,primary = false)
+        return
+    }
+    val refund = c.address
+    val recipient = c.kaspa?.primary
+    if (refund == null || recipient == null || !c.kaspaVerified) {
+        Text("Aktifkan dan verifikasi alamat Kaspa untuk mengikuti pilot.",color = Ink)
+        return
+    }
+    val scope = rememberCoroutineScope()
+    var code by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var order by remember { mutableStateOf<SwapOrder?>(null) }
+    var message by remember { mutableStateOf("") }
+    var last by remember { mutableStateOf(c.store.lastSwap(refund)) }
+    val enabled = !busy && !loading
+    val valid = enabled && code.matches(Regex("[a-f0-9]{64}"))
+    val client = remember(code) { DrackSwap(code,recipient,refund) }
+    fun runStep(failure: String, block: suspend () -> Unit) {
+        if (loading || busy) return
+        loading = true
+        message = ""
+        scope.launch {
+            try { block() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { message = failure }
+            finally { loading = false }
+        }
+    }
+    OutlinedTextField(value = code,onValueChange = { code = it.trim().take(64); order = null; message = "" },
+        label = { Text("Kode pilot") },singleLine = true,enabled = enabled,
+        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth())
+    Text("Terima KAS di $recipient\nPengembalian USDT di $refund",color = Ink,fontSize = 13.sp)
+    val q = order
+    val input = amount.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()
+    if (q == null || q.status == "quoted") {
+        Text("DRACK Pay memproses jumlah dan kedua alamat. StealthEX menerima detail order dan informasi koneksi saat Anda menyetujui penukaran.",color = Ink,fontSize = 12.sp)
+        DefiButton("Minta kurs tetap",enabled = valid && amount.toBigDecimalOrNull()?.signum() == 1,onClick = {
+            runStep("Periksa kode, wilayah dan jumlah USDT.") { order = client.quote(requireNotNull(input)) }
+        })
+        last?.let { id ->
+            DefiButton("Cek order terakhir",primary = false,enabled = valid,onClick = {
+                runStep("Status belum tersedia. Simpan ID $id dan periksa kembali.") { order = client.status(id) }
+            })
+        }
+    }
+    if (q != null) {
+        Text("${q.amount} USDT (BEP-20) → ${q.receive} KAS",color = Ink,fontWeight = FontWeight.Bold)
+        if (q.status == "quoted") {
+            Text("Kurs berlaku hingga ${java.util.Date(q.expires)}",color = Ink)
+            TextButton(onClick = { link("https://stealthex.io/terms/") }) { Text("Ketentuan StealthEX") }
+            DefiButton("Setujui ketentuan dan buat order",enabled = valid && q.amount == input,onClick = {
+                runStep("Cek order terakhir sebelum mencoba lagi. ID ${q.id}") {
+                    check(c.store.rememberSwap(refund,q.id))
+                    last = q.id
+                    order = null
+                    order = client.create(q)
+                }
+            })
+        } else {
+            val status = when (q.status) {
+                "waiting" -> "Menunggu deposit"
+                "confirming" -> "Menunggu konfirmasi"
+                "exchanging" -> "Sedang ditukar"
+                "sending" -> "KAS sedang dikirim"
+                "finished" -> "Selesai menurut StealthEX"
+                "failed" -> "Gagal"
+                "refunded" -> "Dana dikembalikan menurut StealthEX"
+                "expired" -> "Kedaluwarsa"
+                else -> "Perlu pemeriksaan. Hubungi dukungan DRACK Pay."
+            }
+            Text("$status · ${q.id}",color = Ink)
+            val tx = c.store.swapTx(q.id)
+            if (tx != null) Text("TX ID lokal · periksa status di BscScan\n$tx",color = Ink)
+            if (q.payout != null) Text("TX ID KAS\n${q.payout}",color = Ink)
+            if (q.status == "waiting" && q.deposit != null && tx == null) {
+                Text("Deposit StealthEX · BNB Smart Chain\n${q.deposit}\nBatas deposit ${java.util.Date(q.expires)}\nBiaya jaringan dalam BNB. Kirim satu kali saja.",color = Ink)
+                DefiButton("Kirim ${q.amount} USDT",enabled = valid && q.expires > System.currentTimeMillis()+90000,onClick = {
+                    runStep("Periksa saldo USDT dan BNB, waktu deposit, serta TX ID sebelum mencoba lagi.") {
+                        if (client.send(c,q,auth) != null) message = "Transaksi disiarkan. Periksa status order."
+                    }
+                })
+            }
+            DefiButton("Perbarui status",enabled = valid,onClick = {
+                runStep("Status belum tersedia.") { order = client.status(q.id).also { check(it.sameTerms(q)) } }
+            })
+            DefiButton("Kembali ke kurs",primary = false,enabled = enabled,onClick = { order = null; message = "" })
+        }
+    }
+    if (loading) Text("Memproses…",color = Ink)
+    if (message.isNotEmpty()) Text(message,color = Ink)
 }
