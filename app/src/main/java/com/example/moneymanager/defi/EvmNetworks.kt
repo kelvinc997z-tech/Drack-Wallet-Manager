@@ -4,7 +4,7 @@ package com.example.moneymanager.defi
 import com.example.moneymanager.tr
 /**
  * Jaringan EVM yang didukung. RPC publik HTTPS (publicnode.com, tanpa kunci API).
- * Koin native saja (ETH/POL/BNB) — token ERC-20 belum didukung agar alur kirim tetap sederhana & aman.
+ * IDRX hanya tersedia di BNB Chain, Base dan Polygon.
  */
 data class EvmNetwork(
     val id: String,

@@ -60,6 +60,55 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
     suspend fun balance(address: String): BigInteger = quantity(call("eth_getBalance", JSONArray().put(address).put("latest")))
 
     suspend fun pendingNonce(address: String): BigInteger = quantity(call("eth_getTransactionCount", JSONArray().put(address).put("pending")))
+    private suspend fun idrxCall(token: Idrx, data: String, from: String? = null): BigInteger {
+        val payload = JSONObject().put("to",token.contract).put("data",data)
+        if (from != null) payload.put("from",from)
+        val result = call("eth_call",JSONArray().put(payload).put(if (from == null) "latest" else "pending")) as? String
+        check(result != null && result.matches(Regex("0x[0-9a-fA-F]{64}"))) { tr("Respons IDRX tidak valid.") }
+        return quantity(result)
+    }
+
+    internal suspend fun idrxBalance(owner: String): BigInteger {
+        val token = requireNotNull(Idrx.on(network.chainId))
+        check(chainId() == token.chainId) { tr("Jaringan IDRX tidak cocok.") }
+        check(idrxCall(token,"0x313ce567") == BigInteger.valueOf(token.decimals.toLong())) { tr("Desimal IDRX tidak cocok.") }
+        return idrxCall(token,"0x70a08231" + Idrx.word(owner))
+    }
+
+    internal suspend fun idrxGas(from: String, to: String, units: BigInteger): EvmWallet.GasQuote {
+        val token = requireNotNull(Idrx.on(network.chainId))
+        val data = Idrx.transfer(to,units)
+        check(idrxBalance(from) >= units) { tr("Saldo IDRX tidak cukup.") }
+        check(idrxCall(token,data,from) == BigInteger.ONE) { tr("Simulasi transfer IDRX gagal.") }
+        val payload = JSONObject().put("from",from).put("to",token.contract).put("data",data).put("value","0x0")
+        val estimate = quantity(call("eth_estimateGas",JSONArray().put(payload)))
+        val price = quantity(call("eth_gasPrice"))
+        check(estimate in BigInteger.valueOf(21000)..BigInteger.valueOf(250000) &&
+            price in BigInteger.ONE..MAX_FEE_PER_GAS) { tr("Biaya jaringan tidak wajar.") }
+        val gas = EvmWallet.GasQuote(estimate * BigInteger.valueOf(12) / BigInteger.TEN,false,price,price)
+        check(balance(from) >= gas.maxCost + network.l1FeeBufferWei) { tr("Saldo {0} tidak cukup untuk biaya jaringan.", network.symbol) }
+        return gas
+    }
+
+    internal suspend fun idrxReceipt(tx: DefiStore.SentTx): Boolean? {
+        val token = requireNotNull(Idrx.on(network.chainId))
+        if (chainId() != tx.chainId || tx.chainId != token.chainId) return null
+        val r = call("eth_getTransactionReceipt",JSONArray().put(tx.hash)) as? JSONObject ?: return null
+        if (!tx.hash.equals(r.optString("transactionHash"),true)) return null
+        if (r.optString("status") == "0x0") return false
+        if (r.optString("status") != "0x1" || !token.contract.equals(r.optString("to"),true)) return null
+        val logs = r.optJSONArray("logs") ?: return null
+        for (i in 0 until logs.length()) {
+            val log = logs.getJSONObject(i)
+            val topics = log.optJSONArray("topics") ?: continue
+            if (token.contract.equals(log.optString("address"),true) && !log.optBoolean("removed") &&
+                topics.optString(0).equals("0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",true) &&
+                topics.optString(1).equals("0x"+Idrx.word(r.getString("from")),true) &&
+                topics.optString(2).equals("0x"+Idrx.word(tx.to),true) && quantity(log.optString("data")) == tx.valueWei) return true
+        }
+        return null
+    }
+
     internal suspend fun swapGas(from: String, data: String): EvmWallet.GasQuote {
         require(network.chainId == 56L && chainId() == 56L)
         val payload = JSONObject().put("from",from).put("to",BSC_USDT).put("data",data).put("value","0x0")

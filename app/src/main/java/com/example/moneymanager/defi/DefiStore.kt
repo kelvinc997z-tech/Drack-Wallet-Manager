@@ -88,25 +88,25 @@ class DefiStore(context: Context, uid: String) {
         owner != null && primary != null && prefs.getString("kaspa_verified", null) == "$owner|$primary"
     fun setKaspaVerified(owner: String, primary: String) { prefs.edit().putString("kaspa_verified", "$owner|$primary").apply() }
 
-    data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String) {
+    data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String, val idrx: Boolean = false) {
         val network get() = EvmNetworks.byChainId(chainId)
         val isKaspa get() = chainId == KASPA_CHAIN_ID
         val chain get() = Chains.byHistoryId(chainId) ?: if (chainId == USDT_TRC20_HISTORY_ID) Chains.byId(TRX_ID) else null
-        val symbolOverride get() = if (chainId == USDT_TRC20_HISTORY_ID) "USDT" else null
+        val symbolOverride get() = if (idrx) "IDRX" else if (chainId == USDT_TRC20_HISTORY_ID) "USDT" else null
     }
 
     fun history(): List<SentTx> = try {
         val arr = JSONArray(prefs.getString("history", "[]"))
         (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            SentTx(o.getString("hash"), o.getLong("chainId"), o.getString("to"), BigInteger(o.getString("value")), o.getLong("time"), o.optString("status", "pending"))
+            SentTx(o.getString("hash"), o.getLong("chainId"), o.getString("to"), BigInteger(o.getString("value")), o.getLong("time"), o.optString("status", "pending"), o.optBoolean("idrx"))
         }
     } catch (_: Exception) { emptyList() }
 
     private fun write(list: List<SentTx>) {
         val arr = JSONArray()
         list.take(50).forEach {
-            arr.put(JSONObject().put("hash", it.hash).put("chainId", it.chainId).put("to", it.to).put("value", it.valueWei.toString()).put("time", it.time).put("status", it.status))
+            arr.put(JSONObject().put("hash", it.hash).put("chainId", it.chainId).put("to", it.to).put("value", it.valueWei.toString()).put("time", it.time).put("status", it.status).put("idrx",it.idrx))
         }
         prefs.edit().putString("history", arr.toString()).apply()
     }

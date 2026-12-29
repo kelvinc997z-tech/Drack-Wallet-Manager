@@ -148,6 +148,7 @@ internal fun DefiHome(
     onActivateKaspa: () -> Unit,
     kaspaStatus: String? = null,
     onBuy: () -> Unit = {},
+    onIdrx: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val ch = c.chain
@@ -245,6 +246,11 @@ internal fun DefiHome(
         GlassCard(Modifier.fillMaxWidth()) {
             TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · uji coba") else "",
                 amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "-", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
+            Idrx.on(ch.evm?.chainId)?.let { token ->
+                TokenRow(logo = { TokenLogo("IDRX") }, title = "IDRX", subtitle = "Rupiah · " + ch.name,
+                    amount = if (c.hideBalance) "•••" else c.idrxBalances[ch.id]?.let { EvmWallet.format(it,token.decimals) } ?: "—",
+                    fiat = null, onClick = { if (!busy) onIdrx() })
+            }
             if (ch.kind == ChainKind.TRON) c.usdtTrc20.let { u ->
                 TokenRow(logo = { TokenLogo("USDT") }, title = "USDT", subtitle = tr("Token TRC-20 · {0}", short(TronWallet.USDT_CONTRACT, 4, 4)),
                     amount = if (c.hideBalance) "•••" else u?.let { EvmWallet.format(it, TronWallet.USDT_DECIMALS, 2) } ?: "-", fiat = null)
@@ -295,7 +301,7 @@ private fun RowScope.RoundAction(label: String, icon: String, enabled: Boolean, 
 
 @Composable
 private fun TokenLogo(symbol: String) {
-    val col = when { symbol.startsWith("USDC") -> Color(0xFF2775CA); symbol.startsWith("USDT") -> Color(0xFF26A17B); else -> Color(0xFF64748B) }
+    val col = when { symbol == "IDRX" -> Color(0xFFBC3434); symbol.startsWith("USDC") -> Color(0xFF2775CA); symbol.startsWith("USDT") -> Color(0xFF26A17B); else -> Color(0xFF64748B) }
     Box(Modifier.size(40.dp).clip(CircleShape).background(col), contentAlignment = Alignment.Center) {
         Text(symbol.take(1), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
     }
@@ -338,7 +344,7 @@ private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
                     Text("${ch?.name ?: "Jaringan ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", I18n.locale).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("-${if (ch != null) EvmWallet.format(tx.valueWei, ch.decimals) else tx.valueWei.toString()} ${tx.symbolOverride ?: ch?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("-${if (ch != null) EvmWallet.format(tx.valueWei, if (tx.idrx) (Idrx.on(tx.chainId)?.decimals ?: 0) else ch.decimals) else tx.valueWei.toString()} ${tx.symbolOverride ?: ch?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     val (label, col) = when (tx.status) { "success" -> tr("Berhasil") to Mint; "failed" -> tr("Gagal") to Coral; else -> tr("Diproses") to Amber }
                     Text(label, color = col, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
