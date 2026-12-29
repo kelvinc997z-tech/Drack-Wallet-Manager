@@ -57,13 +57,13 @@ internal fun rememberQrScanner(onResult: (String?) -> Unit): (String) -> Unit {
 // --------------------------------------------------------------------------------- XRP: kirim
 
 @Composable
-internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, tag: String, max: Boolean) -> Unit) {
+internal fun XrpSendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, tag: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     val ch = c.chain
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
-    var tag by remember { mutableStateOf("") }
-    val scan = rememberQrScanner { raw -> raw?.let { to = parseXrpQr(it) } }
+    var tag by remember { mutableStateOf(initial?.tag.orEmpty()) }
+    val scan = rememberQrScanner { raw -> raw?.let { val dest = SendQr.parse(it,ch); to = dest?.address.orEmpty(); tag = dest?.tag.orEmpty() } }
     val err = if (to.isBlank()) null else XrplWallet.checkAddress(to)
     val valid = to.isNotBlank() && err == null
     val tagValid = tag.isEmpty() || (tag.toLongOrNull()?.let { it in 0..4_294_967_295L } == true)
@@ -78,7 +78,7 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(
-            value = to, onValueChange = { to = it.trim() }, label = { Text(tr("Alamat XRP tujuan (r…)")) }, singleLine = true,
+            value = to, onValueChange = { to = it.trim(); tag = "" }, label = { Text(tr("Alamat XRP tujuan (r…)")) }, singleLine = true,
             modifier = Modifier.fillMaxWidth(), isError = err != null,
             supportingText = { when { err != null -> Text(err, color = NavInk.legible(Coral)); valid && to == c.xrpAddress -> Text(tr("Ini alamat Anda sendiri."), color = NavInk.legible(Amber)); valid -> Text(tr("Format alamat valid ✓"), color = NavInk.legible(Mint)) } },
             trailingIcon = {
@@ -86,7 +86,7 @@ internal fun XrpSendPage(c: DefiController, busy: Boolean, onNext: (to: String, 
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat XRP")) }) { Text(tr("Pindai"), color = Sky) }
                     TextButton(onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = parseXrpQr(it) }
+                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { val dest = SendQr.parse(it,ch); to = dest?.address.orEmpty(); tag = dest?.tag.orEmpty() }
                     }) { Text(tr("Tempel"), color = Sky) }
                 }
             },

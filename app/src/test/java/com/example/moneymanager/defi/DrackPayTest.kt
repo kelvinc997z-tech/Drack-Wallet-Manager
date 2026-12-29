@@ -9,6 +9,28 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun scannerPrefillsOnlySupportedDestinationsOnSelectedChain() {
+        val evm = "0x" + "a".repeat(40)
+        val bsc = Chains.byId("bsc")
+        assertEquals(evm, SendQr.parse(evm,bsc)?.address)
+        assertEquals(evm, SendQr.parse("ethereum:$evm@56?value=123",bsc)?.address)
+        assertNull(SendQr.parse("ethereum:$evm@1",bsc))
+        assertNull(SendQr.parse("ethereum:$evm@56/transfer?address=$evm",bsc))
+        assertNull(SendQr.parse("https://example.org/$evm",bsc))
+        assertNull(SendQr.parse("bitcoin:$evm",bsc))
+        val btc = "bc1qcr8te4kr609gcawutmrza0j4xv80jy8z306fyu"
+        assertEquals(btc,SendQr.parse("bitcoin:$btc?amount=0.5",Chains.byId("btc"))?.address)
+        val trx = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
+        assertEquals(trx,SendQr.parse(trx,Chains.byId("trx"))?.address)
+        val xrp = "rHsMGQEkVNJmpGWs8XUBoTBiAAbwxZN5v3"
+        assertEquals(SendQr(xrp,"123"),SendQr.parse("ripple:$xrp?dt=123",Chains.byId("xrp")))
+        assertNull(SendQr.parse("ripple:$xrp?dt=123&dt=999",Chains.byId("xrp")))
+        val kas = "kaspa:q" + "a".repeat(60)
+        assertEquals(kas,SendQr.parse("$kas?amount=2",Chains.byId("kaspa"))?.address)
+        val sol = "So11111111111111111111111111111111111111112"
+        assertEquals(sol,SendQr.parse("solana:$sol",Chains.byId("sol"))?.address)
+        assertNull(SendQr.parse("solana:$sol?spl-token=$sol",Chains.byId("sol")))
+    }
     @Test fun pilotTransferIsExactAndLimitedToValidWaitingDeposits() {
         val deposit = "0x" + "a".repeat(40)
         val order = SwapOrder(id,"1.00000001","42","kaspa:test","0x"+"b".repeat(40),"waiting",

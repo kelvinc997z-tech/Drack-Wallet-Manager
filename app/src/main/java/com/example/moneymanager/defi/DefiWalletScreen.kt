@@ -306,16 +306,24 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
         go(Page.DrackPayDetail(id))
     }
 
+    var scanned by remember(c.chain.id) { mutableStateOf<SendQr?>(null) }
     val scanner = rememberQrScanner { raw ->
         if (!busy && unlocked && raw != null) {
             if (DrackPayClient.checkoutId(raw) != null) loadDrackPay(raw)
-            else when (val r = Qris.parse(raw)) {
+            else if (raw.trim().startsWith("000201")) when (val r = Qris.parse(raw)) {
                 is Qris.Result.Ok -> go(Page.QrisView(r.info))
                 is Qris.Result.Error -> error = r.message
+            } else {
+                val destination = SendQr.parse(raw,c.chain)
+                if (destination == null) error = tr("QR tidak sesuai. Pilih jaringan tujuan lalu pindai ulang.")
+                else {
+                    scanned = destination
+                    go(Page.Send)
+                }
             }
         }
     }
-    fun scanQris() = scanner(tr("Pindai QR DRACK Pay atau QRIS"))
+    fun scanPayment() = scanner(tr("Pindai alamat kripto, DRACK Pay, atau QRIS"))
 
     suspend fun prepareKaspa(to: String, amount: Long?, invoice: DrackPayInvoice? = null) {
         val k = checkNotNull(c.kaspa) { tr("Aktifkan Kaspa di DeFi Wallet terlebih dahulu.") }
@@ -415,8 +423,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         busy = busy,
                         onBack = onBack,
                         onReceive = { go(Page.Receive) },
-                        onSend = { go(Page.Send) },
-                        onScanQris = { scanQris() },
+                        onSend = { scanned = null; go(Page.Send) },
+                        onScan = { scanPayment() },
                         onBuy = { if (!busy) go(Page.BuyKas) },
                         onOpen = { url -> openUrl(context, url) },
                         onReveal = { go(Page.Reveal) },
@@ -519,7 +527,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                     }
 
                     Page.Send -> if (c.chain.kind == ChainKind.BITCOIN) SimpleSendPage(c, busy, c.btcAddress, tr("Alamat Bitcoin tujuan (bc1q…)"), 8, BtcWallet::checkAddress, BtcWallet::parseAmount,
-                        tr("Mulai dengan nominal kecil. Hanya alamat bc1q (SegWit) yang didukung. Biaya mengikuti kepadatan jaringan saat ini.")) { to, amountText, max ->
+                        tr("Mulai dengan nominal kecil. Hanya alamat bc1q (SegWit) yang didukung. Biaya mengikuti kepadatan jaringan saat ini."), initial = scanned) { to, amountText, max ->
                         runBusy {
                             val from = c.btcAddress ?: run { error = tr("Alamat Bitcoin belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             BtcWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -533,7 +541,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     } else if (c.chain.kind == ChainKind.TRON) SimpleSendPage(c, busy, c.trxAddress, tr("Alamat TRON tujuan (T…)"), 6, TronWallet::checkAddress, TronWallet::parseAmount,
                         tr("Mulai dengan nominal kecil. Biaya TRON bisa 0 (bandwidth gratis) atau terbakar dari saldo TRX; mengirim ke alamat baru memakai ±1 TRX. 'Maks' menyisakan 1 TRX untuk biaya."),
-                        extra = { TronAssetSwitch(usdtSelected = false, onTrx = {}, onUsdt = { error = null; go(Page.Trc20Send) }) }) { to, amountText, max ->
+                        initial = scanned, extra = { TronAssetSwitch(usdtSelected = false, onTrx = {}, onUsdt = { error = null; go(Page.Trc20Send) }) }) { to, amountText, max ->
                         runBusy {
                             val from = c.trxAddress ?: run { error = tr("Alamat TRON belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             TronWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -546,7 +554,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             if (sun > bal) { error = tr("Saldo tidak cukup."); return@runBusy }
                             go(Page.SimpleReview(dest, sun, 0, max, null, tr("0 – 1 TRX (tergantung bandwidth)")))
                         }
-                    } else if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy) { to, amountText, tagText, max ->
+                    } else if (c.chain.kind == ChainKind.XRPL) XrpSendPage(c, busy, initial = scanned) { to, amountText, tagText, max ->
                         runBusy {
                             val from = c.xrpAddress ?: run { error = tr("Alamat XRP belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             XrplWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -566,7 +574,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             if (dst.requireDestTag && tag == null) { error = tr("Alamat tujuan mewajibkan Destination Tag (biasanya alamat bursa). Isi tag dari bursa tujuan."); return@runBusy }
                             go(Page.XrpReview(dest, drops, fee, tag, max))
                         }
-                    } else if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy) { to, amountText, max ->
+                    } else if (c.chain.kind == ChainKind.SOLANA) SolSendPage(c, busy, initial = scanned) { to, amountText, max ->
                         runBusy {
                             val from = c.solAddress ?: run { error = tr("Alamat Solana belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             SolanaWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -586,14 +594,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                             if (api.balance(dest) == 0L && lamports < rentMin) { error = tr("Alamat tujuan masih kosong: kirim minimal {0} SOL (aturan rent Solana).", SolanaWallet.format(rentMin, 9)); return@runBusy }
                             go(Page.SolReview(dest, lamports, fee, max))
                         }
-                    } else if (c.kaspaMode) KaspaSendPage(c, busy) { to, amountText, max ->
+                    } else if (c.kaspaMode) KaspaSendPage(c, busy, initial = scanned) { to, amountText, max ->
                         runBusy {
                             val amount = if (max) null else EvmWallet.parseAmount(amountText, KaspaApi.DECIMALS)?.let {
                                 if (it.bitLength() > 62) null else it.toLong()
                             } ?: run { error = tr("Nominal tidak valid (maks. 8 angka desimal)."); return@runBusy }
                             prepareKaspa(to, amount)
                         }
-                    } else SendPage(c, busy) { to, amountText, max ->
+                    } else SendPage(c, busy, initial = scanned) { to, amountText, max ->
                         runBusy {
                             val from = c.address ?: return@runBusy
                             val dest = when (val chk = EvmWallet.checkAddress(to)) {
@@ -753,7 +761,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }
                     }
 
-                    Page.Trc20Send -> Trc20SendPage(c, busy, onTrx = { error = null; go(Page.Send) }) { to, amountText, max ->
+                    Page.Trc20Send -> Trc20SendPage(c, busy, initial = scanned, onTrx = { error = null; go(Page.Send) }) { to, amountText, max ->
                         runBusy {
                             val from = c.trxAddress ?: run { error = tr("Alamat TRON belum tersedia. Buka ulang DeFi Wallet."); return@runBusy }
                             TronWallet.checkAddress(to)?.let { error = it; return@runBusy }
@@ -843,7 +851,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                         }, enabled = !busy, primary = false)
                     }
 
-                    is Page.QrisView -> QrisPage(c, p.info, onScanAgain = { scanQris() })
+                    is Page.QrisView -> QrisPage(c, p.info, onScanAgain = { scanPayment() })
 
                     is Page.Sent -> SentPage(p, onOpen = { openUrl(context, p.url) }, onDone = { go(Page.Home) })
 
@@ -1104,10 +1112,10 @@ internal fun ReceivePage(address: String, context: Context, warning: String) {
 }
 
 @Composable
-internal fun SendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     val net = c.network
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
     val addrCheck = if (to.isBlank()) null else EvmWallet.checkAddress(to)
     GlassCard(Modifier.fillMaxWidth()) {
@@ -1295,9 +1303,9 @@ internal fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 internal val KaspaGradient = listOf(Color(0xFF0B2E2B), Color(0xFF136F63), Color(0xFF1FB89E), Color(0xFF49EACB))
 
 @Composable
-internal fun KaspaSendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun KaspaSendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
     val looksValid = to.startsWith("kaspa:") && to.length in 67..69
     GlassCard(Modifier.fillMaxWidth()) {

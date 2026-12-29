@@ -41,11 +41,11 @@ internal fun TronAssetSwitch(usdtSelected: Boolean, onTrx: () -> Unit, onUsdt: (
 
 /** Kirim USDT di jaringan TRON: alamat tujuan + nominal. Biaya dibayar dengan TRX, bukan USDT. */
 @Composable
-internal fun Trc20SendPage(c: DefiController, busy: Boolean, onTrx: () -> Unit, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun Trc20SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onTrx: () -> Unit, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
-    val scan = rememberQrScanner { raw -> raw?.let { to = cleanQr(it) } }
+    val scan = rememberQrScanner { raw -> raw?.let { to = SendQr.parse(it,c.chain)?.address.orEmpty() } }
     val err = if (to.isBlank()) null else TronWallet.checkAddress(to)
     val valid = to.isNotBlank() && err == null
     TronAssetSwitch(usdtSelected = true, onTrx = onTrx, onUsdt = {})
@@ -63,7 +63,7 @@ internal fun Trc20SendPage(c: DefiController, busy: Boolean, onTrx: () -> Unit, 
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat")) }) { Text(tr("Pindai"), color = Sky) }
                     TextButton(onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = cleanQr(it) }
+                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = SendQr.parse(it,c.chain)?.address.orEmpty() }
                     }) { Text(tr("Tempel"), color = Sky) }
                 }
             },

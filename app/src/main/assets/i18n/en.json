@@ -1,7 +1,8 @@
 {
 "Beli": "Buy",
 "Beli KAS": "Buy KAS",
-"Pindai QR DRACK Pay atau QRIS": "Scan a DRACK Pay QR code or QRIS",
+"Pindai alamat kripto, DRACK Pay, atau QRIS": "Scan a crypto address, DRACK Pay or QRIS",
+"QR tidak sesuai. Pilih jaringan tujuan lalu pindai ulang.": "Unsupported QR. Select the destination network and scan again.",
 "Lihat rincian tagihan USDT di checkout DRACK Pay.": "View the USDT invoice on DRACK Pay checkout.",
 "Dompet DeFi": "DeFi Wallet",
 "Masuk akun DRACK untuk memakai dompet kripto": "Sign in to DRACK to use the crypto wallet",

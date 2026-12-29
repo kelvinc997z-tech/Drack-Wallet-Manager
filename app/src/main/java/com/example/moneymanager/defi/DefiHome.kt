@@ -141,7 +141,7 @@ internal fun DefiHome(
     onBack: () -> Unit,
     onReceive: () -> Unit,
     onSend: () -> Unit,
-    onScanQris: () -> Unit = {},
+    onScan: () -> Unit = {},
     onOpen: (String) -> Unit,
     onReveal: () -> Unit,
     onDelete: () -> Unit,
@@ -225,7 +225,7 @@ internal fun DefiHome(
         RoundAction(tr("Terima"), "↙", ready && !busy, onReceive)
         RoundAction(tr("Kirim"), "↗", ready && !busy, onSend)
         RoundAction(tr("Beli"), "🛒", !busy, onBuy)
-        RoundAction(tr("Pindai"), "📷", !busy, onScanQris)
+        RoundAction(tr("Pindai"), "📷", !busy, onScan)
         RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !busy && !c.loading) { c.refresh() }
     }
 
@@ -437,10 +437,10 @@ private fun NetworkRow(c: DefiController, ch: Chain, onClick: () -> Unit) {
 // --------------------------------------------------------------------------------- Solana: kirim
 
 @Composable
-internal fun SolSendPage(c: DefiController, busy: Boolean, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
+internal fun SolSendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
     val context = LocalContext.current
     val ch = c.chain
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
     val err = if (to.isBlank()) null else SolanaWallet.checkAddress(to)
     val valid = to.isNotBlank() && err == null
