@@ -49,6 +49,8 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 
+    class BscInvoice : IOException()
+
     suspend fun invoice(id: String): DrackPayInvoice = request(id, null)
 
     suspend fun verify(invoice: DrackPayInvoice, txId: String): DrackPayInvoice {
@@ -67,7 +69,10 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                     else tr("DrackPay belum dapat memeriksa pembayaran. Coba lagi nanti.")
                 throw IOException(message)
             }
-            parseInvoice(id, JSONObject(checkNotNull(response.body).string()))
+            val data = JSONObject(checkNotNull(response.body).string())
+            if (verification == null && data.optString("id") == id && data.optString("token") == "USDT" &&
+                data.optString("chain") == "0x38") throw BscInvoice()
+            parseInvoice(id, data)
         }
     }
 

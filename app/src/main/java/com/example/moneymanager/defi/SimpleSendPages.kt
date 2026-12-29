@@ -35,14 +35,15 @@ import java.math.BigInteger
 internal fun SimpleSendPage(
     c: DefiController, busy: Boolean, own: String?, addressHint: String, decimals: Int,
     check: (String) -> String?, parse: (String) -> Long?, warn: String,
+    initial: SendQr? = null,
     extra: (@Composable () -> Unit)? = null,
     onNext: (to: String, amount: String, max: Boolean) -> Unit
 ) {
     val context = LocalContext.current
     val ch = c.chain
-    var to by remember { mutableStateOf("") }
+    var to by remember { mutableStateOf(initial?.address.orEmpty()) }
     var amount by remember { mutableStateOf("") }
-    val scan = rememberQrScanner { raw -> raw?.let { to = cleanQr(it) } }
+    val scan = rememberQrScanner { raw -> raw?.let { to = SendQr.parse(it,c.chain)?.address.orEmpty() } }
     val err = if (to.isBlank()) null else check(to)
     val valid = to.isNotBlank() && err == null
     extra?.invoke()
@@ -65,7 +66,7 @@ internal fun SimpleSendPage(
                     TextButton(onClick = { scan(tr("Arahkan kamera ke QR alamat")) }) { Text(tr("Pindai"), color = Sky) }
                     TextButton(onClick = {
                         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = cleanQr(it) }
+                        cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()?.trim()?.let { to = SendQr.parse(it,c.chain)?.address.orEmpty() }
                     }) { Text(tr("Tempel"), color = Sky) }
                 }
             },
