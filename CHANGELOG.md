@@ -6,6 +6,15 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## 1.1.89
+
+- Dompet DeFi mengikuti tema, kartu saldo dan tombol Beranda. Ketuk nama jaringan di kartu untuk memilih jaringan.
+- Kirim, Terima, Beli dan Pindai punya tombol sendiri. Menyembunyikan saldo juga menyamarkan nominal pada daftar aktivitas.
+
+## 1.1.88
+
+- Status pembelian KAS melalui QRIS uji tersedia di menu Beli.
+
 ## 1.1.87
 
 - Saldo, terima, kirim, dan riwayat pengiriman IDRX di DeFi untuk BNB Chain, Polygon, dan Base. Kontrak mengikuti [daftar penerbit](https://docs.idrx.co/introduction/supported-chain-and-contract-address).
