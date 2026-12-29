@@ -666,6 +666,7 @@ private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
 internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, link: (String)->Unit) {
     val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
     var rate by remember { mutableStateOf<Long?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
@@ -689,6 +690,16 @@ internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, lin
         prefix = { Text("Rp ") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         modifier = Modifier.fillMaxWidth())
     Text(tr("Rp1.500 – Rp10.000.000"),color = Ink,fontSize = 12.sp)
+    if (price != null && url == null) {
+        OutlinedTextField(value = code, onValueChange = {
+            code = it.trim().lowercase().take(64)
+            failed = false
+        }, enabled = !sending, singleLine = true, label = { Text(tr("Kode akses QRIS uji")) },
+            supportingText = { Text(tr("Gunakan kode pengujian dari pemilik DrackPay.")) },
+            visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            modifier = Modifier.fillMaxWidth())
+    }
     Text(tr("Alamat Kaspa penerima"),color = Ink,fontWeight = FontWeight.SemiBold)
     Text(address,color = Ink,fontSize = 13.sp)
     if (loading) Text(tr("Memuat kurs uji…"),color = Ink)
@@ -701,16 +712,16 @@ internal fun KasQrisPanel(c: DefiController, address: String, busy: Boolean, lin
             color = Ink,fontSize = 24.sp,fontWeight = FontWeight.Bold)
         else if (amount >= 1500) Text(tr("Nominal melebihi batas pembelian."),color = Ink)
         if (failed) {
-            Text(tr("QRIS belum dapat dibuat. Periksa kurs dan coba lagi."),color = Ink)
+            Text(tr("QRIS belum dapat dibuat. Periksa kode akses atau perbarui kurs."),color = Ink)
             DefiButton(tr("Perbarui kurs"), onClick = { failed = false; refresh++ },primary = false)
         }
-        DefiButton(tr("Buka QRIS uji"),enabled = !busy && units != null && !sending,loading = sending,onClick = {
+        DefiButton(tr("Buka QRIS uji"),enabled = !busy && units != null && !sending && (url != null || code.matches(Regex("[a-f0-9]{64}"))),loading = sending,onClick = {
             if (!sending && c.kaspa?.primary == address && c.kaspaVerified) {
                 sending = true
                 failed = false
                 scope.launch {
                     try {
-                        val checkout = url ?: KasQrisClient.create(address,amount,price,c.store.qrisRequest(address,amount,price))
+                        val checkout = url ?: KasQrisClient.create(address, amount, price, c.store.qrisRequest(address, amount, price), code)
                         if (c.kaspa?.primary == address && c.kaspaVerified) {
                             url = checkout
                             link(checkout)

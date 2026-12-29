@@ -15,9 +15,13 @@ internal object KasQrisClient {
     private val http = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .callTimeout(24, TimeUnit.SECONDS).build()
 
-    private suspend fun call(body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
+    private suspend fun call(body: JSONObject? = null, code: String? = null): JSONObject = withContext(Dispatchers.IO) {
         val builder = Request.Builder().url("$origin/api/qris/kas")
-        if (body != null) builder.post(body.toString().toRequestBody("application/json".toMediaType()))
+        if (body != null) {
+            require(code != null && code.matches(Regex("[a-f0-9]{64}")))
+            builder.header("Authorization", "Bearer $code")
+            builder.post(body.toString().toRequestBody("application/json".toMediaType()))
+        }
         http.newCall(builder.build()).execute().use {
             check(it.isSuccessful)
             JSONObject(checkNotNull(it.body).string()).also { data -> check(data.getBoolean("sandbox")) }
@@ -44,10 +48,10 @@ internal object KasQrisClient {
         return "$origin/qris#$id"
     }
 
-    suspend fun create(address: String, amount: Long, rate: Long, id: String): String {
+    suspend fun create(address: String, amount: Long, rate: Long, id: String, code: String): String {
         require(address.matches(Regex("kaspa:[a-z0-9]{61}")))
         units(amount,rate)
         val request = JSONObject().put("address",address).put("amount",amount).put("rate",rate).put("id",id)
-        return checkout(call(request),address,amount,rate)
+        return checkout(call(request, code),address,amount,rate)
     }
 }

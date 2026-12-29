@@ -8,12 +8,24 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ## 1.1.86
 
-- DeFi → Beli → QRIS. Isi rupiah, cek alamat Kaspa dari akun aktif dan jumlah KAS, lalu buka QRIS uji DRACK Pay. Simulasi tanpa dana nyata.
+- DeFi → Beli → QRIS. Isi rupiah dan kode akses penguji, cek alamat Kaspa dari akun aktif dan jumlah KAS, lalu buka QRIS uji DRACK Pay. Simulasi tanpa dana nyata.
 - Dialog Yang Baru kembali memuat catatan versi terbaru.
 
 ## 1.1.85
 
 - Pemindaian QR DRACK Pay untuk KAS dan USDT BEP-20 membedakan pembayaran dengan nominal dan alamat toko yang sama.
+
+## 1.1.84
+
+- Menu Beli KAS dan pemindai untuk alamat kripto, tagihan DRACK Pay, serta QRIS.
+
+## 1.1.83
+
+- Estimasi USDT BEP-20 ke KAS dan pilot StealthEX di DeFi Wallet.
+
+## 1.1.82
+
+- Bayar tagihan DRACK Pay dengan KAS dan pantau statusnya dari DeFi Wallet.
 
 ## Berikutnya — Domain drack.site · 7 Nov 2026
 - Website disiapkan untuk **https://drack.site** (Firebase Hosting + domain kustom); panduan DNS di README.

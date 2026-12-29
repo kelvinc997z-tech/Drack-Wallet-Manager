@@ -370,11 +370,20 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Berdua: kartu dan tombol tidak tembus pandang saat Efek kaca mati, dan telur Drako langsung tampil.",
         "Perbaikan: kartu kredit dan cicilan ikut terhapus saat ganti akun dan ikut masuk cadangan; kantong Ruang Pasangan lebih aman.",
     )),
+    85 to ("1.1.82" to listOf(
+        "DeFi Wallet dapat membuka tagihan DrackPay, membayar dengan KAS, dan menampilkan status pembayaran.",
+    )),
+    86 to ("1.1.83" to listOf(
+        "DeFi menampilkan estimasi pertukaran USDT di BNB Smart Chain ke KAS, dengan akses order untuk penguji StealthEX.",
+    )),
+    87 to ("1.1.84" to listOf(
+        "Menu Beli KAS dan pemindai DeFi untuk alamat kripto, tagihan DrackPay, dan QRIS.",
+    )),
     88 to ("1.1.85" to listOf(
         "Pindai QR DRACK Pay untuk membayar dengan KAS atau USDT di BNB Smart Chain. Dompet menyertakan penanda saat pesanan memiliki alamat dan nominal yang sama.",
     )),
     89 to ("1.1.86" to listOf(
-        "Buka DeFi → Beli → QRIS untuk mencoba pembelian KAS. Masukkan nominal rupiah. Alamat Kaspa terisi dari dompet aktif.",
+        "Buka DeFi → Beli → QRIS untuk mencoba pembelian KAS. Masukkan nominal rupiah dan kode akses dari pemilik DrackPay. Alamat Kaspa terisi dari dompet aktif.",
         "Periksa jumlah KAS sebelum membuka QRIS uji. Simulasi ini tidak memindahkan rupiah atau KAS.",
         "Untuk membayar pesanan DRACK Pay, pindai QR dengan KAS atau USDT. Dompet membedakan pesanan yang nominal dan alamatnya sama.",
     )),
