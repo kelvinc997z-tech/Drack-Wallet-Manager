@@ -47,6 +47,8 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var tokens by mutableStateOf<List<SplToken>>(emptyList())
     /** Saldo USDT (TRC-20, 6 desimal) di alamat TRON; null = belum dimuat. */
     var usdtTrc20 by mutableStateOf<BigInteger?>(null)
+    /** Saldo USDT (BEP-20, 18 desimal) di BNB Chain; null = belum dimuat. */
+    var usdtBep20 by mutableStateOf<BigInteger?>(null)
     var loading by mutableStateOf(false)
     var prices by mutableStateOf<Map<String, Double>>(emptyMap())
     var history by mutableStateOf(store.history())
@@ -104,7 +106,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         btcAddress = store.btcAddress(vault.address, vault.accountIndex)
         trxAddress = store.trxAddress(vault.address, vault.accountIndex)
         balances.clear(); errors.clear(); tokens = emptyList()
-        kaspaBalances = emptyMap()
+        kaspaBalances = emptyMap(); usdtBep20 = null
         history = store.history()
         seedBackedUp = store.seedBackedUp(vault.address)
         kaspaVerified = store.kaspaVerified(vault.address, kaspa?.primary)
@@ -191,6 +193,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
                 if (selected.kind == ChainKind.TRON) {
                     usdtTrc20 = try { trxAddress?.let { TronApi.trc20Balance(it) } } catch (_: Exception) { usdtTrc20 }
                 }
+                if (selected.id == "bsc") bscFunds()
                 if (selected.kind == ChainKind.SOLANA) {
                     tokens = try { solAddress?.let { SolanaApi(selected.sol!!).tokens(it) } ?: emptyList() } catch (_: Exception) { emptyList() }
                 }
@@ -202,6 +205,15 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
             EvmRpc.idrPrices(ids).takeIf { it.isNotEmpty() }?.let { prices = it }
             pollPending()
         }
+    }
+
+    /** Saldo USDT dan BNB di BNB Chain untuk membayar tagihan DRACK Pay; null bila node tidak menjawab. */
+    suspend fun bscFunds(): BscFunds? {
+        val owner = address ?: return null
+        val rpc = EvmRpc(EvmNetworks.byId("bsc"))
+        return try {
+            BscFunds(rpc.usdtBalance(owner), rpc.balance(owner)).also { usdtBep20 = it.usdt; balances["bsc"] = it.bnb }
+        } catch (_: RpcException) { null }
     }
 
     private suspend fun loadOne(ch: Chain) {

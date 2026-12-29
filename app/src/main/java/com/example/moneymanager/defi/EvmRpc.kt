@@ -115,6 +115,46 @@ class EvmRpc(val network: EvmNetwork, private val client: OkHttpClient = sharedC
         return if (status.isEmpty()) true else quantity(status) == BigInteger.ONE
     }
 
+    data class Receipt(val success: Boolean, val confirmations: Int)
+
+    /** Hasil transaksi dan jumlah konfirmasinya; null = belum masuk blok. */
+    suspend fun receipt(hash: String): Receipt? {
+        val r = call("eth_getTransactionReceipt", JSONArray().put(hash)) as? JSONObject ?: return null
+        val height = quantity(call("eth_blockNumber")) - quantity(r.opt("blockNumber")) + BigInteger.ONE
+        return Receipt(quantity(r.opt("status")) == BigInteger.ONE, height.coerceIn(BigInteger.ZERO, BigInteger.valueOf(1_000_000)).toInt())
+    }
+
+    /** Node mengenal transaksi ini (sudah masuk blok atau masih mengantre). */
+    suspend fun knows(hash: String): Boolean = call("eth_getTransactionByHash", JSONArray().put(hash)) is JSONObject
+
+    suspend fun usdtBalance(owner: String): BigInteger {
+        require(network.chainId == BscUsdt.CHAIN_ID)
+        return quantity(ethCall(JSONObject().put("to", BSC_USDT).put("data", "0x70a08231" + BscUsdt.word(owner))))
+    }
+
+    /** Memeriksa saldo USDT dan BNB, mensimulasikan transfer, lalu menghitung biaya maksimum. Tidak mengirim apa pun. */
+    suspend fun usdtQuote(from: String, to: String, units: BigInteger): EvmWallet.GasQuote {
+        if (network.chainId != BscUsdt.CHAIN_ID || chainId() != BscUsdt.CHAIN_ID)
+            throw RpcException(tr("Node RPC tidak sesuai jaringan {0}. Transaksi dibatalkan.", network.name))
+        val usdt = usdtBalance(from)
+        if (usdt < units) throw RpcException(tr("Saldo USDT (BEP-20) tidak cukup. Tagihan {0} USDT, saldo {1} USDT.",
+            EvmWallet.format(units, BscUsdt.DECIMALS, BscUsdt.DECIMALS), EvmWallet.format(usdt, BscUsdt.DECIMALS, 6)))
+        val bnb = balance(from)
+        if (bnb.signum() == 0) throw RpcException(tr("Biaya jaringan dibayar dengan BNB, dan saldo BNB kamu kosong."))
+        val transfer = JSONObject().put("from", from).put("to", BSC_USDT).put("data", BscUsdt.transferData(to, units)).put("value", "0x0")
+        if (quantity(ethCall(transfer)) != BigInteger.ONE) throw RpcException(tr("Simulasi transfer USDT gagal, transaksi dibatalkan."))
+        val estimate = quantity(call("eth_estimateGas", JSONArray().put(transfer)))
+        val price = quantity(call("eth_gasPrice"))
+        if (estimate !in BigInteger.valueOf(21_000)..BigInteger.valueOf(150_000) || price.signum() <= 0 || price > BscUsdt.MAX_GAS_PRICE)
+            throw RpcException(tr("Biaya jaringan tidak wajar, transaksi dibatalkan"))
+        val quote = EvmWallet.GasQuote(estimate * BigInteger.valueOf(12) / BigInteger.TEN, false, price, price)
+        if (bnb < quote.maxCost) throw RpcException(tr("Saldo BNB tidak cukup untuk biaya jaringan. Perlu maksimal {0} BNB, saldo {1} BNB.",
+            EvmWallet.format(quote.maxCost, 18, 8), EvmWallet.format(bnb, 18, 8)))
+        return quote
+    }
+
+    private suspend fun ethCall(tx: JSONObject): Any? = call("eth_call", JSONArray().put(tx).put("latest"))
+
     companion object {
         /** Batas wajar (di atas ini hampir pasti node bermasalah): 5.000 gwei per gas, 2 juta gas untuk transfer native. */
         val MAX_FEE_PER_GAS: BigInteger = BigInteger.valueOf(5_000_000_000_000L)

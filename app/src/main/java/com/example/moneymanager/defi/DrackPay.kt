@@ -9,28 +9,44 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 import java.io.IOException
+import java.math.BigInteger
 import java.net.URI
 import java.util.concurrent.TimeUnit
 
+/** Aset tagihan yang bisa dibayar. USDT = Binance-Peg BSC-USD (BEP-20), 18 desimal. */
+internal enum class DrackPayAsset(val symbol: String, val network: String, val decimals: Int) {
+    KAS("KAS", "Kaspa Mainnet", 8),
+    USDT("USDT", "BNB Smart Chain (BEP-20)", 18),
+}
+
 internal data class DrackPayInvoice(
     val id: String,
+    val asset: DrackPayAsset,
     val shop: String,
     val orderRef: String?,
     val recipient: String,
-    val units: Long,
-    val received: Long,
+    val units: BigInteger,
+    val received: BigInteger,
     val status: Status,
     val confirmations: Int?,
     val required: Int,
+    /** Transaksi yang dicatat gateway untuk tagihan ini; null = belum ada. */
+    val tx: String? = null,
 ) {
     enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID }
 
-    val canPay get() = status == Status.PENDING && received == 0L
+    val canPay get() = status == Status.PENDING && received.signum() == 0 && tx == null
 
     fun matchesPayment(other: DrackPayInvoice): Boolean =
-        id == other.id && recipient == other.recipient && units == other.units &&
+        id == other.id && asset == other.asset && recipient == other.recipient && units == other.units &&
             orderRef == other.orderRef && shop == other.shop
+
+    /** Nominal lengkap tanpa pembulatan: pelanggan harus mengirim persis angka ini. */
+    fun amount(value: BigInteger = units): String = EvmWallet.format(value, asset.decimals, asset.decimals) + " " + asset.symbol
 }
+
+/** Jawaban gateway selain 2xx. [code] 425 = transaksi belum cukup konfirmasi. */
+internal class DrackPayException(val code: Int, message: String) : IOException(message)
 
 internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
     suspend fun estimateKas(amount: String): Pair<String, Long> = withContext(Dispatchers.IO) {
@@ -49,12 +65,10 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         .callTimeout(12, TimeUnit.SECONDS)
         .build()
 
-    class BscInvoice : IOException()
-
     suspend fun invoice(id: String): DrackPayInvoice = request(id, null)
 
     suspend fun verify(invoice: DrackPayInvoice, txId: String): DrackPayInvoice {
-        require(txId.matches(Regex("[a-f0-9]{64}")))
+        require(txId.matches(Regex(if (invoice.asset == DrackPayAsset.USDT) "0x[a-f0-9]{64}" else "[a-f0-9]{64}")))
         return request(invoice.id, JSONObject().put("hash", txId).put("orderRef", invoice.orderRef ?: JSONObject.NULL))
     }
 
@@ -65,14 +79,11 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         if (verification != null) builder.post(verification.toString().toRequestBody("application/json".toMediaType()))
         http.newCall(builder.build()).execute().use { response ->
             if (!response.isSuccessful) {
-                val message = if (response.code == 404) tr("Tagihan atau transaksi belum ditemukan di DrackPay.")
-                    else tr("DrackPay belum dapat memeriksa pembayaran. Coba lagi nanti.")
-                throw IOException(message)
+                val message = if (response.code == 404) tr("Tagihan atau transaksi belum ditemukan di DRACK Pay.")
+                    else tr("DRACK Pay belum dapat memeriksa pembayaran. Coba lagi nanti.")
+                throw DrackPayException(response.code, message)
             }
-            val data = JSONObject(checkNotNull(response.body).string())
-            if (verification == null && data.optString("id") == id && data.optString("token") == "USDT" &&
-                data.optString("chain") == "0x38") throw BscInvoice()
-            parseInvoice(id, data)
+            parseInvoice(id, JSONObject(checkNotNull(response.body).string()))
         }
     }
 
@@ -102,31 +113,43 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         fun checkoutUrl(id: String): String = "$origin/checkout#$id"
 
         fun parseInvoice(id: String, json: JSONObject): DrackPayInvoice {
-            check(id.matches(invoiceId) && json.optString("id") == id) { tr("Tagihan DrackPay tidak valid.") }
-            check(json.optString("token") == "KAS" && json.optString("chain") == "kaspa-mainnet") {
-                tr("Hanya tagihan KAS di Kaspa Mainnet yang didukung.")
+            check(id.matches(invoiceId) && json.optString("id") == id) { tr("Tagihan DRACK Pay tidak valid.") }
+            val asset = when (json.optString("token") to json.optString("chain")) {
+                "KAS" to "kaspa-mainnet" -> DrackPayAsset.KAS
+                "USDT" to "0x38" -> DrackPayAsset.USDT
+                else -> error(tr("Hanya tagihan KAS di Kaspa Mainnet dan USDT di BNB Smart Chain yang didukung."))
             }
-            val recipient = json.optString("recipient")
-            val units = json.optString("units").toLongOrNull()
-            val received = json.optString("received").toLongOrNull()
-            val required = json.optInt("required")
-            check(recipient.matches(Regex("kaspa:[a-z0-9]{40,90}")) && units != null &&
-                units in 1..999_999_999_999L && received != null && received >= 0 && required > 0
-            ) { tr("Rincian tagihan DrackPay tidak valid.") }
             val status = when (json.optString("status")) {
                 "pending" -> DrackPayInvoice.Status.PENDING
                 "underpaid" -> DrackPayInvoice.Status.UNDERPAID
                 "confirming" -> DrackPayInvoice.Status.CONFIRMING
                 "paid" -> DrackPayInvoice.Status.PAID
-                else -> error(tr("Status tagihan DrackPay tidak dikenal."))
+                else -> error(tr("Status tagihan DRACK Pay tidak dikenal."))
+            }
+            val recipient = json.optString("recipient")
+            val units = amount(json.opt("units"), if (asset == DrackPayAsset.KAS) 12 else 24)
+            // Tagihan USDT hanya membawa "received" bila gateway mendeteksi transfer sendiri
+            val received = if (asset == DrackPayAsset.USDT && !json.has("received")) BigInteger.ZERO else amount(json.opt("received"), 30)
+            val required = json.optInt("required")
+            val target = when (asset) {
+                DrackPayAsset.KAS -> recipient.matches(Regex("kaspa:[a-z0-9]{40,90}"))
+                // Alamat kontrak hanya dicocokkan; transaksi selalu memakai konstanta BSC_USDT di aplikasi
+                DrackPayAsset.USDT -> json.optString("contract").equals(BSC_USDT, true) && BscUsdt.validRecipient(recipient)
+            }
+            check(target && units != null && units.signum() > 0 && received != null && required in 1..100_000) {
+                tr("Rincian tagihan DRACK Pay tidak valid.")
             }
             val confirmations = json.optJSONArray("payments")?.optJSONObject(0)
                 ?.optInt("confirmations", -1)?.takeIf { it in 0..required }
             val order = if (json.isNull("orderRef")) null else json.getString("orderRef")
             check(order == null || order.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,47}"))) {
-                tr("Nomor pesanan DrackPay tidak valid.")
+                tr("Nomor pesanan DRACK Pay tidak valid.")
             }
-            return DrackPayInvoice(id, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required)
+            val tx = (json.opt("tx") as? String)?.lowercase()?.takeIf { it.matches(Regex("(0x)?[a-f0-9]{64}")) }
+            return DrackPayInvoice(id, asset, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, tx)
         }
+
+        private fun amount(value: Any?, digits: Int): BigInteger? =
+            (value as? String)?.takeIf { it.matches(Regex("(0|[1-9][0-9]{0,${digits - 1}})")) }?.toBigInteger()
     }
 }

@@ -38,6 +38,8 @@ class MainActivity : FragmentActivity() {
             com.example.moneymanager.NotifOffer.handleIntent(this, intent)
             // Tautan undangan Ruang Pasangan (drack.site/join?code=...)
             com.example.moneymanager.CoupleInviteLink.handle(intent)
+            // Tagihan DRACK Pay dari checkout (drackwallet://pay/<ID>)
+            com.example.moneymanager.defi.DrackPayLink.handle(intent)
         }
         enableEdgeToEdge()
 
@@ -81,5 +83,6 @@ class MainActivity : FragmentActivity() {
         com.example.moneymanager.DrackWidget.handleIntent(intent)
         com.example.moneymanager.NotifOffer.handleIntent(this, intent)
         com.example.moneymanager.CoupleInviteLink.handle(intent)
+        com.example.moneymanager.defi.DrackPayLink.handle(intent)
     }
 }

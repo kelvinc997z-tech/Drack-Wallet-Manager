@@ -1,6 +1,7 @@
 package com.example.moneymanager.defi
 
 import androidx.test.core.app.ApplicationProvider
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -75,7 +76,8 @@ class DrackPayTest {
 
     @Test fun onlyUnpaidKasInvoiceCanBePaid() {
         val current = DrackPayClient.parseInvoice(id, invoice("pending"))
-        assertEquals(123456789L, current.units)
+        assertEquals(123456789L, current.units.toLong())
+        assertEquals("1,23456789 KAS", current.amount())
         assertTrue(current.canPay)
         assertFalse(current.matchesPayment(DrackPayClient.parseInvoice(id, invoice("pending").put("units", "10"))))
         for (status in listOf("paid", "confirming", "underpaid")) {
@@ -83,7 +85,7 @@ class DrackPayTest {
         }
         assertFalse(DrackPayClient.parseInvoice(id, invoice("pending", "1")).canPay)
         assertThrows(IllegalStateException::class.java) {
-            DrackPayClient.parseInvoice(id, invoice("pending", token = "USDT"))
+            DrackPayClient.parseInvoice(id, invoice("pending", token = "USDC"))
         }
     }
 
@@ -97,5 +99,187 @@ class DrackPayTest {
         assertEquals(tx, reopened.drackPayTx(id))
         assertFalse(reopened.recordDrackPayAttempt(id, "c".repeat(64)))
         assertNull(DefiStore(context, "another-drackpay-test-account").drackPayTx(id))
+    }
+
+    // ---- USDT di BNB Smart Chain ----
+
+    private val seller = "0x" + "a1".repeat(20)
+
+    private fun usdt(status: String = "pending", units: String = "25001300000000000001") = JSONObject()
+        .put("id", id).put("token", "USDT").put("chain", "0x38").put("contract", BSC_USDT)
+        .put("recipient", seller).put("units", units).put("status", status).put("required", 15)
+        .put("orderRef", "ORDER-1").put("shop", "Toko uji").put("tx", JSONObject.NULL)
+
+    @Test fun usdtInvoiceKeepsEveryDigitOfTheAmount() {
+        val invoice = DrackPayClient.parseInvoice(id, usdt())
+        assertEquals(DrackPayAsset.USDT, invoice.asset)
+        assertEquals("25001300000000000001", invoice.units.toString())
+        assertEquals("25,001300000000000001 USDT", invoice.amount())
+        assertTrue(invoice.canPay)
+        assertFalse(DrackPayClient.parseInvoice(id, usdt("paid").put("tx", "0x" + "b".repeat(64))).canPay)
+        // Gateway yang mendeteksi transfer sendiri: dana sudah terlihat, jadi tidak boleh dibayar lagi
+        assertFalse(DrackPayClient.parseInvoice(id, usdt("confirming").put("received", "25001300000000000001")).canPay)
+        assertFalse(DrackPayClient.parseInvoice(id, usdt().put("received", "1")).canPay)
+        assertFalse(DrackPayClient.parseInvoice(id, usdt().put("tx", "0x" + "b".repeat(64))).canPay)
+    }
+
+    @Test fun usdtInvoiceRejectsAnythingThatIsNotAPlainWalletTransfer() {
+        for (bad in listOf(
+            usdt().put("chain", "0x1"), usdt().put("contract", "0x" + "c".repeat(40)), usdt().put("contract", JSONObject.NULL),
+            usdt().put("recipient", BSC_USDT), usdt().put("recipient", "0x" + "0".repeat(40)), usdt().put("recipient", "0x" + "0".repeat(39) + "1"),
+            usdt().put("recipient", "0x" + "0".repeat(36) + "dead"), usdt().put("recipient", "kaspa:" + "a".repeat(61)),
+            usdt(units = "0"), usdt(units = "-5"), usdt(units = "1.5"), usdt(units = "01"), usdt(units = "1" + "0".repeat(24)), usdt().put("units", 25),
+            usdt("expired"), usdt().put("required", 0), usdt().put("orderRef", "a b"), usdt().put("id", "0x" + "c".repeat(64)),
+        )) assertThrows(bad.toString(), IllegalStateException::class.java) { DrackPayClient.parseInvoice(id, bad) }
+    }
+
+    private val key = EvmWallet.keyAt("test test test test test test test test test test test junk", 0)
+    private val me = EvmWallet.addressOf(key)
+    private val gas = EvmWallet.GasQuote(java.math.BigInteger.valueOf(60_000), false, java.math.BigInteger.valueOf(1_000_000_000), java.math.BigInteger.valueOf(1_000_000_000))
+
+    @Test fun signedTransferPaysExactlyTheInvoice() {
+        val units = java.math.BigInteger("25001300000000000001")
+        val raw = BscUsdt.sign(key, java.math.BigInteger.valueOf(7), gas, seller, units)
+        assertTrue(BscUsdt.pays(raw, me, seller, units))
+        assertFalse(BscUsdt.pays(raw, me, seller, units + java.math.BigInteger.ONE))
+        assertFalse(BscUsdt.pays(raw, me, "0x" + "a2".repeat(20), units))
+        assertFalse(BscUsdt.pays(raw, seller, seller, units))
+        assertEquals("0xa9059cbb" + "0".repeat(24) + "a1".repeat(20) + units.toString(16).padStart(64, '0'), BscUsdt.transferData(seller, units))
+        for (to in listOf(BSC_USDT, "0x" + "0".repeat(40), " $seller")) assertTrue(to, runCatching { BscUsdt.transferData(to, units) }.isFailure)
+        assertTrue(runCatching { BscUsdt.transferData(seller, java.math.BigInteger.ZERO) }.isFailure)
+    }
+
+    /** Node dan gateway tiruan: tidak ada satu pun permintaan yang keluar dari tes. */
+    private class Fake(val rpc: (String, org.json.JSONArray) -> Any?, val gateway: (String) -> Pair<Int, JSONObject>) {
+        val calls = mutableListOf<String>()
+        val http: okhttp3.OkHttpClient = okhttp3.OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            val body = request.body?.let { b -> okio.Buffer().also { b.writeTo(it) }.readUtf8() }
+            val (code, json) = if (request.url.host == "pay.drackpay.online") {
+                val name = if (request.url.encodedPath.endsWith("/verify")) "verify" else "invoice"
+                calls += name; gateway(name)
+            } else {
+                val call = JSONObject(body!!); val method = call.getString("method")
+                calls += method
+                200 to JSONObject().put("jsonrpc", "2.0").put("id", call.get("id")).put("result", rpc(method, call.getJSONArray("params")) ?: JSONObject.NULL)
+            }
+            okhttp3.Response.Builder().request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(code).message("tes")
+                .body(json.toString().toResponseBody()).build()
+        }.build()
+    }
+
+    private val tx = "0x" + "b".repeat(64)
+    private fun mined(success: Boolean, block: Int) = { method: String, _: org.json.JSONArray ->
+        when (method) {
+            "eth_getTransactionReceipt" -> JSONObject().put("status", if (success) "0x1" else "0x0").put("blockNumber", "0x64")
+            "eth_blockNumber" -> "0x" + block.toString(16)
+            else -> error(method)
+        }
+    }
+
+    private fun track(account: String, fake: Fake, paid: Boolean = true, late: Boolean = false): Pair<DefiStore, DrackPayProgress> {
+        val store = DefiStore(ApplicationProvider.getApplicationContext(), account)
+        if (paid) assertTrue(store.recordDrackPayAttempt(id, tx, "0xraw"))
+        val clock = { System.currentTimeMillis() + if (late) 120_000 else 0 }
+        val tracker = DrackPayTracker(store, DrackPayClient(fake.http), EvmRpc(EvmNetworks.byId("bsc"), fake.http), clock)
+        return store to kotlinx.coroutines.runBlocking { tracker.check(id) }
+    }
+
+    @Test fun waitsForFifteenConfirmationsBeforeAskingTheGateway() {
+        val fake = Fake(mined(true, 113)) { 200 to usdt() }
+        val (store, progress) = track("t-wait", fake)
+        assertEquals(14, progress.confirmations)
+        assertFalse(progress.canPay)
+        assertFalse("verify" in fake.calls)
+        assertEquals(listOf(id), store.openDrackPay())
+    }
+
+    @Test fun confirmedPaymentIsHandedToTheGatewayAndClosed() {
+        val fake = Fake(mined(true, 114)) { 200 to if (it == "verify") usdt("paid").put("tx", tx) else usdt() }
+        val (store, progress) = track("t-paid", fake)
+        assertEquals(DrackPayInvoice.Status.PAID, progress.invoice.status)
+        assertNull(progress.issue)
+        assertTrue(store.openDrackPay().isEmpty())
+        assertEquals("tetap tercatat, tidak bisa dibayar lagi", tx, store.drackPayTx(id))
+        assertFalse(store.recordDrackPayAttempt(id, "0x" + "c".repeat(64)))
+    }
+
+    @Test fun gatewayThatDetectsPaymentsItselfNeedsNoTransactionId() {
+        val fake = Fake({ _, _ -> error("tidak perlu node") }) { 200 to usdt("paid").put("tx", tx).put("received", "25001300000000000001") }
+        val (store, progress) = track("t-auto", fake)
+        assertNull(progress.issue)
+        assertEquals(listOf("invoice"), fake.calls)
+        assertTrue(store.openDrackPay().isEmpty())
+    }
+
+    @Test fun invoicePaidBySomeoneElseIsReported() {
+        val fake = Fake({ _, _ -> error("tidak perlu node") }) { 200 to usdt("paid").put("tx", "0x" + "d".repeat(64)) }
+        assertEquals(DrackPayProgress.Issue.PAID_BY_OTHER, track("t-other", fake).second.issue)
+    }
+
+    @Test fun onlyAFinallyFailedTransactionMayBePaidAgain() {
+        val early = track("t-early", Fake(mined(false, 101)) { 200 to usdt() })
+        assertEquals(tx, early.first.drackPayTx(id))
+        assertFalse(early.second.canPay)
+        val (store, progress) = track("t-failed", Fake(mined(false, 114)) { 200 to usdt() })
+        assertEquals(DrackPayProgress.Issue.FAILED, progress.issue)
+        assertTrue(progress.canPay)
+        assertNull(store.drackPayTx(id))
+        assertTrue(store.recordDrackPayAttempt(id, "0x" + "c".repeat(64)))
+    }
+
+    @Test fun rejectedPaymentStaysBlocked() {
+        val (store, progress) = track("t-reject", Fake(mined(true, 200)) { if (it == "verify") 409 to JSONObject() else 200 to usdt() })
+        assertEquals(DrackPayProgress.Issue.REJECTED, progress.issue)
+        assertFalse(progress.canPay)
+        assertEquals(tx, store.drackPayTx(id))
+    }
+
+    @Test fun unknownTransactionIsOnlyCalledLostAfterAMinute() {
+        val unknown = { _: String, _: org.json.JSONArray -> null }
+        assertNull(track("t-new", Fake(unknown) { 200 to usdt() }).second.issue)
+        val (store, progress) = track("t-lost", Fake(unknown) { 200 to usdt() }, late = true)
+        assertEquals(DrackPayProgress.Issue.NOT_FOUND, progress.issue)
+        assertFalse(progress.canPay)
+        assertEquals("0xraw", store.drackPayRaw(id))
+    }
+
+    private fun quote(usdtBalance: String, bnb: String, chain: String = "0x38", simulated: String = "0x1") = Fake({ method, params ->
+        when (method) {
+            "eth_chainId" -> chain
+            "eth_getBalance" -> bnb
+            "eth_call" -> if (params.getJSONObject(0).getString("data").startsWith("0x70a08231")) usdtBalance else simulated
+            "eth_estimateGas" -> "0xc350" // 50.000
+            "eth_gasPrice" -> "0x3b9aca00" // 1 gwei
+            else -> error(method)
+        }
+    }) { error("tidak perlu gateway") }.let { fake ->
+        runCatching { kotlinx.coroutines.runBlocking { EvmRpc(EvmNetworks.byId("bsc"), fake.http).usdtQuote(me, seller, java.math.BigInteger.valueOf(1000)) } } to fake.calls
+    }
+
+    @Test fun quoteChecksChainBalancesAndSimulation() {
+        val ok = quote("0x3e8", "0xde0b6b3a7640000").first.getOrThrow()
+        assertEquals(60_000L, ok.gasLimit.toLong())
+        assertEquals("60000000000000", ok.maxCost.toString())
+        assertTrue("jaringan salah", quote("0x3e8", "0xde0b6b3a7640000", chain = "0x1").first.isFailure)
+        assertTrue("USDT kurang satu unit", quote("0x3e7", "0xde0b6b3a7640000").first.exceptionOrNull()!!.message!!.contains("USDT"))
+        assertTrue("tanpa BNB", quote("0x3e8", "0x0").first.exceptionOrNull()!!.message!!.contains("BNB"))
+        assertTrue("BNB kurang", quote("0x3e8", "0x1").first.exceptionOrNull()!!.message!!.contains("BNB"))
+        assertTrue("simulasi gagal", quote("0x3e8", "0xde0b6b3a7640000", simulated = "0x0").first.isFailure)
+        assertFalse("tidak pernah mengirim", "eth_sendRawTransaction" in quote("0x3e8", "0xde0b6b3a7640000").second)
+    }
+
+    @Test fun usdtPaymentShowsInHistoryAsUsdt() {
+        val sent = DefiStore.SentTx(tx, USDT_BEP20_HISTORY_ID, seller, java.math.BigInteger.ONE, 0, "pending")
+        assertEquals("USDT", sent.symbolOverride)
+        assertEquals("https://bscscan.com/tx/$tx", sent.chain!!.txUrl(tx))
+    }
+
+    // ---- Tautan dari checkout ----
+
+    @Test fun walletLinkCarriesOnlyAnInvoiceId() {
+        assertEquals(id, DrackPayLink.parse("drackwallet://pay/$id"))
+        for (link in listOf("drackwallet://pay/$id?amount=1", "drackwallet://pay/${id.uppercase()}", "drackwallet://pay/", "drackwallet://couple/$id",
+            "https://pay/$id", "drackwallet://pay/$id/x", "drackwallet://pay/$id#x")) assertNull(link, DrackPayLink.parse(link))
     }
 }

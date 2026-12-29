@@ -41,3 +41,6 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: accounts-shots, path: app/build/accounts-shots, if-no-files-found: ignore, retention-days: 3 }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: drackpay-shots, path: app/build/drackpay-shots, if-no-files-found: ignore, retention-days: 3 }
