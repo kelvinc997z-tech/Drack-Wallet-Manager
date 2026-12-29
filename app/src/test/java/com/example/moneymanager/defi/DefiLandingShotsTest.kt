@@ -10,6 +10,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.example.moneymanager.GlassBackground
 import com.example.moneymanager.LocalIsDark
 import com.example.moneymanager.ThemeState
@@ -32,9 +38,9 @@ import java.math.BigInteger
 class DefiLandingShotsTest {
     @get:Rule val rule = createAndroidComposeRule<androidx.activity.ComponentActivity>()
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable (DefiController) -> Unit) {
+    private fun shot(name: String, dark: Boolean = true, content: @androidx.compose.runtime.Composable (DefiController) -> Unit) {
         val app = rule.activity.applicationContext as android.app.Application
-        ThemeState.init(app); ThemeState.setMode(app, "dark")
+        ThemeState.init(app); ThemeState.setMode(app, if (dark) "dark" else "light")
         DefiStore(rule.activity, "demo").networkId = TRX_ID
         val c = DefiController(rule.activity, CoroutineScope(Dispatchers.Unconfined), "demo")
         c.trxAddress = "TMVQGm1qAQYVdetCeGRRkTWYYrLXuHK2HC"
@@ -44,7 +50,7 @@ class DefiLandingShotsTest {
         c.balances["eth"] = BigInteger("120000000000000000")
         c.prices = mapOf("tron" to 3_300.0, "ethereum" to 52_000_000.0)
         rule.setContent {
-            CompositionLocalProvider(LocalIsDark provides true) {
+            CompositionLocalProvider(LocalIsDark provides dark) {
                 MaterialTheme(colorScheme = lightColorScheme()) {
                     GlassBackground { Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp).statusBarsPadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) { content(c) } }
                 }
@@ -55,8 +61,33 @@ class DefiLandingShotsTest {
         captureWindow(rule.activity.window, bmp)
         File("build/shots").mkdirs()
         File("build/shots/$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        if (name in setOf("ld-defi-home", "ld-defi-light")) {
+            // Sertakan kartu DeFi bersama tangkapan layar rekening di CI.
+            File("build/accounts-shots").mkdirs()
+            File("build/shots/$name.png").copyTo(File("build/accounts-shots/$name.png"), overwrite = true)
+        }
     }
     @Test fun home() = shot("ld-defi-home") { c -> DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {}) }
+    @Test fun actionsAndPrivacy() {
+        val calls = mutableListOf<String>()
+        shot("ld-defi-light", dark = false) { c ->
+            DefiHome(c, false, {}, { calls.add("receive") }, { calls.add("send") },
+                { calls.add("scan") }, {}, {}, {}, {}, onBuy = { calls.add("buy") })
+        }
+        for (action in listOf("send", "receive", "buy", "scan")) {
+            rule.onNodeWithTag("defi_$action").performScrollTo().assertIsEnabled().performClick()
+        }
+        org.junit.Assert.assertEquals(listOf("send", "receive", "buy", "scan"), calls)
+        rule.onNodeWithTag("defi_hide").performScrollTo().performClick()
+        rule.onNodeWithTag("defi_amount").assertTextEquals("••••••")
+        rule.onNodeWithTag("defi_hide").performClick()
+    }
+    @Test fun busyLocksActions() {
+        shot("ld-defi-busy") { c -> DefiHome(c, true, {}, {}, {}, {}, {}, {}, {}, {}) }
+        for (action in listOf("send", "receive", "buy", "scan", "refresh")) {
+            rule.onNodeWithTag("defi_$action").assertIsNotEnabled()
+        }
+    }
     @Test fun send() = shot("ld-defi-kirim") { c -> Trc20SendPage(c, false, onTrx = {}) { _, _, _ -> } }
     @Test fun review() = shot("ld-defi-tinjau") { c ->
         Trc20ReviewPage(c, Trc20Review("TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7", BigInteger.valueOf(25_500_000), 40_000_000, 27_300_000, 65_000, false), false) {}

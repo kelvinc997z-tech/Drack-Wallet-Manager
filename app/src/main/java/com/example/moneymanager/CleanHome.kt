@@ -133,26 +133,26 @@ fun CleanBalanceCard(
 
 /** Tombol pil lebar 52dp: ikon + label dalam satu baris. [filled] = aksi utama (tinta penuh). */
 @Composable
-private fun PillAction(modifier: Modifier, label: String, icon: ImageVector, tag: String, filled: Boolean = false, onClick: () -> Unit) {
+internal fun PillAction(modifier: Modifier, label: String, icon: ImageVector, tag: String, filled: Boolean = false, enabled: Boolean = true, onClick: () -> Unit) {
     val dark = ThemeState.isDark
     val theme = ThemeState.theme
     val ink = theme?.ink ?: if (dark) Fresh.DarkInk else Fresh.LightInk
     val surface = theme?.card ?: if (dark) Fresh.DarkCard else Fresh.LightSurface
-    val bg = if (filled) theme?.cta ?: ink else surface
-    val fg = if (filled) theme?.ctaInk ?: (if (dark) Fresh.LightInk else Color.White) else ink
+    val bg = if (!enabled) Hairline.copy(alpha = 0.08f) else if (filled) theme?.cta ?: ink else surface
+    val fg = if (!enabled) Dim else if (filled) theme?.ctaInk ?: (if (dark) Fresh.LightInk else Color.White) else ink
     val edge = theme?.ink?.copy(alpha = 0.12f) ?: if (dark) Color.White.copy(alpha = 0.08f) else Fresh.LightOutline
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.height(52.dp).clip(shape).background(bg)
+        modifier.heightIn(min = 52.dp).clip(shape).background(bg)
             .then(if (filled) Modifier else Modifier.border(1.dp, edge, shape))
-            .pressScale(targetScale = 0.96f, onClick = onClick)
+            .pressScale(targetScale = 0.96f, enabled = enabled, onClick = onClick)
             .semantics(mergeDescendants = true) { role = Role.Button }
             .testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
     ) {
         Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
-        Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 

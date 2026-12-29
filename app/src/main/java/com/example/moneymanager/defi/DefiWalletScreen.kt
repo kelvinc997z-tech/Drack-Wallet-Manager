@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -72,7 +71,12 @@ import com.example.moneymanager.Amber
 import com.example.moneymanager.AppBackButton
 import com.example.moneymanager.AppIcon
 import com.example.moneymanager.appFieldColors
-import com.example.moneymanager.BankBlue
+import com.example.moneymanager.Fresh
+import com.example.moneymanager.FreshBlockBox
+import com.example.moneymanager.ThemeState
+import com.example.moneymanager.displayFont
+import com.example.moneymanager.appSurfaceColor
+import com.example.moneymanager.appCardBorder
 import com.example.moneymanager.Coral
 import com.example.moneymanager.DialogSurface
 import com.example.moneymanager.DialogTitle
@@ -96,12 +100,11 @@ import java.math.RoundingMode
 import java.text.NumberFormat
 import java.util.Locale
 
-internal val DefiPurple = Color(0xFF7C3AED)
-internal val KaspaColor = Color(0xFF49EACB)
+internal val defiActionFill: Color get() = ThemeState.theme?.cta ?: Ink
+internal val defiActionInk: Color get() = ThemeState.theme?.ctaInk ?: if (ThemeState.isDark) Fresh.LightInk else Color.White
 internal const val KASPA_COINGECKO = "kaspa"
 /** Jumlah alamat penerima & kembalian Kaspa yang dipindai (gap limit). */
 internal const val KASPA_SCAN = 25
-internal val DefiGradient = listOf(Color(0xFF4C1D95), DefiPurple, Color(0xFF2E9BEA), Color(0xFF34D3A0))
 
 internal sealed interface Page {
     object Home : Page
@@ -1009,12 +1012,13 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
 @Composable
 internal fun Onboarding(deviceSecure: Boolean, onImport: () -> Unit, onCreate: () -> Unit, onOpenSecurity: () -> Unit) {
-    HeroCard {
-        Text(tr("DeFi Wallet"), color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-        Text(tr("Dompet kripto non-kustodian: hanya Anda yang memegang kunci."), color = Color.White.copy(alpha = 0.85f), fontSize = 13.sp)
-        Spacer(Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            listOf("Ethereum", "Base", "Arbitrum", "Optimism", "Polygon", "BNB").forEach { Chip(it) }
+    val fg = ThemeState.theme?.heroInk ?: Fresh.HeroText
+    FreshBlockBox(Modifier.fillMaxWidth(), RoundedCornerShape(26.dp), ThemeState.theme?.hero ?: Fresh.Hero, hero = true) {
+        Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(tr("Dompet kripto non-kustodian: hanya Anda yang memegang kunci."), color = fg, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                Chains.all.filterNot { it.isTestnet }.forEach { ChainLogo(it, 30.dp) }
+            }
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
@@ -1043,8 +1047,8 @@ internal fun LockedCard(address: String, busy: Boolean, onUnlock: () -> Unit) {
     LaunchedEffect(Unit) { onUnlock() }
     Spacer(Modifier.height(24.dp))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(88.dp).clip(CircleShape).background(Brush.linearGradient(DefiGradient)), contentAlignment = Alignment.Center) {
-            AppIcon("🔒", tint = Color.White, size = 40.dp)
+        Box(Modifier.size(88.dp).clip(CircleShape).background(defiActionFill), contentAlignment = Alignment.Center) {
+            AppIcon("🔒", tint = defiActionInk, size = 40.dp)
         }
     }
     Text(tr("Dompet terkunci"), color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
@@ -1111,15 +1115,15 @@ internal fun ChooseAccount(addresses: List<String>, busy: Boolean, onSave: (Int)
                 Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
-                    .background(if (i == selected) DefiPurple.copy(alpha = 0.14f) else Color.Transparent)
+                    .background(if (i == selected) Sky.copy(alpha = 0.14f) else Color.Transparent)
                     .clickable { selected = i }
                     .padding(horizontal = 10.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (i == selected) DefiPurple else Dim, CircleShape),
+                    Modifier.size(20.dp).clip(CircleShape).border(2.dp, if (i == selected) Sky else Dim, CircleShape),
                     contentAlignment = Alignment.Center
-                ) { if (i == selected) Box(Modifier.size(10.dp).clip(CircleShape).background(DefiPurple)) }
+                ) { if (i == selected) Box(Modifier.size(10.dp).clip(CircleShape).background(Sky)) }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(tr("Akun {0}", i + 1), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -1138,7 +1142,7 @@ internal fun CreatePhrase(phrase: String, onNext: () -> Unit) {
     WarnBox(tr("Tulis 12 kata ini di kertas sesuai urutan dan simpan di tempat aman. Jangan screenshot atau simpan di cloud. Kehilangan seed phrase = kehilangan dana."))
     WordGrid(phrase.split(' '))
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { ack = !ack }) {
-        Checkbox(checked = ack, onCheckedChange = { ack = it }, colors = CheckboxDefaults.colors(checkedColor = DefiPurple))
+        Checkbox(checked = ack, onCheckedChange = { ack = it }, colors = CheckboxDefaults.colors(checkedColor = defiActionFill, checkmarkColor = defiActionInk))
         Text(tr("Saya sudah menulis seed phrase ini dengan benar."), color = Ink, fontSize = 13.sp)
     }
     DefiButton(tr("Lanjut verifikasi"), onClick = onNext, enabled = ack)
@@ -1308,9 +1312,9 @@ internal fun ReviewPage(c: DefiController, p: Page.Review, busy: Boolean, onConf
         Text(
             buildAnnotatedString {
                 val a = p.to
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = DefiPurple)) { append(a.take(8)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.take(8)) }
                 append(a.substring(8, a.length - 6))
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = DefiPurple)) { append(a.takeLast(6)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.takeLast(6)) }
             },
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 13.sp, lineHeight = 19.sp
         )
@@ -1424,7 +1428,6 @@ internal fun DeleteDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
 // Kaspa (SDK resmi rusty-kaspa v2.1.0)
 // ---------------------------------------------------------------------------------------------
 
-internal val KaspaGradient = listOf(Color(0xFF0B2E2B), Color(0xFF136F63), Color(0xFF1FB89E), Color(0xFF49EACB))
 
 @Composable
 internal fun KaspaSendPage(c: DefiController, busy: Boolean, initial: SendQr? = null, onNext: (to: String, amount: String, max: Boolean) -> Unit) {
@@ -1494,9 +1497,9 @@ internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boole
         Text(
             buildAnnotatedString {
                 val a = p.to
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = KaspaColor)) { append(a.take(14)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.take(14)) }
                 append(a.substring(14, a.length - 8))
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = KaspaColor)) { append(a.takeLast(8)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.takeLast(8)) }
             },
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp
         )
@@ -1524,14 +1527,8 @@ internal fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable Co
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         AppBackButton(onClick = onBack)
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon("🛡", tint = Mint, size = 12.dp)
-                Spacer(Modifier.width(4.dp))
-                Text(tr("Non-kustodian · terenkripsi di perangkat"), color = Dim, fontSize = 11.sp)
-            }
-        }
+        Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-0.6).sp, fontFamily = displayFont(), modifier = Modifier.weight(1f))
         if (menu != null) {
             Box {
                 Box(Modifier.size(40.dp).clip(CircleShape).background(Hairline.copy(alpha = 0.06f)).pressScale { open = true }, contentAlignment = Alignment.Center) {
@@ -1541,44 +1538,6 @@ internal fun DefiHeader(title: String, onBack: () -> Unit, menu: (@Composable Co
             }
         }
     }
-}
-
-@Composable
-internal fun HeroCard(colors: List<Color> = DefiGradient, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(colors))
-            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
-            .padding(20.dp),
-        content = content
-    )
-}
-
-@Composable
-internal fun HeroAction(label: String, icon: String, modifier: Modifier, onClick: () -> Unit) {
-    Column(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.16f))
-            .border(1.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(14.dp))
-            .pressScale(onClick = onClick)
-            .padding(vertical = 10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        AppIcon(icon, tint = Color.White, size = 20.dp)
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-internal fun Chip(text: String) {
-    Text(
-        text, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = 0.18f)).padding(horizontal = 8.dp, vertical = 3.dp)
-    )
 }
 
 @Composable
@@ -1632,20 +1591,27 @@ internal fun SmallAction(label: String, icon: String, onClick: () -> Unit) {
 
 @Composable
 internal fun DefiButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), enabled: Boolean = true, primary: Boolean = true, loading: Boolean = false) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(50)
+    val active = enabled && !loading
+    val background = when {
+        !active && !loading -> Hairline.copy(alpha = 0.08f)
+        primary -> defiActionFill
+        else -> appSurfaceColor()
+    }
+    val content = when {
+        !active && !loading -> Dim
+        primary -> defiActionInk
+        else -> Ink
+    }
     Box(
-        modifier
-            .height(52.dp)
-            .clip(shape)
-            .then(
-                if (primary) Modifier.background(if (enabled) Brush.linearGradient(listOf(DefiPurple, BankBlue)) else Brush.linearGradient(listOf(Dim.copy(alpha = 0.3f), Dim.copy(alpha = 0.3f))))
-                else Modifier.background(Hairline.copy(alpha = 0.06f)).border(1.dp, Hairline.copy(alpha = 0.12f), shape)
-            )
-            .pressScale(enabled = enabled && !loading, onClick = onClick),
+        modifier.heightIn(min = 52.dp).clip(shape).background(background)
+            .then(if (primary) Modifier else Modifier.border(1.dp, appCardBorder(), shape))
+            .pressScale(enabled = active, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = if (primary) Color.White else Sky, strokeWidth = 2.dp)
-        else Text(text, color = if (primary) Color.White else if (enabled) Ink else Dim, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+        if (loading) CircularProgressIndicator(Modifier.size(20.dp), color = content, strokeWidth = 2.dp)
+        else Text(text, color = content, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -1670,7 +1636,7 @@ internal fun ErrorBox(text: String) {
 }
 
 @Composable
-internal fun fieldColors() = appFieldColors(DefiPurple)
+internal fun fieldColors() = appFieldColors(Sky)
 
 // ---------------------------------------------------------------------------------------------
 // Utilitas

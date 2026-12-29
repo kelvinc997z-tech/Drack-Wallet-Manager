@@ -387,6 +387,13 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Periksa jumlah KAS sebelum membuka QRIS uji. Simulasi ini tidak memindahkan rupiah atau KAS.",
         "Untuk membayar pesanan DRACK Pay, pindai QR dengan KAS atau USDT. Dompet membedakan pesanan yang nominal dan alamatnya sama.",
     )),
+    92 to ("1.1.89" to listOf(
+        "Dompet DeFi mengikuti tema Beranda. Ketuk nama jaringan di kartu saldo untuk berganti jaringan.",
+        "Kirim, Terima, Beli, dan Pindai tersedia di bawah saldo. Ketuk ikon mata untuk menyembunyikan saldo dan nominal di tab Aktivitas.",
+    )),
+    91 to ("1.1.88" to listOf(
+        "Status pembelian KAS melalui QRIS uji bisa diperiksa dari menu Beli.",
+    )),
     90 to ("1.1.87" to listOf(
         "Buka DeFi dan pilih BNB Chain, Polygon, atau Base. Ketuk IDRX untuk melihat saldo, menerima, atau mengirim token.",
         "BNB Chain dan Polygon memakai IDRX bulat. Base mendukung dua angka desimal. Periksa jaringan dan biaya sebelum mengirim.",
