@@ -23,6 +23,8 @@ Dibuka dari tombol **+** di Beranda → accent bar → **DeFi Wallet**.
   alamat `kaspa:…` dari seed phrase yang sama (jalur resmi `m/44'/111111'/0'`, 25 alamat penerima +
   25 kembalian dipindai), terima (QR), kirim (termasuk Maks), biaya dihitung SDK (fee rate dari node),
   data jaringan lewat REST resmi `api.kaspa.org`, explorer `explorer.kaspa.org`.
+- **DRACK Pay**: bayar tagihan KAS dan USDT (BEP-20) dari `pay.drackpay.online`. Tagihan dibuka lewat tombol di
+  checkout (`drackwallet://pay/<ID>`), pindai QR, atau tempel tautan. Lihat bagian *Pembayaran DRACK Pay*.
 - Saldo + estimasi Rupiah (CoinGecko), riwayat kirim dengan status, tautan explorer.
 
 ## Model keamanan
@@ -48,7 +50,7 @@ Diuji: alamat turunan cocok dengan vektor uji resmi (`test … junk` → `0xf39F
 transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim, tujuan, nominal cocok).
 
 ## Batasan yang perlu diketahui
-- Kirim: koin native (ETH/POL/BNB/SOL/KAS). Token SPL baru ditampilkan; kirim token SPL/ERC-20, NFT, swap,
+- Kirim: koin native (ETH/POL/BNB/SOL/KAS). Token SPL baru ditampilkan; kirim token SPL/ERC-20 secara bebas, NFT, swap,
   dan koneksi dApp belum ada.
 - Kaspa: bila memori HP tidak cukup memuat SDK, aplikasi menampilkan pesan (tidak lagi tertutup paksa).
 - Kaspa: hanya mainnet; dompet Kaspa generasi lama (KDX / web wallet lama, jalur `m/44'/972/0'`) belum didukung.
@@ -59,6 +61,21 @@ transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim
 - RPC memakai node publik (publicnode.com). Belum diaudit pihak ketiga — **uji dulu di Sepolia**
   dengan nominal kecil sebelum memakai dana besar.
 - Bila kunci layar HP diganti/dihapus, kunci Keystore ikut hilang → impor ulang dengan seed phrase.
+
+## Pembayaran DRACK Pay
+
+- Tautan dan QR hanya membawa ID tagihan. Toko, nominal, dan alamat selalu dibaca dari `pay.drackpay.online`, dan
+  dibaca ulang tepat sebelum tanda tangan. Bila ada yang berubah, tidak ada yang ditandatangani.
+- USDT: kontrak dan chain ID (56) adalah konstanta di aplikasi (`BscUsdt.kt`), tidak pernah dari server. Saldo USDT dan
+  BNB diperiksa, transfer disimulasikan lewat `eth_call`, lalu transaksi bertanda tangan didekode ulang: pengirim,
+  penerima, nominal, kontrak, nonce, dan gas harus sama dengan yang ditinjau.
+- Nominal ditampilkan lengkap tanpa pembulatan, karena gateway dapat membedakan pesanan dari selisih kecil.
+- ID transaksi disimpan sebelum dikirim. Satu tagihan tidak bisa dibayar dua kali dari HP ini, kecuali transaksinya
+  sudah pasti gagal di blockchain (15 konfirmasi dengan status gagal, USDT tidak berpindah).
+- Bila jaringan tidak mengenal transaksi setelah satu menit, tombol **Kirim ulang** mengirim byte yang sama. Nonce-nya
+  sama, jadi tidak bisa membayar dua kali.
+- Setelah 15 konfirmasi, ID transaksi diserahkan ke gateway. Gateway yang mendeteksi pembayaran sendiri tidak
+  memerlukannya, dan aplikasi cukup membaca status lunas.
 
 ## Sebelum memakai uang sungguhan (Kaspa)
 
