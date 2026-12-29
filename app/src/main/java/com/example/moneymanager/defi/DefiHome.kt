@@ -147,8 +147,7 @@ internal fun DefiHome(
     onDelete: () -> Unit,
     onActivateKaspa: () -> Unit,
     kaspaStatus: String? = null,
-    onDrackPay: (() -> Unit)? = null,
-    swapAuth: (suspend (String, String) -> Boolean)? = null,
+    onBuy: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val ch = c.chain
