@@ -61,7 +61,7 @@ const val TRX_ID = "trx"
 const val USDT_TRC20_HISTORY_ID = -196L
 
 object Chains {
-    private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(tr(" (uji coba)")), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
+    private fun evm(n: EvmNetwork) = Chain(n.id, n.name.removeSuffix(tr(" (Testnet)")), n.symbol, 18, n.color, ChainKind.EVM, n.coingeckoId, n.isTestnet, evm = n)
 
     val all: List<Chain> = buildList {
         add(Chain(BTC_ID, "Bitcoin", "BTC", BtcWallet.DECIMALS, 0xFFF7931A, ChainKind.BITCOIN, "bitcoin", false))

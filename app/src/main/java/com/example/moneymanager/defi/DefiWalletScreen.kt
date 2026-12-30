@@ -908,7 +908,7 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
 
                     Page.BuyKas -> KasBuyOptions(busy, { go(Page.BuyKasQris) }, { go(Page.BuyKasSwap) })
                     Page.BuyKasSwap -> key(c.address,c.kaspa?.primary) {
-                        DrackSwapEstimate(c,busy,{ title, subtitle -> auth(title,subtitle) },{ url -> openUrl(context,url) })
+                        DrackSwapEstimate(busy)
                     }
                     Page.BuyKasQris -> key(c.address,c.kaspa?.primary) {
                         val address = c.kaspa?.primary
@@ -1298,7 +1298,7 @@ internal fun SendPage(c: DefiController, busy: Boolean, initial: SendQr? = null,
             textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    if (net.isTestnet) WarnBox(tr("Sepolia adalah jaringan uji coba: koinnya tidak bernilai. Cocok untuk mencoba alur kirim dengan aman."))
+    if (net.isTestnet) WarnBox(tr("ETH di Sepolia tidak memiliki nilai pasar."))
     DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = addrCheck is EvmWallet.AddressCheck.Valid && amount.isNotBlank() && (token == null || token.parse(amount) != null) && !busy, loading = busy)
 }
 
@@ -1400,7 +1400,7 @@ internal fun KaspaVerifyCard(verified: Boolean, busy: Boolean, onVerify: () -> U
         Text(tr("Jalur turunan: m/44'/111111'/0'/0/0 (standar Kaspa-NG, Kaspium, Tangem)."), color = Dim, fontSize = 12.sp)
         Text(
             tr("Sebelum menerima dana besar: impor seed phrase yang sama ke Kaspa-NG atau Kaspium: alamat penerima pertama ") +
-                tr("harus SAMA PERSIS dengan alamat di bawah. Uji dulu dengan nominal kecil."),
+                tr("harus sama dengan alamat di bawah."),
             color = Dim, fontSize = 12.sp, lineHeight = 17.sp
         )
         DefiButton(

@@ -88,7 +88,7 @@ import java.util.Locale
 private val SolPurple = Color(0xFF9945FF)
 private val SolGreen = Color(0xFF14F195)
 
-/** Logo resmi tiap jaringan (sumber: @web3icons/core, lisensi MIT); jaringan uji ditampilkan abu-abu. */
+/** Logo resmi tiap jaringan (sumber: @web3icons/core, lisensi MIT); testnet ditampilkan abu-abu. */
 internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
     ChainKind.SOLANA -> R.drawable.ic_net_sol
     ChainKind.KASPA -> R.drawable.ic_net_kas
@@ -168,7 +168,7 @@ internal fun DefiHome(
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(DialogSurface)) {
                 DropdownMenuItem(text = { Text(tr("Tampilkan seed phrase")) }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { menu = false; onReveal() })
                 DropdownMenuItem(text = { Text(if (c.hideBalance) tr("Tampilkan saldo") else tr("Sembunyikan saldo")) }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { menu = false; c.toggleHide() })
-                DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan jaringan uji") else tr("Tampilkan jaringan uji")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
+                DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan testnet") else tr("Tampilkan testnet")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
                 DropdownMenuItem(text = { Text(tr("Hapus dompet dari HP ini"), color = NavInk.legible(Coral)) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
             }
         }
@@ -207,7 +207,7 @@ internal fun DefiHome(
                     lineHeight = 39.sp)), autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 34.sp, stepSize = 1.sp),
                     maxLines = 2, modifier = Modifier.testTag("defi_amount"))
                 val detail = when {
-                    ch.isTestnet -> tr("Jaringan uji coba · tidak bernilai")
+                    ch.isTestnet -> tr("Testnet · aset tanpa nilai")
                     c.hideBalance || !ready || bal == null -> null
                     else -> c.idrOf(ch, bal)
                 }
@@ -252,7 +252,7 @@ internal fun DefiHome(
     if (tab == 0) {
         // Aset di jaringan terpilih
         GlassCard(Modifier.fillMaxWidth()) {
-            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · uji coba") else "",
+            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · Testnet") else "",
                 amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "-", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
             Idrx.on(ch.evm?.chainId)?.let { token ->
                 TokenRow(logo = { TokenLogo("IDRX") }, title = "IDRX", subtitle = "Rupiah · " + ch.name,
@@ -275,7 +275,7 @@ internal fun DefiHome(
                 val b = c.balances[other.id]
                 val inactive = c.addressOf(other) == null
                 TokenRow(
-                    logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · uji" else "",
+                    logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · Testnet" else "",
                     amount = when { inactive -> tr("Aktifkan"); c.hideBalance -> "•••"; b == null -> "-"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
                     fiat = if (c.hideBalance || inactive) null else b?.let { c.idrOf(other, it) },
                     onClick = { c.select(other) }
@@ -384,7 +384,7 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             listOf(false, true).forEach { testnet ->
                 val group = list.filter { it.isTestnet == testnet }
                 if (group.isNotEmpty()) {
-                    Text(if (testnet) tr("JARINGAN UJI") else tr("JARINGAN UTAMA"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                    Text(if (testnet) tr("TESTNET") else tr("JARINGAN UTAMA"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                     group.forEach { ch -> NetworkRow(c, ch) { c.select(ch); onDismiss() } }
                 }
             }
@@ -392,7 +392,7 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.toggleTestnets() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("Tampilkan jaringan uji"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Tampilkan testnet"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text(tr("Solana Devnet & Sepolia: koin tidak bernilai, untuk mencoba"), color = Dim, fontSize = 11.sp)
                 }
                 Switch(checked = c.showTestnets, onCheckedChange = { c.toggleTestnets() }, colors = SwitchDefaults.colors(checkedTrackColor = defiActionFill, checkedThumbColor = defiActionInk))
@@ -478,7 +478,7 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, initial: SendQr? = nu
             textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    if (ch.isTestnet) WarnBox(tr("Solana Devnet adalah jaringan uji coba: SOL-nya tidak bernilai. Cocok untuk mencoba alur kirim."))
+    if (ch.isTestnet) WarnBox(tr("SOL di Solana Devnet tidak memiliki nilai pasar."))
     else WarnBox(tr("Mulai dengan nominal kecil. Biaya jaringan Solana sekitar 0,000005 SOL; alamat baru harus menerima minimal ±0,00089 SOL (aturan rent)."))
     DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = valid && amount.isNotBlank() && !busy, loading = busy)
 }
@@ -513,7 +513,7 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
 }
 
 @Composable
-internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (String,String)->Boolean, link: (String)->Unit) {
+internal fun DrackSwapEstimate(busy: Boolean) {
     Text("USDT · BNB Smart Chain → KAS · Kaspa", color = Ink, fontWeight = FontWeight.SemiBold)
     val client = remember { DrackPayClient() }
     val scope = rememberCoroutineScope()
@@ -535,11 +535,12 @@ internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (
                 result = ""
             }
         }, enabled = !loading, singleLine = true, label = { Text("USDT · BNB Smart Chain") },
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag("kas_estimate_amount")
     )
-    Text(tr("Estimasi StealthEX melalui DRACK Pay. Order dibatasi."), color = Ink, fontSize = 12.sp)
+    Text(tr("Estimasi dari StealthEX"), color = Ink, fontSize = 12.sp)
     if (result.isNotEmpty()) Text(result, color = Ink, fontWeight = FontWeight.SemiBold)
-    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), onClick = {
+    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), modifier = Modifier.fillMaxWidth().testTag("kas_estimate"), onClick = {
         loading = true
         expiry = 0L
         result = ""
@@ -558,105 +559,4 @@ internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (
             }
         }
     }, enabled = !busy && !loading && amount.toBigDecimalOrNull()?.signum() == 1)
-    PilotPanel(c,amount,busy || loading,auth,link)
-}
-
-@Composable
-private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
-                       auth: suspend (String,String)->Boolean, link: (String)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    if (!open) {
-        DefiButton("Pilot StealthEX",onClick = { open = true },enabled = !busy,primary = false)
-        return
-    }
-    val refund = c.address
-    val recipient = c.kaspa?.primary
-    if (refund == null || recipient == null || !c.kaspaVerified) {
-        Text("Aktifkan dan verifikasi alamat Kaspa untuk mengikuti pilot.",color = Ink)
-        return
-    }
-    val scope = rememberCoroutineScope()
-    var code by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var order by remember { mutableStateOf<SwapOrder?>(null) }
-    var message by remember { mutableStateOf("") }
-    var last by remember { mutableStateOf(c.store.lastSwap(refund)) }
-    val enabled = !busy && !loading
-    val valid = enabled && code.matches(Regex("[a-f0-9]{64}"))
-    val client = remember(code) { DrackSwap(code,recipient,refund) }
-    fun runStep(failure: String, block: suspend () -> Unit) {
-        if (loading || busy) return
-        loading = true
-        message = ""
-        scope.launch {
-            try { block() }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = failure }
-            finally { loading = false }
-        }
-    }
-    OutlinedTextField(value = code,onValueChange = { code = it.trim().lowercase(); order = null; message = "" },
-        label = { Text("Kode pilot") },singleLine = true,enabled = enabled,
-        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth())
-    Text("Terima KAS di $recipient\nPengembalian USDT di $refund",color = Ink,fontSize = 13.sp)
-    val q = order
-    val input = amount.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()
-    if (q == null || q.status == "quoted") {
-        Text("DRACK Pay memproses jumlah dan kedua alamat. StealthEX menerima detail order dan informasi koneksi saat Anda menyetujui penukaran.",color = Ink,fontSize = 12.sp)
-        DefiButton("Minta kurs tetap",enabled = valid && amount.toBigDecimalOrNull()?.signum() == 1,onClick = {
-            runStep("Periksa kode, wilayah dan jumlah USDT.") { order = client.quote(requireNotNull(input)) }
-        })
-        last?.let { id ->
-            DefiButton("Cek order terakhir",primary = false,enabled = valid,onClick = {
-                runStep("Status belum tersedia. Simpan ID $id dan periksa kembali.") { order = client.status(id) }
-            })
-        }
-    }
-    if (q != null) {
-        Text("${q.amount} USDT (BEP-20) → ${q.receive} KAS",color = Ink,fontWeight = FontWeight.Bold)
-        if (q.status == "quoted") {
-            Text("Kurs berlaku hingga ${java.util.Date(q.expires)}",color = Ink)
-            TextButton(onClick = { link("https://stealthex.io/terms/") }) { Text("Ketentuan StealthEX") }
-            DefiButton("Setujui ketentuan dan buat order",enabled = valid && q.amount == input,onClick = {
-                runStep("Cek order terakhir sebelum mencoba lagi. ID ${q.id}") {
-                    check(c.store.rememberSwap(refund,q.id))
-                    last = q.id
-                    order = null
-                    order = client.create(q)
-                }
-            })
-        } else {
-            val status = when (q.status) {
-                "waiting" -> "Menunggu deposit"
-                "confirming" -> "Menunggu konfirmasi"
-                "exchanging" -> "Sedang ditukar"
-                "sending" -> "KAS sedang dikirim"
-                "finished" -> "Selesai menurut StealthEX"
-                "failed" -> "Gagal"
-                "refunded" -> "Dana dikembalikan menurut StealthEX"
-                "expired" -> "Kedaluwarsa"
-                else -> "Perlu pemeriksaan. Hubungi dukungan DRACK Pay."
-            }
-            Text("$status · ${q.id}",color = Ink)
-            val tx = c.store.swapTx(q.id)
-            if (tx != null) Text("TX ID lokal · periksa status di BscScan\n$tx",color = Ink)
-            if (q.payout != null) Text("TX ID KAS\n${q.payout}",color = Ink)
-            if (q.status == "waiting" && q.deposit != null && tx == null) {
-                Text("Deposit StealthEX · BNB Smart Chain\n${q.deposit}\nBatas deposit ${java.util.Date(q.expires)}\nBiaya jaringan dalam BNB. Kirim satu kali saja.",color = Ink)
-                DefiButton("Kirim ${q.amount} USDT",enabled = valid && q.expires > System.currentTimeMillis()+90000,onClick = {
-                    runStep("Periksa saldo USDT dan BNB, waktu deposit, serta TX ID sebelum mencoba lagi.") {
-                        if (client.send(c,q,auth) != null) message = "Transaksi disiarkan. Periksa status order."
-                    }
-                })
-            }
-            DefiButton("Perbarui status",enabled = valid,onClick = {
-                runStep("Status belum tersedia.") { order = client.status(q.id).also { check(it.sameTerms(q)) } }
-            })
-            DefiButton("Kembali ke kurs",primary = false,enabled = enabled,onClick = { order = null; message = "" })
-        }
-    }
-    if (loading) Text("Memproses…",color = Ink)
-    if (message.isNotEmpty()) Text(message,color = Ink)
 }

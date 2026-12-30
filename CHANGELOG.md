@@ -6,6 +6,12 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## 1.1.90
+
+- DeFi meminta izin kamera saat pengguna mengetuk Pindai. Foto nota memakai izin yang sama. Jika akses ditolak, pengguna dapat membuka pengaturan aplikasi.
+- Beli menampilkan estimasi USDT ke KAS dari StealthEX tanpa kode. Pengajuan order dan pengiriman dana melalui StealthEX dihapus dari aplikasi.
+- Keterangan QRIS lebih singkat. Simulasi tetap terpisah dari pembayaran nyata.
+
 ## 1.1.89
 
 - DeFi → Beli → Kaspa. Tinjau nominal dan alamat, lalu konfirmasi untuk melihat QRIS uji. Status diperbarui otomatis saat layar terbuka. Demo tanpa kode tidak mengubah saldo.

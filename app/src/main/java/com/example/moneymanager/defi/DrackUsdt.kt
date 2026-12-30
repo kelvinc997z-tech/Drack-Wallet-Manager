@@ -17,6 +17,8 @@ import org.web3j.crypto.TransactionEncoder
 import org.web3j.utils.Numeric
 
 
+internal const val BSC_USDT = "0x55d398326f99059ff775485246999027b3197955"
+
 internal data class DrackUsdt(
     val id: String, val shop: String, val ref: String?, val recipient: String,
     val units: BigInteger, val tag: String?, val paid: Boolean
