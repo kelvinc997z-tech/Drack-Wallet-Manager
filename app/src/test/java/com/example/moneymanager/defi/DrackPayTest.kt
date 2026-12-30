@@ -179,6 +179,19 @@ class DrackPayTest {
         assertFalse(DrackPayClient.parseInvoice(id, usdt().put("tx", "0x" + "b".repeat(64))).canPay)
     }
 
+    /** Gateway dapat menambah pecahan kecil pada harga sebagai penanda pesanan. Yang dibayar selalu units, bukan price. */
+    @Test fun amountWithItsOwnDigitsIsPaidAndShownInFull() {
+        val usdt = DrackPayClient.parseInvoice(id, usdt(units = "12007800000000000000").put("price", "12000000000000000000"))
+        assertEquals("12,0078 USDT", usdt.amount())
+        assertNull(usdt.paymentTag)
+        assertEquals("0xa9059cbb" + "0".repeat(24) + "a1".repeat(20) + "12007800000000000000".toBigInteger().toString(16).padStart(64, '0'),
+            BscUsdt.transferData(usdt.recipient, usdt.units, usdt.paymentTag))
+        assertEquals("https://pay.drackpay.online/checkout#$id", DrackPayClient.checkoutUrl(id, usdt.paymentTag))
+        val kas = DrackPayClient.parseInvoice(id, invoice("pending").put("units", "1200780000").put("price", "1200000000"))
+        assertEquals(1_200_780_000L, kas.units.longValueExact())
+        assertEquals("12,0078 KAS", kas.amount())
+    }
+
     @Test fun usdtInvoiceRejectsAnythingThatIsNotAPlainWalletTransfer() {
         for (bad in listOf(
             usdt().put("chain", "0x1"), usdt().put("contract", "0x" + "c".repeat(40)), usdt().put("contract", JSONObject.NULL),
