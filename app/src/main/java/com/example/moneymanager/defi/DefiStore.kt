@@ -115,13 +115,6 @@ class DefiStore(context: Context, uid: String) {
     fun setStatus(hash: String, status: String) = write(history().map { if (it.hash == hash) it.copy(status = status) else it })
     internal fun drackPayTx(invoiceId: String): String? = prefs.getString("drackpay_tx_$invoiceId", null)
     internal fun lastDrackPayInvoice(): String? = prefs.getString("drackpay_last_invoice", null)
-    internal fun swapTx(id: String) = prefs.getString("swap_tx_$id",null)
-    internal fun recordSwapAttempt(id: String, hash: String): Boolean = synchronized(paymentLock) {
-        swapTx(id) == null && prefs.edit().putString("swap_tx_$id",hash).commit()
-    }
-    internal fun lastSwap(owner: String) = prefs.getString("swap_last_$owner",null)
-    internal fun rememberSwap(owner: String, id: String) = prefs.edit().putString("swap_last_$owner",id).commit()
-
     // Commit before broadcasting so a restart or an ambiguous node response cannot trigger a second payment.
     internal fun recordDrackPayAttempt(invoiceId: String, txId: String): Boolean = synchronized(paymentLock) {
         drackPayTx(invoiceId) == null && prefs.edit()

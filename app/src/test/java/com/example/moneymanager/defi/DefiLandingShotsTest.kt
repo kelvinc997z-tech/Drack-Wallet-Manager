@@ -69,6 +69,32 @@ class DefiLandingShotsTest {
             File("build/shots/$name.png").copyTo(File("build/accounts-shots/$name.png"), overwrite = true)
         }
     }
+    @Test fun grantedCameraLaunchesTheQrScannerOnTap() {
+        val app = rule.activity.application
+        org.robolectric.Shadows.shadowOf(app.packageManager)
+            .setSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY, true)
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(android.Manifest.permission.CAMERA)
+        lateinit var scan: (String) -> Unit
+        rule.setContent { scan = rememberQrScanner {} }
+        rule.runOnIdle {
+            val activity = org.robolectric.Shadows.shadowOf(rule.activity)
+            org.junit.Assert.assertNull(activity.nextStartedActivity)
+            scan("Pindai")
+            val intent = requireNotNull(activity.nextStartedActivity)
+            org.junit.Assert.assertEquals("com.journeyapps.barcodescanner.CaptureActivity", intent.component?.className)
+            org.junit.Assert.assertEquals("QR_CODE", intent.getStringExtra("SCAN_FORMATS"))
+        }
+    }
+
+    @Test fun estimateOnly() {
+        shot("ld-defi-estimate") { DrackSwapEstimate(false) }
+        rule.onNodeWithText("Pilot StealthEX").assertDoesNotExist()
+        rule.onNodeWithText("Kode pilot").assertDoesNotExist()
+        rule.onNodeWithTag("kas_estimate").assertIsNotEnabled()
+        rule.onNodeWithTag("kas_estimate_amount").performTextInput("12,5")
+        rule.onNodeWithTag("kas_estimate").assertIsEnabled()
+    }
+
     @Test fun buyKasDemoWithoutSandbox() {
         val address = "kaspa:" + "q".repeat(61)
         val store = DefiStore(rule.activity, "demo-kas")

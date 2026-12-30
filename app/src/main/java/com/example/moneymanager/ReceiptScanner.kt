@@ -184,6 +184,12 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, o
             }
         }
     }
+    val takePhoto = rememberCameraAccess {
+        val f = shotFile().apply { delete() }
+        ExternalPick.begin(context)
+        try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
+        catch (e: Exception) { ExternalPick.end(context); error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
+    }
     if (compact) {
         var menu by remember { mutableStateOf(false) }
         LaunchedEffect(error) { error?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); error = null } }
@@ -192,10 +198,7 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, o
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = DialogSurface) {
                 DropdownMenuItem(text = { Text(tr("Foto nota")) }, modifier = Modifier.testTag("btn_scan_camera"), onClick = {
                     menu = false
-                    val f = shotFile().apply { delete() }
-                    ExternalPick.begin(context)
-                    try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
-                    catch (e: Exception) { ExternalPick.end(context); error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
+                    takePhoto()
                 })
                 DropdownMenuItem(text = { Text(tr("Galeri")) }, modifier = Modifier.testTag("btn_scan_gallery"), onClick = { menu = false; ExternalPick.begin(context); gallery.launch("image/*") })
             }
@@ -205,10 +208,7 @@ fun ScanReceiptButton(modifier: Modifier = Modifier, compact: Boolean = false, o
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CapsuleAction(text = if (busy) tr("Membaca nota…") else tr("Foto nota"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_receipt"), onClick = {
-                val f = shotFile().apply { delete() }
-                ExternalPick.begin(context)
-                try { camera.launch(androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", f)) }
-                catch (e: Exception) { ExternalPick.end(context); error = tr("Kamera tidak bisa dibuka. Pakai Galeri.") }
+                takePhoto()
             })
             CapsuleAction(text = tr("Galeri"), enabled = !busy, modifier = Modifier.weight(1f).testTag("btn_scan_gallery"), onClick = { ExternalPick.begin(context); gallery.launch("image/*") })
         }

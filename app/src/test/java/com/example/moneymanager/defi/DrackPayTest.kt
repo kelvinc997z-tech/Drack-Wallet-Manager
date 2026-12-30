@@ -85,18 +85,15 @@ class DrackPayTest {
         assertEquals(sol,SendQr.parse("solana:$sol",Chains.byId("sol"))?.address)
         assertNull(SendQr.parse("solana:$sol?spl-token=$sol",Chains.byId("sol")))
     }
-    @Test fun pilotTransferIsExactAndLimitedToValidWaitingDeposits() {
-        val deposit = "0x" + "a".repeat(40)
-        val order = SwapOrder(id,"1.00000001","42","kaspa:test","0x"+"b".repeat(40),"waiting",
-            System.currentTimeMillis()+180000,deposit,null)
-        val payload = order.transferData()
-        assertEquals("0xa9059cbb" + "0".repeat(24) + "a".repeat(40),payload.take(74))
-        assertEquals("1000000010000000000",payload.drop(74).toBigInteger(16).toString())
-        for (bad in listOf(order.copy(status="finished"),order.copy(expires=0),order.copy(deposit=BSC_USDT),
-            order.copy(deposit=order.refund),order.copy(deposit=null),order.copy(deposit="0x"+"0".repeat(40)))) {
-            assertTrue(runCatching { bad.transferData() }.isFailure)
-        }
+    @Test fun mergedManifestAllowsCameraAndRegistersScanner() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        assertTrue(info.requestedPermissions.orEmpty().contains(android.Manifest.permission.CAMERA))
+        val capture = android.content.ComponentName(context, com.journeyapps.barcodescanner.CaptureActivity::class.java)
+        assertFalse(pm.getActivityInfo(capture, 0).exported)
     }
+
     @Test fun estimateRequiresMatchingRouteAmountAndExpiry() {
         val data = JSONObject().put("amount", "100").put("receive", "123.456")
             .put("from", "USDT").put("network", "bsc").put("to", "KAS")

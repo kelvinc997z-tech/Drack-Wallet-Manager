@@ -40,12 +40,12 @@ internal fun KasBuyOptions(busy: Boolean, rupiah: () -> Unit, swap: () -> Unit) 
             ChainLogo(Chains.byId(KASPA_ID))
             Column(Modifier.weight(1f)) {
                 Text("Kaspa · KAS", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(tr("QRIS · Rupiah (uji)"), color = Dim)
+                Text(tr("QRIS · Simulasi rupiah"), color = Dim)
             }
             Text("›", color = Ink, fontSize = 26.sp)
         }
     }
-    DefiButton(tr("Tukar USDT ke KAS"), onClick = swap, enabled = !busy, primary = false)
+    DefiButton(tr("Estimasi USDT ke KAS"), onClick = swap, enabled = !busy, primary = false)
 }
 
 private fun rupiah(value: Long) = "Rp" + NumberFormat.getIntegerInstance(Locale("id", "ID")).format(value)
@@ -69,7 +69,7 @@ private fun KasSummary(address: String, amount: Long, units: Long, rate: Long? =
                 Text(rupiah(amount) + " · QRIS", color = Dim)
             }
         }
-        if (rate != null) Text(tr("Kurs uji") + " · " + rupiah(rate) + " / KAS", color = Ink, modifier = Modifier.padding(top = 14.dp))
+        if (rate != null) Text(tr("Kurs") + " · " + rupiah(rate) + " / KAS", color = Ink, modifier = Modifier.padding(top = 14.dp))
         Text(tr("Alamat Kaspa penerima"), color = Dim, modifier = Modifier.padding(top = 14.dp))
         Text(address, color = Ink, fontSize = 13.sp)
     }
@@ -102,7 +102,7 @@ internal fun KasQrisPanel(
         return
     }
     Text(if (demo) tr("Demo lokal · Tanpa pembayaran atau perubahan saldo.")
-        else tr("QRIS uji · Tidak ada rupiah atau KAS yang berpindah."), color = Dim)
+        else tr("Simulasi QRIS · Saldo rupiah dan KAS tidak berubah."), color = Dim)
     val quote = review
     if (quote != null) {
         fun edit() { review = null; failed = false; demoPayment = false }
@@ -164,24 +164,23 @@ internal fun KasQrisPanel(
     Text(tr("Rp1.500 – Rp10.000.000"), color = Dim, fontSize = 12.sp)
     if (price != null) {
         if (preview != null) KasSummary(address, amount, preview.units, price)
-        else Text(tr("Kurs uji") + " · " + rupiah(price) + " / KAS", color = Ink)
+        else Text(tr("Kurs") + " · " + rupiah(price) + " / KAS", color = Ink)
         if (input.isNotBlank() && preview == null) Text(tr("Nominal di luar batas pembelian."), color = Ink)
         if (!demo) {
             OutlinedTextField(code, onValueChange = { code = it.trim().lowercase().take(64) },
-                label = { Text(tr("Kode akses QRIS uji")) }, singleLine = true,
-                supportingText = { Text(tr("Gunakan kode pengujian dari pemilik DrackPay.")) },
+                label = { Text(tr("Kode akses QRIS")) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), modifier = Modifier.fillMaxWidth())
         }
         DefiButton(tr("Tinjau pembelian"), onClick = { review = preview },
             modifier = Modifier.fillMaxWidth().testTag("kas_review"),
             enabled = enabled && preview != null && (demo || (!loading && code.matches(Regex("[a-f0-9]{64}")))))
-    } else if (loading) Text(tr("Memuat kurs uji…"), color = Ink)
+    } else if (loading) Text(tr("Memuat kurs…"), color = Ink)
     else {
-        Text(tr("QRIS uji belum tersedia."), color = Ink)
+        Text(tr("QRIS belum tersedia."), color = Ink)
         DefiButton(tr("Coba lagi"), onClick = { refresh++ }, primary = false)
     }
-    DefiButton(if (demo) tr("Kembali ke QRIS uji") else tr("Coba demo tanpa kode"),
+    DefiButton(if (demo) tr("Kembali ke QRIS") else tr("Coba demo tanpa kode"),
         onClick = { code = ""; demo = !demo }, primary = false, enabled = enabled,
         modifier = Modifier.fillMaxWidth().testTag("kas_demo"))
 }
@@ -235,23 +234,23 @@ private fun KasReceipt(
             } while (true)
         }
     }
-    Text(tr("Pesanan QRIS uji terakhir"), color = Dim)
+    Text(tr("Pesanan QRIS terakhir"), color = Dim)
     order?.let { result ->
         val status = when (result.status) {
-            "pending" -> tr("Menunggu pembayaran uji")
+            "pending" -> tr("Menunggu pembayaran")
             "paid" -> when (result.step) {
                 "simulated" -> tr("Simulasi pengiriman KAS selesai")
-                "reviewed" -> tr("Pembayaran uji diverifikasi")
-                else -> tr("Pembayaran uji lunas, menunggu verifikasi")
+                "reviewed" -> tr("Pembayaran diverifikasi")
+                else -> tr("Menunggu verifikasi pembayaran")
             }
             "expired" -> tr("Kedaluwarsa")
-            "failed", "cancelled" -> tr("Pembayaran uji dibatalkan atau gagal")
-            "refunded", "partially_refunded" -> tr("Pengembalian dana uji tercatat")
+            "failed", "cancelled" -> tr("Pembayaran dibatalkan atau gagal")
+            "refunded", "partially_refunded" -> tr("Pengembalian dana tercatat")
             else -> tr("Status masih diproses")
         }
         Text(status, color = Ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         KasSummary(address, result.amount, result.units)
-        Text(tr("QRIS uji · Tidak ada rupiah atau KAS yang berpindah."), color = Dim)
+        Text(tr("Simulasi QRIS · Saldo rupiah dan KAS tidak berubah."), color = Dim)
         if (result.status == "pending" && !failed) {
             var image by remember(id) { mutableStateOf<Bitmap?>(null) }
             var imageError by remember(id) { mutableStateOf(false) }
@@ -265,7 +264,7 @@ private fun KasReceipt(
             }
             image?.let {
                 Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Image(it.asImageBitmap(), tr("QRIS uji"), Modifier.size(236.dp)
+                    Image(it.asImageBitmap(), tr("QRIS"), Modifier.size(236.dp)
                         .background(Color.White, RoundedCornerShape(16.dp)).padding(12.dp))
                 }
             }
