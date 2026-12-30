@@ -4,6 +4,8 @@
 // (token PRO_WEBHOOK_TOKEN, satu id donasi sekali; nominal minimal dicek di SQL: Rp 99.000 promo s.d. 27 Des 2026, lalu Rp 129.000).
 // Bukti asal Saweria: signature (secret SAWERIA_STREAM_KEY) bila diisi; selain itu kunci rahasia di URL webhook
 // /saweria?k=... (secret SAWERIA_HOOK_SECRET, min. 32 karakter) — URL itu hanya diisi pemilik di dasbor Saweria.
+// Kode "DRK-NXXXXXXX" milik NKRI Simulator: diteruskan ke Worker nkri-akun lewat service binding NKRI. N bukan heksa, jadi
+// findCode tidak pernah menganggapnya kode Pro, dan jalur Pro berjalan tanpa menyentuh NKRI sama sekali.
 import { HttpError } from './google.js'
 import { maskCode } from './ratelimit.js'
 
@@ -29,6 +31,24 @@ export const findCode = (msg) => {
   return m ? `DRK-${m[1].toUpperCase()}` : null
 }
 
+/** "... drk-n2345678 ..." → "DRK-N2345678" (kode bayar NKRI Simulator). */
+export const findNkriCode = (msg) => {
+  const m = /\bDRK[-\s\u2010-\u2015]*(N[2-9A-HJKMNP-TV-Z]{7})\b/i.exec(String(msg ?? ''))
+  return m ? `DRK-${m[1].toUpperCase()}` : null
+}
+
+/** Catat pembayaran NKRI. Aman diulang: satu id donasi dihitung sekali di nkri-akun. */
+async function nkriPaid(env, code, p) {
+  try {
+    const result = await env.NKRI.bayar({ transaksi: String(p.id ?? ''), kode: code, nominal: Number(p.amount_raw) })
+    console.log('Saweria NKRI', p.id, maskCode(code), p.amount_raw, result)
+    return { result: `nkri_${result}` }
+  } catch (e) {
+    console.error('Pembayaran NKRI gagal dicatat', p.id, maskCode(code), p.amount_raw, e?.message)
+    throw new HttpError(503, 'unavailable', 'Pembayaran NKRI gagal dicatat, coba lagi.')
+  }
+}
+
 export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   const hook = env.SAWERIA_HOOK_SECRET && env.SAWERIA_HOOK_SECRET.length >= 32 ? env.SAWERIA_HOOK_SECRET : null
   if ((!env.SAWERIA_STREAM_KEY && !hook) || !env.PRO_WEBHOOK_TOKEN || !env.SUPABASE_SERVICE_KEY) throw new HttpError(503, 'unavailable', 'Webhook Saweria belum dikonfigurasi.')
@@ -44,7 +64,10 @@ export async function saweriaWebhook(req, env, fetchImpl = fetch) {
   }
   if (p.type !== 'donation') return { result: 'ignored' }
   const code = findCode(p.message)
-  if (!code) return { result: 'no_code' }
+  if (!code) {
+    const nkri = findNkriCode(p.message)
+    return nkri ? nkriPaid(env, nkri, p) : { result: 'no_code' }
+  }
   // Gagal tertutup: hanya service_role (fungsi tertutup untuk anon sejak migrasi 0012); tanpa fallback ke kunci publik.
   const key = env.SUPABASE_SERVICE_KEY
   const res = await fetchImpl(`${env.SUPABASE_URL}/rest/v1/rpc/pro_grant_saweria`, {

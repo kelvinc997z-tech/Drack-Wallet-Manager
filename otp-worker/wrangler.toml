@@ -27,5 +27,11 @@ name = "RATE_LIMITER"
 namespace_id = "1001"
 simple = { limit = 30, period = 60 }
 
+# Pembayaran NKRI Simulator (kode DRK-N…) diteruskan ke Worker nkri-akun. Worker itu harus sudah terpasang sebelum deploy ini.
+[[services]]
+binding = "NKRI"
+service = "nkri-akun"
+entrypoint = "Saweria"
+
 [observability]
 enabled = true

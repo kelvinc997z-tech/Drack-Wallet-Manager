@@ -4,7 +4,7 @@
 //   → membuat kode 6 digit, menyimpan HANYA hash-nya di Firestore otp_codes/{uid} (klien tidak bisa membaca),
 //     lalu mengirim email lewat Resend.  200 { sent, email } | { alreadyVerified }
 // POST /mcp    Authorization: Bearer <MCP_API_KEY>   MCP pemasaran Threads (mcp.js, Streamable HTTP stateless)
-// POST /saweria                  webhook donasi Saweria → aktivasi DRACK Pro (pro.js)
+// POST /saweria                  webhook donasi Saweria → aktivasi DRACK Pro, atau akses NKRI Simulator untuk kode DRK-N… (pro.js)
 // GET  /logo?k=bk:bca            logo merek dari daftar tetap, PNG ≥ 32 px, cache 30 hari (logo.js)
 // GET  /prices?ids=c:BTC,s:SPY   harga kripto (CoinGecko) & ETF/saham (Yahoo) dalam IDR + perubahan 24 jam, cache 45 dtk (prices.js)
 // POST /otp/verify    Authorization: Bearer <Firebase ID token>   body { code }
