@@ -11,8 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
-      VERSION_NAME: 9.0.0-uji
-      VERSION_CODE: 900000
+      VERSION_NAME: 9.0.1-uji
+      VERSION_CODE: 900001
       STORE_PASSWORD: kunci-uji
       KEY_PASSWORD: kunci-uji
     steps:
