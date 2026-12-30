@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { proPrice, refreshPro, useProState } from '../data/pro'
-import { PriceTag } from './Upgrade'
+import { PRO_PRICE, refreshPro, useProState } from '../data/pro'
 import { useApp } from '../ctx'
 import { tr } from '../i18n'
 import { Icon } from '../icons'
@@ -25,8 +24,8 @@ export function ProCard() {
         : st.pro ? <p><span className="pill strong" style={{ color: '#5BE6A8' }}>{st.source === 'early' ? tr('Pro aktif · early adopter') : tr('Pro aktif')}</span></p>
         : (
           <div className="prose sm">
-            <p><PriceTag /></p>
-            <p>{tr('Cara aktivasi: kirim {p} lewat Saweria dan tulis kode akun di pesan. Pro aktif otomatis dalam beberapa menit.', { p: proPrice() })}</p>
+            <p><b>{PRO_PRICE}</b></p>
+            <p>{tr('Cara aktivasi: kirim {p} lewat Saweria dan tulis kode akun di pesan. Pro aktif otomatis dalam beberapa menit.', { p: PRO_PRICE })}</p>
             <p>{tr('Kode akun')}: <code style={{ fontSize: 16, fontWeight: 800 }}>{st.code}</code> <button className="btn sm" onClick={copy}>{copied ? tr('Tersalin') : tr('Salin')}</button></p>
             <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <a className="btn primary sm" href={SAWERIA_URL} target="_blank" rel="noopener noreferrer">{tr('Beli lewat Saweria')}</a>

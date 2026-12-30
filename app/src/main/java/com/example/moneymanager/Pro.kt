@@ -37,10 +37,8 @@ object Pro {
     const val FREE_ACCOUNTS = 3
     const val FREE_POCKETS = 2
     const val FREE_REMINDERS = 3
-    /** Promo Rp 99.000 s.d. 27 Des 2026 23:59 WIB, lalu Rp 129.000 (sama dengan web/src/data/pro.ts & migrasi 0011). */
-    private val PROMO_END = java.time.OffsetDateTime.parse("2026-12-28T00:00:00+07:00").toInstant().toEpochMilli()
-    fun isPromo(now: Long = System.currentTimeMillis()) = now < PROMO_END
-    fun price(now: Long = System.currentTimeMillis()) = if (isPromo(now)) "Rp 99.000" else "Rp 129.000"
+    /** Harga tetap, tanpa batas waktu (sama dengan web/src/data/pro.ts & migrasi 0021). */
+    const val PRICE = "Rp 99.000"
     private const val PREFS = "drack_pro"
 
     var isPro by mutableStateOf(true)
@@ -111,7 +109,7 @@ fun ProUpgradeDialog() {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (f.isEmpty()) tr("Selamat datang! Akun Anda memakai paket Gratis. Buka semua fitur dengan sekali bayar.") else tr("{f} khusus DRACK Pro.").replace("{f}", tr(f)))
                 Pro.BENEFITS.forEach { Text("• " + tr(it), fontSize = 13.sp) }
-                Text(Pro.price() + (if (Pro.isPromo()) " (" + tr("Promo s.d. 27 Des 2026") + ", " + tr("normal") + " Rp 129.000)" else "") + " · " + tr("sekali bayar, selamanya"), fontWeight = FontWeight.Bold)
+                Text(Pro.PRICE + " · " + tr("sekali bayar, selamanya"), fontWeight = FontWeight.Bold)
                 if (Pro.code.isNotEmpty()) Text(tr("Kode akun") + ": " + Pro.code, fontWeight = FontWeight.Bold)
             }
         },
@@ -129,7 +127,7 @@ fun ProLockedScreen(feature: String) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             AppIcon("⭐", tint = Amber, size = 40.dp)
             Text(tr("{f} khusus DRACK Pro").replace("{f}", tr(feature)), fontWeight = FontWeight.Bold, fontSize = 18.sp, textAlign = TextAlign.Center, color = appTextPrimary())
-            Text(tr("Buka semua fitur dengan sekali bayar {p}.").replace("{p}", Pro.price()), textAlign = TextAlign.Center, color = appTextDim())
+            Text(tr("Buka semua fitur dengan sekali bayar {p}.").replace("{p}", Pro.PRICE), textAlign = TextAlign.Center, color = appTextDim())
             Button(onClick = { Pro.upgrade = feature }) { Text(tr("Upgrade ke Pro")) }
         }
     }
