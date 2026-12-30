@@ -34,11 +34,15 @@ internal class DrackPayTracker(
     suspend fun check(id: String): DrackPayProgress {
         val invoice = gateway.invoice(id)
         val tx = store.drackPayTx(id) ?: return DrackPayProgress(invoice)
-        if (invoice.status == DrackPayInvoice.Status.PAID) return settled(invoice, tx)
+        if (recorded(invoice)) return settled(invoice, tx)
         return if (invoice.asset == DrackPayAsset.USDT) usdt(invoice, tx) else DrackPayProgress(submit(invoice, tx) ?: invoice, tx).let {
-            if (it.invoice.status == DrackPayInvoice.Status.PAID) settled(it.invoice, tx) else it
+            if (recorded(it.invoice)) settled(it.invoice, tx) else it
         }
     }
+
+    /** Gateway sudah selesai dengan tagihan ini: lunas, atau tautannya dicabut dan dananya tercatat untuk diputuskan toko. */
+    private fun recorded(invoice: DrackPayInvoice) =
+        invoice.status == DrackPayInvoice.Status.PAID || (invoice.status == DrackPayInvoice.Status.REVOKED && invoice.tx != null)
 
     private fun settled(invoice: DrackPayInvoice, tx: String): DrackPayProgress {
         store.finishDrackPay(invoice.id)
@@ -48,7 +52,7 @@ internal class DrackPayTracker(
 
     /** null = gateway belum bisa mencatat transaksi ini (belum terlihat, atau gangguan sesaat). */
     private suspend fun submit(invoice: DrackPayInvoice, tx: String): DrackPayInvoice? =
-        if (!invoice.canPay) null else try { gateway.verify(invoice, tx) } catch (_: IOException) { null }
+        if (!invoice.awaitsTx) null else try { gateway.verify(invoice, tx) } catch (_: IOException) { null }
 
     /** Node bisa terlambat mengenal transaksi baru, jadi tunggu satu menit sebelum menyebutnya tidak ditemukan. */
     private suspend fun lost(id: String, tx: String) = now() - store.drackPayAt(id) > 60_000 && !rpc.knows(tx)
@@ -58,7 +62,7 @@ internal class DrackPayTracker(
             rpc.receipt(tx) ?: return DrackPayProgress(invoice, tx, issue = if (lost(invoice.id, tx)) DrackPayProgress.Issue.NOT_FOUND else null)
         } catch (_: RpcException) {
             // Node tidak menjawab: gateway memakai dua node sendiri, jadi tetap minta diperiksa
-            return submit(invoice, tx)?.takeIf { it.status == DrackPayInvoice.Status.PAID }?.let { settled(it, tx) } ?: DrackPayProgress(invoice, tx)
+            return submit(invoice, tx)?.takeIf(::recorded)?.let { settled(it, tx) } ?: DrackPayProgress(invoice, tx)
         }
         if (receipt.confirmations < invoice.required) return DrackPayProgress(invoice, tx, receipt.confirmations)
         if (!receipt.success) {
@@ -66,10 +70,10 @@ internal class DrackPayTracker(
             return DrackPayProgress(invoice, null, issue = DrackPayProgress.Issue.FAILED)
         }
         val waiting = DrackPayProgress(invoice, tx, invoice.required)
-        if (!invoice.canPay) return waiting
+        if (!invoice.awaitsTx) return waiting
         return try {
             val current = gateway.verify(invoice, tx)
-            if (current.status == DrackPayInvoice.Status.PAID) settled(current, tx) else waiting.copy(invoice = current)
+            if (recorded(current)) settled(current, tx) else waiting.copy(invoice = current)
         } catch (e: DrackPayException) {
             if (e.code == 409) waiting.copy(issue = DrackPayProgress.Issue.REJECTED) else waiting
         } catch (_: IOException) { waiting }

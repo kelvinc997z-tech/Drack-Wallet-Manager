@@ -37,9 +37,11 @@ internal data class DrackPayInvoice(
     /** Tagihan lama yang hanya menerima pembayaran dari dompet yang didaftarkan di checkout. */
     val senderBound: Boolean = false,
 ) {
-    enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID, CANCELLED }
+    enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID, REVOKED }
 
-    val canPay get() = status == Status.PENDING && received.signum() == 0 && tx == null && !senderBound
+    /** Gateway belum mencatat transaksi apa pun, jadi ID transaksi dari HP ini masih berguna. Juga berlaku setelah tautan dicabut. */
+    val awaitsTx get() = (status == Status.PENDING || status == Status.REVOKED) && received.signum() == 0 && tx == null
+    val canPay get() = status == Status.PENDING && awaitsTx && !senderBound
 
     fun matchesPayment(other: DrackPayInvoice): Boolean =
         id == other.id && asset == other.asset && recipient == other.recipient && units == other.units &&
@@ -104,6 +106,7 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         }
 
         private val invoiceId = Regex("0x[a-f0-9]{64}")
+        private val orderPattern = Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,47}")
         val paymentTag = Regex("44504701[a-f0-9]{32}")
 
         fun checkoutId(input: String): String? {
@@ -128,12 +131,16 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                 "USDT" to "0x38" -> DrackPayAsset.USDT
                 else -> error(tr("Hanya tagihan KAS di Kaspa Mainnet dan USDT di BNB Smart Chain yang didukung."))
             }
+            val tx = (json.opt("tx") as? String)?.lowercase()?.takeIf { it.matches(Regex("(0x)?[a-f0-9]{64}")) }
+            // Tautan yang dicabut toko: gateway sengaja tidak mengirim alamat dan nominal, jadi tidak ada yang bisa dibayar
+            if (json.optString("status") == "revoked") return DrackPayInvoice(id, asset, json.optString("shop").take(60),
+                (json.opt("orderRef") as? String)?.takeIf { it.matches(orderPattern) }, "", BigInteger.ZERO, amount(json.opt("received"), 30) ?: BigInteger.ZERO,
+                DrackPayInvoice.Status.REVOKED, null, json.optInt("required").takeIf { it in 1..100_000 } ?: if (asset == DrackPayAsset.USDT) 15 else 1200, tx)
             val status = when (json.optString("status")) {
                 "pending" -> DrackPayInvoice.Status.PENDING
                 "underpaid" -> DrackPayInvoice.Status.UNDERPAID
                 "confirming" -> DrackPayInvoice.Status.CONFIRMING
                 "paid" -> DrackPayInvoice.Status.PAID
-                "cancelled" -> DrackPayInvoice.Status.CANCELLED
                 else -> error(tr("Status tagihan DRACK Pay tidak dikenal."))
             }
             val recipient = json.optString("recipient")
@@ -152,10 +159,9 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
             val confirmations = json.optJSONArray("payments")?.optJSONObject(0)
                 ?.optInt("confirmations", -1)?.takeIf { it in 0..required }
             val order = if (json.isNull("orderRef")) null else json.getString("orderRef")
-            check(order == null || order.matches(Regex("[A-Za-z0-9][A-Za-z0-9._-]{0,47}"))) {
+            check(order == null || order.matches(orderPattern)) {
                 tr("Nomor pesanan DRACK Pay tidak valid.")
             }
-            val tx = (json.opt("tx") as? String)?.lowercase()?.takeIf { it.matches(Regex("(0x)?[a-f0-9]{64}")) }
             return DrackPayInvoice(id, asset, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, tx,
                 parseTag(json), json.optBoolean("senderBound"))
         }

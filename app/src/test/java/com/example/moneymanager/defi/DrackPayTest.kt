@@ -229,16 +229,40 @@ class DrackPayTest {
         assertTrue(DrackPayClient.parseInvoice(id, usdt().put("senderBound", false)).canPay)
     }
 
-    @Test fun cancelledInvoiceIsNeverPayable() {
-        val cancelled = DrackPayClient.parseInvoice(id, usdt("cancelled"))
-        assertFalse(cancelled.canPay)
-        assertFalse(DrackPayClient.parseInvoice(id, invoice("cancelled")).canPay)
-        // Sudah dibayar dari HP ini lalu dibatalkan: catatan tetap ada dan tidak bisa dibayar lagi
-        val fake = Fake(mined(true, 114)) { 200 to usdt("cancelled") }
-        val (store, progress) = track("t-cancelled", fake)
+    /** Bentuk jawaban gateway setelah toko mencabut tautan: tanpa alamat, nominal, penanda, dan kontrak. */
+    private fun revoked(tx: String? = null) = JSONObject().put("id", id).put("orderRef", "ORDER-1").put("token", "USDT").put("chain", "0x38")
+        .put("status", "revoked").put("revokedAt", 1).put("received", if (tx == null) "0" else "25001300000000000001")
+        .put("tx", tx ?: JSONObject.NULL).put("paidAt", JSONObject.NULL).put("required", 15).put("shop", "Toko uji")
+
+    @Test fun revokedLinkIsNeverPayable() {
+        val invoice = DrackPayClient.parseInvoice(id, revoked())
+        assertEquals(DrackPayInvoice.Status.REVOKED, invoice.status)
+        assertFalse(invoice.canPay)
+        assertFalse(DrackPayClient.parseInvoice(id, usdt()).matchesPayment(invoice))
+        assertFalse(DrackPayClient.parseInvoice(id, revoked().put("token", "KAS").put("chain", "kaspa-mainnet")).canPay)
+        // Status yang belum dikenal aplikasi ditolak, bukan ditebak
+        assertTrue(runCatching { DrackPayClient.parseInvoice(id, usdt("cancelled")) }.isFailure)
+    }
+
+    @Test fun paymentSentBeforeTheLinkWasRevokedIsStillReported() {
+        val waiting = track("t-revoked-wait", Fake(mined(true, 113)) { 200 to revoked() })
+        assertEquals(14, waiting.second.confirmations)
+        assertFalse(waiting.second.canPay)
+        assertEquals(listOf(id), waiting.first.openDrackPay())
+        val fake = Fake(mined(true, 114)) { 200 to if (it == "verify") revoked(tx) else revoked() }
+        val (store, progress) = track("t-revoked", fake)
+        assertTrue("verify" in fake.calls)
+        assertEquals(tx, progress.invoice.tx)
         assertFalse(progress.canPay)
+        assertTrue(store.openDrackPay().isEmpty())
         assertEquals(tx, store.drackPayTx(id))
-        assertFalse("verify" in fake.calls)
+        // Gagal di jaringan: tautan yang dicabut tetap tidak bisa dibayar
+        assertFalse(track("t-revoked-failed", Fake(mined(false, 114)) { 200 to revoked() }).second.canPay)
+    }
+
+    @Test fun senderBoundPaymentMadeByAnOlderVersionIsStillReported() {
+        val fake = Fake(mined(true, 114)) { 200 to if (it == "verify") usdt("paid").put("tx", tx) else usdt().put("senderBound", true) }
+        assertEquals(DrackPayInvoice.Status.PAID, track("t-bound", fake).second.invoice.status)
     }
 
     /** Node dan gateway tiruan: tidak ada satu pun permintaan yang keluar dari tes. */

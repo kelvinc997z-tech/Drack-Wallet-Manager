@@ -210,7 +210,8 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                 drackProgress = if (failed != null) current.copy(issue = failed.issue) else current
                 drackPayStale = false
                 if (current.canPay && current.invoice.asset == DrackPayAsset.USDT) bscFunds = c.bscFunds() ?: bscFunds
-                if (current.invoice.status == DrackPayInvoice.Status.PAID) break
+                if (current.invoice.status == DrackPayInvoice.Status.PAID ||
+                    (current.invoice.status == DrackPayInvoice.Status.REVOKED && (current.txId == null || current.invoice.tx != null))) break
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

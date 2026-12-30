@@ -94,17 +94,17 @@ internal fun DrackPaySummary(progress: DrackPayProgress) {
         DrackPayInvoice.Status.UNDERPAID -> tr("Pembayaran kurang")
         DrackPayInvoice.Status.CONFIRMING -> tr("Menunggu konfirmasi jaringan")
         DrackPayInvoice.Status.PAID -> tr("Lunas")
-        DrackPayInvoice.Status.CANCELLED -> tr("Dibatalkan penjual")
+        DrackPayInvoice.Status.REVOKED -> tr("Dicabut penjual")
     }
     val confirmations = progress.confirmations ?: invoice.confirmations
     GlassCard(Modifier.fillMaxWidth()) {
         if (invoice.shop.isNotBlank()) KV(tr("Toko"), invoice.shop)
         invoice.orderRef?.let { KV(tr("Nomor pesanan"), it) }
         KV(tr("Jaringan"), invoice.asset.network)
-        KV(tr("Nominal tagihan"), invoice.amount(), bold = true)
+        if (invoice.units.signum() > 0) KV(tr("Nominal tagihan"), invoice.amount(), bold = true)
         KV(tr("Status pembayaran"), status, bold = true)
         if (invoice.received.signum() > 0) KV(tr("Diterima"), invoice.amount(invoice.received))
-        if (invoice.status != DrackPayInvoice.Status.PAID && confirmations != null) KV(tr("Konfirmasi"), "$confirmations / ${invoice.required}")
+        if (invoice.status != DrackPayInvoice.Status.PAID && invoice.tx == null && confirmations != null) KV(tr("Konfirmasi"), "$confirmations / ${invoice.required}")
         progress.txId?.let { Text(tr("ID transaksi") + "\n" + it, color = Dim, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp)) }
         if (progress.canPay && invoice.shop.isNotBlank()) Text(
             tr("Nama toko diisi sendiri oleh penjual. Pastikan tagihan ini memang dari penjual kamu."),
@@ -124,16 +124,19 @@ internal fun DrackPayDetail(
     val invoice = progress.invoice
     DrackPaySummary(progress)
     if (stale) Text(tr("Status terbaru belum tersedia. Rincian terakhir masih ditampilkan."), color = Dim)
-    when (progress.issue) {
+    // Setelah dicabut, saran "bayar lagi" atau "kirim ulang" tidak boleh muncul
+    if (invoice.status == DrackPayInvoice.Status.REVOKED) WarnBox(when {
+        progress.issue == DrackPayProgress.Issue.FAILED -> tr("Transaksi gagal di jaringan dan USDT tidak terkirim. Penjual juga sudah mencabut tautan ini, jadi jangan bayar lagi.")
+        progress.txId == null -> tr("Penjual sudah mencabut tautan ini. Jangan kirim dana.")
+        invoice.tx.equals(progress.txId, true) -> tr("Penjual sudah mencabut tautan ini, tetapi pembayaranmu tercatat di DRACK Pay. Jangan bayar lagi. Hubungi penjual.")
+        else -> tr("Penjual sudah mencabut tautan ini. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi.")
+    }) else when (progress.issue) {
         DrackPayProgress.Issue.FAILED -> WarnBox(tr("Transaksi sebelumnya gagal di jaringan. USDT tidak terkirim, hanya biaya jaringan yang terpakai. Kamu bisa membayar lagi."))
         DrackPayProgress.Issue.NOT_FOUND -> WarnBox(tr("Jaringan belum mengenal transaksi ini. Kirim ulang transaksi yang sama, tagihan tidak akan terbayar dua kali."))
         DrackPayProgress.Issue.REJECTED -> WarnBox(tr("Transaksi berhasil, tetapi DRACK Pay tidak mencocokkannya dengan tagihan ini. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi."))
         DrackPayProgress.Issue.PAID_BY_OTHER -> WarnBox(tr("Tagihan ini lunas oleh transaksi lain. Hubungi penjual bila dana dari dompet ini juga terkirim."))
         null -> Unit
     }
-    if (invoice.status == DrackPayInvoice.Status.CANCELLED) WarnBox(
-        if (progress.txId == null) tr("Penjual sudah membatalkan tagihan ini. Jangan kirim dana.")
-        else tr("Tagihan ini dibatalkan setelah kamu membayar. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi."))
     if (invoice.senderBound && invoice.status == DrackPayInvoice.Status.PENDING && progress.txId == null)
         WarnBox(tr("Tagihan ini hanya menerima pembayaran dari dompet yang didaftarkan di checkout. Lanjutkan pembayaran dari halaman checkout."))
     if (progress.canPay) {

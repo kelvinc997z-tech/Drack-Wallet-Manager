@@ -82,7 +82,9 @@ class DrackPayShotsTest {
     @Test fun waiting() = shot("menunggu-konfirmasi") { Detail(DrackPayProgress(invoice, tx, 9)) }
     @Test fun paid() = shot("lunas") { Detail(DrackPayProgress(invoice.copy(status = DrackPayInvoice.Status.PAID, tx = tx), tx)) }
     @Test fun failed() = shot("gagal-bisa-bayar-lagi") { Detail(DrackPayProgress(invoice, null, issue = DrackPayProgress.Issue.FAILED)) }
-    @Test fun cancelled() = shot("dibatalkan") { Detail(DrackPayProgress(invoice.copy(status = DrackPayInvoice.Status.CANCELLED))) }
+    private val revoked = invoice.copy(recipient = "", units = BigInteger.ZERO, status = DrackPayInvoice.Status.REVOKED)
+    @Test fun revoked() = shot("tautan-dicabut") { Detail(DrackPayProgress(revoked)) }
+    @Test fun revokedAfterPaying() = shot("tautan-dicabut-setelah-bayar") { Detail(DrackPayProgress(revoked.copy(tx = tx, received = invoice.units), tx)) }
     @Test fun senderBound() = shot("dompet-terdaftar") { Detail(DrackPayProgress(invoice.copy(senderBound = true))) }
     @Test fun lost() = shot("kirim-ulang") { Detail(DrackPayProgress(invoice, tx, issue = DrackPayProgress.Issue.NOT_FOUND)) }
 }
