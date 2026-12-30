@@ -205,7 +205,6 @@ class DrackPayTest {
         assertTrue(runCatching { BscUsdt.transferData(seller, java.math.BigInteger.ZERO) }.isFailure)
     }
 
-    /** Byte yang sama persis diperiksa dengan bsc.js milik DRACK Pay; lihat docs/defi-wallet.md. */
     @Test fun taggedTransferIsSignedByteForByte() {
         val units = java.math.BigInteger("25001300000000000001")
         val tag = "44504701" + "0123456789abcdef".repeat(2)
@@ -214,9 +213,9 @@ class DrackPayTest {
         assertFalse("tanpa penanda", BscUsdt.pays(raw, me, seller, units))
         assertFalse("penanda lain", BscUsdt.pays(raw, me, seller, units, tag.dropLast(1) + "0"))
         for (bad in listOf("", "44504702" + "0".repeat(32), "0x$tag")) assertTrue(bad, runCatching { BscUsdt.transferData(seller, units, bad) }.isFailure)
-        java.io.File("build/drackpay-shots").mkdirs()
-        java.io.File("build/drackpay-shots/transaksi-uji.json").writeText(JSONObject().put("from", me).put("to", seller).put("units", units.toString()).put("tag", tag)
-            .put("raw", raw).put("rawTanpaPenanda", BscUsdt.sign(key, java.math.BigInteger.valueOf(7), gas, seller, units)).toString(2))
+        // Vektor yang sama ada di bsc.test.js repo DPG dan harus lolos verifikasi gateway. Ubah keduanya bersamaan.
+        assertEquals("0xa9059cbb000000000000000000000000a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1" +
+            "0000000000000000000000000000000000000000000000015af675e32ef94001" + "445047010123456789abcdef0123456789abcdef", BscUsdt.transferData(seller, units, tag))
     }
 
     @Test fun frozenShopAndSenderBoundInvoicesCannotBePaid() {
