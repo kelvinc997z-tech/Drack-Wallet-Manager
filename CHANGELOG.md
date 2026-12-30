@@ -6,6 +6,48 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## 1.1.90
+
+- DeFi meminta izin kamera saat pengguna mengetuk Pindai. Foto nota memakai izin yang sama. Jika akses ditolak, pengguna dapat membuka pengaturan aplikasi.
+- Beli menampilkan estimasi USDT ke KAS dari StealthEX tanpa kode. Pengajuan order dan pengiriman dana melalui StealthEX dihapus dari aplikasi.
+- Keterangan QRIS lebih singkat. Simulasi tetap terpisah dari pembayaran nyata.
+
+## 1.1.89
+
+- DeFi → Beli → Kaspa. Tinjau nominal dan alamat, lalu konfirmasi untuk melihat QRIS uji. Status diperbarui otomatis saat layar terbuka. Demo tanpa kode tidak mengubah saldo.
+- Dompet DeFi mengikuti tema, kartu saldo dan tombol Beranda. Ketuk nama jaringan di kartu untuk memilih jaringan.
+- Kirim, Terima, Beli dan Pindai punya tombol sendiri. Menyembunyikan saldo juga menyamarkan nominal pada daftar aktivitas.
+
+## 1.1.88
+
+- Status pembelian KAS melalui QRIS uji tersedia di menu Beli.
+
+## 1.1.87
+
+- Saldo, terima, kirim, dan riwayat pengiriman IDRX di DeFi untuk BNB Chain, Polygon, dan Base. Kontrak mengikuti [daftar penerbit](https://docs.idrx.co/introduction/supported-chain-and-contract-address).
+- BNB Chain dan Polygon menerima jumlah bulat. Base menerima hingga dua angka desimal. Biaya dibayar dalam BNB, POL, atau ETH sesuai jaringan.
+
+## 1.1.86
+
+- DeFi → Beli → QRIS. Isi rupiah dan kode akses penguji, cek alamat Kaspa dari akun aktif dan jumlah KAS, lalu buka QRIS uji DRACK Pay. Simulasi tanpa dana nyata.
+- Dialog Yang Baru kembali memuat catatan versi terbaru.
+
+## 1.1.85
+
+- Pemindaian QR DRACK Pay untuk KAS dan USDT BEP-20 membedakan pembayaran dengan nominal dan alamat toko yang sama.
+
+## 1.1.84
+
+- Menu Beli KAS dan pemindai untuk alamat kripto, tagihan DRACK Pay, serta QRIS.
+
+## 1.1.83
+
+- Estimasi USDT BEP-20 ke KAS dan pilot StealthEX di DeFi Wallet.
+
+## 1.1.82
+
+- Bayar tagihan DRACK Pay dengan KAS dan pantau statusnya dari DeFi Wallet.
+
 ## Berikutnya — Domain drack.site · 7 Nov 2026
 - Website disiapkan untuk **https://drack.site** (Firebase Hosting + domain kustom); panduan DNS di README.
 - **Deploy otomatis**: `.github/workflows/deploy-web.yml` menguji aturan Firestore lalu men-deploy website + aturan

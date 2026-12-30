@@ -1,4 +1,9 @@
 {
+"Pembayaran ke toko ini dihentikan sementara. Jangan kirim dana.": "Payments to this shop are paused. Do not send funds.",
+"Tagihan ini hanya menerima pembayaran dari dompet yang didaftarkan di checkout. Lanjutkan pembayaran dari halaman checkout.": "This invoice only accepts payment from the wallet registered at checkout. Continue on the checkout page.",
+"Dibatalkan penjual": "Cancelled by the seller",
+"Penjual sudah membatalkan tagihan ini. Jangan kirim dana.": "The seller has cancelled this invoice. Do not send funds.",
+"Tagihan ini dibatalkan setelah kamu membayar. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi.": "This invoice was cancelled after you paid. Do not pay again. Contact the seller and include the transaction ID.",
 "Transaksi berubah saat penandatanganan": "The transaction changed while signing",
 "Tagihan atau transaksi belum ditemukan di DRACK Pay.": "DRACK Pay has no such invoice or transaction yet.",
 "DRACK Pay belum dapat memeriksa pembayaran. Coba lagi nanti.": "DRACK Pay cannot check the payment right now. Try again later.",

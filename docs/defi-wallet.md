@@ -74,6 +74,10 @@ transaksi bertanda tangan didekode ulang dengan ethers.js (tipe, chain, pengirim
   sudah pasti gagal di blockchain (15 konfirmasi dengan status gagal, USDT tidak berpindah).
 - Bila jaringan tidak mengenal transaksi setelah satu menit, tombol **Kirim ulang** mengirim byte yang sama. Nonce-nya
   sama, jadi tidak bisa membayar dua kali.
+- Bila tagihan membawa `paymentTag`, penanda itu ditambahkan di akhir data transfer USDT atau menjadi payload transaksi
+  KAS, dan ikut diperiksa saat hasil tanda tangan didekode. Tanpa penanda yang tepat, gateway tidak melunasi tagihan.
+- Tagihan dari toko yang dibekukan, tagihan yang dibatalkan, dan tagihan lama yang terikat ke dompet tertentu
+  (`senderBound`) tidak bisa dibayar di aplikasi. Alasannya ditampilkan.
 - Setelah 15 konfirmasi, ID transaksi diserahkan ke gateway. Gateway yang mendeteksi pembayaran sendiri tidak
   memerlukannya, dan aplikasi cukup membaca status lunas.
 

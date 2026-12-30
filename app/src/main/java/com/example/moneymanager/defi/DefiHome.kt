@@ -2,6 +2,21 @@ package com.example.moneymanager.defi
 
 
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import com.example.moneymanager.Fresh
+import com.example.moneymanager.FreshBlockBox
+import com.example.moneymanager.heroInk
+import com.example.moneymanager.FreshSectionHeader
+import com.example.moneymanager.Ph
+import com.example.moneymanager.PillAction
+import com.example.moneymanager.ThemeState
+import com.example.moneymanager.displayFont
 import com.example.moneymanager.NavInk
 import com.example.moneymanager.AppBottomSheet
 import com.example.moneymanager.I18n
@@ -9,7 +24,6 @@ import com.example.moneymanager.tr
 import android.content.ClipboardManager
 import android.content.Context
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,7 +46,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -75,7 +88,7 @@ import java.util.Locale
 private val SolPurple = Color(0xFF9945FF)
 private val SolGreen = Color(0xFF14F195)
 
-/** Logo resmi tiap jaringan (sumber: @web3icons/core, lisensi MIT); jaringan uji ditampilkan abu-abu. */
+/** Logo resmi tiap jaringan (sumber: @web3icons/core, lisensi MIT); testnet ditampilkan abu-abu. */
 internal fun chainLogoRes(ch: Chain): Int? = when (ch.kind) {
     ChainKind.SOLANA -> R.drawable.ic_net_sol
     ChainKind.KASPA -> R.drawable.ic_net_kas
@@ -116,24 +129,6 @@ internal fun ChainLogo(ch: Chain, size: Dp = 40.dp) {
     }
 }
 
-/** Identicon akun 5×5 simetris dari alamat (tanpa jaringan, hanya hash lokal). */
-@Composable
-internal fun Identicon(seed: String, size: Dp = 36.dp) {
-    val bytes = remember(seed) { java.security.MessageDigest.getInstance("SHA-256").digest(seed.toByteArray()) }
-    val fg = Color(android.graphics.Color.HSVToColor(floatArrayOf((bytes[0].toInt() and 0xff) * 360f / 255f, 0.55f, 0.95f)))
-    val bg = Color(android.graphics.Color.HSVToColor(floatArrayOf((bytes[1].toInt() and 0xff) * 360f / 255f, 0.45f, 0.30f)))
-    Canvas(Modifier.size(size).clip(CircleShape)) {
-        drawRect(bg)
-        val cell = this.size.minDimension / 5
-        for (y in 0 until 5) for (x in 0 until 3) {
-            if ((bytes[2 + y * 3 + x].toInt() and 1) == 1) {
-                drawRect(fg, Offset(x * cell, y * cell), Size(cell, cell))
-                drawRect(fg, Offset((4 - x) * cell, y * cell), Size(cell, cell))
-            }
-        }
-    }
-}
-
 @Composable
 internal fun DefiHome(
     c: DefiController,
@@ -148,6 +143,7 @@ internal fun DefiHome(
     onActivateKaspa: () -> Unit,
     kaspaStatus: String? = null,
     onBuy: () -> Unit = {},
+    onIdrx: () -> Unit = {},
     onDrackPay: () -> Unit = {},
     /** Jumlah tagihan DRACK Pay yang sudah dibayar dari HP ini dan masih menunggu konfirmasi. */
     drackPayOpen: Int = 0,
@@ -159,116 +155,133 @@ internal fun DefiHome(
     var menu by remember { mutableStateOf(false) }
     var tab by remember { mutableIntStateOf(0) }
 
-    // ---------- bar atas: akun · jaringan · menu
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         AppBackButton(onClick = onBack)
         Spacer(Modifier.width(10.dp))
-        Identicon(c.address ?: "drack", 34.dp)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f).clickable(enabled = addr != null) { addr?.let { copyAddress(context, it) } }) {
-            Text(tr("Akun {0}", c.vault.accountIndex + 1), color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            Text(addr?.let { short(it, 5, 4) + "  ⧉" } ?: tr("Belum aktif"), color = Dim, fontSize = 11.sp, fontFamily = FontFamily.Monospace)
+        Text(tr("Dompet DeFi"), color = Ink, fontFamily = displayFont(), fontWeight = FontWeight.ExtraBold,
+            fontSize = 24.sp, letterSpacing = (-0.6).sp, modifier = Modifier.weight(1f))
+        IconButton(onClick = { c.refresh() }, enabled = !busy && !c.loading, modifier = Modifier.testTag("defi_refresh")) {
+            if (c.loading) CircularProgressIndicator(Modifier.size(20.dp), color = Ink, strokeWidth = 2.dp)
+            else Icon(Ph.ArrowsClockwise, tr("Muat ulang"), tint = Ink, modifier = Modifier.size(21.dp))
         }
-        Row(
-            Modifier.glassSurface(RoundedCornerShape(20.dp))
-                .pressScale { showPicker = true }.padding(start = 6.dp, end = 10.dp, top = 5.dp, bottom = 5.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ChainLogo(ch, 22.dp)
-            Spacer(Modifier.width(6.dp))
-            Text(ch.name, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("  ▾", color = Dim, fontSize = 11.sp)
-        }
-        Spacer(Modifier.width(6.dp))
         Box {
-            Box(Modifier.size(38.dp).glassSurface(CircleShape).pressScale { menu = true }, contentAlignment = Alignment.Center) {
-                Text("⋯", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("defi_menu")) {
+                Icon(Ph.User, tr("Akun {0}", c.vault.accountIndex + 1), tint = Ink, modifier = Modifier.size(22.dp))
             }
             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, modifier = Modifier.background(DialogSurface)) {
                 DropdownMenuItem(text = { Text(tr("Tampilkan seed phrase")) }, leadingIcon = { AppIcon("🔑", size = 18.dp) }, onClick = { menu = false; onReveal() })
                 DropdownMenuItem(text = { Text(if (c.hideBalance) tr("Tampilkan saldo") else tr("Sembunyikan saldo")) }, leadingIcon = { AppIcon(if (c.hideBalance) "👁" else "🙈", size = 18.dp) }, onClick = { menu = false; c.toggleHide() })
-                DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan jaringan uji") else tr("Tampilkan jaringan uji")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
+                DropdownMenuItem(text = { Text(if (c.showTestnets) tr("Sembunyikan testnet") else tr("Tampilkan testnet")) }, leadingIcon = { AppIcon("🧪", size = 18.dp) }, onClick = { menu = false; c.toggleTestnets() })
                 DropdownMenuItem(text = { Text(tr("Hapus dompet dari HP ini"), color = NavInk.legible(Coral)) }, leadingIcon = { AppIcon("🗑", tint = Coral, size = 18.dp) }, onClick = { menu = false; onDelete() })
             }
         }
     }
 
-    // ---------- saldo
     val bal = c.balances[ch.id]
-    GlassCard(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (ch.kind == ChainKind.KASPA && c.kaspa == null) {
-            KaspaActivateCard(busy, kaspaStatus, onActivateKaspa)
-        } else {
-            Text(
-                when {
+    val ready = addr != null
+    val custom = ThemeState.theme
+    val fg = custom?.heroInk ?: Fresh.HeroText
+    val dim = custom?.heroInk?.copy(alpha = 0.9f) ?: Fresh.HeroTextDim
+    FreshBlockBox(Modifier.fillMaxWidth().testTag("defi_balance"), RoundedCornerShape(26.dp),
+        custom?.hero ?: Fresh.Hero, hero = true) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 10.dp, top = 5.dp, bottom = 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button, onClickLabel = tr("Pilih jaringan")) { showPicker = true }
+                    .testTag("defi_network"), verticalAlignment = Alignment.CenterVertically) {
+                    ChainLogo(ch, 26.dp)
+                    Spacer(Modifier.width(9.dp))
+                    Text(ch.name, color = fg, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                    Icon(Ph.CaretDown, null, tint = dim, modifier = Modifier.padding(start = 6.dp).size(15.dp))
+                }
+                IconButton(onClick = { c.toggleHide() }, modifier = Modifier.testTag("defi_hide")) {
+                    Icon(if (c.hideBalance) Ph.EyeSlash else Ph.Eye, if (c.hideBalance) tr("Tampilkan saldo") else tr("Sembunyikan saldo"),
+                        tint = dim, modifier = Modifier.size(20.dp))
+                }
+            }
+            Column(Modifier.fillMaxWidth().padding(end = 10.dp)) {
+                androidx.compose.foundation.text.BasicText(when {
+                    !ready -> tr("Belum aktif")
                     c.hideBalance -> "••••••"
-                    bal == null -> "- ${ch.symbol}"
-                    else -> "${c.formatAmount(ch, bal, 4)} ${ch.symbol}"
-                },
-                color = Ink, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-            val fiat = if (!c.hideBalance && bal != null) c.idrOf(ch, bal) else null
-            Text(fiat ?: if (ch.isTestnet) tr("Jaringan uji coba · tidak bernilai") else " ", color = Dim, fontSize = 14.sp)
-            c.balanceError?.let { Text(it, color = NavInk.legible(Coral), fontSize = 12.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp)) }
-            c.portfolioIdr?.takeIf { !c.hideBalance }?.let {
-                Spacer(Modifier.height(10.dp))
-                Text(
-                    tr("Total semua jaringan  {0}", c.formatIdr(it)), color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.glassSurface(RoundedCornerShape(12.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
-                )
+                    bal == null -> "— ${ch.symbol}"
+                    else -> "${c.formatAmount(ch, bal, 6)} ${ch.symbol}"
+                }, style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(
+                    color = fg, fontFamily = displayFont(), fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.7).sp,
+                    lineHeight = 39.sp)), autoSize = TextAutoSize.StepBased(minFontSize = 17.sp, maxFontSize = 34.sp, stepSize = 1.sp),
+                    maxLines = 2, modifier = Modifier.testTag("defi_amount"))
+                val detail = when {
+                    ch.isTestnet -> tr("Testnet · aset tanpa nilai")
+                    c.hideBalance || !ready || bal == null -> null
+                    else -> c.idrOf(ch, bal)
+                }
+                if (detail != null) Text(detail, color = dim, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                if (addr != null) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                        .clickable(role = Role.Button, onClickLabel = tr("Salin alamat")) { copyAddress(context, addr) }
+                        .testTag("defi_address"), verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Akun {0}", c.vault.accountIndex + 1), color = dim, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(short(addr, 6, 5), color = fg, fontSize = 13.sp, fontFamily = FontFamily.Monospace)
+                        AppIcon("📋", tint = dim, size = 16.dp, modifier = Modifier.padding(start = 8.dp))
+                    }
+                }
             }
         }
     }
-
+    if (ch.kind == ChainKind.KASPA && c.kaspa == null) {
+        GlassCard(Modifier.fillMaxWidth()) { KaspaActivateCard(busy, kaspaStatus, onActivateKaspa) }
     }
-    // ---------- tombol aksi bulat
-    val ready = addr != null
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        RoundAction(tr("Terima"), "↙", ready && !busy, onReceive)
-        RoundAction(tr("Kirim"), "↗", ready && !busy, onSend)
-        RoundAction(tr("Beli"), "🛒", !busy, onBuy)
-        RoundAction(tr("Pindai"), "📷", !busy, onScan)
-        RoundAction(if (c.loading) tr("Memuat") else tr("Muat ulang"), "🔄", !busy && !c.loading) { c.refresh() }
+    c.balanceError?.let { Text(it, color = NavInk.legible(Coral), fontSize = 13.sp) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillAction(Modifier.weight(1f), tr("Kirim"), Ph.ArrowUpRight, "defi_send", filled = true, enabled = ready && !busy, onClick = onSend)
+            PillAction(Modifier.weight(1f), tr("Terima"), Ph.ArrowDownLeft, "defi_receive", enabled = ready && !busy, onClick = onReceive)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillAction(Modifier.weight(1f), tr("Beli"), Ph.ShoppingCart, "defi_buy", enabled = !busy, onClick = onBuy)
+            PillAction(Modifier.weight(1f), tr("Pindai"), Ph.Camera, "defi_scan", enabled = !busy, onClick = onScan)
+        }
     }
-
     DrackPayRow(drackPayOpen, !busy, onDrackPay)
-
-    // ---------- tab
-    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(14.dp)).padding(4.dp)) {
-        listOf("Token", tr("Aktivitas")).forEachIndexed { i, t ->
-            Box(
-                Modifier.weight(1f).clip(RoundedCornerShape(11.dp)).background(if (tab == i) Ink.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable { tab = i }.padding(vertical = 9.dp),
-                contentAlignment = Alignment.Center
-            ) { Text(t, color = if (tab == i) Ink else Dim, fontWeight = if (tab == i) FontWeight.Bold else FontWeight.Medium, fontSize = 13.sp) }
+    Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(50)).padding(4.dp)) {
+        listOf("Token", tr("Aktivitas")).forEachIndexed { i, label ->
+            Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
+                .background(if (tab == i) defiActionFill else Color.Transparent)
+                .clickable(role = Role.Tab) { tab = i }.semantics { selected = tab == i }.testTag("defi_tab_$i"),
+                contentAlignment = Alignment.Center) {
+                Text(label, color = if (tab == i) defiActionInk else Dim, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
         }
     }
 
     if (tab == 0) {
         // Aset di jaringan terpilih
         GlassCard(Modifier.fillMaxWidth()) {
-            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · uji coba") else "",
+            TokenRow(logo = { ChainLogo(ch) }, title = ch.name, subtitle = ch.symbol + if (ch.isTestnet) tr(" · Testnet") else "",
                 amount = if (c.hideBalance) "•••" else bal?.let { c.formatAmount(ch, it, 6) } ?: "-", fiat = if (c.hideBalance) null else bal?.let { c.idrOf(ch, it) })
+            Idrx.on(ch.evm?.chainId)?.let { token ->
+                TokenRow(logo = { TokenLogo("IDRX") }, title = "IDRX", subtitle = "Rupiah · " + ch.name,
+                    amount = if (c.hideBalance) "•••" else c.idrxBalances[ch.id]?.let { EvmWallet.format(it,token.decimals) } ?: "—",
+                    fiat = null, onClick = { if (!busy) onIdrx() })
+            }
             if (ch.kind == ChainKind.TRON) c.usdtTrc20.let { u ->
                 TokenRow(logo = { TokenLogo("USDT") }, title = "USDT", subtitle = tr("Token TRC-20 · {0}", short(TronWallet.USDT_CONTRACT, 4, 4)),
                     amount = if (c.hideBalance) "•••" else u?.let { EvmWallet.format(it, TronWallet.USDT_DECIMALS, 2) } ?: "-", fiat = null)
             }
             if (ch.id == "bsc") TokenRow(logo = { TokenLogo("USDT") }, title = "USDT", subtitle = tr("Token BEP-20 · {0}", short(BSC_USDT, 4, 4)),
                 amount = if (c.hideBalance) "•••" else c.usdtBep20?.let { EvmWallet.format(it, BscUsdt.DECIMALS, 2) } ?: "-", fiat = null)
-            c.tokens.forEach { t ->
+            if (ch.kind == ChainKind.SOLANA) c.tokens.forEach { t ->
                 TokenRow(logo = { TokenLogo(t.symbol) }, title = t.symbol, subtitle = tr("Token SPL · {0}", short(t.mint, 4, 4)), amount = if (c.hideBalance) "•••" else t.amount, fiat = null)
             }
             if (ch.kind == ChainKind.SOLANA && c.tokens.isNotEmpty()) Text(tr("Token SPL ditampilkan saja; kirim token SPL akan hadir berikutnya."), color = Dim, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
         }
         // Jaringan lain — pindah dengan sekali ketuk
-        Text(tr("Aset di jaringan lain"), color = Dim, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp))
+        FreshSectionHeader(tr("Aset di jaringan lain"))
         GlassCard(Modifier.fillMaxWidth()) {
             c.visibleChains.filter { it.id != ch.id }.forEach { other ->
                 val b = c.balances[other.id]
                 val inactive = c.addressOf(other) == null
                 TokenRow(
-                    logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · uji" else "",
+                    logo = { ChainLogo(other, 34.dp) }, title = other.name, subtitle = other.ecosystem + if (other.isTestnet) " · Testnet" else "",
                     amount = when { inactive -> tr("Aktifkan"); c.hideBalance -> "•••"; b == null -> "-"; else -> "${c.formatAmount(other, b, 4)} ${other.symbol}" },
                     fiat = if (c.hideBalance || inactive) null else b?.let { c.idrOf(other, it) },
                     onClick = { c.select(other) }
@@ -278,31 +291,16 @@ internal fun DefiHome(
     } else {
         ActivityList(c, onOpen)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        AppIcon("🛡", tint = Mint, size = 14.dp)
-        Spacer(Modifier.width(6.dp))
-        Text(tr("Kunci privat terenkripsi di Android Keystore · tidak pernah ke cloud"), color = Dim, fontSize = 11.sp)
+    if (tab == 0 && !c.hideBalance) c.portfolioIdr?.let {
+        Text(tr("Total semua jaringan  {0}", c.formatIdr(it)), color = Dim, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 4.dp))
     }
 
     if (showPicker) NetworkSheet(c, onDismiss = { showPicker = false })
 }
 
 @Composable
-private fun RowScope.RoundAction(label: String, icon: String, enabled: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f).pressScale(targetScale = 0.9f, enabled = enabled, onClick = onClick)) {
-        Box(
-            Modifier.size(54.dp).clip(CircleShape)
-                .glassSurface(CircleShape, tint = if (enabled) null else Hairline, tintAlpha = 0.06f),
-            contentAlignment = Alignment.Center
-        ) { AppIcon(icon, tint = if (enabled) Ink else Dim, size = 22.dp) }
-        Spacer(Modifier.height(6.dp))
-        Text(label, color = if (enabled) Ink else Dim, fontSize = 11.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2)
-    }
-}
-
-@Composable
 private fun TokenLogo(symbol: String) {
-    val col = when { symbol.startsWith("USDC") -> Color(0xFF2775CA); symbol.startsWith("USDT") -> Color(0xFF26A17B); else -> Color(0xFF64748B) }
+    val col = when { symbol == "IDRX" -> Color(0xFFBC3434); symbol.startsWith("USDC") -> Color(0xFF2775CA); symbol.startsWith("USDT") -> Color(0xFF26A17B); else -> Color(0xFF64748B) }
     Box(Modifier.size(40.dp).clip(CircleShape).background(col), contentAlignment = Alignment.Center) {
         Text(symbol.take(1), color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
     }
@@ -318,10 +316,10 @@ private fun TokenRow(logo: @Composable () -> Unit, title: String, subtitle: Stri
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, color = Dim, fontSize = 11.sp, maxLines = 1)
+            Text(subtitle, color = Dim, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(amount, color = if (amount == "Aktifkan") Sky else Ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1)
+        Column(Modifier.weight(1.15f, fill = false), horizontalAlignment = Alignment.End) {
+            Text(amount, color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp, textAlign = TextAlign.End)
             fiat?.let { Text(it, color = Dim, fontSize = 11.sp, maxLines = 1) }
         }
     }
@@ -344,8 +342,8 @@ private fun ActivityList(c: DefiController, onOpen: (String) -> Unit) {
                     Text(tr("Kirim ke {0}", short(tx.to, 6, 4)), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     Text("${ch?.name ?: "Jaringan ${tx.chainId}"} · ${java.text.SimpleDateFormat("d MMM HH.mm", I18n.locale).format(java.util.Date(tx.time))}", color = Dim, fontSize = 11.sp)
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    Text("-${if (ch != null) EvmWallet.format(tx.valueWei, ch.decimals) else tx.valueWei.toString()} ${tx.symbolOverride ?: ch?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1.15f, fill = false), horizontalAlignment = Alignment.End) {
+                    Text(if (c.hideBalance) "•••" else "-${if (ch != null) EvmWallet.format(tx.valueWei, if (tx.idrx) (Idrx.on(tx.chainId)?.decimals ?: 0) else ch.decimals) else tx.valueWei.toString()} ${tx.symbolOverride ?: ch?.symbol ?: ""}", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                     val (label, col) = when (tx.status) { "success" -> tr("Berhasil") to Mint; "failed" -> tr("Gagal") to Coral; else -> tr("Diproses") to Amber }
                     Text(label, color = col, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 }
@@ -392,7 +390,7 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             listOf(false, true).forEach { testnet ->
                 val group = list.filter { it.isTestnet == testnet }
                 if (group.isNotEmpty()) {
-                    Text(if (testnet) tr("JARINGAN UJI") else tr("JARINGAN UTAMA"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                    Text(if (testnet) tr("TESTNET") else tr("JARINGAN UTAMA"), color = Dim, fontSize = 11.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
                     group.forEach { ch -> NetworkRow(c, ch) { c.select(ch); onDismiss() } }
                 }
             }
@@ -400,10 +398,10 @@ private fun NetworkSheet(c: DefiController, onDismiss: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { c.toggleTestnets() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("Tampilkan jaringan uji"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Tampilkan testnet"), color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     Text(tr("Solana Devnet & Sepolia: koin tidak bernilai, untuk mencoba"), color = Dim, fontSize = 11.sp)
                 }
-                Switch(checked = c.showTestnets, onCheckedChange = { c.toggleTestnets() }, colors = SwitchDefaults.colors(checkedTrackColor = SolPurple))
+                Switch(checked = c.showTestnets, onCheckedChange = { c.toggleTestnets() }, colors = SwitchDefaults.colors(checkedTrackColor = defiActionFill, checkedThumbColor = defiActionInk))
             }
             Spacer(Modifier.height(6.dp))
             Text(tr("Ethereum, Base, Arbitrum, Optimism, Polygon & BNB memakai alamat 0x yang sama. Solana dan Kaspa punya alamat sendiri."), color = Dim, fontSize = 11.sp, lineHeight = 15.sp)
@@ -417,8 +415,8 @@ private fun NetworkRow(c: DefiController, ch: Chain, onClick: () -> Unit) {
     val b = c.balances[ch.id]
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-            .background(if (on) Color(ch.color).copy(alpha = 0.12f) else Color.Transparent)
-            .border(1.dp, if (on) Color(ch.color).copy(alpha = 0.5f) else Color.Transparent, RoundedCornerShape(14.dp))
+            .background(if (on) Ink.copy(alpha = 0.07f) else Color.Transparent)
+            .border(1.dp, if (on) Ink.copy(alpha = 0.25f) else Color.Transparent, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -486,7 +484,7 @@ internal fun SolSendPage(c: DefiController, busy: Boolean, initial: SendQr? = nu
             textStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.example.moneymanager.dotTextFamily() ?: com.example.moneymanager.TextFamily, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         )
     }
-    if (ch.isTestnet) WarnBox(tr("Solana Devnet adalah jaringan uji coba: SOL-nya tidak bernilai. Cocok untuk mencoba alur kirim."))
+    if (ch.isTestnet) WarnBox(tr("SOL di Solana Devnet tidak memiliki nilai pasar."))
     else WarnBox(tr("Mulai dengan nominal kecil. Biaya jaringan Solana sekitar 0,000005 SOL; alamat baru harus menerima minimal ±0,00089 SOL (aturan rent)."))
     DefiButton(tr("Periksa transaksi"), onClick = { onNext(to, amount, false) }, enabled = valid && amount.isNotBlank() && !busy, loading = busy)
 }
@@ -504,9 +502,9 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
         Text(
             buildAnnotatedString {
                 val a = p.to
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = SolPurple)) { append(a.take(6)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.take(6)) }
                 append(a.substring(6, a.length - 6))
-                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = SolPurple)) { append(a.takeLast(6)) }
+                withStyle(SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)) { append(a.takeLast(6)) }
             },
             color = Ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp, lineHeight = 18.sp
         )
@@ -521,7 +519,7 @@ internal fun SolReviewPage(c: DefiController, p: Page.SolReview, busy: Boolean, 
 }
 
 @Composable
-internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (String,String)->Boolean, link: (String)->Unit) {
+internal fun DrackSwapEstimate(busy: Boolean) {
     Text("USDT · BNB Smart Chain → KAS · Kaspa", color = Ink, fontWeight = FontWeight.SemiBold)
     val client = remember { DrackPayClient() }
     val scope = rememberCoroutineScope()
@@ -543,11 +541,12 @@ internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (
                 result = ""
             }
         }, enabled = !loading, singleLine = true, label = { Text("USDT · BNB Smart Chain") },
-        modifier = Modifier.fillMaxWidth()
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        modifier = Modifier.fillMaxWidth().testTag("kas_estimate_amount")
     )
-    Text(tr("Estimasi StealthEX melalui DRACK Pay. Order dibatasi."), color = Ink, fontSize = 12.sp)
+    Text(tr("Estimasi dari StealthEX"), color = Ink, fontSize = 12.sp)
     if (result.isNotEmpty()) Text(result, color = Ink, fontWeight = FontWeight.SemiBold)
-    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), onClick = {
+    DefiButton(if (loading) tr("Memuat") else tr("Cek estimasi KAS"), modifier = Modifier.fillMaxWidth().testTag("kas_estimate"), onClick = {
         loading = true
         expiry = 0L
         result = ""
@@ -566,105 +565,4 @@ internal fun DrackSwapEstimate(c: DefiController, busy: Boolean, auth: suspend (
             }
         }
     }, enabled = !busy && !loading && amount.toBigDecimalOrNull()?.signum() == 1)
-    PilotPanel(c,amount,busy || loading,auth,link)
-}
-
-@Composable
-private fun PilotPanel(c: DefiController, amount: String, busy: Boolean,
-                       auth: suspend (String,String)->Boolean, link: (String)->Unit) {
-    var open by remember { mutableStateOf(false) }
-    if (!open) {
-        DefiButton("Pilot StealthEX",onClick = { open = true },enabled = !busy,primary = false)
-        return
-    }
-    val refund = c.address
-    val recipient = c.kaspa?.primary
-    if (refund == null || recipient == null || !c.kaspaVerified) {
-        Text("Aktifkan dan verifikasi alamat Kaspa untuk mengikuti pilot.",color = Ink)
-        return
-    }
-    val scope = rememberCoroutineScope()
-    var code by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    var order by remember { mutableStateOf<SwapOrder?>(null) }
-    var message by remember { mutableStateOf("") }
-    var last by remember { mutableStateOf(c.store.lastSwap(refund)) }
-    val enabled = !busy && !loading
-    val valid = enabled && code.matches(Regex("[a-f0-9]{64}"))
-    val client = remember(code) { DrackSwap(code,recipient,refund) }
-    fun runStep(failure: String, block: suspend () -> Unit) {
-        if (loading || busy) return
-        loading = true
-        message = ""
-        scope.launch {
-            try { block() }
-            catch (e: kotlinx.coroutines.CancellationException) { throw e }
-            catch (_: Exception) { message = failure }
-            finally { loading = false }
-        }
-    }
-    OutlinedTextField(value = code,onValueChange = { code = it.trim().lowercase(); order = null; message = "" },
-        label = { Text("Kode pilot") },singleLine = true,enabled = enabled,
-        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password),
-        modifier = Modifier.fillMaxWidth())
-    Text("Terima KAS di $recipient\nPengembalian USDT di $refund",color = Ink,fontSize = 13.sp)
-    val q = order
-    val input = amount.toBigDecimalOrNull()?.stripTrailingZeros()?.toPlainString()
-    if (q == null || q.status == "quoted") {
-        Text("DRACK Pay memproses jumlah dan kedua alamat. StealthEX menerima detail order dan informasi koneksi saat Anda menyetujui penukaran.",color = Ink,fontSize = 12.sp)
-        DefiButton("Minta kurs tetap",enabled = valid && amount.toBigDecimalOrNull()?.signum() == 1,onClick = {
-            runStep("Periksa kode, wilayah dan jumlah USDT.") { order = client.quote(requireNotNull(input)) }
-        })
-        last?.let { id ->
-            DefiButton("Cek order terakhir",primary = false,enabled = valid,onClick = {
-                runStep("Status belum tersedia. Simpan ID $id dan periksa kembali.") { order = client.status(id) }
-            })
-        }
-    }
-    if (q != null) {
-        Text("${q.amount} USDT (BEP-20) → ${q.receive} KAS",color = Ink,fontWeight = FontWeight.Bold)
-        if (q.status == "quoted") {
-            Text("Kurs berlaku hingga ${java.util.Date(q.expires)}",color = Ink)
-            TextButton(onClick = { link("https://stealthex.io/terms/") }) { Text("Ketentuan StealthEX") }
-            DefiButton("Setujui ketentuan dan buat order",enabled = valid && q.amount == input,onClick = {
-                runStep("Cek order terakhir sebelum mencoba lagi. ID ${q.id}") {
-                    check(c.store.rememberSwap(refund,q.id))
-                    last = q.id
-                    order = null
-                    order = client.create(q)
-                }
-            })
-        } else {
-            val status = when (q.status) {
-                "waiting" -> "Menunggu deposit"
-                "confirming" -> "Menunggu konfirmasi"
-                "exchanging" -> "Sedang ditukar"
-                "sending" -> "KAS sedang dikirim"
-                "finished" -> "Selesai menurut StealthEX"
-                "failed" -> "Gagal"
-                "refunded" -> "Dana dikembalikan menurut StealthEX"
-                "expired" -> "Kedaluwarsa"
-                else -> "Perlu pemeriksaan. Hubungi dukungan DRACK Pay."
-            }
-            Text("$status · ${q.id}",color = Ink)
-            val tx = c.store.swapTx(q.id)
-            if (tx != null) Text("TX ID lokal · periksa status di BscScan\n$tx",color = Ink)
-            if (q.payout != null) Text("TX ID KAS\n${q.payout}",color = Ink)
-            if (q.status == "waiting" && q.deposit != null && tx == null) {
-                Text("Deposit StealthEX · BNB Smart Chain\n${q.deposit}\nBatas deposit ${java.util.Date(q.expires)}\nBiaya jaringan dalam BNB. Kirim satu kali saja.",color = Ink)
-                DefiButton("Kirim ${q.amount} USDT",enabled = valid && q.expires > System.currentTimeMillis()+90000,onClick = {
-                    runStep("Periksa saldo USDT dan BNB, waktu deposit, serta TX ID sebelum mencoba lagi.") {
-                        if (client.send(c,q,auth) != null) message = "Transaksi disiarkan. Periksa status order."
-                    }
-                })
-            }
-            DefiButton("Perbarui status",enabled = valid,onClick = {
-                runStep("Status belum tersedia.") { order = client.status(q.id).also { check(it.sameTerms(q)) } }
-            })
-            DefiButton("Kembali ke kurs",primary = false,enabled = enabled,onClick = { order = null; message = "" })
-        }
-    }
-    if (loading) Text("Memproses…",color = Ink)
-    if (message.isNotEmpty()) Text(message,color = Ink)
 }

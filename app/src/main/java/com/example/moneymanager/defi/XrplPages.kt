@@ -42,15 +42,28 @@ import java.math.RoundingMode
 /** Pemindai QR kamera (zxing-android-embedded). Hasil null bila dibatalkan. */
 @Composable
 internal fun rememberQrScanner(onResult: (String?) -> Unit): (String) -> Unit {
-    val launcher = rememberLauncherForActivityResult(ScanContract()) { r -> onResult(r.contents) }
-    return { prompt ->
-        launcher.launch(
-            ScanOptions()
-                .setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-                .setPrompt(prompt)
-                .setBeepEnabled(false)
-                .setOrientationLocked(false)
-        )
+    val context = LocalContext.current
+    var prompt by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var scanning by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val launcher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        scanning = false
+        onResult(result.contents)
+    }
+    val start = com.example.moneymanager.rememberCameraAccess {
+        scanning = true
+        try {
+            launcher.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
+                .setPrompt(prompt).setBeepEnabled(false).setOrientationLocked(false))
+        } catch (_: RuntimeException) {
+            scanning = false
+            android.widget.Toast.makeText(context, tr("Kamera tidak bisa dibuka. Coba lagi."), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+    return { title ->
+        if (!scanning) {
+            prompt = title
+            start()
+        }
     }
 }
 

@@ -32,14 +32,18 @@ internal data class DrackPayInvoice(
     val required: Int,
     /** Transaksi yang dicatat gateway untuk tagihan ini; null = belum ada. */
     val tx: String? = null,
+    /** Penanda yang harus ikut di transaksi, agar gateway bisa membedakan tagihan bernominal sama. */
+    val paymentTag: String? = null,
+    /** Tagihan lama yang hanya menerima pembayaran dari dompet yang didaftarkan di checkout. */
+    val senderBound: Boolean = false,
 ) {
-    enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID }
+    enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID, CANCELLED }
 
-    val canPay get() = status == Status.PENDING && received.signum() == 0 && tx == null
+    val canPay get() = status == Status.PENDING && received.signum() == 0 && tx == null && !senderBound
 
     fun matchesPayment(other: DrackPayInvoice): Boolean =
         id == other.id && asset == other.asset && recipient == other.recipient && units == other.units &&
-            orderRef == other.orderRef && shop == other.shop
+            paymentTag == other.paymentTag && orderRef == other.orderRef && shop == other.shop
 
     /** Nominal lengkap tanpa pembulatan: pelanggan harus mengirim persis angka ini. */
     fun amount(value: BigInteger = units): String = EvmWallet.format(value, asset.decimals, asset.decimals) + " " + asset.symbol
@@ -100,20 +104,25 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
         }
 
         private val invoiceId = Regex("0x[a-f0-9]{64}")
+        val paymentTag = Regex("44504701[a-f0-9]{32}")
 
         fun checkoutId(input: String): String? {
             val url = runCatching { URI(input.trim()) }.getOrNull() ?: return null
             if (!url.scheme.equals("https", true) || !url.host.equals("pay.drackpay.online", true) ||
-                url.rawUserInfo != null || url.port != -1 || url.rawPath !in listOf("/", "/checkout") ||
+                url.rawUserInfo != null || url.port != -1 || url.rawPath !in listOf("/", "/checkout", "/checkout/v2") ||
                 url.rawQuery != null
             ) return null
             return url.rawFragment?.takeIf(invoiceId::matches)
         }
 
-        fun checkoutUrl(id: String): String = "$origin/checkout#$id"
+        fun checkoutUrl(id: String, tag: String? = null): String = "$origin/checkout${if (tag == null) "" else "/v2"}#$id"
+
+        fun parseTag(json: JSONObject): String? = if (!json.has("paymentTag")) null else
+            json.optString("paymentTag").also { check(it.matches(paymentTag)) { tr("Rincian tagihan DRACK Pay tidak valid.") } }
 
         fun parseInvoice(id: String, json: JSONObject): DrackPayInvoice {
             check(id.matches(invoiceId) && json.optString("id") == id) { tr("Tagihan DRACK Pay tidak valid.") }
+            check(json.optString("status") != "suspended") { tr("Pembayaran ke toko ini dihentikan sementara. Jangan kirim dana.") }
             val asset = when (json.optString("token") to json.optString("chain")) {
                 "KAS" to "kaspa-mainnet" -> DrackPayAsset.KAS
                 "USDT" to "0x38" -> DrackPayAsset.USDT
@@ -124,6 +133,7 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                 "underpaid" -> DrackPayInvoice.Status.UNDERPAID
                 "confirming" -> DrackPayInvoice.Status.CONFIRMING
                 "paid" -> DrackPayInvoice.Status.PAID
+                "cancelled" -> DrackPayInvoice.Status.CANCELLED
                 else -> error(tr("Status tagihan DRACK Pay tidak dikenal."))
             }
             val recipient = json.optString("recipient")
@@ -146,7 +156,8 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
                 tr("Nomor pesanan DRACK Pay tidak valid.")
             }
             val tx = (json.opt("tx") as? String)?.lowercase()?.takeIf { it.matches(Regex("(0x)?[a-f0-9]{64}")) }
-            return DrackPayInvoice(id, asset, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, tx)
+            return DrackPayInvoice(id, asset, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, tx,
+                parseTag(json), json.optBoolean("senderBound"))
         }
 
         private fun amount(value: Any?, digits: Int): BigInteger? =

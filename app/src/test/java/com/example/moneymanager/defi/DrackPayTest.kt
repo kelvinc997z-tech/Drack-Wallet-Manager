@@ -10,6 +10,65 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun qrisValidatesWalletRateAndSandboxBeforeOpening() {
+        val address = "kaspa:" + "q".repeat(61)
+        val id = java.util.UUID.randomUUID().toString()
+        val purchase = JSONObject().put("address",address).put("units","1250000000").put("step","unsettled")
+        val data = JSONObject().put("id",id).put("amount",25000).put("sandbox",true).put("status","pending").put("purchase",purchase)
+        fun checkout() = KasQrisClient.checkout(data,address,25000,2000)
+        assertEquals("https://pay.drackpay.online/qris#$id",checkout())
+        assertEquals(33333333L,KasQrisClient.units(1500,4500))
+        assertTrue(runCatching { KasQrisClient.units(1499,2000) }.isFailure)
+        assertTrue(runCatching { KasQrisClient.units(10000001,2000) }.isFailure)
+        purchase.put("address","other")
+        assertTrue(runCatching { checkout() }.isFailure)
+        purchase.put("address",address).put("units","1")
+        assertTrue(runCatching { checkout() }.isFailure)
+        purchase.put("units","1250000000")
+        data.put("sandbox",false)
+        assertTrue(runCatching { checkout() }.isFailure)
+    }
+
+    @Test fun qrisPollingStopsForFinalStates() {
+        val order = KasQrisClient.Order("test", 25000L, 1250000000L, "pending", "unsettled")
+        assertTrue(order.awaitingUpdate)
+        assertTrue(order.copy(status = "paid", step = "review").awaitingUpdate)
+        assertTrue(order.copy(status = "paid", step = "reviewed").awaitingUpdate)
+        assertFalse(order.copy(status = "paid", step = "simulated").awaitingUpdate)
+        for (state in listOf("expired", "failed", "cancelled", "refunded", "partially_refunded")) {
+            assertFalse(order.copy(status = state).awaitingUpdate)
+        }
+    }
+
+    @Test fun qrisRetryKeepsIdUntilNewOrderOrWalletChange() {
+        val store = DefiStore(ApplicationProvider.getApplicationContext(),"qris-test")
+        val first = store.qrisRequest("wallet-a",25000,2000)
+        store.rememberQrisOrder("wallet-a", first)
+        assertEquals(first, store.lastQrisOrder("wallet-a"))
+        assertNull(store.lastQrisOrder("wallet-b"))
+        assertEquals(first,store.qrisRequest("wallet-a",25000,2000))
+        assertNotEquals(first,store.qrisRequest("wallet-b",25000,2000))
+        store.resetQrisRequest("wallet-a")
+        assertNotEquals(first,store.qrisRequest("wallet-a",25000,2000))
+    }
+
+    @Test fun paymentReferenceIsSignedWithExactUsdtAmount() {
+        val id = "0x" + "1".repeat(64)
+        val tag = "44504701" + "ab".repeat(16)
+        assertEquals(id,DrackPayClient.checkoutId("https://pay.drackpay.online/checkout/v2#$id"))
+        val data = JSONObject().put("id",id).put("token","USDT").put("chain","0x38").put("contract",BSC_USDT)
+            .put("recipient","0x" + "a".repeat(40)).put("units","1000000000000000000").put("status","pending").put("paymentTag",tag)
+            .put("required",15)
+        val bill = DrackPayClient.parseInvoice(id,data)
+        assertEquals("1 USDT",bill.amount())
+        assertEquals("0xa9059cbb" + "0".repeat(24) + "a".repeat(40) + "de0b6b3a7640000".padStart(64,'0') + tag,BscUsdt.transferData(bill.recipient,bill.units,bill.paymentTag))
+        assertEquals(id,DrackPayClient.checkoutId(DrackPayClient.checkoutUrl(id,tag)))
+        // Tagihan dengan penanda lain bukan tagihan yang sama
+        assertFalse(bill.matchesPayment(DrackPayClient.parseInvoice(id,JSONObject(data.toString()).put("paymentTag","44504701" + "ac".repeat(16)))))
+        for (bad in listOf("", tag.uppercase(), tag + "00", "ab".repeat(20), JSONObject.NULL))
+            assertTrue(bad.toString(), runCatching { DrackPayClient.parseInvoice(id,data.put("paymentTag",bad)) }.isFailure)
+    }
+
     @Test fun scannerPrefillsOnlySupportedDestinationsOnSelectedChain() {
         val evm = "0x" + "a".repeat(40)
         val bsc = Chains.byId("bsc")
@@ -32,18 +91,15 @@ class DrackPayTest {
         assertEquals(sol,SendQr.parse("solana:$sol",Chains.byId("sol"))?.address)
         assertNull(SendQr.parse("solana:$sol?spl-token=$sol",Chains.byId("sol")))
     }
-    @Test fun pilotTransferIsExactAndLimitedToValidWaitingDeposits() {
-        val deposit = "0x" + "a".repeat(40)
-        val order = SwapOrder(id,"1.00000001","42","kaspa:test","0x"+"b".repeat(40),"waiting",
-            System.currentTimeMillis()+180000,deposit,null)
-        val payload = order.transferData()
-        assertEquals("0xa9059cbb" + "0".repeat(24) + "a".repeat(40),payload.take(74))
-        assertEquals("1000000010000000000",payload.drop(74).toBigInteger(16).toString())
-        for (bad in listOf(order.copy(status="finished"),order.copy(expires=0),order.copy(deposit=BSC_USDT),
-            order.copy(deposit=order.refund),order.copy(deposit=null),order.copy(deposit="0x"+"0".repeat(40)))) {
-            assertTrue(runCatching { bad.transferData() }.isFailure)
-        }
+    @Test fun mergedManifestAllowsCameraAndRegistersScanner() {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val pm = context.packageManager
+        val info = pm.getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+        assertTrue(info.requestedPermissions.orEmpty().contains(android.Manifest.permission.CAMERA))
+        val capture = android.content.ComponentName(context, com.journeyapps.barcodescanner.CaptureActivity::class.java)
+        assertFalse(pm.getActivityInfo(capture, 0).exported)
     }
+
     @Test fun estimateRequiresMatchingRouteAmountAndExpiry() {
         val data = JSONObject().put("amount", "100").put("receive", "123.456")
             .put("from", "USDT").put("network", "bsc").put("to", "KAS")
@@ -147,6 +203,42 @@ class DrackPayTest {
         assertEquals("0xa9059cbb" + "0".repeat(24) + "a1".repeat(20) + units.toString(16).padStart(64, '0'), BscUsdt.transferData(seller, units))
         for (to in listOf(BSC_USDT, "0x" + "0".repeat(40), " $seller")) assertTrue(to, runCatching { BscUsdt.transferData(to, units) }.isFailure)
         assertTrue(runCatching { BscUsdt.transferData(seller, java.math.BigInteger.ZERO) }.isFailure)
+    }
+
+    /** Byte yang sama persis diperiksa dengan bsc.js milik DRACK Pay; lihat docs/defi-wallet.md. */
+    @Test fun taggedTransferIsSignedByteForByte() {
+        val units = java.math.BigInteger("25001300000000000001")
+        val tag = "44504701" + "0123456789abcdef".repeat(2)
+        val raw = BscUsdt.sign(key, java.math.BigInteger.valueOf(7), gas, seller, units, tag)
+        assertTrue(BscUsdt.pays(raw, me, seller, units, tag))
+        assertFalse("tanpa penanda", BscUsdt.pays(raw, me, seller, units))
+        assertFalse("penanda lain", BscUsdt.pays(raw, me, seller, units, tag.dropLast(1) + "0"))
+        for (bad in listOf("", "44504702" + "0".repeat(32), "0x$tag")) assertTrue(bad, runCatching { BscUsdt.transferData(seller, units, bad) }.isFailure)
+        java.io.File("build/drackpay-shots").mkdirs()
+        java.io.File("build/drackpay-shots/transaksi-uji.json").writeText(JSONObject().put("from", me).put("to", seller).put("units", units.toString()).put("tag", tag)
+            .put("raw", raw).put("rawTanpaPenanda", BscUsdt.sign(key, java.math.BigInteger.valueOf(7), gas, seller, units)).toString(2))
+    }
+
+    @Test fun frozenShopAndSenderBoundInvoicesCannotBePaid() {
+        // Toko yang dibekukan: gateway tidak mengirim rincian apa pun
+        val frozen = JSONObject().put("id", id).put("orderRef", "ORDER-1").put("token", "USDT").put("status", "suspended")
+        assertTrue(assertThrows(IllegalStateException::class.java) { DrackPayClient.parseInvoice(id, frozen) }.message!!.contains("dihentikan"))
+        val bound = DrackPayClient.parseInvoice(id, usdt().put("senderBound", true))
+        assertTrue(bound.senderBound)
+        assertFalse(bound.canPay)
+        assertTrue(DrackPayClient.parseInvoice(id, usdt().put("senderBound", false)).canPay)
+    }
+
+    @Test fun cancelledInvoiceIsNeverPayable() {
+        val cancelled = DrackPayClient.parseInvoice(id, usdt("cancelled"))
+        assertFalse(cancelled.canPay)
+        assertFalse(DrackPayClient.parseInvoice(id, invoice("cancelled")).canPay)
+        // Sudah dibayar dari HP ini lalu dibatalkan: catatan tetap ada dan tidak bisa dibayar lagi
+        val fake = Fake(mined(true, 114)) { 200 to usdt("cancelled") }
+        val (store, progress) = track("t-cancelled", fake)
+        assertFalse(progress.canPay)
+        assertEquals(tx, store.drackPayTx(id))
+        assertFalse("verify" in fake.calls)
     }
 
     /** Node dan gateway tiruan: tidak ada satu pun permintaan yang keluar dari tes. */

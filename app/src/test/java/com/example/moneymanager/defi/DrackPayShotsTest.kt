@@ -66,10 +66,12 @@ class DrackPayShotsTest {
         File("build/drackpay-shots/$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 90, it) }
     }
 
+    @Composable private fun Home(c: DefiController, open: Int) = DefiHome(c = c, busy = false, onBack = {}, onReceive = {}, onSend = {},
+        onOpen = {}, onReveal = {}, onDelete = {}, onActivateKaspa = {}, drackPayOpen = open)
     @Composable private fun Detail(p: DrackPayProgress) = DrackPayDetail(p, false, false, true, funds, true, {}, {}, {}, {}, {})
 
-    @Test fun home() = shot("beranda-defi", title = null) { c -> DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {}) }
-    @Test fun homeOpen() = shot("beranda-defi-menunggu", dark = true, title = null) { c -> DefiHome(c, false, {}, {}, {}, {}, {}, {}, {}, {}, drackPayOpen = 1) }
+    @Test fun home() = shot("beranda-defi", title = null) { c -> Home(c, 0) }
+    @Test fun homeOpen() = shot("beranda-defi-menunggu", dark = true, title = null) { c -> Home(c, 1) }
     @Test fun open() = shot("buka-tagihan", title = "DRACK Pay") { DrackPayEntry(false, listOf(id), id, {}, {}) }
     @Test fun usdt() = shot("tagihan-usdt") { Detail(DrackPayProgress(invoice)) }
     @Test fun usdtDark() = shot("tagihan-usdt-gelap", dark = true) { Detail(DrackPayProgress(invoice)) }
@@ -80,5 +82,7 @@ class DrackPayShotsTest {
     @Test fun waiting() = shot("menunggu-konfirmasi") { Detail(DrackPayProgress(invoice, tx, 9)) }
     @Test fun paid() = shot("lunas") { Detail(DrackPayProgress(invoice.copy(status = DrackPayInvoice.Status.PAID, tx = tx), tx)) }
     @Test fun failed() = shot("gagal-bisa-bayar-lagi") { Detail(DrackPayProgress(invoice, null, issue = DrackPayProgress.Issue.FAILED)) }
+    @Test fun cancelled() = shot("dibatalkan") { Detail(DrackPayProgress(invoice.copy(status = DrackPayInvoice.Status.CANCELLED))) }
+    @Test fun senderBound() = shot("dompet-terdaftar") { Detail(DrackPayProgress(invoice.copy(senderBound = true))) }
     @Test fun lost() = shot("kirim-ulang") { Detail(DrackPayProgress(invoice, tx, issue = DrackPayProgress.Issue.NOT_FOUND)) }
 }

@@ -1,4 +1,9 @@
 {
+"Pembayaran ke toko ini dihentikan sementara. Jangan kirim dana.": "Bayaran kepada kedai ini dihentikan sementara. Jangan hantar dana.",
+"Tagihan ini hanya menerima pembayaran dari dompet yang didaftarkan di checkout. Lanjutkan pembayaran dari halaman checkout.": "Invois ini hanya menerima bayaran daripada dompet yang didaftarkan di checkout. Teruskan bayaran di halaman checkout.",
+"Dibatalkan penjual": "Dibatalkan oleh penjual",
+"Penjual sudah membatalkan tagihan ini. Jangan kirim dana.": "Penjual sudah membatalkan invois ini. Jangan hantar dana.",
+"Tagihan ini dibatalkan setelah kamu membayar. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi.": "Invois ini dibatalkan selepas kamu membayar. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi.",
 "Transaksi berubah saat penandatanganan": "Transaksi berubah semasa ditandatangani",
 "Tagihan atau transaksi belum ditemukan di DRACK Pay.": "Invois atau transaksi belum ditemui di DRACK Pay.",
 "DRACK Pay belum dapat memeriksa pembayaran. Coba lagi nanti.": "DRACK Pay belum dapat menyemak bayaran. Cuba lagi nanti.",

@@ -42,6 +42,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
     var xrpAddress by mutableStateOf(store.xrpAddress(vault.address, vault.accountIndex))
     var btcAddress by mutableStateOf(store.btcAddress(vault.address, vault.accountIndex))
     var trxAddress by mutableStateOf(store.trxAddress(vault.address, vault.accountIndex))
+    val idrxBalances = mutableStateMapOf<String, BigInteger>()
     val balances = mutableStateMapOf<String, BigInteger>()
     val errors = mutableStateMapOf<String, String>()
     var tokens by mutableStateOf<List<SplToken>>(emptyList())
@@ -105,7 +106,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
         xrpAddress = store.xrpAddress(vault.address, vault.accountIndex)
         btcAddress = store.btcAddress(vault.address, vault.accountIndex)
         trxAddress = store.trxAddress(vault.address, vault.accountIndex)
-        balances.clear(); errors.clear(); tokens = emptyList()
+        balances.clear(); idrxBalances.clear(); errors.clear(); tokens = emptyList()
         kaspaBalances = emptyMap(); usdtBep20 = null
         history = store.history()
         seedBackedUp = store.seedBackedUp(vault.address)
@@ -189,7 +190,16 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
             loading = true
             try {
                 val selected = chain
+                val owner = address
                 loadOne(selected)
+                if (owner != null && Idrx.on(selected.evm?.chainId) != null) {
+                    val value = try { EvmRpc(requireNotNull(selected.evm)).idrxBalance(owner) }
+                    catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (_: Exception) { null }
+                    if (address == owner) {
+                        if (value == null) idrxBalances.remove(selected.id) else idrxBalances[selected.id] = value
+                    }
+                }
                 if (selected.kind == ChainKind.TRON) {
                     usdtTrc20 = try { trxAddress?.let { TronApi.trc20Balance(it) } } catch (_: Exception) { usdtTrc20 }
                 }
@@ -234,7 +244,7 @@ internal class DefiController(context: Context, private val scope: CoroutineScop
                 val st: Boolean? = when (ch.kind) {
                     ChainKind.KASPA -> KaspaApi.accepted(tx.hash)
                     ChainKind.SOLANA -> SolanaApi(ch.sol!!).status(tx.hash)
-                    ChainKind.EVM -> EvmRpc(ch.evm!!).receiptStatus(tx.hash)
+                    ChainKind.EVM -> EvmRpc(ch.evm!!).let { if (tx.idrx) it.idrxReceipt(tx) else it.receiptStatus(tx.hash) }
                     ChainKind.XRPL -> XrplApi.status(tx.hash)
                     ChainKind.BITCOIN -> BtcApi.confirmed(tx.hash)
                     ChainKind.TRON -> TronApi.confirmed(tx.hash)

@@ -29,6 +29,7 @@ import com.example.moneymanager.AppIcon
 import com.example.moneymanager.Dim
 import com.example.moneymanager.GlassCard
 import com.example.moneymanager.Ink
+import com.example.moneymanager.Sky
 import com.example.moneymanager.pressScale
 import com.example.moneymanager.tr
 
@@ -93,6 +94,7 @@ internal fun DrackPaySummary(progress: DrackPayProgress) {
         DrackPayInvoice.Status.UNDERPAID -> tr("Pembayaran kurang")
         DrackPayInvoice.Status.CONFIRMING -> tr("Menunggu konfirmasi jaringan")
         DrackPayInvoice.Status.PAID -> tr("Lunas")
+        DrackPayInvoice.Status.CANCELLED -> tr("Dibatalkan penjual")
     }
     val confirmations = progress.confirmations ?: invoice.confirmations
     GlassCard(Modifier.fillMaxWidth()) {
@@ -129,6 +131,11 @@ internal fun DrackPayDetail(
         DrackPayProgress.Issue.PAID_BY_OTHER -> WarnBox(tr("Tagihan ini lunas oleh transaksi lain. Hubungi penjual bila dana dari dompet ini juga terkirim."))
         null -> Unit
     }
+    if (invoice.status == DrackPayInvoice.Status.CANCELLED) WarnBox(
+        if (progress.txId == null) tr("Penjual sudah membatalkan tagihan ini. Jangan kirim dana.")
+        else tr("Tagihan ini dibatalkan setelah kamu membayar. Jangan bayar lagi. Hubungi penjual dan sertakan ID transaksi."))
+    if (invoice.senderBound && invoice.status == DrackPayInvoice.Status.PENDING && progress.txId == null)
+        WarnBox(tr("Tagihan ini hanya menerima pembayaran dari dompet yang didaftarkan di checkout. Lanjutkan pembayaran dari halaman checkout."))
     if (progress.canPay) {
         if (invoice.asset == DrackPayAsset.USDT) {
             GlassCard(Modifier.fillMaxWidth()) {
@@ -161,7 +168,7 @@ internal fun BscReviewPage(from: String, p: Page.BscReview, busy: Boolean, onCon
         Text(
             buildAnnotatedString {
                 val a = invoice.recipient
-                val strong = SpanStyle(fontWeight = FontWeight.ExtraBold, color = DefiPurple)
+                val strong = SpanStyle(fontWeight = FontWeight.ExtraBold, color = Sky)
                 withStyle(strong) { append(a.take(8)) }
                 append(a.substring(8, a.length - 6))
                 withStyle(strong) { append(a.takeLast(6)) }
