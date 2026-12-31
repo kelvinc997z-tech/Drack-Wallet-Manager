@@ -144,6 +144,9 @@ internal fun DefiHome(
     kaspaStatus: String? = null,
     onBuy: () -> Unit = {},
     onIdrx: () -> Unit = {},
+    onDrackPay: () -> Unit = {},
+    /** Jumlah tagihan DRACK Pay yang sudah dibayar dari HP ini dan masih menunggu konfirmasi. */
+    drackPayOpen: Int = 0,
 ) {
     val context = LocalContext.current
     val ch = c.chain
@@ -238,6 +241,7 @@ internal fun DefiHome(
             PillAction(Modifier.weight(1f), tr("Pindai"), Ph.Camera, "defi_scan", enabled = !busy, onClick = onScan)
         }
     }
+    DrackPayRow(drackPayOpen, !busy, onDrackPay)
     Row(Modifier.fillMaxWidth().glassSurface(RoundedCornerShape(50)).padding(4.dp)) {
         listOf("Token", tr("Aktivitas")).forEachIndexed { i, label ->
             Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(CircleShape)
@@ -263,6 +267,8 @@ internal fun DefiHome(
                 TokenRow(logo = { TokenLogo("USDT") }, title = "USDT", subtitle = tr("Token TRC-20 · {0}", short(TronWallet.USDT_CONTRACT, 4, 4)),
                     amount = if (c.hideBalance) "•••" else u?.let { EvmWallet.format(it, TronWallet.USDT_DECIMALS, 2) } ?: "-", fiat = null)
             }
+            if (ch.id == "bsc") TokenRow(logo = { TokenLogo("USDT") }, title = "USDT", subtitle = tr("Token BEP-20 · {0}", short(BSC_USDT, 4, 4)),
+                amount = if (c.hideBalance) "•••" else c.usdtBep20?.let { EvmWallet.format(it, BscUsdt.DECIMALS, 2) } ?: "-", fiat = null)
             if (ch.kind == ChainKind.SOLANA) c.tokens.forEach { t ->
                 TokenRow(logo = { TokenLogo(t.symbol) }, title = t.symbol, subtitle = tr("Token SPL · {0}", short(t.mint, 4, 4)), amount = if (c.hideBalance) "•••" else t.amount, fiat = null)
             }

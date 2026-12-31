@@ -287,6 +287,11 @@ fun AppRoot(
     LaunchedEffect(pendingCoupleInvite) {
         if (pendingCoupleInvite != null && tab != 7) go(7)
     }
+    // Tombol "Bayar di DRACK Wallet" di checkout DRACK Pay: buka DeFi Wallet, tagihannya dimuat setelah dompet terbuka
+    val pendingDrackPay by com.example.moneymanager.defi.DrackPayLink.pending.collectAsState()
+    LaunchedEffect(pendingDrackPay) {
+        if (pendingDrackPay != null && tab != 9) go(9)
+    }
     // Tipe awal layar Catat Transaksi (0 = Pengeluaran, 1 = Pemasukan)
     var addTxType by rememberSaveable { mutableIntStateOf(0) }
     var addTxAccount by rememberSaveable { mutableStateOf<Long?>(null) }
