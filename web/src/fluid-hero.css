@@ -16,8 +16,8 @@
 }
 @media (max-width:1920px) { .fs { --u:0.833333vw; } }
 @media (max-width:1440px) { .fs { --u:1.111111vw; } }
-@media (max-width:1024px) { .fs { --u:1.5625vw; } }
-@media (max-width:640px)  { .fs { --u:4.444444vw; } }
+@media (max-width:1024px) { .fs { --u:max(1.5625vw, 13px); } }
+@media (max-width:639.98px) { .fs { --u:min(4.444444vw, 18px); } }
 @media (min-width:640px)  { .fs { padding:0 calc(var(--u) * 2.5); } }
 .fs a { color:inherit; text-decoration:none; font-weight:inherit; }
 
