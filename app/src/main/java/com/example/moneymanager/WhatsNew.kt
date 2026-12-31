@@ -404,6 +404,11 @@ private val RELEASE_NOTES: Map<Int, Pair<String, List<String>>> = sortedMapOf(
         "Buka Beli → Estimasi USDT ke KAS untuk melihat kurs StealthEX tanpa kode akses.",
         "Keterangan QRIS lebih ringkas. Simulasi tidak mengubah saldo.",
     )),
+    94 to ("1.1.91" to listOf(
+        "Di checkout DRACK Pay pada Android, ketuk Bayar di DRACK Wallet. Anda juga bisa memindai QR atau menempel tautan tagihan di DeFi.",
+        "Periksa toko, nominal, alamat dan biaya jaringan sebelum menyetujui pembayaran KAS atau USDT di BNB Smart Chain. DeFi menampilkan status konfirmasi setelah transaksi dikirim.",
+        "Untuk membeli Kaspa, gunakan menu Beli seperti biasa.",
+    )),
 )
 
 private const val PREFS = "drack_update"

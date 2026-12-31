@@ -105,6 +105,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="drackwallet" android:host="couple" />
             </intent-filter>
+            <!-- Tagihan DRACK Pay dari checkout: drackwallet://pay/<ID tagihan>, hanya ID, tanpa nominal atau alamat -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="drackwallet" android:host="pay" />
+            </intent-filter>
         </activity>
 
         <provider

@@ -6,6 +6,12 @@ Google AI Studio buka **GitHub Sync → Pull → Build**.
 
 ---
 
+## 1.1.91
+
+- Buka tagihan langsung dari checkout DRACK Pay di Android, pindai QR, atau tempel tautan tagihan. Membuka tagihan tidak mengirim dana.
+- Tinjau penerima, nominal dan biaya sebelum membayar dengan KAS di Kaspa Mainnet atau USDT di BNB Smart Chain. DeFi memantau konfirmasi dan menyimpan pembayaran tertunda.
+- Pembelian Kaspa tetap tersedia secara terpisah di menu Beli.
+
 ## 1.1.90
 
 - DeFi meminta izin kamera saat pengguna mengetuk Pindai. Foto nota memakai izin yang sama. Jika akses ditolak, pengguna dapat membuka pengaturan aplikasi.

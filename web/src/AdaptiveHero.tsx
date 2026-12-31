@@ -66,6 +66,12 @@ export function AdaptiveHero({ dark, onToggleTheme }: { dark: boolean; onToggleT
           <div className="fs-form-wrap fs-rv" style={{ transitionDelay: '1450ms' }}>
             <a className="fs-pill fs-dl lg lg-solid" href="https://dl.drack.site/drack-wallet.apk" rel="noopener">{tr('Unduh APK Android')}</a>
           </div>
+          <a className="ah-support fs-rv" href="https://drackpay.online/" lang="en" style={{ transitionDelay: '1550ms' }}>
+            Supported by
+            <img src="/drack-pay.svg" width={22} height={22} alt="" />
+            <strong>DRACK Pay</strong>
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12l8-8M4 4h8v8" /></svg>
+          </a>
         </div>
         <div className="ah-wx lg fs-rv" style={{ transitionDelay: '1650ms' }}>
           <span>{wx.place}</span><i aria-hidden="true" />

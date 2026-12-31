@@ -70,6 +70,22 @@ class LauncherActivityTest {
         c.destroy()
     }
 
+    @Test fun checkoutButtonOpensTheInvoice() {
+        val id = "0x" + "a".repeat(64)
+        val pending = com.example.moneymanager.defi.DrackPayLink
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("drackwallet://pay/$id")).addCategory(Intent.CATEGORY_BROWSABLE).setPackage(app.packageName)
+        assertEquals("com.example.MainActivity", app.packageManager.resolveActivity(link, 0)!!.activityInfo.name)
+        val c = org.robolectric.Robolectric.buildActivity(com.example.MainActivity::class.java, link).create()
+        assertEquals(id, pending.pending.value)
+        pending.clear()
+        c.newIntent(Intent(link).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY))
+        assertEquals("dibuka dari Aplikasi terbaru", null, pending.pending.value)
+        c.newIntent(link)
+        assertEquals(id, pending.pending.value)
+        pending.clear()
+        c.destroy()
+    }
+
     @Test fun refreshRateFollowsTheSetting() {
         ActivityScenario.launch<com.example.MainActivity>(launcher()).use { s ->
             settle()

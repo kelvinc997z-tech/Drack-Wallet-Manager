@@ -91,8 +91,12 @@ class DefiStore(context: Context, uid: String) {
     data class SentTx(val hash: String, val chainId: Long, val to: String, val valueWei: BigInteger, val time: Long, val status: String, val idrx: Boolean = false) {
         val network get() = EvmNetworks.byChainId(chainId)
         val isKaspa get() = chainId == KASPA_CHAIN_ID
-        val chain get() = Chains.byHistoryId(chainId) ?: if (chainId == USDT_TRC20_HISTORY_ID) Chains.byId(TRX_ID) else null
-        val symbolOverride get() = if (idrx) "IDRX" else if (chainId == USDT_TRC20_HISTORY_ID) "USDT" else null
+        val chain get() = Chains.byHistoryId(chainId) ?: when (chainId) {
+            USDT_TRC20_HISTORY_ID -> Chains.byId(TRX_ID)
+            USDT_BEP20_HISTORY_ID -> Chains.byId("bsc")
+            else -> null
+        }
+        val symbolOverride get() = if (idrx) "IDRX" else if (chainId == USDT_TRC20_HISTORY_ID || chainId == USDT_BEP20_HISTORY_ID) "USDT" else null
     }
 
     fun history(): List<SentTx> = try {
@@ -116,11 +120,36 @@ class DefiStore(context: Context, uid: String) {
     internal fun drackPayTx(invoiceId: String): String? = prefs.getString("drackpay_tx_$invoiceId", null)
     internal fun lastDrackPayInvoice(): String? = prefs.getString("drackpay_last_invoice", null)
     // Commit before broadcasting so a restart or an ambiguous node response cannot trigger a second payment.
-    internal fun recordDrackPayAttempt(invoiceId: String, txId: String): Boolean = synchronized(paymentLock) {
+    // raw is the signed transfer. Sending the same bytes again can never pay twice, because its nonce is spent once.
+    internal fun recordDrackPayAttempt(invoiceId: String, txId: String, raw: String? = null): Boolean = synchronized(paymentLock) {
         drackPayTx(invoiceId) == null && prefs.edit()
             .putString("drackpay_tx_$invoiceId", txId)
+            .putString("drackpay_raw_$invoiceId", raw)
+            .putLong("drackpay_at_$invoiceId", System.currentTimeMillis())
             .putString("drackpay_last_invoice", invoiceId)
+            .putString("drackpay_open", JSONArray((listOf(invoiceId) + openDrackPay()).distinct().take(20)).toString())
             .commit()
+    }
+    internal fun drackPayAt(invoiceId: String): Long = prefs.getLong("drackpay_at_$invoiceId", 0)
+    internal fun drackPayRaw(invoiceId: String): String? = prefs.getString("drackpay_raw_$invoiceId", null)
+
+    /** Tagihan yang sudah dibayar dari HP ini tetapi belum lunas menurut DRACK Pay, terbaru lebih dulu. */
+    internal fun openDrackPay(): List<String> = try {
+        val arr = JSONArray(prefs.getString("drackpay_open", "[]"))
+        (0 until arr.length()).map { arr.getString(it) }
+    } catch (_: Exception) { emptyList() }
+
+    private fun closeDrackPay(invoiceId: String) = prefs.edit()
+        .putString("drackpay_open", JSONArray(openDrackPay() - invoiceId).toString()).putString("drackpay_raw_$invoiceId", null)
+
+    /** Lunas: ID transaksi tetap disimpan agar tagihan yang sama tidak bisa dibayar lagi. */
+    internal fun finishDrackPay(invoiceId: String) = synchronized(paymentLock) {
+        if (invoiceId in openDrackPay()) closeDrackPay(invoiceId).commit()
+    }
+
+    /** Hanya untuk transaksi yang sudah pasti gagal di blockchain (dana tidak berpindah). */
+    internal fun releaseFailedDrackPay(invoiceId: String, txId: String): Boolean = synchronized(paymentLock) {
+        drackPayTx(invoiceId) == txId && closeDrackPay(invoiceId).putString("drackpay_tx_$invoiceId", null).commit()
     }
 
     internal fun qrisRequest(address: String, amount: Long, rate: Long): String = synchronized(paymentLock) {

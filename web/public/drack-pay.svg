@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DRACK Pay">
+  <rect width="64" height="64" rx="16" fill="#122e2a"/>
+  <path fill="#a1f1da" d="M10 13h9a19 19 0 0 1 0 38h-9V25h8v18h1a11 11 0 0 0 0-22h-9z"/>
+  <path fill="#f3fffa" d="M31 13h13a13 13 0 0 1 0 26h-4q2-4 1-8h3a5 5 0 0 0 0-10h-5q-3-5-8-8z"/>
+  <path fill="#a1f1da" d="M39 42h8v9H32q5-4 7-9z"/>
+</svg>
