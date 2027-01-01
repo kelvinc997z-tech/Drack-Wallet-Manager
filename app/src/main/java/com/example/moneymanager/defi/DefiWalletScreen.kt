@@ -400,13 +400,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
         check(address.optBoolean("valid")) { tr("Alamat Kaspa tidak valid (harus diawali kaspa: dan checksum benar).") }
         val dest = address.getString("address")
         check(invoice == null || dest !in k.all) { tr("Tagihan ini memakai alamat dompet Anda sendiri.") }
+        invoice?.split?.let { check(it.address !in k.all) { tr("Alamat biaya tidak boleh milik pengirim.") } }
         val funded = c.refreshKaspaBalances().filterValues { it > 0 }.keys.toList()
         check(funded.isNotEmpty()) { tr("Saldo KAS kosong.") }
         val utxos = KaspaApi.utxos(funded)
         val feeRate = KaspaApi.feeRate()
         val args = org.json.JSONObject().put("utxos", utxos).put("to", dest)
             .put("amount", amount?.toString() ?: org.json.JSONObject.NULL)
-            .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag)
+            .put("changeAddress", k.primary).put("feeRate", feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag).put("split", invoice?.split?.json())
         val est = eng.call("estimate", args)
         val finalAmount = est.optLong("finalAmount", amount ?: 0)
         val txCount = est.optInt("transactions", 1)
@@ -811,11 +812,14 @@ fun DefiWalletScreen(uid: String, onBack: () -> Unit) {
                                     paths.put(a, org.json.JSONArray(listOf(path.first, path.second)))
                                 }
                                 val amountText = p.amount?.let { EvmWallet.format(BigInteger.valueOf(it), KaspaApi.DECIMALS, 8) } ?: tr("semua saldo")
-                                if (!auth(tr("Konfirmasi kirim KAS"), tr("{0} KAS ke {1}", amountText, short(p.to, 12, 6)))) return@runBusy
+                                val detail = invoice?.let { bill -> bill.split?.let { fee ->
+                                    "${bill.amount(bill.units - fee.units)} → ${short(p.to)} · ${bill.amount(fee.units)} → DRACK Pay"
+                                } } ?: tr("{0} KAS ke {1}", amountText, short(p.to, 12, 6))
+                                if (!auth(tr("Konfirmasi kirim KAS"), detail)) return@runBusy
                                 val signed = c.vault.withPhraseSuspend { phrase ->
                                     eng.call("sign", org.json.JSONObject().put("phrase", phrase).put("paths", paths).put("utxos", utxos).put("to", p.to)
                                         .put("amount", p.amount?.toString() ?: org.json.JSONObject.NULL).put("changeAddress", k.primary)
-                                        .put("feeRate", p.feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag))
+                                        .put("feeRate", p.feeRate).put("network", "mainnet").put("payload", invoice?.paymentTag).put("split", invoice?.split?.json()))
                                 }
                                 val txs = signed.getJSONArray("transactions")
                                 if (invoice != null) {
@@ -1567,6 +1571,11 @@ internal fun KaspaReviewPage(c: DefiController, p: Page.KaspaReview, busy: Boole
         )
         Spacer(Modifier.height(8.dp))
         KV(tr("Nominal"), "${fmt(p.finalAmount)} KAS" + if (p.amount == null) " (semua)" else "", bold = true)
+        p.invoice?.let { bill -> bill.split?.let { fee ->
+            KV(tr("Diterima toko"), bill.amount(bill.units - fee.units))
+            KV(tr("Biaya DRACK Pay (termasuk)"), bill.amount(fee.units))
+            Text(fee.address, color = Ink, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+        } }
         c.idrKas(p.finalAmount)?.let { KV("", it) }
         KV(tr("Biaya jaringan"), "${fmt(p.fees)} KAS")
         KV("Total", "${fmt(p.finalAmount + p.fees)} KAS", bold = true)

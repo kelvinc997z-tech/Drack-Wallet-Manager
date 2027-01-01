@@ -37,10 +37,21 @@ export function createHandlers(k) {
   function settings(a) {
     const base = { entries: toEntries(a.utxos), networkId: netId(a.network) };
     if (a.payload != null) {
-      if (!/^44504701[a-f0-9]{32}$/.test(a.payload)) throw Error('Invalid invoice tag');
+      if (!/^4450470[12][a-f0-9]{32}$/.test(a.payload)) throw Error('Invalid invoice tag');
       base.payload = a.payload;
     }
+    if (a.payload?.startsWith('44504702') !== true && a.split != null) throw Error('Unexpected split');
     if (a.feeRate) base.feeRate = Number(a.feeRate);
+    if (a.payload?.startsWith('44504702')) {
+      const fee = a.split;
+      if (!fee || a.network !== 'mainnet' || !/^kaspa:[a-z0-9]{60,65}$/.test(fee.address) ||
+          !k.Address.validate(fee.address) || fee.address === a.to || fee.address === a.changeAddress ||
+          a.utxos.some(u => u.address === fee.address) || !/^[1-9][0-9]{0,11}$/.test(fee.units)) throw Error('Invalid split');
+      const amount = BigInt(fee.units), net = BigInt(a.amount) - amount;
+      if (amount < 1000000n || net < 1000000n) throw Error('Invalid split amount');
+      return { ...base, outputs: [{ address: a.to, amount: net }, { address: fee.address, amount }],
+        changeAddress: a.changeAddress, priorityFee: 0n };
+    }
     // amount null = kirim semua (sapu): tanpa output, seluruh sisa setelah fee ke alamat tujuan
     return a.amount == null
       ? { ...base, changeAddress: a.to }

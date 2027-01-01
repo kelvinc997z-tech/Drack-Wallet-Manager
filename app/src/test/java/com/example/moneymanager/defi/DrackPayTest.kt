@@ -10,6 +10,23 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DrackPayTest {
+    @Test fun splitIsBoundToKasInvoice() {
+        val id = "0x" + "a".repeat(64)
+        val split = JSONObject().put("address", "kaspa:" + "q".repeat(61)).put("units", "200000000")
+        val data = JSONObject().put("id", id).put("token", "KAS").put("chain", "kaspa-mainnet")
+            .put("recipient", "kaspa:" + "p".repeat(61)).put("units", "10000000000").put("received","0")
+            .put("status","pending").put("required",1200).put("paymentTag", "44504702" + "a".repeat(32))
+        fun parse() = DrackPayClient.parseInvoice(id, data)
+        assertTrue(runCatching { parse() }.isFailure)
+        data.put("split", split)
+        val bill = parse()
+        assertEquals("200000000", bill.split?.units.toString())
+        split.put("units", "300000000")
+        assertFalse(bill.matchesPayment(parse()))
+        split.put("units", "10000000000")
+        assertTrue(runCatching { parse() }.isFailure)
+    }
+
     @Test fun qrisValidatesWalletRateAndSandboxBeforeOpening() {
         val address = "kaspa:" + "q".repeat(61)
         val id = java.util.UUID.randomUUID().toString()

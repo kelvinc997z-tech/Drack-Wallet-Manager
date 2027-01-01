@@ -19,6 +19,10 @@ internal enum class DrackPayAsset(val symbol: String, val network: String, val d
     USDT("USDT", "BNB Smart Chain (BEP-20)", 18),
 }
 
+internal data class KasSplit(val address: String, val units: BigInteger) {
+    fun json(): JSONObject = JSONObject().put("address", address).put("units", units.toString())
+}
+
 internal data class DrackPayInvoice(
     val id: String,
     val asset: DrackPayAsset,
@@ -36,6 +40,7 @@ internal data class DrackPayInvoice(
     val paymentTag: String? = null,
     /** Tagihan lama yang hanya menerima pembayaran dari dompet yang didaftarkan di checkout. */
     val senderBound: Boolean = false,
+    val split: KasSplit? = null,
 ) {
     enum class Status { PENDING, UNDERPAID, CONFIRMING, PAID, REVOKED }
 
@@ -45,7 +50,7 @@ internal data class DrackPayInvoice(
 
     fun matchesPayment(other: DrackPayInvoice): Boolean =
         id == other.id && asset == other.asset && recipient == other.recipient && units == other.units &&
-            paymentTag == other.paymentTag && orderRef == other.orderRef && shop == other.shop
+            split == other.split && paymentTag == other.paymentTag && orderRef == other.orderRef && shop == other.shop
 
     /** Nominal lengkap tanpa pembulatan: pelanggan harus mengirim persis angka ini. */
     fun amount(value: BigInteger = units): String = EvmWallet.format(value, asset.decimals, asset.decimals) + " " + asset.symbol
@@ -162,8 +167,19 @@ internal class DrackPayClient(client: OkHttpClient = OkHttpClient()) {
             check(order == null || order.matches(orderPattern)) {
                 tr("Nomor pesanan DRACK Pay tidak valid.")
             }
+            val tag = json.optString("paymentTag")
+            val split = if (json.has("split") || tag.startsWith("44504702")) {
+                check(asset == DrackPayAsset.KAS && tag.matches(Regex("44504702[a-f0-9]{32}")))
+                val fee = json.getJSONObject("split")
+                val address = fee.getString("address")
+                val value = checkNotNull(amount(fee.opt("units"), 12))
+                val minimum = BigInteger.valueOf(1_000_000L)
+                check(address.matches(Regex("kaspa:[a-z0-9]{60,65}")) && address != recipient &&
+                    value >= minimum && units - value >= minimum)
+                KasSplit(address, value)
+            } else null
             return DrackPayInvoice(id, asset, json.optString("shop").take(60), order, recipient, units, received, status, confirmations, required, tx,
-                parseTag(json), json.optBoolean("senderBound"))
+                if (split != null) tag else parseTag(json), json.optBoolean("senderBound"), split)
         }
 
         private fun amount(value: Any?, digits: Int): BigInteger? =
